@@ -1141,7 +1141,7 @@ function checkQuiz_ch15() {
             },
             primitive: {
                 topology: "triangle-list",
-                cullMode: "back"
+                cullMode: "none"
             },
             depthStencil: {
                 format: "depth24plus",
@@ -1161,56 +1161,6 @@ function checkQuiz_ch15() {
             format: "depth24plus",
             usage: GPUTextureUsage.RENDER_ATTACHMENT
         });
-
-        // ===== 网格背景线 =====
-        var gridShader = device.createShaderModule({
-            code: `
-                @vertex
-                fn vs(@location(0) pos: vec3<f32>) -> @builtin(position) vec4<f32> {
-                    return vec4<f32>(pos, 1.0);
-                }
-                @fragment
-                fn fs() -> @location(0) vec4<f32> {
-                    return vec4<f32>(0.12, 0.12, 0.18, 1.0);
-                }
-            `
-        });
-
-        var gridPipeline = device.createRenderPipeline({
-            layout: "auto",
-            vertex: {
-                module: gridShader,
-                entryPoint: "vs",
-                buffers: [{
-                    arrayStride: 12,
-                    attributes: [{ shaderLocation: 0, offset: 0, format: "float32x3" }]
-                }]
-            },
-            fragment: {
-                module: gridShader,
-                entryPoint: "fs",
-                targets: [{ format: format }]
-            },
-            primitive: { topology: "line-list" }
-        });
-
-        // 生成网格线
-        var gridLines = [];
-        var gridRange = 1.2;
-        var gridStep = 0.1;
-        for (var x = -gridRange; x <= gridRange + 0.001; x += gridStep) {
-            gridLines.push(x, -gridRange, 0.99, x, gridRange, 0.99);
-        }
-        for (var y = -gridRange; y <= gridRange + 0.001; y += gridStep) {
-            gridLines.push(-gridRange, y, 0.99, gridRange, y, 0.99);
-        }
-
-        var gridData = new Float32Array(gridLines);
-        var gridBuffer = device.createBuffer({
-            size: gridData.byteLength,
-            usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
-        });
-        device.queue.writeBuffer(gridBuffer, 0, gridData);
 
         // ===== 状态变量 =====
         var lightAngle = 45;
@@ -1255,11 +1205,6 @@ function checkQuiz_ch15() {
                     depthStoreOp: "store"
                 }
             });
-
-            // 绘制网格背景
-            pass.setPipeline(gridPipeline);
-            pass.setVertexBuffer(0, gridBuffer);
-            pass.draw(gridData.length / 3);
 
             // 绘制方块（漫反射光照）
             pass.setPipeline(pipeline);

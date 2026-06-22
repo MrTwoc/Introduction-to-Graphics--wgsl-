@@ -757,7 +757,7 @@ await buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回</code></pre>
         
         // Grid
         var gridShader=device.createShaderModule({code:'@vertex fn vs(@location(0) p:vec3<f32>)->@builtin(position)vec4<f32>{return vec4<f32>(p,1.0);} @fragment fn fs()->@location(0)vec4<f32>{return vec4<f32>(0.2,0.2,0.25,0.4);}'});
-        var gridPipeline=device.createRenderPipeline({layout:"auto",vertex:{module:gridShader,entryPoint:"vs",buffers:[{arrayStride:12,attributes:[{shaderLocation:0,offset:0,format:"float32x3"}]}]},fragment:{module:gridShader,entryPoint:"fs",targets:[{format:format,blend:{color:{srcFactor:"src-alpha",dstFactor:"one-minus-src-alpha"},alpha:{srcFactor:"one",dstFactor:"one-minus-src-alpha"}}}]},primitive:{topology:"line-list"}});
+
         var gl=[];for(var gx=0;gx<=16;gx++)gl.push(gx,0,0,gx,0,16);for(var gz=0;gz<=16;gz++)gl.push(0,0,gz,16,0,gz);
         var gridData=new Float32Array(gl);
         var gridBuf=device.createBuffer({size:gridData.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});
@@ -769,7 +769,7 @@ await buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回</code></pre>
         
         function setupRen(vertCount){
             var bg=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX,buffer:{type:"uniform"}},{binding:1,visibility:GPUShaderStage.VERTEX,buffer:{type:"read-only-storage"}}]});
-            renderPipeline=device.createRenderPipeline({layout:device.createPipelineLayout({bindGroupLayouts:[bg]}),vertex:{module:shaderModule,entryPoint:"vertexMain",buffers:[{arrayStride:24,attributes:[{shaderLocation:0,offset:0,format:"float32x3"},{shaderLocation:1,offset:12,format:"float32x3"}]},{arrayStride:4,stepMode:"instance",attributes:[{shaderLocation:2,offset:0,format:"uint32"}]}]},fragment:{module:shaderModule,entryPoint:"fragmentMain",targets:[{format:format}]},primitive:{topology:"triangle-list",cullMode:"back"},depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}});
+            renderPipeline=device.createRenderPipeline({layout:device.createPipelineLayout({bindGroupLayouts:[bg]}),vertex:{module:shaderModule,entryPoint:"vertexMain",buffers:[{arrayStride:24,attributes:[{shaderLocation:0,offset:0,format:"float32x3"},{shaderLocation:1,offset:12,format:"float32x3"}]},{arrayStride:4,stepMode:"instance",attributes:[{shaderLocation:2,offset:0,format:"uint32"}]}]},fragment:{module:shaderModule,entryPoint:"fragmentMain",targets:[{format:format}]},primitive:{topology:"triangle-list",cullMode:"none"},depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}});
             uniBuf=device.createBuffer({size:80,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
             renBG=device.createBindGroup({layout:bg,entries:[{binding:0,resource:{buffer:uniBuf}},{binding:1,resource:{buffer:blockBuffer}}]});
         }
@@ -787,7 +787,6 @@ await buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回</code></pre>
             var tv=context.getCurrentTexture().createView();
             var enc=device.createCommandEncoder();
             var pass=enc.beginRenderPass({colorAttachments:[{view:tv,clearValue:{r:0.05,g:0.06,b:0.1,a:1.0},loadOp:"clear",storeOp:"store"}],depthStencilAttachment:{view:depthTex.createView(),depthClearValue:1.0,depthLoadOp:"clear",depthStoreOp:"store"}});
-            pass.setPipeline(gridPipeline);pass.setVertexBuffer(0,gridBuf);pass.draw(gridData.length/3);
             pass.setPipeline(renderPipeline);pass.setVertexBuffer(0,vertBuf);pass.setVertexBuffer(1,idxBuf);pass.setBindGroup(0,renBG);pass.draw(36,curVC/36);
             pass.end();device.queue.submit([enc.finish()]);
         }
