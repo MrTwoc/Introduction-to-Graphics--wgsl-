@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>体素世界的光影之旅：从零开始学WGSL与WESL着色器</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    background: #0d1117;
+    color: #c9d1d9;
+    line-height: 1.9;
+    font-size: 17px;
+  }
+  .container { max-width: 960px; margin: 0 auto; padding: 40px 24px 100px; }
+
+  /* ===== Hero 区域 ===== */
+  .hero {
+    text-align: center;
+    padding: 60px 0 40px;
+    border-bottom: 2px solid #30363d;
+    margin-bottom: 48px;
+  }
+  .hero-emoji { font-size: 64px; margin-bottom: 16px; }
+  .hero h1 {
+    font-size: 2.2em;
+    color: #58a6ff;
+    margin-bottom: 12px;
+    border: none;
+    padding: 0;
+  }
+  .hero .subtitle {
+    font-size: 1.15em;
+    color: #8b949e;
+    max-width: 600px;
+    margin: 0 auto 24px;
+  }
+  .hero .badge-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .badge {
+    display: inline-block;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 14px;
+    color: #c9d1d9;
+  }
+  .badge.wgsl { border-color: #3fb950; color: #3fb950; }
+  .badge.gpu { border-color: #d2a8ff; color: #d2a8ff; }
+  .badge.mc { border-color: #ffa657; color: #ffa657; }
+
+  /* ===== 通用标题 ===== */
+  h2 {
+    font-size: 1.55em;
+    color: #79c0ff;
+    margin-top: 52px;
+    margin-bottom: 16px;
+    padding-left: 12px;
+    border-left: 4px solid #58a6ff;
+  }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 32px; margin-bottom: 12px; }
+  p { margin-bottom: 16px; }
+  strong { color: #f0f6fc; }
+  em { color: #ffa657; font-style: normal; }
+  a { color: #58a6ff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ===== 章节目录 ===== */
+  .chapter-list {
+    list-style: none;
+    padding: 0;
+    margin: 24px 0;
+  }
+  .chapter-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    transition: border-color 0.2s;
+  }
+  .chapter-list li:hover {
+    border-color: #58a6ff;
+  }
+  .chapter-list .ch-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #1c2333;
+    border: 1px solid #30363d;
+    color: #58a6ff;
+    font-weight: bold;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .chapter-list .ch-info { flex: 1; }
+  .chapter-list .ch-title { color: #c9d1d9; font-weight: 500; }
+  .chapter-list .ch-desc { color: #8b949e; font-size: 14px; margin-top: 2px; }
+  .chapter-list .ch-tags { display: flex; gap: 6px; margin-top: 4px; }
+  .chapter-list .ch-tag {
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #1c2333;
+    color: #8b949e;
+  }
+  .chapter-list .ch-tag.new { background: #0d2818; color: #3fb950; }
+  .chapter-list .ch-link { color: #58a6ff; font-size: 14px; flex-shrink: 0; }
+
+  /* ===== 特性卡片 ===== */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .feature-card {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 24px;
+  }
+  .feature-card .icon { font-size: 28px; margin-bottom: 12px; }
+  .feature-card h4 { color: #58a6ff; font-size: 1.1em; margin-bottom: 8px; }
+  .feature-card p { color: #8b949e; font-size: 15px; margin-bottom: 0; }
+
+  /* ===== 推荐资源 ===== */
+  .resource-list {
+    list-style: none;
+    padding: 0;
+    margin: 24px 0;
+  }
+  .resource-list li {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 12px;
+  }
+  .resource-list li h4 { color: #58a6ff; margin-bottom: 6px; }
+  .resource-list li p { color: #8b949e; font-size: 15px; margin-bottom: 8px; }
+  .resource-list li .res-link { color: #3fb950; font-size: 14px; }
+
+  /* ===== 提示框 ===== */
+  .tip-box {
+    background: #1c2333;
+    border-left: 4px solid #3fb950;
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 20px 0;
+  }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .analogy-box {
+    background: #1a1e2e;
+    border-left: 4px solid #d2a8ff;
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 20px 0;
+  }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+
+  /* ===== 表格 ===== */
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: left; }
+  th { background: #161b22; color: #58a6ff; }
+  td { background: #0d1117; }
+
+  /* ===== 进度条 ===== */
+  .progress-bar {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .progress-bar h4 { color: #58a6ff; margin-bottom: 12px; }
+  .bar-outer {
+    background: #21262d;
+    border-radius: 6px;
+    height: 20px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .bar-inner {
+    height: 100%;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #3fb950, #58a6ff);
+    width: 100%;
+  }
+  .bar-text { color: #8b949e; font-size: 14px; }
+
+  /* ===== 分隔线 ===== */
+  hr { border: none; border-top: 1px solid #30363d; margin: 48px 0; }
+
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  li { margin-bottom: 8px; }
+
+  .back-top {
+    position: fixed; bottom: 24px; right: 24px;
+    background: #58a6ff; color: #0d1117; border: none; border-radius: 50%;
+    width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ===== Hero ===== -->
+<div class="hero">
+  <div class="hero-emoji">⛏️</div>
+  <h1>体素世界的光影之旅</h1>
+  <p class="subtitle">从零开始学 WGSL 与 WESL 着色器 —— 一本面向小学数学水平读者的图形学互动教材</p>
+  <div class="badge-row">
+    <span class="badge wgsl">WGSL</span>
+    <span class="badge gpu">WebGPU</span>
+    <span class="badge mc">《我的世界》类比</span>
+    <span class="badge">18 章 · 810 KB</span>
+    <span class="badge">互动演示</span>
+  </div>
+</div>
+
+<!-- ===== 课程简介 ===== -->
+<h2>📖 课程简介</h2>
+
+<p>这是一本<strong>系统性学习教材</strong>，不是速查手册。全书共 18 章，从最基础的"屏幕画布与坐标"讲起，一步步带你走进 GPU 编程的世界，最终实现一个能旋转、贴纹理、有光照的体素（方块）世界，并用计算着色器在 GPU 上模拟《康威生命游戏》。</p>
+
+<div class="analogy-box">
+<p>如果你玩过《我的世界》，那你已经具备了学习本课程的全部前置知识。每一个图形学概念都会用《我的世界》中的场景来类比——坐标是"方格纸上的格子"，矩阵是"旋转打包盒"，纹理是"给方块穿衣服"，光照是"朝向对得越齐就越亮"。</p>
+</div>
+
+<div class="tip-box">
+<p><strong>阅读建议：</strong>每章建议沉浸式学习 30-60 分钟。不要追求"快速翻完"，目标是"彻底吃透"。每章都包含可直接在浏览器中运行的互动演示——请务必动手操作。</p>
+</div>
+
+<!-- ===== 课程特色 ===== -->
+<h2>✨ 课程特色</h2>
+
+<div class="feature-grid">
+  <div class="feature-card">
+    <div class="icon">🎮</div>
+    <h4>《我的世界》全程类比</h4>
+    <p>每个图形学概念都用《我的世界》中的场景来解释。坐标是"方格纸"，缓冲区是"乐高说明书"，深度测试是"画家排序难题"。</p>
+  </div>
+  <div class="feature-card">
+    <div class="icon">📐</div>
+    <h4>数学降维到小学水平</h4>
+    <p>严禁代数公式和希腊字母。所有数学只用加减乘除 + 方格纸类比。矩阵 = "旋转打包盒"，法线 = "表面朝向"，归一化 = "百分制坐标尺"。</p>
+  </div>
+  <div class="feature-card">
+    <div class="icon">🖱️</div>
+    <h4>每章含互动演示</h4>
+    <p>所有代码示例都附带可直接在浏览器中运行的 WebGPU 互动演示。拖拽滑块、点击按钮，实时观察效果变化。</p>
+  </div>
+  <div class="feature-card">
+    <div class="icon">📝</div>
+    <h4>逐行代码注释</h4>
+    <p>每段超过 5 行的代码都有逐行中文注释。不仅告诉你"怎么写"，更告诉你"为什么这么写"。</p>
+  </div>
+  <div class="feature-card">
+    <div class="icon">⚡</div>
+    <h4>每章一个优化技巧</h4>
+    <p>从静态缓冲复用到 Early-Z 深度测试，每章引入一个实战优化手段，用《我的世界》类比讲透原理。</p>
+  </div>
+  <div class="feature-card">
+    <div class="icon">💡</div>
+    <h4>主动预判卡壳点</h4>
+    <p>每章包含 5-7 个"常见卡壳点"，主动预判初学者最容易困惑的地方并提前解答。</p>
+  </div>
+</div>
+
+<!-- ===== 环境要求 ===== -->
+<h2>🛠️ 环境要求</h2>
+
+<table>
+  <tr><th>项目</th><th>要求</th></tr>
+  <tr><td><strong>浏览器</strong></td><td>Chrome 113+ 或 Edge 113+（推荐最新版）</td></tr>
+  <tr><td><strong>WebGPU 支持</strong></td><td>现代集成显卡或独立显卡（2019 年后的显卡基本都支持）</td></tr>
+  <tr><td><strong>操作系统</strong></td><td>Windows 10+、macOS、Linux 均可</td></tr>
+  <tr><td><strong>前置知识</strong></td><td>会用浏览器、认识负数和小数、能看懂方格纸坐标。无需编程基础。</td></tr>
+  <tr><td><strong>运行方式</strong></td><td>双击 <code>.html</code> 文件即可在浏览器中打开（无需安装任何软件）</td></tr>
+</table>
+
+<!-- ===== 章节目录 ===== -->
+<h2>📚 章节目录</h2>
+
+<!-- 第一阶段：基础入门 -->
+<h3 style="color:#3fb950;">第一阶段：基础入门（第 1-4 章）</h3>
+<ul class="chapter-list">
+  <li>
+    <span class="ch-num">1</span>
+    <div class="ch-info">
+      <div class="ch-title">认识屏幕画布与坐标</div>
+      <div class="ch-desc">Canvas 2D 绘图 · 方格纸坐标系 · 百分制归一化 · 帧率概念</div>
+      <div class="ch-tags"><span class="ch-tag">纯 CPU</span><span class="ch-tag">无 GPU</span></div>
+    </div>
+    <a class="ch-link" href="chapter01.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">2</span>
+    <div class="ch-info">
+      <div class="ch-title">初识 WGSL —— 绘制第一个彩色三角形</div>
+      <div class="ch-desc">WebGPU 初始化 · 第一个 WGSL 着色器 · RGB 颜色百分比 · 静态顶点缓冲复用</div>
+      <div class="ch-tags"><span class="ch-tag new">首次 GPU</span><span class="ch-tag">@vertex</span><span class="ch-tag">@fragment</span></div>
+    </div>
+    <a class="ch-link" href="chapter02.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">3</span>
+    <div class="ch-info">
+      <div class="ch-title">WGSL 基础语法 —— 变量、向量与常量</div>
+      <div class="ch-desc">var / let / const · 向量分量 .x .y .z · 向量加法偏移 · 标量乘法缩放</div>
+      <div class="ch-tags"><span class="ch-tag">var</span><span class="ch-tag">let</span><span class="ch-tag">const</span></div>
+    </div>
+    <a class="ch-link" href="chapter03.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">4</span>
+    <div class="ch-info">
+      <div class="ch-title">着色器家族三兄弟（纯概念章）</div>
+      <div class="ch-desc">顶点 / 片元 / 计算着色器分工 · 三问判断法 · 渲染流水线全景图</div>
+      <div class="ch-tags"><span class="ch-tag">概念章</span><span class="ch-tag">无新代码</span></div>
+    </div>
+    <a class="ch-link" href="chapter04.html">打开 →</a>
+  </li>
+</ul>
+
+<!-- 第二阶段：3D 基础 -->
+<h3 style="color:#58a6ff;">第二阶段：3D 基础（第 5-7 章）</h3>
+<ul class="chapter-list">
+  <li>
+    <span class="ch-num">5</span>
+    <div class="ch-info">
+      <div class="ch-title">从三角形到立方体 —— 三维顶点数据</div>
+      <div class="ch-desc">3D 坐标 (x,y,z) · 24 顶点定义立方体 · 索引缓冲区复用 · 深度缓冲</div>
+      <div class="ch-tags"><span class="ch-tag">3D</span><span class="ch-tag">Index Buffer</span></div>
+    </div>
+    <a class="ch-link" href="chapter05.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">6</span>
+    <div class="ch-info">
+      <div class="ch-title">摄像机与观察矩阵 —— 让立方体转起来</div>
+      <div class="ch-desc">矩阵（旋转打包盒）· Uniform 缓冲区 · MVP 变换 · 透视投影 · 脏标记优化</div>
+      <div class="ch-tags"><span class="ch-tag">矩阵</span><span class="ch-tag">Uniform</span><span class="ch-tag">MVP</span></div>
+    </div>
+    <a class="ch-link" href="chapter06.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">7</span>
+    <div class="ch-info">
+      <div class="ch-title">阶段巩固 —— 搭建彩色旋转立方体</div>
+      <div class="ch-desc">整合前 6 章 · 6 面 6 色（《我的世界》配色）· per-vertex color · cullMode</div>
+      <div class="ch-tags"><span class="ch-tag">巩固章</span><span class="ch-tag">整合</span></div>
+    </div>
+    <a class="ch-link" href="chapter07.html">打开 →</a>
+  </li>
+</ul>
+
+<!-- 第三阶段：进阶工具 -->
+<h3 style="color:#d2a8ff;">第三阶段：进阶工具（第 8-10 章）</h3>
+<ul class="chapter-list">
+  <li>
+    <span class="ch-num">8</span>
+    <div class="ch-info">
+      <div class="ch-title">WGSL 的超集 —— WESL 登场</div>
+      <div class="ch-desc">WESL 特性 · 调试宏 println! · 条件编译 #ifdef · WGSL vs WESL 逐行对比</div>
+      <div class="ch-tags"><span class="ch-tag">WESL</span><span class="ch-tag">调试宏</span></div>
+    </div>
+    <a class="ch-link" href="chapter08.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">9</span>
+    <div class="ch-info">
+      <div class="ch-title">给方块穿衣服 —— 纹理采样</div>
+      <div class="ch-desc">UV 坐标 · sampler2D / texture_2d · textureSample · nearest vs linear</div>
+      <div class="ch-tags"><span class="ch-tag">纹理</span><span class="ch-tag">UV</span><span class="ch-tag">采样器</span></div>
+    </div>
+    <a class="ch-link" href="chapter09.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">10</span>
+    <div class="ch-info">
+      <div class="ch-title">优化纹理切换 —— 纹理图集深入</div>
+      <div class="ch-desc">UV 偏移公式 · 材质 ID 选择 · 4 种方块纹理 · 纹理数组（拓展）</div>
+      <div class="ch-tags"><span class="ch-tag">图集</span><span class="ch-tag">材质 ID</span></div>
+    </div>
+    <a class="ch-link" href="chapter10.html">打开 →</a>
+  </li>
+</ul>
+
+<!-- 第四阶段：体素世界 -->
+<h3 style="color:#ffa657;">第四阶段：体素世界（第 11-14 章）</h3>
+<ul class="chapter-list">
+  <li>
+    <span class="ch-num">11</span>
+    <div class="ch-info">
+      <div class="ch-title">构建体素世界的数据地基 —— 区块（Chunk）结构</div>
+      <div class="ch-desc">一维门牌号公式 · struct 方块类型 · 16×16×16 数组 · 稀疏存储</div>
+      <div class="ch-tags"><span class="ch-tag">Chunk</span><span class="ch-tag">体素</span></div>
+    </div>
+    <a class="ch-link" href="chapter11.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">12</span>
+    <div class="ch-info">
+      <div class="ch-title">并行生成世界 —— 计算着色器实战</div>
+      <div class="ch-desc">@compute 首次写代码 · workgroup_size · global_invocation_id · GPU 地形生成</div>
+      <div class="ch-tags"><span class="ch-tag new">首次 @compute</span><span class="ch-tag">GPU 并行</span></div>
+    </div>
+    <a class="ch-link" href="chapter12.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">13</span>
+    <div class="ch-info">
+      <div class="ch-title">组合世界 —— 批量渲染多个区块</div>
+      <div class="ch-desc">3×3 区块网格 · 独立顶点缓冲区 · 合并缓冲区提交优化</div>
+      <div class="ch-tags"><span class="ch-tag">多区块</span><span class="ch-tag">批量渲染</span></div>
+    </div>
+    <a class="ch-link" href="chapter13.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">14</span>
+    <div class="ch-info">
+      <div class="ch-title">极速绘制 —— 实例化渲染（Instancing）</div>
+      <div class="ch-desc">1 次 DrawCall 画 100 个方块 · instance buffer · @builtin(instance_index)</div>
+      <div class="ch-tags"><span class="ch-tag">Instancing</span><span class="ch-tag">性能</span></div>
+    </div>
+    <a class="ch-link" href="chapter14.html">打开 →</a>
+  </li>
+</ul>
+
+<!-- 第五阶段：光照与优化 -->
+<h3 style="color:#f85149;">第五阶段：光照与优化（第 15-17 章）</h3>
+<ul class="chapter-list">
+  <li>
+    <span class="ch-num">15</span>
+    <div class="ch-info">
+      <div class="ch-title">光与影的数学 —— 法线与漫反射光照</div>
+      <div class="ch-desc">法线（表面朝向）· 漫反射亮度计算 · 环境光 · 法线数据压缩</div>
+      <div class="ch-tags"><span class="ch-tag">光照</span><span class="ch-tag">法线</span></div>
+    </div>
+    <a class="ch-link" href="chapter15.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">16</span>
+    <div class="ch-info">
+      <div class="ch-title">优化渲染成本（上）—— Early-Z 提前深度测试</div>
+      <div class="ch-desc">深度概念 · 透明物体排序 · depthWriteEnabled · Early-Z 局限性</div>
+      <div class="ch-tags"><span class="ch-tag">Early-Z</span><span class="ch-tag">深度测试</span></div>
+    </div>
+    <a class="ch-link" href="chapter16.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">17</span>
+    <div class="ch-info">
+      <div class="ch-title">优化渲染成本（下）—— Hi-Z 层级深度测试</div>
+      <div class="ch-desc">深度金字塔 · 几何体级剔除 · 与视锥体剔除协同 · Hi-Z vs Early-Z</div>
+      <div class="ch-tags"><span class="ch-tag">Hi-Z</span><span class="ch-tag">进阶优化</span></div>
+    </div>
+    <a class="ch-link" href="chapter17.html">打开 →</a>
+  </li>
+</ul>
+
+<!-- 第六阶段：终极实战 -->
+<h3 style="color:#f0f6fc;">第六阶段：终极实战（第 18 章）</h3>
+<ul class="chapter-list">
+  <li>
+    <span class="ch-num">18</span>
+    <div class="ch-info">
+      <div class="ch-title">终极实战 —— 用计算着色器实现《康威生命游戏》</div>
+      <div class="ch-desc">双缓冲 · storage buffer 读写 · workgroup 共享内存 · WGSL + WESL 双版本</div>
+      <div class="ch-tags"><span class="ch-tag new">终极实战</span><span class="ch-tag">生命游戏</span><span class="ch-tag">全书总结</span></div>
+    </div>
+    <a class="ch-link" href="chapter18.html">打开 →</a>
+  </li>
+</ul>
+
+<!-- ===== 学习路线图 ===== -->
+<h2>🗺️ 学习路线图</h2>
+
+<div class="progress-bar">
+  <h4>课程进度</h4>
+  <div class="bar-outer"><div class="bar-inner"></div></div>
+  <div class="bar-text">18 / 18 章已完成 · 总计 810 KB · 全部可直接在浏览器中运行</div>
+</div>
+
+<table>
+  <tr><th>阶段</th><th>章节</th><th>核心技能</th><th>预计时间</th></tr>
+  <tr><td>🟢 基础入门</td><td>第 1-4 章</td><td>坐标、WGSL 语法、着色器概念</td><td>2-3 小时</td></tr>
+  <tr><td>🔵 3D 基础</td><td>第 5-7 章</td><td>立方体、矩阵旋转、颜色</td><td>2-3 小时</td></tr>
+  <tr><td>🟣 进阶工具</td><td>第 8-10 章</td><td>WESL、纹理采样、纹理图集</td><td>2-3 小时</td></tr>
+  <tr><td>🟠 体素世界</td><td>第 11-14 章</td><td>区块、计算着色器、批量渲染、实例化</td><td>3-4 小时</td></tr>
+  <tr><td>🔴 光照与优化</td><td>第 15-17 章</td><td>法线光照、Early-Z、Hi-Z</td><td>2-3 小时</td></tr>
+  <tr><td>⚪ 终极实战</td><td>第 18 章</td><td>计算着色器完整项目、生命游戏</td><td>1-2 小时</td></tr>
+</table>
+
+<!-- ===== 课程涵盖的技术 ===== -->
+<h2>🔧 课程涵盖的技术</h2>
+
+<table>
+  <tr><th>技术</th><th>角色</th><th>出现章节</th></tr>
+  <tr><td><strong>WGSL</strong>（WebGPU Shading Language）</td><td>GPU 着色器语言（全书主线）</td><td>第 2-18 章</td></tr>
+  <tr><td><strong>JavaScript</strong></td><td>CPU 端控制与数据准备</td><td>第 1-18 章</td></tr>
+  <tr><td><strong>WebGPU API</strong></td><td>浏览器 GPU 接口</td><td>第 2-18 章</td></tr>
+  <tr><td><strong>WESL</strong>（WGSL 超集）</td><td>调试宏、条件编译、模块导入</td><td>第 8 章</td></tr>
+  <tr><td><strong>Canvas 2D API</strong></td><td>CPU 端基础绘图</td><td>第 1 章</td></tr>
+  <tr><td><strong>HTML / CSS</strong></td><td>页面容器与样式</td><td>全部 18 章</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>WGSL 代码的通用性：</strong>课程中写的 WGSL 着色器代码<strong>无需修改</strong>就能在 wgpu（Rust）/ Bevy 引擎中使用。区别只在宿主端 API——JavaScript 的 <code>device.createBuffer()</code> vs Rust 的 <code>device.create_buffer()</code>。学好本课程的 WGSL，迁移到 wgpu 只需学习 Rust 端的调用方式。</p>
+</div>
+
+<!-- ===== 相关学习资源 ===== -->
+<h2>📚 相关学习资源</h2>
+
+<p>本课程聚焦 WGSL 着色器语言本身（浏览器 WebGPU 环境）。如果你想进一步学习 <strong>wgpu（Rust 实现）</strong>或其他图形学知识，以下资源值得参考：</p>
+
+<ul class="resource-list">
+  <li>
+    <h4>🦀 Learn Wgpu（中文版）</h4>
+    <p>系统讲解 wgpu（Rust 实现的 WebGPU）的教程，涵盖窗口创建、管线搭建、纹理、光照、实例化等完整内容。适合想用 Rust + wgpu 开发原生图形应用的学习者。</p>
+    <a class="res-link" href="https://jinleili.github.io/learn-wgpu-zh/" target="_blank">🔗 https://jinleili.github.io/learn-wgpu-zh/</a>
+  </li>
+  <li>
+    <h4>📖 WebGPU 官方规范</h4>
+    <p>WebGPU 和 WGSL 的官方标准文档，包含完整的 API 参考和着色器语言规范。适合作为查阅手册使用。</p>
+    <a class="res-link" href="https://www.w3.org/TR/webgpu/" target="_blank">🔗 https://www.w3.org/TR/webgpu/</a>
+    &nbsp;|&nbsp;
+    <a class="res-link" href="https://www.w3.org/TR/WGSL/" target="_blank">🔗 WGSL 规范</a>
+  </li>
+  <li>
+    <h4>🎮 WebGPU Samples</h4>
+    <p>WebGPU 官方示例集合，包含大量可运行的 WebGPU 代码示例，从基础三角形到高级特效。适合学完本课程后进阶练习。</p>
+    <a class="res-link" href="https://webgpu.github.io/webgpu-samples/" target="_blank">🔗 https://webgpu.github.io/webgpu-samples/</a>
+  </li>
+  <li>
+    <h4>📘 WebGPU Fundamentals</h4>
+    <p>英文 WebGPU 教程网站，内容详尽，从零基础到高级技巧。适合想深入理解 WebGPU 内部机制的学习者。</p>
+    <a class="res-link" href="https://webgpufundamentals.org/" target="_blank">🔗 https://webgpufundamentals.org/</a>
+  </li>
+  <li>
+    <h4>🦀 wgpu 官方文档</h4>
+    <p>wgpu 的 Rust API 文档，包含完整的类型定义和使用示例。适合用 Rust 开发图形应用时查阅。</p>
+    <a class="res-link" href="https://docs.rs/wgpu/" target="_blank">🔗 https://docs.rs/wgpu/</a>
+  </li>
+  <li>
+    <h4>🎨 Bevy Engine</h4>
+    <p>基于 wgpu 的 Rust 游戏引擎，使用 WGSL 作为着色器语言。适合想用 Rust 开发游戏的学习者。</p>
+    <a class="res-link" href="https://bevyengine.org/" target="_blank">🔗 https://bevyengine.org/</a>
+  </li>
+</ul>
+
+<!-- ===== 课程与 wgpu 的关系 ===== -->
+<h2>🦀 本课程与 wgpu / Bevy 的关系</h2>
+
+<p>本课程使用 <strong>WebGPU（浏览器 JavaScript API）</strong>作为教学环境，但课程中学习的 <strong>WGSL 着色器语言是通用的</strong>：</p>
+
+<table>
+  <tr><th></th><th>本课程（WebGPU）</th><th>wgpu（Rust）</th></tr>
+  <tr><td><strong>着色器语言</strong></td><td>WGSL ✅</td><td>WGSL ✅（完全通用）</td></tr>
+  <tr><td><strong>宿主语言</strong></td><td>JavaScript</td><td>Rust</td></tr>
+  <tr><td><strong>运行环境</strong></td><td>浏览器</td><td>原生桌面 / 移动端</td></tr>
+  <tr><td><strong>Buffer 创建</strong></td><td><code>device.createBuffer({...})</code></td><td><code>device.create_buffer(&desc)</code></td></tr>
+  <tr><td><strong>管线创建</strong></td><td><code>device.createRenderPipeline({...})</code></td><td><code>device.create_render_pipeline(&desc)</code></td></tr>
+  <tr><td><strong>学习门槛</strong></td><td>🟢 低（双击 HTML 即可）</td><td>🟡 中（需安装 Rust 工具链）</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>建议学习路径：</strong>先学完本课程掌握 WGSL 基础 → 然后参考 <a href="https://jinleili.github.io/learn-wgpu-zh/" target="_blank">Learn Wgpu 中文版</a> 学习 Rust 端的 API 调用 → 最后用 Bevy 引擎开发自己的体素游戏。WGSL 着色器代码可以直接复用！</p>
+</div>
+
+<hr>
+
+<div style="text-align:center; color:#8b949e; margin-top:48px;">
+  <p>⛏️ 《体素世界的光影之旅》 · 全书 18 章 · 810 KB · 双击 HTML 即可学习</p>
+  <p style="font-size:14px;">技术栈：WebGPU + WGSL + JavaScript · 类比锚点：《我的世界》</p>
+</div>
+
+</div><!-- .container -->
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>window.addEventListener("scroll", function() {
+  document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none";
+});</script>
+
+</body>
+</html>
