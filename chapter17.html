@@ -893,6 +893,33 @@ console.log("   });");</code></pre>
 <hr>
 
 <div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch17">
+<p><strong>1. Hi-Z和Early-Z的主要区别是？</strong></p>
+<label><input type="radio" name="q1_ch17" value="a"> 没有区别</label><br>
+<label><input type="radio" name="q1_ch17" value="b"> Hi-Z是几何体级剔除，Early-Z是像素级剔除</label><br>
+<label><input type="radio" name="q1_ch17" value="c"> Hi-Z更慢</label><br>
+<p><strong>2. Hi-Z金字塔的作用是？</strong></p>
+<label><input type="radio" name="q2_ch17" value="a"> 存储纹理</label><br>
+<label><input type="radio" name="q2_ch17" value="b"> 为深度缓冲创建多级缩小版本，用于快速判断遮挡</label><br>
+<label><input type="radio" name="q2_ch17" value="c"> 存储颜色</label><br>
+<button onclick="checkQuiz_ch17()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch17" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>深度金字塔</strong>——为深度缓冲创建多级缩小版本</li>
+<li><strong>几何体级剔除</strong>——在画整个物体前先粗判是否被遮挡</li>
+<li><strong>与视锥体协同</strong>——先剔除视野外，再剔除被遮挡的</li>
+<li><strong>Early-Z vs Hi-Z</strong>——像素级 vs 几何体级，可以同时使用</li>
+</ul>
+</div>
 <h2>🔮 下一章预告</h2>
 <p>在这一章，我们学习了Hi-Z剔除——一种"几何体级"的深度测试优化技术。通过为深度缓冲创建金字塔，我们可以快速判断几何体是否被遮挡，显著减少渲染成本。但你可能还有一个疑问：<strong>"这些优化技术能用在更复杂的场景中吗？比如模拟生命游戏？"</strong></p>
 <p>在<strong>第18章</strong>中，我们将：</p>
@@ -908,6 +935,15 @@ console.log("   });");</code></pre>
 
 <!-- ============================================================ -->
 <script>
+function checkQuiz_ch17() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch17"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch17"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch17").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
 // =====================================================
 // 互动演示1：Hi-Z金字塔可视化
 // =====================================================

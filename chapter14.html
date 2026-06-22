@@ -686,6 +686,33 @@ fn vertexMain(
 <hr>
 
 <div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch14">
+<p><strong>1. 实例化渲染可以用几次DrawCall绘制多个相同物体？</strong></p>
+<label><input type="radio" name="q1_ch14" value="a"> 每个物体一次</label><br>
+<label><input type="radio" name="q1_ch14" value="b"> 只需要1次</label><br>
+<label><input type="radio" name="q1_ch14" value="c"> 需要2次</label><br>
+<p><strong>2. @builtin(instance_index)的作用是？</strong></p>
+<label><input type="radio" name="q2_ch14" value="a"> 获取顶点编号</label><br>
+<label><input type="radio" name="q2_ch14" value="b"> 获取当前实例的编号</label><br>
+<label><input type="radio" name="q2_ch14" value="c"> 获取像素位置</label><br>
+<button onclick="checkQuiz_ch14()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch14" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>实例化</strong>——1次DrawCall绘制多个相同物体</li>
+<li><strong>instance buffer</strong>——存储每个实例的偏移矩阵</li>
+<li><strong>@builtin(instance_index)</strong>——着色器中获取当前实例编号</li>
+<li><strong>数据对齐</strong>——实例化缓冲区的步长和对齐规则</li>
+</ul>
+</div>
 <h2>🔮 下一章预告</h2>
 <p>在这一章，我们学会了实例化渲染——用一次 DrawCall 绘制成百上千个相同的方块。但你可能注意到，我们的方块看起来都是"平"的——没有立体感，分不清正面和侧面。</p>
 <p>在<strong>第15章</strong>中，我们将学习：</p>
@@ -702,6 +729,15 @@ fn vertexMain(
 
 <!-- ============================================================ -->
 <script>
+function checkQuiz_ch14() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch14"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch14"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch14").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
 // =====================================================
 // 互动演示：实例化渲染 100 个方块
 // =====================================================

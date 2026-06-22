@@ -1236,8 +1236,35 @@ device.queue.writeBuffer(paramsBuffer, 0, paramsData);</code></pre>
 
 <hr>
 
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch18">
+<p><strong>1. 康威生命游戏中，死细胞复活需要几个活邻居？</strong></p>
+<label><input type="radio" name="q1_ch18" value="a"> 2个</label><br>
+<label><input type="radio" name="q1_ch18" value="b"> 恰好3个</label><br>
+<label><input type="radio" name="q1_ch18" value="c"> 任意数量</label><br>
+<p><strong>2. 双缓冲的作用是？</strong></p>
+<label><input type="radio" name="q2_ch18" value="a"> 让画面更清晰</label><br>
+<label><input type="radio" name="q2_ch18" value="b"> 两个缓冲区交替读写，保证所有细胞基于同一帧数据计算</label><br>
+<label><input type="radio" name="q2_ch18" value="c"> 减少内存</label><br>
+<button onclick="checkQuiz_ch18()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch18" style="margin-top:10px;"></div>
+</div>
+</div>
+
 <!-- ========== 模块G：全书总结 ========== -->
 <div class="finale-box">
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>康威生命游戏</strong>——活细胞2或3邻居存活，死细胞3邻居复活</li>
+<li><strong>双缓冲</strong>——两个缓冲区交替读写，保证计算正确</li>
+<li><strong>计算着色器实战</strong>——@compute + storage buffer + workgroup共享内存</li>
+<li><strong>全书回顾</strong>——从坐标到光照，18章完整学习历程</li>
+</ul>
+</div>
 <h2>🔮 全书总结：体素世界的光影之旅</h2>
 
 <p style="font-size: 1.2em; color: #f0f6fc; margin-bottom: 24px;">
@@ -1292,6 +1319,15 @@ GPU编程也是如此——用简单的着色器规则，渲染出令人惊叹�
 
 <!-- ============================================================ -->
 <script>
+function checkQuiz_ch18() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch18"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch18"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch18").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
 // =====================================================
 // 互动演示：康威生命游戏
 // 使用Canvas 2D实现（CPU版本，概念与GPU版本一致）

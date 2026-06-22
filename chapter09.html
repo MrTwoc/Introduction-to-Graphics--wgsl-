@@ -146,6 +146,10 @@
 <p>两件事独立——位置坐标管"挂在哪"，UV坐标管"显示什么"。</p>
 </div>
 
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong>UV坐标在第10章（纹理图集）中会进一步深化——学习如何通过UV偏移从一张大图中选择不同区域。在第15章（法线与光照）中，法线数据也通过类似的 @location 通道传递。</p>
+</div>
+
 <h3>UV坐标的插值——三角形内部的UV是怎么来的？</h3>
 
 <p>你可能会问："三角形有3个顶点，每个顶点有自己的UV坐标。那三角形<strong>内部</strong>的像素，UV坐标是多少？"</p>
@@ -620,6 +624,13 @@ console.log("棋盘格纹理：" + texSize + "×" + texSize + " = " + texBytes +
 var atlasSize = 256, tileSize = 16, totalTiles = (atlasSize/tileSize)*(atlasSize/tileSize);
 console.log("图集示例：" + atlasSize + "×" + atlasSize + " 可容纳 " + totalTiles + " 种纹理，切换仅1次");</code></pre>
 
+<div class="tip-box">
+<p><strong>拓展阅读：Mipmap（多级纹理）</strong></p>
+<p>当纹理被缩得很小时（比如远处的方块），像素会挤在一起产生"锯齿"。<strong>Mipmap</strong> 是一种预生成的"缩小版纹理链"——GPU 自动为你的纹理生成 1/2、1/4、1/8... 大小的版本，远处用小版本，近处用大版本。</p>
+<p>在 WebGPU 中，创建纹理时只需在 usage 中加上 <code>GPUTextureUsage.RENDER_ATTACHMENT</code>，然后用 <code>device.createTexture({...})</code> 时指定 <code>mipLevelCount</code>。采样器会自动选择合适的 mipmap 级别。</p>
+<p>这就像《我的世界》的"远距离纹理优化"——远处的方块用模糊一点的纹理，近处用清晰的，既省 GPU 带宽又减少锯齿。详细用法可参考 <a href="https://webgpufundamentals.org/" target="_blank">WebGPU Fundamentals</a>。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块F：常见卡壳点 ========== -->
@@ -705,6 +716,37 @@ var bg = device.createBindGroup({ layout:bgl, entries:[
 ]});</code></pre>
 
 <hr>
+
+<!-- ========== 📝 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch09">
+<p><strong>1. UV坐标中U代表什么方向？</strong></p>
+<label><input type="radio" name="q1_ch09" value="a"> 上下</label><br>
+<label><input type="radio" name="q1_ch09" value="b"> 从左到右</label><br>
+<label><input type="radio" name="q1_ch09" value="c"> 前后</label><br>
+<br>
+<p><strong>2. nearest和linear采样模式的区别是？</strong></p>
+<label><input type="radio" name="q2_ch09" value="a"> 没有区别</label><br>
+<label><input type="radio" name="q2_ch09" value="b"> nearest是像素风（锯齿），linear是平滑（模糊）</label><br>
+<label><input type="radio" name="q2_ch09" value="c"> nearest更快</label><br>
+<button onclick="checkQuiz_ch09()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch09" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 📋 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>UV坐标</strong>——纹理上的百分比位置(U从左到右，V从上到下)</li>
+<li><strong>textureSample()</strong>——根据UV坐标从纹理中"取颜色"</li>
+<li><strong>sampler</strong>——控制采样模式(nearest像素风 / linear平滑)</li>
+<li><strong>程序生成纹理</strong>——不需要外部图片，用代码生成棋盘格</li>
+</ul>
+</div>
 
 <!-- ========== 模块G：下一章预告 ========== -->
 <div class="nav-box">
@@ -904,6 +946,17 @@ var bg = device.createBindGroup({ layout:bgl, entries:[
 <script>window.addEventListener("scroll", function() {
     document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none";
 });</script>
+<script>
+function checkQuiz_ch09() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch09"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch09"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch09").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 全部正确！':' 再想想看～') + '</span>';
+}
+</script>
 
 </body>
 </html>

@@ -451,6 +451,37 @@ console.log("每种纹理大小: " + tileSize + "×" + tileSize + " = " + (tileS
 
 <hr>
 
+<!-- ========== 📝 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch10">
+<p><strong>1. 纹理图集的UV偏移公式是？</strong></p>
+<label><input type="radio" name="q1_ch10" value="a"> uv + offset</label><br>
+<label><input type="radio" name="q1_ch10" value="b"> uv × 缩小比例 + 偏移量</label><br>
+<label><input type="radio" name="q1_ch10" value="c"> uv × offset</label><br>
+<br>
+<p><strong>2. 使用纹理图集的最大好处是？</strong></p>
+<label><input type="radio" name="q2_ch10" value="a"> 让纹理更清晰</label><br>
+<label><input type="radio" name="q2_ch10" value="b"> 所有方块共用1张纹理，Draw Call不增加</label><br>
+<label><input type="radio" name="q2_ch10" value="c"> 减少内存</label><br>
+<button onclick="checkQuiz_ch10()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch10" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 📋 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>UV偏移公式</strong>——缩小 + 偏移，跳到图集的正确区域</li>
+<li><strong>材质ID</strong>——通过顶点数据传递，每个面可以用不同纹理</li>
+<li><strong>纹理图集优势</strong>——所有方块共用1张纹理，Draw Call不增加</li>
+<li><strong>纹理数组</strong>——更高级的方案（拓展了解）</li>
+</ul>
+</div>
+
 <div class="nav-box">
 <h2>🔮 下一章预告</h2>
 <p>在这一章，我们实现了完整的纹理图集系统——一个方块可以有不同的面（草顶、土侧面、石底面）。但到目前为止，我们只有一个方块。《我的世界》的世界是由<strong>成千上万个方块</strong>组成的！</p>
@@ -610,6 +641,17 @@ console.log("每种纹理大小: " + tileSize + "×" + tileSize + " = " + (tileS
 
 <button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>window.addEventListener("scroll", function(){ document.getElementById("backTop").style.display=window.scrollY>400?"block":"none"; });</script>
+<script>
+function checkQuiz_ch10() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch10"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch10"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch10").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 全部正确！':' 再想想看～') + '</span>';
+}
+</script>
 
 </body>
 </html>

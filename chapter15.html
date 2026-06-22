@@ -132,6 +132,10 @@
 <p>在《我的世界》里种一片向日葵，每朵花都朝着太阳的方向。法线就像向日葵的"朝向"——有的朝上（顶面），有的朝侧面（东面/西面），有的朝下（底面）。向日葵朝向太阳的"角度"决定了它能接收多少阳光——法线朝向光源的"角度"决定了表面能接收多少光。</p>
 </div>
 
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong>法线数据和颜色数据一样，通过 @location 通道从顶点着色器传递到片元着色器——这和第9章（纹理采样）中传递UV坐标的方式完全一样。</p>
+</div>
+
 <h3>光线方向——光从哪里来？</h3>
 
 <p>在光照计算中，我们需要知道<strong>光从哪个方向照过来</strong>。光线方向也是一个 vec3 向量，长度为1，指向光线射来的方向。</p>
@@ -865,6 +869,33 @@ let normal = NORMAL_TABLE[idx];  // NORMAL_TABLE[2] = (0, 1, 0)</code></pre>
 
 <!-- ========== 模块G：下一章预告 ========== -->
 <div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch15">
+<p><strong>1. 法线表示什么？</strong></p>
+<label><input type="radio" name="q1_ch15" value="a"> 物体的颜色</label><br>
+<label><input type="radio" name="q1_ch15" value="b"> 表面的朝向（上/下/左/右/前/后）</label><br>
+<label><input type="radio" name="q1_ch15" value="c"> 物体的大小</label><br>
+<p><strong>2. 漫反射光照中，"朝向对得越齐"会怎样？</strong></p>
+<label><input type="radio" name="q2_ch15" value="a"> 越暗</label><br>
+<label><input type="radio" name="q2_ch15" value="b"> 越亮</label><br>
+<label><input type="radio" name="q2_ch15" value="c"> 没有变化</label><br>
+<button onclick="checkQuiz_ch15()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch15" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>法线</strong>——表面的朝向(上/下/左/右/前/后)</li>
+<li><strong>漫反射</strong>——"朝向对得越齐就越亮"</li>
+<li><strong>环境光</strong>——保证没有面完全黑暗</li>
+<li><strong>法线压缩</strong>——6个方向用整数0~5编码，节省内存</li>
+</ul>
+</div>
 <h2>🔮 下一章预告</h2>
 <p>在这一章，我们学会了法线与漫反射光照——方块终于有了<strong>立体感</strong>！但你可能注意到一个问题：当方块堆叠在一起时，有些<strong>本该被遮挡的面</strong>还是被绘制了出来——这浪费了GPU的计算资源。</p>
 <p>在<strong>第16章</strong>中，我们将学习：</p>
@@ -881,6 +912,15 @@ let normal = NORMAL_TABLE[idx];  // NORMAL_TABLE[2] = (0, 1, 0)</code></pre>
 
 <!-- ============================================================ -->
 <script>
+function checkQuiz_ch15() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch15"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch15"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch15").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
 // =====================================================
 // 互动演示：方块的漫反射光照
 // =====================================================

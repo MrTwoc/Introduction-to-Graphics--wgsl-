@@ -893,6 +893,36 @@ frameCount = frameCount + 1;  // 把盒子里的数字取出来，加1，再放�
 
 <hr>
 
+<!-- ========== 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch01">
+<p><strong>1. 在画布坐标系中，(0,0)在哪个位置？</strong></p>
+<label><input type="radio" name="q1" value="a"> 左上角</label><br>
+<label><input type="radio" name="q1" value="b"> 中心</label><br>
+<label><input type="radio" name="q1" value="c"> 右下角</label><br>
+<p><strong>2. 百分制归一化中，坐标范围是？</strong></p>
+<label><input type="radio" name="q2" value="a"> 0到100</label><br>
+<label><input type="radio" name="q2" value="b"> -1到+1</label><br>
+<label><input type="radio" name="q2" value="c"> -100到+100</label><br>
+<button onclick="checkQuiz_ch01()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch01" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>方格纸坐标系</strong>——用两个数字(x,y)定位屏幕上的点</li>
+<li><strong>百分制归一化</strong>——把坐标压缩到-1到+1的范围，适配任何屏幕</li>
+<li><strong>Canvas 2D API</strong>——用JavaScript在画布上画三角形</li>
+<li><strong>帧率概念</strong>——requestAnimationFrame实现"每帧重绘"</li>
+</ul>
+</div>
+
 <!-- ========== GPU 预告 ========== -->
 <h2>🔮 下一章预告</h2>
 
@@ -1213,6 +1243,15 @@ function toCanvasY(percentY, canvas) {
 
     requestAnimationFrame(drawFrame);
 })();
+
+function checkQuiz_ch01() {
+    var correct = 0, total = 2;
+    var ans1 = document.querySelector('input[name="q1"]:checked');
+    var ans2 = document.querySelector('input[name="q2"]:checked');
+    if (ans1 && ans1.value === "a") correct++;
+    if (ans2 && ans2.value === "b") correct++;
+    document.getElementById("quiz-result-ch01").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
 </script>
 
 </div><!-- .container -->

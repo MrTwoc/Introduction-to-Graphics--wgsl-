@@ -671,6 +671,33 @@ pass.draw(1000, 9);  // 绘制1000个顶点，9个实例（9个区块）</code><
 
 <!-- ========== 模块G：下一章预告 ========== -->
 <div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch13">
+<p><strong>1. 区块偏移的计算方法是？</strong></p>
+<label><input type="radio" name="q1_ch13" value="a"> 乘法</label><br>
+<label><input type="radio" name="q1_ch13" value="b"> 加法（原始坐标+偏移量）</label><br>
+<label><input type="radio" name="q1_ch13" value="c"> 除法</label><br>
+<p><strong>2. 合并缓冲区提交的好处是？</strong></p>
+<label><input type="radio" name="q2_ch13" value="a"> 让颜色更丰富</label><br>
+<label><input type="radio" name="q2_ch13" value="b"> 减少CPU→GPU通信次数</label><br>
+<label><input type="radio" name="q2_ch13" value="c"> 让方块更大</label><br>
+<button onclick="checkQuiz_ch13()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch13" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>区块偏移</strong>——每个区块从世界原点加上各自的(x,z)偏移量</li>
+<li><strong>3×3网格</strong>——循环生成9个区块，每个独立顶点缓冲区</li>
+<li><strong>合并缓冲区</strong>——把多个区块数据合并到一个GPUBuffer，减少上传次数</li>
+<li><strong>渲染队列</strong>——一次提交多个绘制命令</li>
+</ul>
+</div>
 <h2>🔮 下一章预告</h2>
 <p>在这一章，我们学会了<strong>批量渲染多个区块</strong>——用循环生成9个区块，为每个区块创建顶点缓冲区，然后一次提交绘制。但你可能注意到一个问题：<strong>"每个区块都需要单独的绘制调用，当区块数量很多时，CPU会不会成为瓶颈？"</strong></p>
 <p>在<strong>第14章</strong>中，我们将学习：</p>
@@ -687,6 +714,15 @@ pass.draw(1000, 9);  // 绘制1000个顶点，9个实例（9个区块）</code><
 
 <!-- ============================================================ -->
 <script>
+function checkQuiz_ch13() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch13"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch13"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch13").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
 // =====================================================
 // 互动演示：多区块网格渲染
 // =====================================================

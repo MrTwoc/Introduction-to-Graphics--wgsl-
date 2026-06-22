@@ -577,6 +577,94 @@
 <p><strong>建议学习路径：</strong>先学完本课程掌握 WGSL 基础 → 然后参考 <a href="https://jinleili.github.io/learn-wgpu-zh/" target="_blank">Learn Wgpu 中文版</a> 学习 Rust 端的 API 调用 → 最后用 Bevy 引擎开发自己的体素游戏。WGSL 着色器代码可以直接复用！</p>
 </div>
 
+<!-- ===== 常见问题 / 故障排除 ===== -->
+<h2>🔧 常见问题 / 故障排除</h2>
+
+<div class="nav-box" style="border-color: #d29922;">
+<h3 style="color: #d29922; margin-top: 0;">WebGPU 初始化失败</h3>
+<p><strong>症状：</strong>页面显示红色错误"❌ 浏览器不支持 WebGPU"或"❌ 无法获取 WebGPU 适配器"。</p>
+<p><strong>解决方案：</strong></p>
+<ul>
+<li>确认使用 <strong>Chrome 113+</strong> 或 <strong>Edge 113+</strong>（在地址栏输入 <code>chrome://version</code> 查看版本）</li>
+<li>确认显卡驱动已更新到最新版本</li>
+<li>在 Chrome 地址栏输入 <code>chrome://flags/#enable-unsafe-webgpu</code>，确认 WebGPU 未被禁用</li>
+<li>Firefox 用户需要 <strong>Firefox Nightly</strong> 版本并手动开启</li>
+</ul>
+</div>
+
+<div class="nav-box" style="border-color: #d29922;">
+<h3 style="color: #d29922; margin-top: 0;">画布显示黑色但没有图形</h3>
+<p><strong>症状：</strong>页面加载正常，画布区域是黑色的，但看不到三角形或立方体。</p>
+<p><strong>解决方案：</strong></p>
+<ul>
+<li>按 <strong>F12</strong> 打开开发者工具，查看 Console 是否有红色错误信息</li>
+<li>检查着色器编译错误——WGSL 语法错误会在 Console 中显示具体行号</li>
+<li>确认顶点数据没有全为 0（三角形可能被画在了屏幕外）</li>
+</ul>
+</div>
+
+<div class="nav-box" style="border-color: #d29922;">
+<h3 style="color: #d29922; margin-top: 0;">立方体看起来是"扁的"或变形</h3>
+<p><strong>症状：</strong>立方体不像立方体，被压扁或拉伸了。</p>
+<p><strong>解决方案：</strong></p>
+<ul>
+<li>检查透视投影矩阵的 <strong>宽高比（aspect ratio）</strong>是否正确——应该是 <code>canvas.width / canvas.height</code></li>
+<li>检查画布的 <code>width</code> 和 <code>height</code> 属性是否与 CSS 显示尺寸匹配</li>
+</ul>
+</div>
+
+<div class="nav-box" style="border-color: #d29922;">
+<h3 style="color: #d29922; margin-top: 0;">页面打开后很卡 / 帧率低</h3>
+<p><strong>症状：</strong>动画不流畅，Console 显示 FPS 远低于 60。</p>
+<p><strong>解决方案：</strong></p>
+<ul>
+<li>关闭其他占用 GPU 的标签页和应用</li>
+<li>在 Console 输入 <code>console.log(canvas.width, canvas.height)</code> 确认画布分辨率没有过大</li>
+<li>检查是否有无限循环的 <code>requestAnimationFrame</code> 没有正确停止</li>
+</ul>
+</div>
+
+<div class="nav-box" style="border-color: #d2a8ff;">
+<h3 style="color: #d2a8ff; margin-top: 0;">🛠️ 调试工具推荐</h3>
+<p>当着色器出错或性能不佳时，以下工具可以帮你快速定位问题：</p>
+<ul>
+<li><strong>Chrome DevTools → Console</strong>（F12）——查看 WebGPU 错误信息和着色器编译日志。本课程所有"性能验证"代码都在这里运行。</li>
+<li><strong>Chrome DevTools → Performance</strong>——录制帧率和 GPU 时间，找出性能瓶颈。</li>
+<li><strong><a href="https://chrome.google.com/webstore/detail/webgpu-inspector" target="_blank">WebGPU Inspector</a></strong>——Chrome 扩展，可以查看 WebGPU 对象（Buffer、Texture、Pipeline 等）的状态和调用记录。</li>
+<li><strong><a href="https://wgsl-analyzer.github.io/" target="_blank">wgsl-analyzer</a></strong>——VS Code 扩展，为 WGSL 代码提供语法高亮、错误检查和自动补全。</li>
+</ul>
+<p>建议在学习过程中保持 F12 开着——Console 中的红色错误信息是最好的"老师"。</p>
+</div>
+
+<!-- ===== 术语速查表 ===== -->
+<h2>📖 术语速查表</h2>
+
+<table>
+  <tr><th>术语</th><th>英文</th><th>含义</th><th>首次出现</th></tr>
+  <tr><td><strong>着色器</strong></td><td>Shader</td><td>运行在 GPU 上的小程序，告诉 GPU 怎么处理每个顶点/像素</td><td>第 2 章</td></tr>
+  <tr><td><strong>顶点</strong></td><td>Vertex</td><td>3D 模型上的一个角点，用坐标描述位置</td><td>第 2 章</td></tr>
+  <tr><td><strong>片元</strong></td><td>Fragment</td><td>像素的"前身"，GPU 还没最终确定颜色时的中间状态</td><td>第 2 章</td></tr>
+  <tr><td><strong>向量</strong></td><td>Vector</td><td>一组数字打包在一起（vec2=2个, vec3=3个, vec4=4个）</td><td>第 3 章</td></tr>
+  <tr><td><strong>矩阵</strong></td><td>Matrix</td><td>4×4 的数字表格，用于坐标变换（旋转/缩放/平移）</td><td>第 6 章</td></tr>
+  <tr><td><strong>Uniform</strong></td><td>Uniform</td><td>CPU 传给 GPU 的"共享数据"，所有顶点/像素读到同样的值</td><td>第 6 章</td></tr>
+  <tr><td><strong>MVP</strong></td><td>Model-View-Projection</td><td>模型矩阵 × 视图矩阵 × 投影矩阵的组合变换</td><td>第 6 章</td></tr>
+  <tr><td><strong>UV 坐标</strong></td><td>UV Coordinates</td><td>纹理上的百分比位置（U=左右, V=上下）</td><td>第 9 章</td></tr>
+  <tr><td><strong>纹理图集</strong></td><td>Texture Atlas</td><td>多张小纹理拼成一张大图，通过 UV 偏移选择不同区域</td><td>第 9 章</td></tr>
+  <tr><td><strong>采样器</strong></td><td>Sampler</td><td>控制"怎么从纹理取颜色"的工具（nearest/linear）</td><td>第 9 章</td></tr>
+  <tr><td><strong>区块</strong></td><td>Chunk</td><td>《我的世界》世界的基本"积木块"（通常 16×16×16）</td><td>第 11 章</td></tr>
+  <tr><td><strong>计算着色器</strong></td><td>Compute Shader</td><td>纯数据计算的着色器，不直接画图</td><td>第 12 章</td></tr>
+  <tr><td><strong>工作组</strong></td><td>Workgroup</td><td>计算着色器中一组同时执行的线程</td><td>第 12 章</td></tr>
+  <tr><td><strong>实例化渲染</strong></td><td>Instancing</td><td>1 次 DrawCall 绘制多个相同物体的技术</td><td>第 14 章</td></tr>
+  <tr><td><strong>法线</strong></td><td>Normal</td><td>表面的朝向（上/下/左/右/前/后）</td><td>第 15 章</td></tr>
+  <tr><td><strong>漫反射</strong></td><td>Diffuse</td><td>"朝向对得越齐就越亮"的光照模型</td><td>第 15 章</td></tr>
+  <tr><td><strong>深度测试</strong></td><td>Depth Test</td><td>判断"哪个物体在前面"的机制</td><td>第 16 章</td></tr>
+  <tr><td><strong>Early-Z</strong></td><td>Early Depth Test</td><td>在片元着色器前先做深度测试，丢弃被遮挡片元</td><td>第 16 章</td></tr>
+  <tr><td><strong>Hi-Z</strong></td><td>Hierarchical Z</td><td>用深度金字塔做几何体级剔除</td><td>第 17 章</td></tr>
+  <tr><td><strong>Draw Call</strong></td><td>Draw Call</td><td>CPU 向 GPU 下达的一次"画！"命令</td><td>第 10 章</td></tr>
+  <tr><td><strong>缓冲区</strong></td><td>Buffer</td><td>GPU 内存中的一块数据存储区域</td><td>第 2 章</td></tr>
+  <tr><td><strong>光栅化</strong></td><td>Rasterization</td><td>GPU 把三角形变成像素列表的过程（自动完成）</td><td>第 4 章</td></tr>
+</table>
+
 <hr>
 
 <div style="text-align:center; color:#8b949e; margin-top:48px;">

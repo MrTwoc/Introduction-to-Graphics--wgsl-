@@ -165,6 +165,10 @@ var&lt;storage, read_write&gt; blockData: array&lt;u32&gt;;
 </ul>
 </div>
 
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong>计算着色器在第4章（着色器三兄弟）中作为概念介绍过，现在终于动手写代码了！在第18章（生命游戏）中，计算着色器会被用于更复杂的并行模拟——双缓冲 + 工作组共享内存。</p>
+</div>
+
 <h3>C2：@compute 的完整语法</h3>
 
 <pre><code>// ===== 计算着色器基本结构 =====
@@ -539,6 +543,37 @@ await buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回</code></pre>
 
 <hr>
 
+<!-- ========== 📝 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch12">
+<p><strong>1. @workgroup_size(8,8,8)表示一个工作组有多少个线程？</strong></p>
+<label><input type="radio" name="q1_ch12" value="a"> 24</label><br>
+<label><input type="radio" name="q1_ch12" value="b"> 512（8×8×8）</label><br>
+<label><input type="radio" name="q1_ch12" value="c"> 64</label><br>
+<br>
+<p><strong>2. 计算着色器的输出是什么？</strong></p>
+<label><input type="radio" name="q2_ch12" value="a"> 像素颜色</label><br>
+<label><input type="radio" name="q2_ch12" value="b"> 计算结果写入storage buffer</label><br>
+<label><input type="radio" name="q2_ch12" value="c"> 顶点位置</label><br>
+<button onclick="checkQuiz_ch12()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch12" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 📋 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>@compute</strong>——首次编写计算着色器，GPU并行执行</li>
+<li><strong>@workgroup_size(8,8,8)</strong>——工作组大小，每组512个线程</li>
+<li><strong>global_invocation_id</strong>——每个线程的全局编号</li>
+<li><strong>storage buffer</strong>——GPU可读写的存储缓冲区</li>
+</ul>
+</div>
+
 <!-- ========== 模块G：下一章预告 ========== -->
 <div class="nav-box">
 <h2>🔮 下一章预告</h2>
@@ -781,6 +816,17 @@ await buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回</code></pre>
 
 <button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>window.addEventListener("scroll",function(){document.getElementById("backTop").style.display=window.scrollY>400?"block":"none";});</script>
+<script>
+function checkQuiz_ch12() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch12"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch12"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch12").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 全部正确！':' 再想想看～') + '</span>';
+}
+</script>
 
 </body>
 </html>

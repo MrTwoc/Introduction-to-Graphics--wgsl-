@@ -863,6 +863,37 @@ fn vertexMain(@location(0) pos: vec3f) -> @builtin(position) vec4f {
 
 <hr>
 
+<!-- ========== 📝 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch08">
+<p><strong>1. WESL和WGSL的关系是？</strong></p>
+<label><input type="radio" name="q1_ch08" value="a"> 完全不同的语言</label><br>
+<label><input type="radio" name="q1_ch08" value="b"> WESL是WGSL的超集，包含所有WGSL功能</label><br>
+<label><input type="radio" name="q1_ch08" value="c"> WGSL是WESL的超集</label><br>
+<br>
+<p><strong>2. #ifdef的作用是？</strong></p>
+<label><input type="radio" name="q2_ch08" value="a"> 定义变量</label><br>
+<label><input type="radio" name="q2_ch08" value="b"> 条件编译，根据是否定义了宏来决定是否编译某段代码</label><br>
+<label><input type="radio" name="q2_ch08" value="c"> 循环</label><br>
+<button onclick="checkQuiz_ch08()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch08" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 📋 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>WESL是WGSL的超集</strong>——包含所有WGSL功能 + 额外增强</li>
+<li><strong>调试宏println!()</strong>——GPU版的console.log，方便排查着色器问题</li>
+<li><strong>条件编译#ifdef</strong>——一键开关调试代码，生产环境零开销</li>
+<li><strong>重要结论</strong>——WESL非官方标准，WGSL才是通用基础</li>
+</ul>
+</div>
+
 <div class="nav-box">
 <h2>🔮 下一章预告</h2>
 <p>在这一章，我们了解了WESL——WGSL的超集语言。我们学会了类型简写（vec3f）、调试宏（println!）、条件编译（#ifdef）和宏定义（#define）。这些都是"锦上添花"的功能——WGSL本身已经足够强大。</p>
@@ -981,6 +1012,17 @@ fn vertexMain(@location(0) pos: vec3f) -> @builtin(position) vec4f {
 
 <button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>window.addEventListener("scroll", function() { document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none"; });</script>
+<script>
+function checkQuiz_ch08() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch08"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch08"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch08").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 全部正确！':' 再想想看～') + '</span>';
+}
+</script>
 
 </body>
 </html>

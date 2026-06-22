@@ -571,6 +571,37 @@ var fc = 0, lt = performance.now();
 
 <hr>
 
+<!-- ===================== 模块F3：📝 本章自测 ===================== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch07">
+<p><strong>1. per-vertex color是什么意思？</strong></p>
+<label><input type="radio" name="q1_ch07" value="a"> 整个物体一个颜色</label><br>
+<label><input type="radio" name="q1_ch07" value="b"> 每个顶点携带自己的颜色</label><br>
+<label><input type="radio" name="q1_ch07" value="c"> 每个像素一个颜色</label><br>
+<br>
+<p><strong>2. cullMode: "back"的作用是？</strong></p>
+<label><input type="radio" name="q2_ch07" value="a"> 让物体变大</label><br>
+<label><input type="radio" name="q2_ch07" value="b"> 剔除背面三角形，减少绘制工作量</label><br>
+<label><input type="radio" name="q2_ch07" value="c"> 让颜色更亮</label><br>
+<button onclick="checkQuiz_ch07()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch07" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ===================== 模块F2：📋 本章小结 ===================== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>整合前6章</strong>——3D坐标 + 颜色 + 着色器 + 矩阵旋转合为一体</li>
+<li><strong>per-vertex color</strong>——每个顶点携带自己的颜色，GPU自动插值</li>
+<li><strong>cullMode: "back"</strong>——剔除背面三角形，减少一半绘制工作量</li>
+<li><strong>6面6色</strong>——用《我的世界》风格配色给立方体不同面着色</li>
+</ul>
+</div>
+
 <!-- ===================== 模块G：🔮 下一章预告 ===================== -->
 <div class="nav-box">
 <h2>🔮 下一章预告</h2>
@@ -596,6 +627,17 @@ var fc = 0, lt = performance.now();
 
 <button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>window.addEventListener("scroll", function() { document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none"; });</script>
+<script>
+function checkQuiz_ch07() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch07"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch07"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch07").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 全部正确！':' 再想想看～') + '</span>';
+}
+</script>
 
 <script>
 // 绘制网格背景

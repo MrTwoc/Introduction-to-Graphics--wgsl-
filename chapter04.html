@@ -508,7 +508,47 @@ console.log("记住三问判断法：位置→顶点 | 颜色→片元 | 数据�
 
 <p>因为计算着色器的设计目的就是"纯计算"——它不经过渲染管线的"光栅化"步骤。它没有"像素位置"的概念，所以不能直接输出颜色。但它的计算结果可以被其他着色器使用——比如计算着色器生成地形数据，顶点着色器用这些数据来放置方块，片元着色器给方块上色。</p>
 
+<h3>卡壳点 6："GPU是怎么做到同时处理成千上万个像素的？"</h3>
+
+<p>GPU内部有大量的<strong>计算核心</strong>（可以理解为"微型工人"）。一个现代GPU可能有几千个核心，它们被分成很多<strong>工作组</strong>（Workgroup）。</p>
+
+<div class="analogy-box">
+<p>想象《我的世界》里有一个<strong>超大型工地</strong>，工地被分成了很多<strong>施工小队</strong>。每个小队有32个或64个工人（核心），他们<strong>同时</strong>做同样的工作——但每个人处理不同的方块。一个小队处理完后，立刻接下一个任务。这就是GPU的并行原理。</p>
+</div>
+
+<p>在计算着色器中，<code>@workgroup_size(8,8,8)</code> 就是在定义"每个施工小队有多少人"。选择 8×8×8=512 是因为大多数GPU的核心数量是32或64的倍数，512刚好可以被整除，不会浪费核心。</p>
+
 <hr>
+
+<!-- ========== 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch04">
+<p><strong>1. 负责确定"每个像素显示什么颜色"的是？</strong></p>
+<label><input type="radio" name="q1" value="a"> 顶点着色器</label><br>
+<label><input type="radio" name="q1" value="b"> 片元着色器</label><br>
+<label><input type="radio" name="q1" value="c"> 计算着色器</label><br>
+<p><strong>2. 计算着色器能直接画图吗？</strong></p>
+<label><input type="radio" name="q2" value="a"> 能</label><br>
+<label><input type="radio" name="q2" value="b"> 不能，只做数据计算</label><br>
+<label><input type="radio" name="q2" value="c"> 有时候能</label><br>
+<button onclick="checkQuiz_ch04()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch04" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>顶点着色器</strong>——搭脚手架，确定每个点画在哪</li>
+<li><strong>片元着色器</strong>——刷油漆，确定每个像素什么颜色</li>
+<li><strong>计算着色器</strong>——画图纸，纯数据计算不画图</li>
+<li><strong>三问判断法</strong>——位置→顶点，颜色→片元，数据→计算</li>
+</ul>
+</div>
 
 <div class="nav-box">
 <h2>🔮 下一章预告</h2>
@@ -540,6 +580,15 @@ function checkQuiz() {
     }
     document.getElementById("quizResult").innerHTML = 
         '<span class="result-correct">✅ 全部答案已显示！记住三问判断法：位置→顶点 | 颜色→片元 | 数据→计算</span>';
+}
+
+function checkQuiz_ch04() {
+    var correct = 0, total = 2;
+    var ans1 = document.querySelector('input[name="q1"]:checked');
+    var ans2 = document.querySelector('input[name="q2"]:checked');
+    if (ans1 && ans1.value === "b") correct++;
+    if (ans2 && ans2.value === "b") correct++;
+    document.getElementById("quiz-result-ch04").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
 }
 </script>
 

@@ -307,6 +307,16 @@ fn fragmentMain() -> @location(0) vec4&lt;f32&gt; {
 //   就像工人说："所有墙面都刷红色！"</code></pre>
 
 <div class="tip-box">
+<p><strong>WGSL 类型简写：vec4&lt;f32&gt; 和 vec4f 是同一个东西！</strong></p>
+<p>WGSL 支持两种写法来表示"4个小数的包"：</p>
+<ul>
+<li><strong>完整写法：</strong><code>vec4&lt;f32&gt;</code> — 明确标注"4个32位浮点数"</li>
+<li><strong>简写：</strong><code>vec4f</code> — 省略类型参数，效果完全一样</li>
+</ul>
+<p>本课程中两种写法都会出现，它们<strong>完全等价</strong>。类似地：<code>vec3&lt;f32&gt;</code> = <code>vec3f</code>，<code>mat4x4&lt;f32&gt;</code> = <code>mat4x4f</code>。建议在自己的代码中统一使用简写形式（更简洁）。</p>
+</div>
+
+<div class="tip-box">
 <p><strong>顶点着色器 vs 片元着色器——分工不同！</strong></p>
 <ul>
 <li><strong>顶点着色器</strong>：决定三角形的<strong>三个角在屏幕上的位置</strong>（"柱子立在哪"）</li>
@@ -691,6 +701,40 @@ console.log("顶点缓冲区大小: " + vertexData.byteLength + " 字节");
 
 <hr>
 
+<!-- ========== 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch02">
+<p><strong>1. 片元着色器的WGSL标签是？</strong></p>
+<label><input type="radio" name="q1" value="a"> @vertex</label><br>
+<label><input type="radio" name="q1" value="b"> @compute</label><br>
+<label><input type="radio" name="q1" value="c"> @fragment</label><br>
+<p><strong>2. RGB颜色(1.0, 0.0, 0.0)表示什么颜色？</strong></p>
+<label><input type="radio" name="q2" value="a"> 红色</label><br>
+<label><input type="radio" name="q2" value="b"> 白色</label><br>
+<label><input type="radio" name="q2" value="c"> 黑色</label><br>
+<p><strong>3. 静态顶点缓冲复用的好处是？</strong></p>
+<label><input type="radio" name="q3" value="a"> 让三角形更大</label><br>
+<label><input type="radio" name="q3" value="b"> 数据只上传一次，减少CPU-GPU通信</label><br>
+<label><input type="radio" name="q3" value="c"> 让颜色更鲜艳</label><br>
+<button onclick="checkQuiz_ch02()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch02" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>WebGPU初始化流程</strong>——adapter → device → shaderModule → pipeline → draw</li>
+<li><strong>WGSL着色器</strong>——顶点着色器(@vertex)确定位置，片元着色器(@fragment)确定颜色</li>
+<li><strong>RGB颜色</strong>——三个0~1的小数表示一种颜色</li>
+<li><strong>静态顶点缓冲复用</strong>——数据只上传一次，反复使用</li>
+</ul>
+</div>
+
 <!-- ========== 下一章预告 ========== -->
 <div class="nav-box">
 <h2>🔮 下一章预告</h2>
@@ -948,6 +992,17 @@ console.log("顶点缓冲区大小: " + vertexData.byteLength + " 字节");
         output.className = "demo-output demo-error";
     }
 })();
+
+function checkQuiz_ch02() {
+    var correct = 0, total = 3;
+    var ans1 = document.querySelector('input[name="q1"]:checked');
+    var ans2 = document.querySelector('input[name="q2"]:checked');
+    var ans3 = document.querySelector('input[name="q3"]:checked');
+    if (ans1 && ans1.value === "c") correct++;
+    if (ans2 && ans2.value === "a") correct++;
+    if (ans3 && ans3.value === "b") correct++;
+    document.getElementById("quiz-result-ch02").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
 </script>
 
 <button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>

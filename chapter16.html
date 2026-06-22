@@ -117,6 +117,10 @@
 <p>在《我的世界》里，Y坐标就是一种"深度"。基岩层（Y=0）最深，天空（Y=256）最浅。挖矿时，你不会去挖看不见的矿石——因为它们被石头挡住了。GPU的深度测试也是同样的道理。</p>
 </div>
 
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong>深度测试在第5章（立方体）中首次使用 <code>depthStencil</code> 配置，在第7章（彩色立方体）中进一步配置。本章将深入理解它的工作原理。下一章（第17章 Hi-Z）会介绍更强大的几何体级深度剔除。</p>
+</div>
+
 <h3>大小比较：谁在前面？</h3>
 
 <pre><code>// ===== 深度比较的逻辑 =====
@@ -514,6 +518,16 @@ console.log("  ✓ 对密集场景效果显著");
 console.log("  ✗ 依赖绘制顺序");
 console.log("  ✗ discard 会使其失效");</code></pre>
 
+<div class="tip-box">
+<p><strong>拓展阅读：Alpha 混合 vs Alpha 测试</strong></p>
+<p>本章提到了透明物体，但透明渲染其实有两种不同机制：</p>
+<ul>
+<li><strong>Alpha 测试</strong>（Alpha Test）：像素要么完全透明、要么完全不透明，没有中间状态。就像《我的世界》的树叶——要么是叶子，要么是空气。性能好，可以用 Early-Z。</li>
+<li><strong>Alpha 混合</strong>（Alpha Blending）：像素可以半透明（如玻璃、水）。需要设置 <code>blend</code> 状态（<code>srcFactor</code> / <code>dstFactor</code>），按"从后往前"顺序绘制。性能较差，会禁用 Early-Z 的深度写入。</li>
+</ul>
+<p>在 WebGPU 中，创建管线时通过 <code>blend</code> 字段配置混合模式。详细用法可参考 <a href="https://webgpufundamentals.org/" target="_blank">WebGPU Fundamentals</a>。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块F：常见卡壳点 ========== -->
@@ -577,6 +591,33 @@ measureFPS();</code></pre>
 
 <!-- ========== 模块G：下一章预告 ========== -->
 <div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch16">
+<p><strong>1. 深度值0表示什么？</strong></p>
+<label><input type="radio" name="q1_ch16" value="a"> 最远处</label><br>
+<label><input type="radio" name="q1_ch16" value="b"> 最近处（离摄像机最近）</label><br>
+<label><input type="radio" name="q1_ch16" value="c"> 中间位置</label><br>
+<p><strong>2. Early-Z的局限性是什么？</strong></p>
+<label><input type="radio" name="q2_ch16" value="a"> 只能在白天使用</label><br>
+<label><input type="radio" name="q2_ch16" value="b"> 依赖绘制顺序，discard会使其失效</label><br>
+<label><input type="radio" name="q2_ch16" value="c"> 只能用于正方形</label><br>
+<button onclick="checkQuiz_ch16()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch16" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>深度</strong>——离摄像机有多远(0最近，1最远)</li>
+<li><strong>透明物体排序</strong>——不透明先画，透明后画</li>
+<li><strong>Early-Z</strong>——在片元着色器前先做深度测试，丢弃被遮挡片元</li>
+<li><strong>局限性</strong>——依赖绘制顺序，discard会失效</li>
+</ul>
+</div>
 <h2>🔮 下一章预告</h2>
 <p>在这一章，我们学会了<strong>Early-Z</strong>——GPU的"先探路"优化。但Early-Z是<strong>逐像素</strong>的优化——如果一个物体<strong>整个被挡住了</strong>，我们能不能在<strong>物体级别</strong>就把它跳过呢？</p>
 <p>在<strong>第17章</strong>中，我们将学习：</p>
@@ -593,6 +634,15 @@ measureFPS();</code></pre>
 
 <!-- ============================================================ -->
 <script>
+function checkQuiz_ch16() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch16"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch16"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch16").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
 // =====================================================
 // 互动演示：透明物体与绘制顺序 + Early-Z
 // =====================================================
