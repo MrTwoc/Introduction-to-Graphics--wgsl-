@@ -315,6 +315,15 @@ const computeShaderCode = `
 <div class="demo-output" id="demoOutput">等待启动...点击"生成地形"按钮开始</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个3D地形在旋转，地面有起伏。地形是用GPU计算着色器并行生成的。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>计算着色器用@compute入口，每个线程处理一个方块。用sin函数模拟地面起伏高度。所有线程同时执行，比CPU快得多。生成结果存入storage buffer，然后用渲染管线显示。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>观察地形的起伏——这是用sin函数生成的"波浪"地形。在Console中查看GPU生成了多少个方块。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D：动手改代码 ========== -->

@@ -834,6 +834,15 @@ fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {
 <div class="demo-output" id="demoInfo">点击 Start 开始生命游戏模拟。点击格子可手动切换活/死状态。</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个64×64的网格，绿色格子是"活"细胞，黑色是"死"细胞。细胞按照规则自动演化。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>用计算着色器在GPU上并行模拟。每个线程处理一个细胞，数周围8个邻居。活细胞：2或3邻居存活。死细胞：恰好3邻居复活。双缓冲保证所有细胞基于同一帧数据计算。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>点击"开始/暂停"观察演化。点击"重置"随机初始化。观察是否有稳定的图案（如2×2方块）或振荡图案（如" blinker"）。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D：动手改代码 ========== -->

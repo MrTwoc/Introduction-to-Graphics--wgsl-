@@ -651,6 +651,15 @@ ctx.fill();                               // 填充三角形
 </div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个黑色画布上画着灰色网格线和一个红色三角形。鼠标移到画布上时，底部会显示当前位置的百分比坐标和像素坐标。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>JavaScript用Canvas 2D API画网格线（每0.25一条），然后用moveTo/lineTo画三角形。toCanvasX/toCanvasY函数把-1~+1的百分比坐标转换成画布像素坐标。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>把鼠标移到三角形的三个顶点上，观察坐标值。移到画布边缘，观察坐标接近±1。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D：动手改代码 ========== -->
@@ -687,6 +696,15 @@ ctx.fill();                               // 填充三角形
 <div class="demo-output" id="demo2-info">
   顶点1(红): (0.00, 0.70) | 顶点2(绿): (0.80, -0.60) | 顶点3(蓝): (-0.80, -0.60)
 </div>
+</div>
+
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个红色三角形，三个角上有彩色圆点（红、绿、蓝）。可以用鼠标拖拽这些圆点来改变三角形形状。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>监听鼠标事件，当鼠标在圆点附近按下时开始拖拽，移动时更新顶点坐标并重绘。顶点数据变化后三角形形状自动改变。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>把三个顶点拉成一条直线，观察三角形"消失"。再把它们拉回三角形形状。</p>
 </div>
 
 <hr>
@@ -826,6 +844,15 @@ requestAnimationFrame(drawFrame);
 <div class="demo-output" id="demo3-info">
   帧率信息显示在画布上。FPS = 每秒帧数（Frames Per Second）
 </div>
+</div>
+
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>画布上有一个"呼吸"效果的三角形（忽大忽小），左上角显示实时帧率（FPS）。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>用requestAnimationFrame每帧重绘。三角形大小用Math.sin()随时间变化（产生呼吸效果）。每秒统计帧数显示FPS。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>观察FPS是否稳定在60左右。切换到其他标签页再回来，观察FPS变化。</p>
 </div>
 
 <h3>性能验证</h3>

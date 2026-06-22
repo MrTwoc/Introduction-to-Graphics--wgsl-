@@ -543,6 +543,15 @@ drawTriangle();
 <div class="demo-output" id="gpuStatus">正在初始化WebGPU...</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个纯红色三角形画在黑色画布上。这是你的第一个WebGPU渲染结果！</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>WebGPU初始化→创建着色器（顶点+片元）→创建管线→上传顶点数据→draw(3)绘制。片元着色器返回固定红色(1.0,0.0,0.0,1.0)。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>如果显示红色错误，说明浏览器不支持WebGPU，请使用Chrome 113+。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D：动手改代码 ========== -->
@@ -586,6 +595,15 @@ drawTriangle();
   <input type="range" id="bSlider" min="0" max="100" value="0" style="width:100%;"><br>
 </div>
 <div class="demo-output" id="colorOutput">当前颜色: vec4(1.0, 0.0, 0.0, 1.0) — 纯红色</div>
+</div>
+
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个三角形，下方有红/绿/蓝三个滑块。拖动滑块可以实时改变三角形颜色。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>用Uniform缓冲区把颜色值传给片元着色器。每次滑块变化时更新Uniform，片元着色器用这个颜色填充三角形。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>把三个滑块都拉到50%，观察灰色效果。只开红色+绿色，观察黄色。</p>
 </div>
 
 <hr>

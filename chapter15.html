@@ -565,6 +565,15 @@ var pipeline = device.createRenderPipeline({
 <div class="demo-output" id="demoInfo">光线方向: (0.35, 0.87, 0.35) | 顶面亮度: 1.00 | 侧面亮度: 0.50 | 底面亮度: 0.00</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个立方体，不同面有不同亮度——朝向光源的面亮，背对光源的面暗。可以调整光线方向。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>每个顶点携带法线数据（表面朝向）。片元着色器计算"法线方向×光线方向"得到亮度。朝向对得越齐越亮，越偏离越暗。加了环境光保证没有面完全黑暗。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>拖动光线水平角度滑块，观察亮面和暗面的切换。把环境光拉到0，观察完全黑暗的面。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D：动手改代码 ========== -->

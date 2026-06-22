@@ -412,6 +412,15 @@ var shaderCode = `
 <div class="demo-output" id="demoInfo">着色器: pos × 1.00 + (0.00, 0.00)</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个带网格背景的画布上有一个绿色三角形。下方有三个滑块：水平偏移、垂直偏移、缩放比例。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>顶点着色器中 `pos * scale + offset` 先缩放再偏移。滑块值通过Uniform传给着色器。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>先把缩放拉到0.5（缩小），再调整偏移，观察三角形移动。然后把缩放拉到2.0（放大），观察三角形变大。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D ========== -->

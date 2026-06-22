@@ -480,6 +480,15 @@ function renderAllChunks() {
 <div class="demo-output" id="demoInfo">正在渲染9个区块（3×3网格）</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个3×3网格的区块世界在旋转，每个区块是一个独立的地形块。可以调整网格大小。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>循环生成9个区块（3×3），每个区块独立构建顶点缓冲区。每个区块有自己的偏移量（世界坐标），通过Uniform传给着色器。所有区块加入同一个渲染队列，一次提交。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>把网格从3×3改为5×5，观察区块数量从9变成25。注意帧率变化——更多区块意味着更多绘制工作。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D：动手改代码 ========== -->

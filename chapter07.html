@@ -392,6 +392,15 @@ var pipeline = device.createRenderPipeline({
 <div class="demo-output" id="demoStatus">正在初始化...</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个6面不同颜色的立方体在旋转——草绿（前）、土棕（后）、石灰（上）、沙黄（下）、水蓝（右）、岩浆红（左）。可以切换X/Y轴旋转。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>每个顶点携带位置+颜色两种数据（6个float）。顶点着色器把位置用MVP矩阵变换，颜色直接传给片元着色器。GPU自动在三角形内部"混合"三个顶点的颜色（插值）。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>只勾选X轴旋转，观察立方体前后翻滚的效果。两个都勾选，观察复合旋转。</p>
+</div>
+
 <hr>
 
 <!-- ===================== 模块D：✏️ 动手改代码 ===================== -->

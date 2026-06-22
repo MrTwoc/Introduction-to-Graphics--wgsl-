@@ -485,6 +485,15 @@ render();  // 开始！</code></pre>
 <div class="demo-output" id="cubeStatus">正在初始化...</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个绿色的实心立方体在旋转。下方有旋转速度和FOV（视野角度）滑块。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>用透视投影矩阵（远处变小）+ 视图矩阵（摄像机位置）+ 模型矩阵（旋转）组合成MVP矩阵。每帧更新旋转角度，通过Uniform传给着色器。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>把FOV从45°拉到120°，观察立方体变小（广角效果）。再拉到20°，观察立方体变大（长焦效果）。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D：✏️ 动手改代码 ========== -->

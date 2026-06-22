@@ -338,6 +338,15 @@ var faceConfigs = [
 <div class="demo-output" id="demoStatus">正在初始化...</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个立方体，顶面是草地纹理，侧面是泥土纹理，底面是石头纹理——全部来自同一张纹理图集。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>把4种方块纹理（草/石/土/木）拼成一张16×16的大图。每个顶点携带材质ID，片元着色器根据ID计算UV偏移，跳到图集的正确区域采样。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>点击不同材质按钮，观察状态栏显示的UV偏移量。注意所有方块都用同一张纹理——这就是图集优化的核心。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D ========== -->

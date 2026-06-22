@@ -586,6 +586,15 @@ function renderScene(geometryList, frustum, hiZPyramid) {
 <div class="demo-output" id="hiZInfo">Level 0: 64x64 像素</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个深度金字塔的可视化——从全分辨率到最低分辨率的多级深度图。可以调整层级数。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>Hi-Z为深度缓冲创建多级"金字塔"，每级存储对应区域的最远深度。渲染区块前先用金字塔顶层粗判——如果完全被遮挡，跳过整个区块。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>拖动层级滑块，观察金字塔的变化。层级越多，剔除越精细，但生成金字塔的开销也越大。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D ========== -->

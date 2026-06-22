@@ -536,6 +536,15 @@ device.queue.writeBuffer(chunkBuffer, 0, chunk);
 <div class="demo-output" id="chunkInfo">Y=8: 全层都是草方块（地面表面）</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个16×16的网格，显示某一层的方块分布。绿色是草方块，棕色是土方块，灰色是石头方块。可以拖动滑块切换Y层。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>用一维数组存储16×16×16的区块数据。索引公式：x + z×16 + y×256。地面以下（y<8）是土和石，地面（y=8）是草，以上是空气。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>拖动Y层滑块从0到15，观察从地下到地面上方的变化——底层是石头，中间是泥土，地面是草地，上方是空气。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D：动手改代码 ========== -->

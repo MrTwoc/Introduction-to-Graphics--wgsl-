@@ -449,6 +449,15 @@ var shaderCode = `
 <div class="demo-output" id="demoStatus">正在初始化...</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>一个贴着8×8棋盘格纹理的立方体在旋转。下方有两个按钮可以切换采样模式。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>用程序生成8×8像素的棋盘格纹理数据，上传到GPU纹理。片元着色器用textureSample()根据UV坐标从纹理中取颜色。nearest模式取最近像素（锯齿），linear模式取周围4像素平均（平滑）。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>点击"最近邻"和"线性插值"按钮，观察纹理边缘的差异——nearest有明显锯齿，linear更平滑。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D：动手改代码 ========== -->

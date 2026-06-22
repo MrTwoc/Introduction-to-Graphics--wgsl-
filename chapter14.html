@@ -386,6 +386,15 @@ pass.draw(36, 100);  // 绘制36个顶点 × 100个实例 = 总共绘制3600个�
 <div class="demo-output" id="demoInfo">DrawCall: 1 | 顶点数: 3600 | 实例数: 100</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>大量相同的草方块排列在场景中。可以调整实例数量，观察帧率变化。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>实例化渲染用1次DrawCall绘制N个相同物体。每个实例只有偏移矩阵不同（存在instance buffer中）。着色器用@builtin(instance_index)获取当前实例编号，查表得到偏移量。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>把实例数量从100改为500，观察帧率是否下降。对比"传统渲染"模式（每个方块一次DrawCall），观察性能差异。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D ========== -->

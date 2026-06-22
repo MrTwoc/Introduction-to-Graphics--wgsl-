@@ -318,6 +318,15 @@ fn fragmentMain(...) -> @location(0) vec4&lt;f32&gt; {
 <div class="demo-output" id="demoInfo">绘制顺序: 远→近 | 深度测试: Early-Z | 玻璃α: 0.30 | 水α: 0.50</div>
 </div>
 
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>场景中有不透明方块和半透明方块（如玻璃、水）。可以切换绘制顺序，观察效果差异。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>不透明物体需要深度测试（近的挡住远的）。半透明物体需要按"从后往前"顺序绘制，否则会出现闪烁。切换绘制顺序会破坏这个规则。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>点击"正确顺序"和"错误顺序"按钮，观察半透明方块是否出现闪烁或错误遮挡。</p>
+</div>
+
 <hr>
 
 <!-- ========== 模块D：动手改代码 ========== -->
