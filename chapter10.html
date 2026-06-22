@@ -560,24 +560,20 @@ console.log("每种纹理大小: " + tileSize + "×" + tileSize + " = " + (tileS
         var idx = new Uint16Array([0,1,2,2,1,3, 4,5,6,6,5,7, 8,9,10,10,9,11, 12,13,14,14,13,15, 16,17,18,18,17,19, 20,21,22,22,21,23]);
         
         var ub = device.createBuffer({ size:64, usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST });
-        // 材质ID的uniform缓冲区（4字节，对齐到16字节）
-        var matIdBuf = device.createBuffer({ size:16, usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST });
-        device.queue.writeBuffer(matIdBuf, 0, new Uint32Array([2])); // 默认泥土
         var samp = device.createSampler({ magFilter:"nearest", minFilter:"nearest" });
         
         var shader = device.createShaderModule({ code: `
             @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
             @group(0) @binding(1) var s: sampler;
             @group(0) @binding(2) var tex: texture_2d<f32>;
-            @group(0) @binding(3) var<uniform> selectedMat: u32;
-            struct VO { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32> };
+            struct VO { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) @interpolate(flat) mid: u32 };
             @vertex fn vs(@location(0) p: vec3<f32>, @location(1) u: vec2<f32>, @location(2) m: f32) -> VO {
-                var o: VO; o.pos = mvp * vec4<f32>(p,1.0); o.uv = u; return o;
+                var o: VO; o.pos = mvp * vec4<f32>(p,1.0); o.uv = u; o.mid = u32(m); return o;
             }
             @fragment fn fs(i: VO) -> @location(0) vec4<f32> {
                 let ts = 0.5;
-                let col = f32(selectedMat % 2u);
-                let row = f32(selectedMat / 2u);
+                let col = f32(i.mid % 2u);
+                let row = f32(i.mid / 2u);
                 let off = vec2<f32>(col * ts, row * ts);
                 let auv = i.uv * ts + off;
                 return textureSample(tex, s, auv);
@@ -587,8 +583,7 @@ console.log("每种纹理大小: " + tileSize + "×" + tileSize + " = " + (tileS
         var bgl = device.createBindGroupLayout({ entries: [
             { binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:"uniform"} },
             { binding:1, visibility:GPUShaderStage.FRAGMENT, sampler:{type:"filtering"} },
-            { binding:2, visibility:GPUShaderStage.FRAGMENT, texture:{sampleType:"float"} },
-            { binding:3, visibility:GPUShaderStage.FRAGMENT, buffer:{type:"uniform"} }
+            { binding:2, visibility:GPUShaderStage.FRAGMENT, texture:{sampleType:"float"} }
         ]});
         var pipeline = device.createRenderPipeline({
             layout: device.createPipelineLayout({ bindGroupLayouts:[bgl] }),
@@ -605,8 +600,7 @@ console.log("每种纹理大小: " + tileSize + "×" + tileSize + " = " + (tileS
         var bg = device.createBindGroup({ layout:bgl, entries:[
             {binding:0, resource:{buffer:ub}},
             {binding:1, resource:samp},
-            {binding:2, resource:atlasTex.createView()},
-            {binding:3, resource:{buffer:matIdBuf}}
+            {binding:2, resource:atlasTex.createView()}
         ]});
         
         var vb = device.createBuffer({ size:v.byteLength, usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST });
@@ -624,27 +618,43 @@ console.log("每种纹理大小: " + tileSize + "×" + tileSize + " = " + (tileS
             });
         }
         
-        var names = {0:"草地",1:"石头",2:"泥土",3:"木板"};
-        var offsets = {0:"(0.0,0.0)",1:"(0.5,0.0)",2:"(0.0,0.5)",3:"(0.5,0.5)"};
-        function setMaterial(id) {
-            device.queue.writeBuffer(matIdBuf, 0, new Uint32Array([id]));
-            highlightBtn("btn" + ["Grass","Stone","Dirt","Wood"][id]);
-            statusEl.textContent="✅ 当前材质: "+names[id]+"(ID="+id+") — UV偏移"+offsets[id];
-        }
-        document.getElementById("btnGrass").onclick=function(){ setMaterial(0); };
-        document.getElementById("btnStone").onclick=function(){ setMaterial(1); };
-        document.getElementById("btnDirt").onclick=function(){ setMaterial(2); };
-        document.getElementById("btnWood").onclick=function(){ setMaterial(3); };
+        // 按钮为信息展示用途——点击后高亮并显示该材质的UV偏移信息
+        var matInfo = [
+            { name:"草地", id:0, offset:"(0.0,0.0)", face:"顶面" },
+            { name:"石头", id:1, offset:"(0.5,0.0)", face:"底面" },
+            { name:"泥土", id:2, offset:"(0.0,0.5)", face:"前/后/左/右面" },
+            { name:"木板", id:3, offset:"(0.5,0.5)", face:"（图集备用）" }
+        ];
+        document.getElementById("btnGrass").onclick=function(){
+            highlightBtn("btnGrass");
+            statusEl="✅ 草地(ID=0) — UV偏移(0.0,0.0) — 用于立方体顶面";
+            document.getElementById("demoStatus").textContent=statusEl;
+        };
+        document.getElementById("btnStone").onclick=function(){
+            highlightBtn("btnStone");
+            document.getElementById("demoStatus").textContent="✅ 石头(ID=1) — UV偏移(0.5,0.0) — 用于立方体底面";
+        };
+        document.getElementById("btnDirt").onclick=function(){
+            highlightBtn("btnDirt");
+            document.getElementById("demoStatus").textContent="✅ 泥土(ID=2) — UV偏移(0.0,0.5) — 用于立方体前/后/左/右面";
+        };
+        document.getElementById("btnWood").onclick=function(){
+            highlightBtn("btnWood");
+            document.getElementById("demoStatus").textContent="✅ 木板(ID=3) — UV偏移(0.5,0.5) — 图集备用位置";
+        };
         
         function mul(a,b) { var o=new Float32Array(16); for(var i=0;i<4;i++) for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++) o[j*4+i]+=a[k*4+i]*b[j*4+k];} return o; }
         function rotY(a) { var c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,0,s,0,0,1,0,0,-s,0,c,0,0,0,0,1]); }
+        function rotX(a) { var c=Math.cos(a),s=Math.sin(a); return new Float32Array([1,0,0,0,0,c,-s,0,0,s,c,0,0,0,0,1]); }
         function trans(x,y,z) { return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]); }
         function persp(f,as,n,fa) { var r=1/Math.tan(f/2),ri=1/(n-fa); return new Float32Array([r/as,0,0,0,0,r,0,0,0,0,(n+fa)*ri,-1,0,0,n*fa*ri*2,0]); }
         
         var start = performance.now();
         function render() {
             var t=(performance.now()-start)/1000;
-            device.queue.writeBuffer(ub,0,mul(persp(Math.PI/4,canvas.width/canvas.height,0.1,100),mul(trans(0,0,-3),rotY(t*0.5))));
+            // Y轴旋转 + X轴倾斜，让顶面和底面也可见
+            var model = mul(rotX(-0.5), rotY(t*0.5));
+            device.queue.writeBuffer(ub,0,mul(persp(Math.PI/4,canvas.width/canvas.height,0.1,100),mul(trans(0,0,-3),model)));
             var enc=device.createCommandEncoder();
             var pass=enc.beginRenderPass({
                 colorAttachments:[{view:ctx.getCurrentTexture().createView(),clearValue:{r:0.05,g:0.05,b:0.08,a:1},loadOp:"clear",storeOp:"store"}],
