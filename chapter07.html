@@ -363,6 +363,16 @@ var pipeline = device.createRenderPipeline({
 <p><strong>类比2：</strong>站在房子外面只能看到3面墙，另外3面被挡住了。cullMode: "back"就是告诉GPU"别画被挡住的墙"。</p>
 </div>
 
+<div class="warn-box">
+<p><strong>绕序修正：添加 frontFace: "cw"</strong></p>
+<p>本章的顶点数据从外面看是<strong>顺时针（CW）</strong>排列，而WebGPU默认认为<strong>逆时针（CCW）</strong>是正面。解决方案是添加 <code>frontFace: "cw"</code>，告诉GPU"顺时针才是正面"。这样 cullMode: "back" 就能正确剔除背面了。</p>
+<p><strong>两种绕序对比：</strong></p>
+<ul>
+<li><code>frontFace: "ccw"</code>（默认）→ 逆时针=正面，适合顶点按CCW排列的模型</li>
+<li><code>frontFace: "cw"</code> → 顺时针=正面，适合顶点按CW排列的模型（本章）</li>
+</ul>
+</div>
+
 <hr>
 
 <!-- ===================== 互动演示 ===================== -->
@@ -709,7 +719,7 @@ function checkQuiz_ch07() {
                 ] }]
             },
             fragment: { module: shader, entryPoint: "fs", targets: [{ format }] },
-            primitive: { topology: "triangle-list", cullMode: "back" },
+            primitive: { topology: "triangle-list", frontFace: "cw", cullMode: "back" },
             depthStencil: { format: "depth24plus", depthWriteEnabled: true, depthCompare: "less" }
         });
 
