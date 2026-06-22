@@ -615,17 +615,19 @@ await buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回</code></pre>
     
     try {
         var adapter = await navigator.gpu.requestAdapter();
-        var device = await adapter.requestDevice();
+        // 请求更高的计算着色器限制（默认256，我们需要512）
+        var device = await adapter.requestDevice({
+            requiredLimits: { maxComputeInvocationsPerWorkgroup: 1024 }
+        });
         var context = canvas.getContext("webgpu");
         var format = navigator.gpu.getPreferredCanvasFormat();
-        context.configure({ device: device, format: format, alphaMode: "premultiplied" });
+        context.configure({ device: device, format: format });
         outputEl.textContent = "✅ WebGPU 初始化成功！点击「生成地形」开始...";
         
-        var shaderCode = `
+        // 计算着色器（独立）
+        var computeShaderCode = `
             @group(0) @binding(0)
             var<storage, read_write> blockData: array<u32>;
-            const AIR: u32 = 0u; const GRASS: u32 = 1u;
-            const DIRT: u32 = 2u; const STONE: u32 = 3u;
             
             fn terrainHeight(x: f32, z: f32) -> f32 {
                 let h1 = sin(x * 0.3) * 2.0;
@@ -641,48 +643,64 @@ await buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回</code></pre>
                 let index = x + z * 16u + y * 256u;
                 if (index >= arrayLength(&blockData)) { return; }
                 let gh = terrainHeight(f32(x), f32(z));
-                if (f32(y) >= gh) { blockData[index] = AIR; }
-                else if (f32(y) >= gh - 1.0) { blockData[index] = GRASS; }
-                else if (f32(y) >= gh - 4.0) { blockData[index] = DIRT; }
-                else { blockData[index] = STONE; }
+                if (f32(y) >= gh) { blockData[index] = 0u; }  // 空气
+                else if (f32(y) >= gh - 1.0) { blockData[index] = 1u; }  // 草
+                else if (f32(y) >= gh - 4.0) { blockData[index] = 2u; }  // 土
+                else { blockData[index] = 3u; }  // 石
             }
-            
+        `;
+        
+        // 渲染着色器（使用实例化渲染）
+        var shaderCode = `
             struct Uniforms { mvp: mat4x4<f32>, camPos: vec3<f32> };
             @group(0) @binding(0) var<uniform> uniforms: Uniforms;
-            @group(0) @binding(1) var<storage, read> renderBlockData: array<u32>;
+            @group(0) @binding(1) var<storage, read> blockData: array<u32>;
             
             struct VertexOutput {
                 @builtin(position) position: vec4<f32>,
-                @location(0) color: vec4<f32>,
+                @location(0) color: vec3<f32>,
                 @location(1) normal: vec3<f32>
             };
             
             @vertex
             fn vertexMain(
-                @location(0) cubePos: vec3<f32>,
-                @location(1) cubeNormal: vec3<f32>,
-                @location(2) blockIndex: u32
+                @location(0) localPos: vec3<f32>,      // 立方体模板顶点
+                @location(1) normal: vec3<f32>,         // 立方体模板法线
+                @location(2) instanceOffset: vec3<f32>, // 实例位置偏移
+                @builtin(instance_index) iid: u32       // 实例编号
             ) -> VertexOutput {
-                let bx = f32(blockIndex % 16u);
-                let bz = f32((blockIndex / 16u) % 16u);
-                let by = f32(blockIndex / 256u);
-                let blockType = renderBlockData[blockIndex];
-                let worldPos = vec3<f32>(bx, by, bz) + cubePos;
+                // 从instanceOffset获取方块在16×16×16中的坐标
+                let bx = instanceOffset.x;
+                let by = instanceOffset.y;
+                let bz = instanceOffset.z;
+                
+                // 计算方块在storage buffer中的索引
+                let blockIdx = u32(bx) + u32(bz) * 16u + u32(by) * 256u;
+                let blockType = blockData[blockIdx];
+                
+                // 世界坐标 = 方块位置 + 局部顶点偏移
+                let worldPos = vec3<f32>(bx, by, bz) + localPos;
+                
                 var output: VertexOutput;
                 output.position = uniforms.mvp * vec4<f32>(worldPos, 1.0);
-                output.normal = cubeNormal;
-                if (blockType == 1u) { output.color = vec4<f32>(0.3, 0.8, 0.2, 1.0); }
-                else if (blockType == 2u) { output.color = vec4<f32>(0.6, 0.4, 0.2, 1.0); }
-                else if (blockType == 3u) { output.color = vec4<f32>(0.5, 0.5, 0.5, 1.0); }
-                else { output.color = vec4<f32>(0.0, 0.0, 0.0, 0.0); }
+                output.normal = normal;
+                
+                // 根据方块类型着色
+                if (blockType == 1u) { output.color = vec3<f32>(0.3, 0.75, 0.2); }      // 草
+                else if (blockType == 2u) { output.color = vec3<f32>(0.55, 0.35, 0.2); }  // 土
+                else if (blockType == 3u) { output.color = vec3<f32>(0.5, 0.5, 0.5); }    // 石
+                else { output.color = vec3<f32>(0.3, 0.3, 0.3); }                          // 默认
+                
                 return output;
             }
             
             @fragment
-            fn fragmentMain(@location(0) color: vec4<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {
+            fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {
                 let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
-                let diff = max(dot(normalize(normal), lightDir), 0.15);
-                return vec4<f32>(color.rgb * diff, color.a);
+                let ndotl = max(dot(normalize(normal), lightDir), 0.0);
+                let ambient = 0.35;
+                let finalColor = color * (ambient + (1.0 - ambient) * ndotl);
+                return vec4<f32>(finalColor, 1.0);
             }
         `;
         
@@ -695,52 +713,61 @@ await buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回</code></pre>
             mappedAtCreation: false
         });
         
-        // Compute pipeline
+        // Compute pipeline（使用独立的计算着色器模块）
+        var computeShaderModule = device.createShaderModule({ code: computeShaderCode });
         var computeBGL = device.createBindGroupLayout({
             entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } }]
         });
         var computePipeline = device.createComputePipeline({
             layout: device.createPipelineLayout({ bindGroupLayouts: [computeBGL] }),
-            compute: { module: shaderModule, entryPoint: "computeMain" }
+            compute: { module: computeShaderModule, entryPoint: "computeMain" }
         });
         var computeBindGroup = device.createBindGroup({
             layout: computeBGL,
             entries: [{ binding: 0, resource: { buffer: blockBuffer } }]
         });
         
-        // Cube face data
-        var s = 0.5;
-        var cubeFaceData = [
-            -s,s,-s,0,1,0, s,s,-s,0,1,0, s,s,s,0,1,0, -s,s,-s,0,1,0, s,s,s,0,1,0, -s,s,s,0,1,0,
-            -s,-s,s,0,-1,0, s,-s,s,0,-1,0, s,-s,-s,0,-1,0, -s,-s,s,0,-1,0, s,-s,-s,0,-1,0, -s,-s,-s,0,-1,0,
-            s,-s,-s,1,0,0, s,-s,s,1,0,0, s,s,s,1,0,0, s,-s,-s,1,0,0, s,s,s,1,0,0, s,s,-s,1,0,0,
-            -s,-s,s,-1,0,0, -s,-s,-s,-1,0,0, -s,s,-s,-1,0,0, -s,-s,s,-1,0,0, -s,s,-s,-1,0,0, -s,s,s,-1,0,0,
-            -s,-s,s,0,0,1, s,-s,s,0,0,1, s,s,s,0,0,1, -s,-s,s,0,0,1, s,s,s,0,0,1, -s,s,s,0,0,1,
-            s,-s,-s,0,0,-1, -s,-s,-s,0,0,-1, -s,s,-s,0,0,-1, s,-s,-s,0,0,-1, -s,s,-s,0,0,-1, s,s,-s,0,0,-1,
-        ];
+        // Cube template - 36顶点，右手坐标系，CCW绕序
+        var s = 0.45; // 略小于0.5，让方块之间有缝隙
+        var cubeTemplate = new Float32Array([
+            // Top (y=+s, normal=(0,1,0))
+            -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,
+            -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,
+            // Bottom (y=-s, normal=(0,-1,0))
+            -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,
+            -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,
+            // Front (z=+s, normal=(0,0,1))
+            -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,
+            -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,
+            // Back (z=-s, normal=(0,0,-1))
+            s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,
+            s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,
+            // Right (x=+s, normal=(1,0,0))
+            s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,
+            s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,
+            // Left (x=-s, normal=(-1,0,0))
+            -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,
+            -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,
+        ]);
         
-        function buildMesh(blockArray) {
-            var verts = [], indices = [], vertCount = 0;
-            for (var y = 0; y < 16; y++) for (var z = 0; z < 16; z++) for (var x = 0; x < 16; x++) {
-                var idx = x + z * 16 + y * 256;
-                if (blockArray[idx] === 0) continue;
-                var show = [
-                    (y+1>=16)||(blockArray[x+z*16+(y+1)*256]===0),
-                    (y-1<0)||(blockArray[x+z*16+(y-1)*256]===0),
-                    (x+1>=16)||(blockArray[(x+1)+z*16+y*256]===0),
-                    (x-1<0)||(blockArray[(x-1)+z*16+y*256]===0),
-                    (z+1>=16)||(blockArray[x+(z+1)*16+y*256]===0),
-                    (z-1<0)||(blockArray[x+(z-1)*16+y*256]===0)
-                ];
-                for (var f = 0; f < 6; f++) { if (!show[f]) continue;
-                    for (var v = 0; v < 6; v++) { var si = (f*6+v)*6;
-                        verts.push(cubeFaceData[si]+x, cubeFaceData[si+1]+y, cubeFaceData[si+2]+z,
-                                   cubeFaceData[si+3], cubeFaceData[si+4], cubeFaceData[si+5]);
-                        indices.push(idx); vertCount++;
+        // 创建立方体模板缓冲区
+        var cubeVB = device.createBuffer({ size: cubeTemplate.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+        device.queue.writeBuffer(cubeVB, 0, cubeTemplate);
+        
+        // 收集可见方块的实例数据（位置偏移）
+        function collectVisibleBlocks(blockArray) {
+            var instances = [];
+            for (var y = 0; y < 16; y++) {
+                for (var z = 0; z < 16; z++) {
+                    for (var x = 0; x < 16; x++) {
+                        var idx = x + z * 16 + y * 256;
+                        if (blockArray[idx] > 0 && blockArray[idx] < 4) {
+                            instances.push(x, y, z);  // 位置偏移
+                        }
                     }
                 }
             }
-            return { verts: new Float32Array(verts), indices: new Uint32Array(indices), vertCount: vertCount };
+            return new Float32Array(instances);
         }
         
         // Matrix helpers
@@ -764,54 +791,142 @@ await buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回</code></pre>
         device.queue.writeBuffer(gridBuf,0,gridData);
         
         // Render pipeline
-        var renderPipeline=null,vertBuf=null,idxBuf=null,uniBuf=null,renBG=null,curVC=0;
+        var renderPipeline=null, uniBuf=null, renBG=null, instanceBuf=null, instanceCount=0;
         var depthTex=null;
         
-        function setupRen(vertCount){
-            var bg=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX,buffer:{type:"uniform"}},{binding:1,visibility:GPUShaderStage.VERTEX,buffer:{type:"read-only-storage"}}]});
-            renderPipeline=device.createRenderPipeline({layout:device.createPipelineLayout({bindGroupLayouts:[bg]}),vertex:{module:shaderModule,entryPoint:"vertexMain",buffers:[{arrayStride:24,attributes:[{shaderLocation:0,offset:0,format:"float32x3"},{shaderLocation:1,offset:12,format:"float32x3"}]},{arrayStride:4,stepMode:"instance",attributes:[{shaderLocation:2,offset:0,format:"uint32"}]}]},fragment:{module:shaderModule,entryPoint:"fragmentMain",targets:[{format:format}]},primitive:{topology:"triangle-list",cullMode:"none"},depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}});
-            uniBuf=device.createBuffer({size:80,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
-            renBG=device.createBindGroup({layout:bg,entries:[{binding:0,resource:{buffer:uniBuf}},{binding:1,resource:{buffer:blockBuffer}}]});
-        }
+        // 渲染管线配置
+        var renderBGL = device.createBindGroupLayout({entries:[
+            {binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:"uniform"}},
+            {binding:1, visibility:GPUShaderStage.VERTEX, buffer:{type:"read-only-storage"}}
+        ]});
+        
+        renderPipeline = device.createRenderPipeline({
+            layout: device.createPipelineLayout({bindGroupLayouts:[renderBGL]}),
+            vertex: {
+                module: shaderModule,
+                entryPoint: "vertexMain",
+                buffers: [
+                    // 立方体模板（位置+法线）
+                    {arrayStride: 24, attributes:[
+                        {shaderLocation:0, offset:0, format:"float32x3"},   // position
+                        {shaderLocation:1, offset:12, format:"float32x3"}   // normal
+                    ]},
+                    // 实例数据（位置偏移）
+                    {arrayStride: 12, stepMode:"instance", attributes:[
+                        {shaderLocation:2, offset:0, format:"float32x3"}    // offset
+                    ]}
+                ]
+            },
+            fragment: {module: shaderModule, entryPoint: "fragmentMain", targets:[{format: format}]},
+            primitive: {topology: "triangle-list", cullMode: "none"},
+            depthStencil: {format: "depth24plus", depthWriteEnabled: true, depthCompare: "less"}
+        });
+        
+        uniBuf = device.createBuffer({size: 80, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST});
+        renBG = device.createBindGroup({layout: renderBGL, entries:[
+            {binding:0, resource:{buffer: uniBuf}},
+            {binding:1, resource:{buffer: blockBuffer}}
+        ]});
         
         function renderScene(){
-            if(!renderPipeline||curVC===0)return;
-            var asp=canvas.width/canvas.height;
-            var proj=mat4Persp(Math.PI/4,asp,0.1,200);
-            var cx=8+dist*Math.cos(rotX)*Math.sin(rotY),cy=8+dist*Math.sin(rotX),cz=8+dist*Math.cos(rotX)*Math.cos(rotY);
-            var view=mat4LookAt([cx,cy,cz],[8,6,8],[0,1,0]);
-            var mvp=mat4Mul(proj,view);
-            var ud=new Float32Array(20);ud.set(mvp,0);ud[16]=cx;ud[17]=cy;ud[18]=cz;
-            device.queue.writeBuffer(uniBuf,0,ud);
-            if(!depthTex||depthTex.width!==canvas.width||depthTex.height!==canvas.height){if(depthTex)depthTex.destroy();depthTex=device.createTexture({size:[canvas.width,canvas.height],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT});}
-            var tv=context.getCurrentTexture().createView();
-            var enc=device.createCommandEncoder();
-            var pass=enc.beginRenderPass({colorAttachments:[{view:tv,clearValue:{r:0.05,g:0.06,b:0.1,a:1.0},loadOp:"clear",storeOp:"store"}],depthStencilAttachment:{view:depthTex.createView(),depthClearValue:1.0,depthLoadOp:"clear",depthStoreOp:"store"}});
-            pass.setPipeline(renderPipeline);pass.setVertexBuffer(0,vertBuf);pass.setVertexBuffer(1,idxBuf);pass.setBindGroup(0,renBG);pass.draw(36,curVC/36);
-            pass.end();device.queue.submit([enc.finish()]);
+            if(!renderPipeline || instanceCount === 0) return;
+            
+            var asp = canvas.width / canvas.height;
+            var proj = mat4Persp(Math.PI/4, asp, 0.1, 200);
+            var cx = 8 + dist * Math.cos(rotX) * Math.sin(rotY);
+            var cy = 8 + dist * Math.sin(rotX);
+            var cz = 8 + dist * Math.cos(rotX) * Math.cos(rotY);
+            var view = mat4LookAt([cx,cy,cz], [8,6,8], [0,1,0]);
+            var mvp = mat4Mul(proj, view);
+            var ud = new Float32Array(20);
+            ud.set(mvp, 0);
+            ud[16] = cx; ud[17] = cy; ud[18] = cz;
+            device.queue.writeBuffer(uniBuf, 0, ud);
+            
+            if(!depthTex || depthTex.width !== canvas.width || depthTex.height !== canvas.height) {
+                if(depthTex) depthTex.destroy();
+                depthTex = device.createTexture({size:[canvas.width, canvas.height], format:"depth24plus", usage:GPUTextureUsage.RENDER_ATTACHMENT});
+            }
+            
+            var tv = context.getCurrentTexture().createView();
+            var enc = device.createCommandEncoder();
+            var pass = enc.beginRenderPass({
+                colorAttachments: [{view:tv, clearValue:{r:0.05,g:0.06,b:0.1,a:1.0}, loadOp:"clear", storeOp:"store"}],
+                depthStencilAttachment: {view:depthTex.createView(), depthClearValue:1.0, depthLoadOp:"clear", depthStoreOp:"store"}
+            });
+            
+            pass.setPipeline(renderPipeline);
+            pass.setVertexBuffer(0, cubeVB);      // 立方体模板
+            pass.setVertexBuffer(1, instanceBuf);  // 实例数据
+            pass.setBindGroup(0, renBG);
+            pass.draw(36, instanceCount);  // 36顶点 × N个实例
+            
+            pass.end();
+            device.queue.submit([enc.finish()]);
         }
         
         btnGenerate.addEventListener("click", async function(){
-            outputEl.className="demo-output";outputEl.textContent="⏳ GPU 计算着色器正在并行生成地形...";btnGenerate.disabled=true;
-            var t0=performance.now();
-            var enc=device.createCommandEncoder();
-            var cp=enc.beginComputePass();cp.setPipeline(computePipeline);cp.setBindGroup(0,computeBindGroup);cp.dispatchWorkgroups(2,2,2);cp.end();
-            device.queue.submit([enc.finish()]);
-            var readBuf=device.createBuffer({size:16*16*16*4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
-            var enc2=device.createCommandEncoder();enc2.copyBufferToBuffer(blockBuffer,0,readBuf,0,16*16*16*4);
-            device.queue.submit([enc2.finish()]);
-            await readBuf.mapAsync(GPUMapMode.READ);
-            var t1=performance.now();
-            var ba=new Uint32Array(readBuf.getMappedRange());
-            var c=[0,0,0,0];for(var i=0;i<ba.length;i++)if(ba[i]<4)c[ba[i]]++;
-            outputEl.textContent="✅ 计算完成！耗时 "+(t1-t0).toFixed(2)+" ms\n   空气:"+c[0]+" 草:"+c[1]+" 土:"+c[2]+" 石:"+c[3]+"\n   工作组:2×2×2=8, 每组:8×8×8=512线程, 总线程:4096";
-            var mesh=buildMesh(ba);readBuf.unmap();curVC=mesh.vertCount;
-            if(curVC>0){
-                if(vertBuf)vertBuf.destroy();vertBuf=device.createBuffer({size:mesh.verts.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});device.queue.writeBuffer(vertBuf,0,mesh.verts);
-                if(idxBuf)idxBuf.destroy();idxBuf=device.createBuffer({size:mesh.indices.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});device.queue.writeBuffer(idxBuf,0,mesh.indices);
-                setupRen(curVC);outputEl.textContent+="\n   渲染顶点:"+curVC+" ("+Math.floor(curVC/36)+"个可见面)";renderScene();
+            try {
+                outputEl.className="demo-output";outputEl.textContent="⏳ GPU 计算着色器正在并行生成地形...";btnGenerate.disabled=true;
+                console.log("Chapter 12: Starting terrain generation...");
+                console.log("Chapter 12: Device limits:", device.limits);
+                
+                var t0=performance.now();
+                var enc=device.createCommandEncoder();
+                var cp=enc.beginComputePass();cp.setPipeline(computePipeline);cp.setBindGroup(0,computeBindGroup);cp.dispatchWorkgroups(2,2,2);cp.end();
+                device.queue.submit([enc.finish()]);
+                
+                // 等待GPU执行完成
+                await device.queue.onSubmittedWorkDone();
+                console.log("Chapter 12: Compute shader completed");
+                
+                var readBuf=device.createBuffer({size:16*16*16*4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+                var enc2=device.createCommandEncoder();enc2.copyBufferToBuffer(blockBuffer,0,readBuf,0,16*16*16*4);
+                device.queue.submit([enc2.finish()]);
+                
+                // 等待复制完成
+                await device.queue.onSubmittedWorkDone();
+                
+                await readBuf.mapAsync(GPUMapMode.READ);
+                var t1=performance.now();
+                var ba=new Uint32Array(readBuf.getMappedRange());
+                var c=[0,0,0,0];for(var i=0;i<ba.length;i++)if(ba[i]<4)c[ba[i]]++;
+                
+                console.log("Chapter 12: Block counts - Air:"+c[0]+" Grass:"+c[1]+" Dirt:"+c[2]+" Stone:"+c[3]);
+                console.log("Chapter 12: First 10 blocks:", Array.from(ba.slice(0, 10)));
+                console.log("Chapter 12: Sample blocks at y=0:", Array.from(ba.slice(0, 16)));
+                console.log("Chapter 12: Sample blocks at y=8:", Array.from(ba.slice(8*256, 8*256+16)));
+                
+                outputEl.textContent="✅ 计算完成！耗时 "+(t1-t0).toFixed(2)+" ms\n   空气:"+c[0]+" 草:"+c[1]+" 土:"+c[2]+" 石:"+c[3]+"\n   工作组:2×2×2=8, 每组:8×8×8=512线程, 总线程:4096";
+                
+                // 收集可见方块的实例数据
+                var instanceData = collectVisibleBlocks(ba);
+                instanceCount = instanceData.length / 3;  // 每个实例3个float（x,y,z）
+                console.log("Chapter 12: Visible blocks:", instanceCount);
+                
+                readBuf.unmap();
+                
+                if(instanceCount > 0) {
+                    // 创建实例缓冲区
+                    if(instanceBuf) instanceBuf.destroy();
+                    instanceBuf = device.createBuffer({
+                        size: instanceData.byteLength,
+                        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+                    });
+                    device.queue.writeBuffer(instanceBuf, 0, instanceData);
+                    
+                    outputEl.textContent += "\n   可见方块: " + instanceCount + " | 实例化渲染";
+                    renderScene();
+                } else {
+                    outputEl.textContent += "\n   ⚠️ 没有可见方块（全是空气）";
+                }
+                btnGenerate.disabled=false;
+            } catch(e) {
+                console.error("Chapter 12: Error:", e);
+                outputEl.textContent="❌ "+e.message;
+                outputEl.className="demo-output demo-error";
+                btnGenerate.disabled=false;
             }
-            btnGenerate.disabled=false;
         });
         
         btnReset.addEventListener("click",function(){rotX=-0.5;rotY=0.7;dist=30;renderScene();});
