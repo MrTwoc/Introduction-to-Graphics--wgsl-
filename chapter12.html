@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第12章：并行生成世界——计算着色器实战 — 体素世界的光影之旅</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.9; font-size: 17px; }
+  .container { max-width: 920px; margin: 0 auto; padding: 40px 24px 100px; }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>第12章：并行生成世界——计算着色器实战</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第11章中，我们为体素世界搭建了<strong>数据地基</strong>——学习了区块（Chunk）的概念和实现。我们掌握了一维门牌号公式 <code>index = x + z×16 + y×256</code>，用 <code>struct</code> 定义了方块类型（空气=0、草=1、土=2、石=3），用一维数组存储 16×16×16 的区块数据，还在 CPU 端生成了平坦草地世界。但是，所有地形生成工作都是在 <strong>CPU</strong> 上逐个计算的。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章，我们要迎来一个里程碑时刻——<strong>首次编写计算着色器（Compute Shader）</strong>！把地形生成从 CPU 搬到 GPU，让 4096 个核心同时并行计算：</p>
+<ol>
+<li>学习 <code>@compute</code> 着色器的基本结构——"不做渲染，只做计算"</li>
+<li>理解 <code>@workgroup_size(8,8,8)</code> 工作组概念——GPU 把任务分成小组</li>
+<li>掌握 <code>@builtin(global_invocation_id)</code> 全局线程 ID——每个线程的唯一编号</li>
+<li>使用 <code>var&lt;storage, read_write&gt;</code> 存储缓冲区——GPU 的可读写共享内存</li>
+<li>用 <code>sin</code> 函数模拟地形起伏，在 GPU 上<strong>并行生成区块地形</strong></li>
+<li>将生成结果渲染为<strong>3D 体素世界</strong></li>
+<li>学习<strong>工作组分块（Workgroup Tiling）</strong>优化</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>计算着色器（Compute Shader）</strong>——"不做渲染，只做计算"的着色器，用于 GPGPU 通用并行计算</li>
+<li><strong>工作组（Workgroup）</strong>——GPU 把线程分成小组，组内线程可共享数据、同步协作</li>
+<li><strong>@workgroup_size(x, y, z)</strong>——声明每组三个维度各有多少线程，总数 = x × y × z</li>
+<li><strong>global_invocation_id</strong>——每个线程在整个调度空间中的唯一三维编号</li>
+<li><strong>存储缓冲区（storage buffer）</strong>——GPU 上的大块可读写内存，计算结果写在这里</li>
+<li><strong>dispatchWorkgroups(x, y, z)</strong>——CPU 告诉 GPU "启动这么多个工作组"</li>
+<li><strong>工作组分块（Workgroup Tiling）</strong>——让组内线程处理相邻数据，提高缓存命中率</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>B1：工作组与线程——GPU 的"军队编制"</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：建筑工地的施工队</strong></p>
+<p>想象你在《我的世界》里建城堡。你雇了很多<strong>工人（线程）</strong>，把他们分成<strong>施工队（工作组）</strong>。每个施工队有多个工人，住在一起（共享内存），可以互相喊话（同步）。<code>dispatchWorkgroups(2,2,2)</code> = 派出 2×2×2 = <strong>8 个施工队</strong>。如果每队有 8×8×8 = 512 个工人，总共就有 <strong>4096 个工人</strong>同时干活！</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》批量挖矿</strong></p>
+<p>你有 16×16×16 = 4096 个方块要挖。一个人（CPU）要挖很久，但 4096 个小伙伴（GPU 线程）每人挖一个，<strong>瞬间完成</strong>！这就是 GPU 并行计算的威力。</p>
+</div>
+
+<pre><code>// ===== 全局线程 ID 的计算公式 =====
+//
+// global_invocation_id = workgroup_id × workgroup_size + local_invocation_id
+//
+// ┌─────────────────────────────────────────────────┐
+// │  dispatchWorkgroups(2, 2, 2)                    │
+// │  × workgroup_size(8, 8, 8)                      │
+// │  = 全局范围 (16, 16, 16) = 正好覆盖一个区块！  │
+// │                                                 │
+// │  每个方块 (x, y, z) 分配给一个线程处理         │
+// │  4096 个线程同时执行 computeMain 函数           │
+// └─────────────────────────────────────────────────┘
+//
+// 举例：工作组 (1,0,1) 内的线程 (3,2,1)
+//   global.x = 1×8 + 3 = 11
+//   global.y = 0×8 + 2 = 2
+//   global.z = 1×8 + 1 = 9
+//   → 这个线程负责方块 (11, 2, 9)</code></pre>
+
+<h3>B2：存储缓冲区——GPU 的"共享黑板"</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：学校的集体黑板</strong></p>
+<p>教室里有一块巨大的黑板（存储缓冲区），划成 4096 个小格子。每个学生（线程）拿到一个格子编号，把自己算出的答案写到对应格子里。所有学生<strong>同时</strong>在不同格子上写——互不干扰！</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的箱子阵列</strong></p>
+<p>你摆了 4096 个箱子，每个有编号。每个村民（线程）负责往一个箱子里放方块。村民们同时打开各自的箱子放东西。最后你打开所有箱子，就得到完整的地形数据。</p>
+</div>
+
+<pre><code>// ===== 存储缓冲区声明 =====
+@group(0) @binding(0)
+var&lt;storage, read_write&gt; blockData: array&lt;u32&gt;;
+// @group(0) @binding(0) → 绑定到第0组第0号插槽
+// var&lt;storage, read_write&gt; → 存储缓冲区，可读可写
+// array&lt;u32&gt; → u32 数字数组</code></pre>
+
+<hr>
+
+<!-- ========== 模块C：核心理论 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：计算着色器——"不做渲染，只做计算"</h3>
+
+<table>
+<tr><th>着色器类型</th><th>装饰符</th><th>做什么</th><th>类比</th></tr>
+<tr><td>顶点着色器</td><td>@vertex</td><td>计算顶点位置</td><td>设计师：决定积木放哪</td></tr>
+<tr><td>片元着色器</td><td>@fragment</td><td>计算像素颜色</td><td>油漆工：给积木上色</td></tr>
+<tr><td>计算着色器</td><td>@compute</td><td>通用并行计算</td><td>矿工：挖矿放进箱子</td></tr>
+</table>
+
+<div class="analogy-box">
+<p><strong>类比1：工厂的三种车间</strong></p>
+<ul>
+<li><strong>顶点着色器</strong> = 裁剪车间：把原材料裁成指定形状</li>
+<li><strong>片元着色器</strong> = 喷涂车间：给零件喷上颜色</li>
+<li><strong>计算着色器</strong> = 原料加工车间：不参与传送带，只在后台加工原材料，成品放进仓库</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的三种红石装置</strong></p>
+<ul>
+<li><strong>顶点着色器</strong> = 活塞：把方块推到正确位置</li>
+<li><strong>片元着色器</strong> = 染色台：给方块染上颜色</li>
+<li><strong>计算着色器</strong> = 命令方块：后台执行命令，结果写入记分板</li>
+</ul>
+</div>
+
+<h3>C2：@compute 的完整语法</h3>
+
+<pre><code>// ===== 计算着色器基本结构 =====
+@compute @workgroup_size(8, 8, 8)    // 每组 8×8×8 = 512 线程
+fn computeMain(
+    @builtin(global_invocation_id) id: vec3&lt;u32&gt;  // 全局线程ID
+) {
+    // id.x, id.y, id.z → 这个线程负责的方块坐标
+    let index = id.x + id.z * 16u + id.y * 256u;  // 门牌号公式
+    // 16u → u32 类型的 16
+    // 计算着色器没有 return——结果通过写入缓冲区输出
+}</code></pre>
+
+<h3>C3：存储缓冲区实战——var&lt;storage, read_write&gt;</h3>
+
+<pre><code>// ===== 存储缓冲区用法 =====
+@group(0) @binding(0)
+var&lt;storage, read_write&gt; blockData: array&lt;u32&gt;;
+
+@compute @workgroup_size(8, 8, 8)
+fn computeMain(@builtin(global_invocation_id) id: vec3&lt;u32&gt;) {
+    let index = id.x + id.z * 16u + id.y * 256u;
+    
+    // 写入数据——每个线程只写自己的位置
+    blockData[index] = 1u;  // 1u = 草方块
+    // blockData[index] = 0u;  // 空气
+    // blockData[index] = 2u;  // 土方块
+    // blockData[index] = 3u;  // 石头
+    // 4096 个线程同时写 4096 个不同位置——零冲突！
+}</code></pre>
+
+<h3>C4：arrayLength——查询数组长度</h3>
+
+<pre><code>// ===== arrayLength 用法 =====
+let totalBlocks = arrayLength(&amp;blockData);
+// 返回数组元素个数，16×16×16 区块 = 4096
+// &amp;blockData → 取引用
+
+// 用途：边界检查
+if (index &gt;= totalBlocks) { return; }  // 防止越界</code></pre>
+
+<h3>C5：CPU 端 dispatch——启动 GPU 计算</h3>
+
+<pre><code>// ===== CPU 端完整流程 =====
+
+// 第1步：创建计算管线
+const computePipeline = device.createComputePipeline({
+    layout: "auto",
+    compute: { module: shaderModule, entryPoint: "computeMain" }
+});
+
+// 第2步：创建命令编码器并开始计算通道
+const commandEncoder = device.createCommandEncoder();
+const computePass = commandEncoder.beginComputePass();
+
+// 第3步：绑定管线和缓冲区
+computePass.setPipeline(computePipeline);
+computePass.setBindGroup(0, bindGroup);
+
+// 第4步：dispatch——启动工作组！
+computePass.dispatchWorkgroups(2, 2, 2);
+// 2×2×2 = 8 个工作组，每组 512 线程，共 4096 线程同时执行！
+
+// 第5步：结束并提交
+computePass.end();
+device.queue.submit([commandEncoder.finish()]);</code></pre>
+
+<h3>C6：GPU 并行生成地形——用 sin 模拟起伏</h3>
+
+<pre><code>// ===== 完整的地形生成计算着色器 =====
+const computeShaderCode = `
+    @group(0) @binding(0)
+    var&lt;storage, read_write&gt; blockData: array&lt;u32&gt;;
+    
+    // 方块类型常量
+    const AIR: u32 = 0u;    // 空气
+    const GRASS: u32 = 1u;  // 草方块
+    const DIRT: u32 = 2u;   // 土方块
+    const STONE: u32 = 3u;  // 石头
+    
+    // 简化版噪声——用 sin 模拟地面起伏
+    fn terrainHeight(x: f32, z: f32) -> f32 {
+        let h1 = sin(x * 0.3) * 2.0;        // 低频大波浪（幅度2格）
+        let h2 = sin(z * 0.5) * 1.0;         // 中频波浪（幅度1格）
+        let h3 = sin(x * 0.7 + z * 0.7) * 0.5; // 高频小波浪
+        return 8.0 + h1 + h2 + h3;           // 基础高度8 + 三层波浪
+    }
+    
+    @compute @workgroup_size(8, 8, 8)
+    fn computeMain(@builtin(global_invocation_id) id: vec3&lt;u32&gt;) {
+        let x = id.x;  let y = id.y;  let z = id.z;
+        
+        // 边界检查
+        if (x &gt;= 16u || y &gt;= 16u || z &gt;= 16u) { return; }
+        let index = x + z * 16u + y * 256u;
+        if (index &gt;= arrayLength(&amp;blockData)) { return; }
+        
+        // 计算地面高度
+        let gh = terrainHeight(f32(x), f32(z));
+        
+        // 根据 y 坐标决定方块类型
+        if (f32(y) &gt;= gh) {
+            blockData[index] = AIR;         // 地面以上 = 空气
+        } else if (f32(y) &gt;= gh - 1.0) {
+            blockData[index] = GRASS;       // 地面最顶层 = 草
+        } else if (f32(y) &gt;= gh - 4.0) {
+            blockData[index] = DIRT;        // 地面以下1~3层 = 土
+        } else {
+            blockData[index] = STONE;       // 更深处 = 石头
+        }
+    }
+`;</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：4096 个考古学家同时挖掘</strong></p>
+<p>每个考古学家负责一个格子——根据坐标查看地形图（sin 函数），决定格子里是什么。所有考古学家<strong>同时</strong>完成，整个遗迹地图瞬间画好！</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的命令方块批量生成</strong></p>
+<p>你用了 4096 个命令方块，每个负责一个位置。按下按钮（dispatch），所有命令方块<strong>同时执行</strong>，瞬间生成整个地形。计算着色器就是这个过程——速度快了亿万倍。</p>
+</div>
+
+<h3>C7：渲染生成结果</h3>
+
+<p>计算着色器生成数据后，用渲染管线显示为 3D 方块：</p>
+<ol>
+<li><strong>计算阶段</strong>：计算着色器写入 blockData</li>
+<li><strong>同步等待</strong>：等 GPU 写完</li>
+<li><strong>渲染阶段</strong>：顶点/片元着色器读取 blockData，绘制 3D 方块</li>
+</ol>
+
+<hr>
+
+<!-- ========== 互动演示 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示：计算着色器并行生成地形</h3>
+<p>点击"生成地形"，用计算着色器在 GPU 上并行生成 16×16×16 区块，然后渲染为 3D 体素世界。拖动鼠标旋转，滚轮缩放！</p>
+<canvas id="demoCanvas" width="640" height="480"></canvas>
+<div style="margin-top:16px;">
+  <button id="btnGenerate" style="background:#3fb950;color:#fff;border:none;padding:8px 20px;border-radius:6px;cursor:pointer;font-size:15px;">🚀 生成地形</button>
+  <button id="btnReset" style="background:#58a6ff;color:#0d1117;border:none;padding:8px 20px;border-radius:6px;cursor:pointer;font-size:15px;margin-left:8px;">🔄 重置视角</button>
+</div>
+<div class="demo-output" id="demoOutput">等待启动...点击"生成地形"按钮开始</div>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：修改工作组大小——从 (8,8,8) 改成 (4,4,4)</h3>
+
+<pre><code>// 修改前：@workgroup_size(8, 8, 8) → 每组 512 线程
+// 修改后：@workgroup_size(4, 4, 4) → 每组 64 线程
+
+// 同时修改 dispatch 参数：
+// dispatchWorkgroups(4, 4, 4) × 64 = 4096 线程（总数不变）
+
+// 思考：更小的工作组 = 更多工作组，影响 GPU 调度策略
+// 用 performance.now() 测量两种配置的执行时间</code></pre>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：修改地形参数——让山脉更陡峭</h3>
+
+<pre><code>// 修改前（平缓丘陵）：
+fn terrainHeight(x: f32, z: f32) -> f32 {
+    let h1 = sin(x * 0.3) * 2.0;
+    let h2 = sin(z * 0.5) * 1.0;
+    let h3 = sin(x * 0.7 + z * 0.7) * 0.5;
+    return 8.0 + h1 + h2 + h3;
+}
+
+// 修改后（陡峭山峰）：
+fn terrainHeight(x: f32, z: f32) -> f32 {
+    let h1 = sin(x * 0.3) * 4.0;   // 幅度 ×2！
+    let h2 = sin(z * 0.5) * 3.0;   // 幅度 ×3！
+    let h3 = sin(x * 0.7 + z * 0.7) * 2.0;
+    return 8.0 + h1 + h2 + h3;
+}</code></pre>
+<p><strong>预期：</strong>更剧烈的起伏。幅度太大可能超出 0~15 范围导致截断。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3：添加水方块</h3>
+
+<pre><code>// 新增常量：
+const WATER: u32 = 4u;
+
+// 修改地形逻辑——低于 y=6 的空气变成水：
+if (f32(y) &gt;= gh) {
+    if (y &lt; 6u) {
+        blockData[index] = WATER;  // 低洼处 = 水
+    } else {
+        blockData[index] = AIR;
+    }
+}
+// 记得在渲染着色器中给水方块设置蓝色！</code></pre>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>E1：工作组分块（Workgroup Tiling）</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：图书馆分区管理</strong></p>
+<p>管理员（线程）被随机分配找书 → 在书架间跑来跑去，效率低。但如果按"工作组"分配，每组负责<strong>相邻的 512 本书</strong> → 只在一个区域活动，效率大增！这就是工作组分块：<strong>让组内线程处理空间上相邻的数据</strong>，提高缓存命中率。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的区块加载</strong></p>
+<p>游戏只加载玩家周围的区块——只关注附近区域，减少不必要的工作。计算着色器的工作组分块也是同样道理。</p>
+</div>
+
+<pre><code>// ===== 工作组分块示意 =====
+//
+// @workgroup_size(8,8,8) 已经是"按块分配"了！
+// 每个工作组处理一个 8×8×8 的小块
+// 组内线程在 x,y,z 三个方向上相邻 → 缓存友好
+//
+// ┌─────────────────────────────────────────────┐
+// │  工作组 0: 处理 (0~7, 0~7, 0~7)            │
+// │  工作组 1: 处理 (8~15, 0~7, 0~7)           │
+// │  ...每个组内线程空间相邻，缓存友好          │
+// └─────────────────────────────────────────────┘</code></pre>
+
+<h3>E2：性能验证 Console 代码</h3>
+
+<pre><code>// ===== 在浏览器 F12 Console 中输入 =====
+console.log("=== 第12章：计算着色器性能验证 ===");
+console.log("");
+console.log("┌──────────────┬───────────────┬────────────────┐");
+console.log("│   方式       │   线程数      │   理论加速比   │");
+console.log("├──────────────┼───────────────┼────────────────┤");
+console.log("│ CPU 串行     │   1 线程      │   1× (基准)    │");
+console.log("│ GPU 计算着色器│   4096 线程   │   ~4096×       │");
+console.log("└──────────────┴───────────────┴────────────────┘");
+console.log("");
+console.log("🔧 工作组配置：");
+console.log("  workgroup_size(8,8,8) = 每组 512 线程");
+console.log("  dispatchWorkgroups(2,2,2) = 8 个工作组");
+console.log("  总线程 = 512 × 8 = 4096");
+console.log("");
+console.log("📐 内存分析：");
+console.log("  blockData = 4096 × 4 字节 = 16 KB");
+console.log("  GPU 显存带宽 ~500 GB/s → 16 KB < 0.001 ms");
+console.log("");
+console.log("💡 关键洞察：");
+console.log("  1. 优势在「并行」，不是单线程更快");
+console.log("  2. 4096 线程写 4096 不同位置——零冲突");
+console.log("  3. 瓶颈通常在 CPU→GPU 数据传输");</code></pre>
+
+<h3>E3：dispatchWorkgroups 参数选择</h3>
+
+<pre><code>// ===== 参数计算 =====
+// 目标：16×16×16 区块，workgroup_size(8,8,8)
+// 16 = dispatch_x × 8 → dispatch_x = 2
+// 所以：dispatchWorkgroups(2, 2, 2) ✅
+//
+// ┌────────────────┬──────────────────┬──────────────┐
+// │ workgroup_size │ dispatch         │ 全局范围     │
+// ├────────────────┼──────────────────┼──────────────┤
+// │ (4,4,4) = 64   │ (4,4,4) = 64     │ (16,16,16)   │
+// │ (8,8,8) = 512  │ (2,2,2) = 8      │ (16,16,16)   │
+// │ (16,1,1) = 16  │ (1,16,16) = 256  │ (16,16,16)   │
+// └────────────────┴──────────────────┴──────────────┘
+// 推荐 (8,8,8)：平衡了工作组大小和数量</code></pre>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："计算着色器和渲染着色器能放在同一个文件里吗？"</h3>
+
+<p><strong>可以！</strong>在同一个 WGSL 模块中同时定义 <code>@compute</code>、<code>@vertex</code>、<code>@fragment</code>，创建管线时通过 <code>entryPoint</code> 指定使用哪个函数。</p>
+
+<pre><code>// 同一个文件中：
+@compute @workgroup_size(8,8,8)
+fn computeMain(...) { /* 计算逻辑 */ }
+
+@vertex
+fn vertexMain(...) -> @builtin(position) vec4&lt;f32&gt; { /* 渲染逻辑 */ }
+
+@fragment
+fn fragmentMain() -> @location(0) vec4&lt;f32&gt; { return vec4(1.0); }
+
+// 创建管线时指定 entryPoint：
+const computePipeline = device.createComputePipeline({
+    compute: { module: shaderModule, entryPoint: "computeMain" }
+});
+const renderPipeline = device.createRenderPipeline({
+    vertex: { module: shaderModule, entryPoint: "vertexMain" },
+    fragment: { module: shaderModule, entryPoint: "fragmentMain" }
+});</code></pre>
+
+<p>类比：一个红石电路可以同时包含<strong>命令方块</strong>（计算）和<strong>活塞</strong>（渲染）——各司其职。</p>
+
+<h3>卡壳点 2："workgroup_size(8,8,8) 可以改吗？"</h3>
+
+<p><strong>可以！</strong>但注意：</p>
+<ul>
+<li><strong>总线程数限制</strong>：大多数 GPU 限制每组最多 256~1024 线程。512 通常安全。</li>
+<li><strong>dispatch 要同步改</strong>：改了 workgroup_size，dispatchWorkgroups 也要调整。</li>
+</ul>
+
+<pre><code>// 常见配置：
+@workgroup_size(64, 1, 1)   // 一维任务
+@workgroup_size(8, 8, 1)    // 二维任务（图像处理）
+@workgroup_size(8, 8, 8)    // 三维任务（体素生成）✅ 推荐
+@workgroup_size(4, 4, 4)    // 小组，更多调度</code></pre>
+
+<p>类比：workgroup_size 就像<strong>施工队人数</strong>。512 人大队适合大工程，64 人小队适合精细工作。</p>
+
+<h3>卡壳点 3："global_invocation_id 和 local_invocation_id 有什么区别？"</h3>
+
+<pre><code>// global = 全局编号，范围 0~15（整个调度空间）
+// local  = 组内编号，范围 0~7（当前工作组内）
+//
+// 关系：global = workgroup_id × workgroup_size + local
+//
+// 举例：工作组 (1,0,0) 内的线程 (3,0,0)
+//   local  = (3, 0, 0)   ← 组内编号
+//   global = (11, 0, 0)  ← 1×8+3=11，全局编号</code></pre>
+
+<p>类比：global 是<strong>全球唯一身份证号</strong>，local 是<strong>班级学号</strong>。身份证号全球唯一，学号只在班级内唯一。</p>
+
+<h3>卡壳点 4："u32 和 i32 怎么选？"</h3>
+
+<ul>
+<li><code>u32</code>（无符号）：0 ~ 4,294,967,295。适合方块类型、索引等非负数。</li>
+<li><code>i32</code>（有符号）：-2,147,483,648 ~ 2,147,483,647。适合高度、偏移量等可能为负的数。</li>
+</ul>
+
+<pre><code>blockData[index] = -1;   // ❌ 报错！-1 是 i32
+blockData[index] = 0u;   // ✅ 正确！0u 是 u32</code></pre>
+
+<p>类比：箱子只能放非负数量的物品（u32），但温度记录可能是负数（i32）。</p>
+
+<h3>卡壳点 5："dispatch 之后怎么知道 GPU 执行完了？"</h3>
+
+<pre><code>// 方法1：回调通知（推荐）
+device.queue.submit([encoder.finish()]);
+device.queue.onSubmittedWorkDone().then(() => {
+    console.log("GPU 完成！可以读取结果");
+});
+
+// 方法2：mapAsync（读取时自动等待）
+await buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回</code></pre>
+
+<p>类比：你打电话给快递员（dispatch）。<code>onSubmittedWorkDone</code> = "送到后通知我"；<code>mapAsync</code> = "我去仓库门口等着"。</p>
+
+<h3>卡壳点 6："sin 函数和真正的噪声有什么区别？"</h3>
+
+<p><code>sin</code> 生成<strong>规则波浪</strong>——像平静海面。Perlin/Simplex 噪声生成<strong>不规则起伏</strong>——像真实山丘。本章用 sin 是为了教学——让初学者理解"GPU 并行生成地形"的概念，后续章节会引入真正的噪声。</p>
+
+<h3>卡壳点 7："计算着色器写和渲染着色器读不会冲突吗？"</h3>
+
+<p>关键在<strong>时间顺序</strong>：</p>
+<ol>
+<li>计算阶段：计算着色器写入 → 渲染管线不运行</li>
+<li>同步等待：等 GPU 写完</li>
+<li>渲染阶段：渲染着色器读取 → 计算管线不运行</li>
+</ol>
+
+<p>类比：不能在<strong>厨师还在炒菜</strong>时就端给客人——等厨师炒完（同步），再端菜（读取）。</p>
+
+<hr>
+
+<!-- ========== 模块G：下一章预告 ========== -->
+<div class="nav-box">
+<h2>🔮 下一章预告</h2>
+<p>这一章我们首次编写了<strong>计算着色器</strong>——4096 个线程并行生成地形。但目前"世界"还只有一个区块。</p>
+<p>在<strong>第13章</strong>中，我们将：</p>
+<ul>
+<li>学习<strong>批量渲染多个区块</strong>——从 1 个扩展到 N×N 个</li>
+<li>用 <strong>uniform 缓冲区</strong>传递区块偏移量</li>
+<li>实现<strong>视锥体剔除</strong>——只渲染玩家看得到的区块</li>
+<li>学习<strong>实例化渲染（Instanced Rendering）</strong>——一次 draw call 画多个区块</li>
+</ul>
+<p>第13章将把"单间小屋"扩展成"一片村庄"——体素世界雏形即将诞生！🚀</p>
+</div>
+
+</div><!-- .container -->
+
+<!-- ============================================================ -->
+<script>
+(async function() {
+    var canvas = document.getElementById("demoCanvas");
+    var outputEl = document.getElementById("demoOutput");
+    var btnGenerate = document.getElementById("btnGenerate");
+    var btnReset = document.getElementById("btnReset");
+    
+    if (!navigator.gpu) {
+        outputEl.textContent = "❌ 浏览器不支持 WebGPU";
+        outputEl.className = "demo-output demo-error";
+        return;
+    }
+    
+    try {
+        var adapter = await navigator.gpu.requestAdapter();
+        var device = await adapter.requestDevice();
+        var context = canvas.getContext("webgpu");
+        var format = navigator.gpu.getPreferredCanvasFormat();
+        context.configure({ device: device, format: format, alphaMode: "premultiplied" });
+        outputEl.textContent = "✅ WebGPU 初始化成功！点击「生成地形」开始...";
+        
+        var shaderCode = `
+            @group(0) @binding(0)
+            var<storage, read_write> blockData: array<u32>;
+            const AIR: u32 = 0u; const GRASS: u32 = 1u;
+            const DIRT: u32 = 2u; const STONE: u32 = 3u;
+            
+            fn terrainHeight(x: f32, z: f32) -> f32 {
+                let h1 = sin(x * 0.3) * 2.0;
+                let h2 = sin(z * 0.5) * 1.0;
+                let h3 = sin(x * 0.7 + z * 0.7) * 0.5;
+                return 8.0 + h1 + h2 + h3;
+            }
+            
+            @compute @workgroup_size(8, 8, 8)
+            fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {
+                let x = id.x; let y = id.y; let z = id.z;
+                if (x >= 16u || y >= 16u || z >= 16u) { return; }
+                let index = x + z * 16u + y * 256u;
+                if (index >= arrayLength(&blockData)) { return; }
+                let gh = terrainHeight(f32(x), f32(z));
+                if (f32(y) >= gh) { blockData[index] = AIR; }
+                else if (f32(y) >= gh - 1.0) { blockData[index] = GRASS; }
+                else if (f32(y) >= gh - 4.0) { blockData[index] = DIRT; }
+                else { blockData[index] = STONE; }
+            }
+            
+            struct Uniforms { mvp: mat4x4<f32>, camPos: vec3<f32> };
+            @group(0) @binding(0) var<uniform> uniforms: Uniforms;
+            @group(0) @binding(1) var<storage, read> renderBlockData: array<u32>;
+            
+            struct VertexOutput {
+                @builtin(position) position: vec4<f32>,
+                @location(0) color: vec4<f32>,
+                @location(1) normal: vec3<f32>
+            };
+            
+            @vertex
+            fn vertexMain(
+                @location(0) cubePos: vec3<f32>,
+                @location(1) cubeNormal: vec3<f32>,
+                @location(2) blockIndex: u32
+            ) -> VertexOutput {
+                let bx = f32(blockIndex % 16u);
+                let bz = f32((blockIndex / 16u) % 16u);
+                let by = f32(blockIndex / 256u);
+                let blockType = renderBlockData[blockIndex];
+                let worldPos = vec3<f32>(bx, by, bz) + cubePos;
+                var output: VertexOutput;
+                output.position = uniforms.mvp * vec4<f32>(worldPos, 1.0);
+                output.normal = cubeNormal;
+                if (blockType == 1u) { output.color = vec4<f32>(0.3, 0.8, 0.2, 1.0); }
+                else if (blockType == 2u) { output.color = vec4<f32>(0.6, 0.4, 0.2, 1.0); }
+                else if (blockType == 3u) { output.color = vec4<f32>(0.5, 0.5, 0.5, 1.0); }
+                else { output.color = vec4<f32>(0.0, 0.0, 0.0, 0.0); }
+                return output;
+            }
+            
+            @fragment
+            fn fragmentMain(@location(0) color: vec4<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {
+                let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
+                let diff = max(dot(normalize(normal), lightDir), 0.15);
+                return vec4<f32>(color.rgb * diff, color.a);
+            }
+        `;
+        
+        var shaderModule = device.createShaderModule({ code: shaderCode });
+        
+        // Storage buffer for block data
+        var blockBuffer = device.createBuffer({
+            size: 16 * 16 * 16 * 4,
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
+            mappedAtCreation: false
+        });
+        
+        // Compute pipeline
+        var computeBGL = device.createBindGroupLayout({
+            entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } }]
+        });
+        var computePipeline = device.createComputePipeline({
+            layout: device.createPipelineLayout({ bindGroupLayouts: [computeBGL] }),
+            compute: { module: shaderModule, entryPoint: "computeMain" }
+        });
+        var computeBindGroup = device.createBindGroup({
+            layout: computeBGL,
+            entries: [{ binding: 0, resource: { buffer: blockBuffer } }]
+        });
+        
+        // Cube face data
+        var s = 0.5;
+        var cubeFaceData = [
+            -s,s,-s,0,1,0, s,s,-s,0,1,0, s,s,s,0,1,0, -s,s,-s,0,1,0, s,s,s,0,1,0, -s,s,s,0,1,0,
+            -s,-s,s,0,-1,0, s,-s,s,0,-1,0, s,-s,-s,0,-1,0, -s,-s,s,0,-1,0, s,-s,-s,0,-1,0, -s,-s,-s,0,-1,0,
+            s,-s,-s,1,0,0, s,-s,s,1,0,0, s,s,s,1,0,0, s,-s,-s,1,0,0, s,s,s,1,0,0, s,s,-s,1,0,0,
+            -s,-s,s,-1,0,0, -s,-s,-s,-1,0,0, -s,s,-s,-1,0,0, -s,-s,s,-1,0,0, -s,s,-s,-1,0,0, -s,s,s,-1,0,0,
+            -s,-s,s,0,0,1, s,-s,s,0,0,1, s,s,s,0,0,1, -s,-s,s,0,0,1, s,s,s,0,0,1, -s,s,s,0,0,1,
+            s,-s,-s,0,0,-1, -s,-s,-s,0,0,-1, -s,s,-s,0,0,-1, s,-s,-s,0,0,-1, -s,s,-s,0,0,-1, s,s,-s,0,0,-1,
+        ];
+        
+        function buildMesh(blockArray) {
+            var verts = [], indices = [], vertCount = 0;
+            for (var y = 0; y < 16; y++) for (var z = 0; z < 16; z++) for (var x = 0; x < 16; x++) {
+                var idx = x + z * 16 + y * 256;
+                if (blockArray[idx] === 0) continue;
+                var show = [
+                    (y+1>=16)||(blockArray[x+z*16+(y+1)*256]===0),
+                    (y-1<0)||(blockArray[x+z*16+(y-1)*256]===0),
+                    (x+1>=16)||(blockArray[(x+1)+z*16+y*256]===0),
+                    (x-1<0)||(blockArray[(x-1)+z*16+y*256]===0),
+                    (z+1>=16)||(blockArray[x+(z+1)*16+y*256]===0),
+                    (z-1<0)||(blockArray[x+(z-1)*16+y*256]===0)
+                ];
+                for (var f = 0; f < 6; f++) { if (!show[f]) continue;
+                    for (var v = 0; v < 6; v++) { var si = (f*6+v)*6;
+                        verts.push(cubeFaceData[si]+x, cubeFaceData[si+1]+y, cubeFaceData[si+2]+z,
+                                   cubeFaceData[si+3], cubeFaceData[si+4], cubeFaceData[si+5]);
+                        indices.push(idx); vertCount++;
+                    }
+                }
+            }
+            return { verts: new Float32Array(verts), indices: new Uint32Array(indices), vertCount: vertCount };
+        }
+        
+        // Matrix helpers
+        function mat4Persp(fov,asp,n,f){var t=1/Math.tan(fov/2),nf=1/(n-f);return new Float32Array([t/asp,0,0,0,0,t,0,0,0,0,(f+n)*nf,-1,0,0,2*f*n*nf,0]);}
+        function mat4LookAt(e,c,u){var zx=e[0]-c[0],zy=e[1]-c[1],zz=e[2]-c[2],zl=Math.sqrt(zx*zx+zy*zy+zz*zz);zx/=zl;zy/=zl;zz/=zl;var xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx,xl=Math.sqrt(xx*xx+xy*xy+xz*xz);xx/=xl;xy/=xl;xz/=xl;var yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;return new Float32Array([xx,yx,zx,0,xy,yy,zy,0,xz,yz,zz,0,-(xx*e[0]+xy*e[1]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1]);}
+        function mat4Mul(a,b){var r=new Float32Array(16);for(var i=0;i<4;i++)for(var j=0;j<4;j++)r[j*4+i]=a[i]*b[j*4]+a[4+i]*b[j*4+1]+a[8+i]*b[j*4+2]+a[12+i]*b[j*4+3];return r;}
+        
+        // Camera
+        var rotX=-0.5,rotY=0.7,dist=30,dragging=false,lastMX=0,lastMY=0;
+        canvas.addEventListener("mousedown",function(e){dragging=true;lastMX=e.clientX;lastMY=e.clientY;});
+        window.addEventListener("mouseup",function(){dragging=false;});
+        window.addEventListener("mousemove",function(e){if(!dragging)return;rotY+=(e.clientX-lastMX)*0.01;rotX+=(e.clientY-lastMY)*0.01;rotX=Math.max(-1.5,Math.min(1.5,rotX));lastMX=e.clientX;lastMY=e.clientY;renderScene();});
+        canvas.addEventListener("wheel",function(e){dist+=e.deltaY*0.02;dist=Math.max(10,Math.min(80,dist));e.preventDefault();renderScene();});
+        
+        // Grid
+        var gridShader=device.createShaderModule({code:'@vertex fn vs(@location(0) p:vec3<f32>)->@builtin(position)vec4<f32>{return vec4<f32>(p,1.0);} @fragment fn fs()->@location(0)vec4<f32>{return vec4<f32>(0.2,0.2,0.25,0.4);}'});
+        var gridPipeline=device.createRenderPipeline({layout:"auto",vertex:{module:gridShader,entryPoint:"vs",buffers:[{arrayStride:12,attributes:[{shaderLocation:0,offset:0,format:"float32x3"}]}]},fragment:{module:gridShader,entryPoint:"fs",targets:[{format:format,blend:{color:{srcFactor:"src-alpha",dstFactor:"one-minus-src-alpha"},alpha:{srcFactor:"one",dstFactor:"one-minus-src-alpha"}}}]},primitive:{topology:"line-list"}});
+        var gl=[];for(var gx=0;gx<=16;gx++)gl.push(gx,0,0,gx,0,16);for(var gz=0;gz<=16;gz++)gl.push(0,0,gz,16,0,gz);
+        var gridData=new Float32Array(gl);
+        var gridBuf=device.createBuffer({size:gridData.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});
+        device.queue.writeBuffer(gridBuf,0,gridData);
+        
+        // Render pipeline
+        var renderPipeline=null,vertBuf=null,idxBuf=null,uniBuf=null,renBG=null,curVC=0;
+        var depthTex=null;
+        
+        function setupRen(vertCount){
+            var bg=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX,buffer:{type:"uniform"}},{binding:1,visibility:GPUShaderStage.VERTEX,buffer:{type:"read-only-storage"}}]});
+            renderPipeline=device.createRenderPipeline({layout:device.createPipelineLayout({bindGroupLayouts:[bg]}),vertex:{module:shaderModule,entryPoint:"vertexMain",buffers:[{arrayStride:24,attributes:[{shaderLocation:0,offset:0,format:"float32x3"},{shaderLocation:1,offset:12,format:"float32x3"}]},{arrayStride:4,stepMode:"instance",attributes:[{shaderLocation:2,offset:0,format:"uint32"}]}]},fragment:{module:shaderModule,entryPoint:"fragmentMain",targets:[{format:format}]},primitive:{topology:"triangle-list",cullMode:"back"},depthStencil:{format:"depth24plus",depthWriteEnabled:true,depthCompare:"less"}});
+            uniBuf=device.createBuffer({size:80,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+            renBG=device.createBindGroup({layout:bg,entries:[{binding:0,resource:{buffer:uniBuf}},{binding:1,resource:{buffer:blockBuffer}}]});
+        }
+        
+        function renderScene(){
+            if(!renderPipeline||curVC===0)return;
+            var asp=canvas.width/canvas.height;
+            var proj=mat4Persp(Math.PI/4,asp,0.1,200);
+            var cx=8+dist*Math.cos(rotX)*Math.sin(rotY),cy=8+dist*Math.sin(rotX),cz=8+dist*Math.cos(rotX)*Math.cos(rotY);
+            var view=mat4LookAt([cx,cy,cz],[8,6,8],[0,1,0]);
+            var mvp=mat4Mul(proj,view);
+            var ud=new Float32Array(20);ud.set(mvp,0);ud[16]=cx;ud[17]=cy;ud[18]=cz;
+            device.queue.writeBuffer(uniBuf,0,ud);
+            if(!depthTex||depthTex.width!==canvas.width||depthTex.height!==canvas.height){if(depthTex)depthTex.destroy();depthTex=device.createTexture({size:[canvas.width,canvas.height],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT});}
+            var tv=context.getCurrentTexture().createView();
+            var enc=device.createCommandEncoder();
+            var pass=enc.beginRenderPass({colorAttachments:[{view:tv,clearValue:{r:0.05,g:0.06,b:0.1,a:1.0},loadOp:"clear",storeOp:"store"}],depthStencilAttachment:{view:depthTex.createView(),depthClearValue:1.0,depthLoadOp:"clear",depthStoreOp:"store"}});
+            pass.setPipeline(gridPipeline);pass.setVertexBuffer(0,gridBuf);pass.draw(gridData.length/3);
+            pass.setPipeline(renderPipeline);pass.setVertexBuffer(0,vertBuf);pass.setVertexBuffer(1,idxBuf);pass.setBindGroup(0,renBG);pass.draw(36,curVC/36);
+            pass.end();device.queue.submit([enc.finish()]);
+        }
+        
+        btnGenerate.addEventListener("click", async function(){
+            outputEl.className="demo-output";outputEl.textContent="⏳ GPU 计算着色器正在并行生成地形...";btnGenerate.disabled=true;
+            var t0=performance.now();
+            var enc=device.createCommandEncoder();
+            var cp=enc.beginComputePass();cp.setPipeline(computePipeline);cp.setBindGroup(0,computeBindGroup);cp.dispatchWorkgroups(2,2,2);cp.end();
+            device.queue.submit([enc.finish()]);
+            var readBuf=device.createBuffer({size:16*16*16*4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+            var enc2=device.createCommandEncoder();enc2.copyBufferToBuffer(blockBuffer,0,readBuf,0,16*16*16*4);
+            device.queue.submit([enc2.finish()]);
+            await readBuf.mapAsync(GPUMapMode.READ);
+            var t1=performance.now();
+            var ba=new Uint32Array(readBuf.getMappedRange());
+            var c=[0,0,0,0];for(var i=0;i<ba.length;i++)if(ba[i]<4)c[ba[i]]++;
+            outputEl.textContent="✅ 计算完成！耗时 "+(t1-t0).toFixed(2)+" ms\n   空气:"+c[0]+" 草:"+c[1]+" 土:"+c[2]+" 石:"+c[3]+"\n   工作组:2×2×2=8, 每组:8×8×8=512线程, 总线程:4096";
+            var mesh=buildMesh(ba);readBuf.unmap();curVC=mesh.vertCount;
+            if(curVC>0){
+                if(vertBuf)vertBuf.destroy();vertBuf=device.createBuffer({size:mesh.verts.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});device.queue.writeBuffer(vertBuf,0,mesh.verts);
+                if(idxBuf)idxBuf.destroy();idxBuf=device.createBuffer({size:mesh.indices.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});device.queue.writeBuffer(idxBuf,0,mesh.indices);
+                setupRen(curVC);outputEl.textContent+="\n   渲染顶点:"+curVC+" ("+Math.floor(curVC/36)+"个可见面)";renderScene();
+            }
+            btnGenerate.disabled=false;
+        });
+        
+        btnReset.addEventListener("click",function(){rotX=-0.5;rotY=0.7;dist=30;renderScene();});
+        
+    } catch(err) {
+        outputEl.textContent="❌ 出错: "+err.message;outputEl.className="demo-output demo-error";
+    }
+})();
+</script>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>window.addEventListener("scroll",function(){document.getElementById("backTop").style.display=window.scrollY>400?"block":"none";});</script>
+
+</body>
+</html>

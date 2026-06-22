@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第6章：摄像机与观察矩阵——让立方体转起来 — 体素世界的光影之旅</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.9; font-size: 17px; }
+  .container { max-width: 920px; margin: 0 auto; padding: 40px 24px 100px; }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>第6章：摄像机与观察矩阵——让立方体转起来</h1>
+
+<!-- ========== 模块A：📋 章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第5章中，我们用24个顶点和36个索引定义了一个立方体，并在WebGPU中成功渲染了它。我们还加上了透视投影和深度缓冲，让立方体有了基本的3D效果。但立方体是<strong>静止的</strong>——它不会动，就像一个被"暂停"了的《我的世界》世界。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章，我们要让立方体<strong>转起来</strong>！具体来说：</p>
+<ol>
+<li>理解<strong>矩阵</strong>——GPU内置的"坐标旋转打包盒"</li>
+<li>学习<strong>MVP矩阵</strong>——模型(Model) + 视图(View) + 投影(Projection)三合一</li>
+<li>理解<strong>透视投影矩阵</strong>——远处变小、近处变大的视觉魔法</li>
+<li>学习<strong>Uniform缓冲区</strong>——从CPU向GPU传递每帧变化的数据</li>
+<li>实现立方体<strong>绕Y轴自动旋转</strong></li>
+<li>学习<strong>脏标记优化</strong>——只在数据变化时才更新GPU</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>矩阵（Matrix）</strong>——一种"坐标变换打包盒"，输入原坐标，输出变换后的新坐标。4×4矩阵有16个数字。</li>
+<li><strong>模型矩阵（Model Matrix）</strong>——描述"物体自身怎么旋转/移动/缩放"的变换</li>
+<li><strong>视图矩阵（View Matrix）</strong>——描述"摄像机在哪里、看向哪里"的变换</li>
+<li><strong>投影矩阵（Projection Matrix）</strong>——描述"3D场景怎么压扁到2D屏幕上"的变换</li>
+<li><strong>MVP矩阵</strong>——Model × View × Projection 的组合矩阵，一次性完成所有变换</li>
+<li><strong>Uniform缓冲区</strong>——CPU传递给着色器的"共享数据区"，所有顶点/像素都能读到同样的值</li>
+<li><strong>透视投影</strong>——远处物体看起来小、近处物体看起来大的投影方式</li>
+<li><strong>脏标记（Dirty Flag）</strong>——一个"数据有没有变化"的记号，只在变化时才更新GPU</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：🔢 数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>B1：矩阵——GPU内置的"坐标旋转打包盒"</h3>
+
+<p>在第3章，我们用<strong>向量加法</strong>移动了三角形的位置。但如果你想让一个物体<strong>旋转</strong>呢？旋转不像"往右走几步"那么简单——一个点绕轴旋转后，x、y、z都会变化，变化规律涉及三角函数（cos和sin）。手动计算太麻烦了，所以我们需要一种"打包工具"。</p>
+
+<div class="analogy-box">
+<p><strong>类比1：旋转魔法盒子</strong></p>
+<p>想象你有一个<strong>"旋转魔法盒子"</strong>：你把坐标 <code>(0.5, 0.3, 0.0)</code> 放进去，告诉它"绕Y轴转30度"，它吐出新坐标 <code>(0.43, 0.3, -0.25)</code>。你不需要知道里面怎么算的——只管输入和输出。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：附魔台的变换</strong></p>
+<p>在《我的世界》里，<strong>附魔台</strong>可以把普通剑变成附魔剑。你放进去铁剑（输入），选择附魔效果（参数），出来一把锋利III的铁剑（输出）。矩阵就像附魔台——而且是<strong>GPU硬件内置</strong>的，速度极快！</p>
+</div>
+
+<pre><code>// ===== 矩阵 = 4×4的数字表格 =====
+//
+// ┌─────┬─────┬─────┬─────┐
+// │ a00 │ a01 │ a02 │ a03 │  ← 第1行（控制X方向的变换）
+// ├─────┼─────┼─────┼─────┤
+// │ a10 │ a11 │ a12 │ a13 │  ← 第2行（控制Y方向的变换）
+// ├─────┼─────┼─────┼─────┤
+// │ a20 │ a21 │ a22 │ a23 │  ← 第3行（控制Z方向的变换）
+// ├─────┼─────┼─────┼─────┤
+// │ a30 │ a31 │ a32 │ a33 │  ← 第4行（控制平移和透视）
+// └─────┴─────┴─────┴─────┘
+//
+// 16个数字，你不需要记住排列方式！
+// GPU知道怎么用它们来变换坐标。
+// 你只需要知道：怎么创建矩阵 → 怎么传给GPU → GPU自动变换
+
+// ===== 绕Y轴旋转30度的矩阵长什么样 =====
+// cos(30°) ≈ 0.866,  sin(30°) ≈ 0.500
+//
+// ┌────────┬─────┬────────┬─────┐
+// │  0.866 │  0  │  0.500 │  0  │
+// ├────────┼─────┼────────┼─────┤
+// │  0     │  1  │  0     │  0  │  ← Y不变（绕Y轴转）
+// ├────────┼─────┼────────┼─────┤
+// │ -0.500 │  0  │  0.866 │  0  │
+// ├────────┼─────┼────────┼─────┤
+// │  0     │  0  │  0     │  1  │
+// └────────┴─────┴────────┴─────┘
+// 对角线是 cos，角落里是 sin（带正负号）</code></pre>
+
+<div class="tip-box">
+<p><strong>你不需要手动算16个数字！</strong>我们会写一个JavaScript函数——传入"转多少度"，它自动算出矩阵。就像按计算器按钮，不需要知道内部电路。</p>
+</div>
+
+<h3>B2：弧度——GPU的角度"语言"</h3>
+
+<pre><code>// ===== 度 ↔ 弧度 转换 =====
+// 弧度 = 度 × π / 180
+// ┌──────────┬──────────┬──────────────────┐
+// │    度     │   弧度   │      含义        │
+// ├──────────┼──────────┼──────────────────┤
+// │   0°     │  0       │ 不转             │
+// │   90°    │  1.571   │ 转四分之一圈      │
+// │   180°   │  3.142   │ 转半圈           │
+// │   360°   │  6.283   │ 转一整圈         │
+// └──────────┴──────────┴──────────────────┘
+//
+// JavaScript中：Math.PI ≈ 3.14159
+// 把度转成弧度：var rad = degrees * Math.PI / 180;
+// Math.cos() 和 Math.sin() 接收的都是弧度！</code></pre>
+
+<h3>B3：矩阵乘法——"先做A，再做B"</h3>
+
+<div class="analogy-box">
+<p><strong>类比：合成附魔</strong></p>
+<p>在《我的世界》铁砧上，可以把两个附魔效果<strong>合成</strong>到一把剑上——"锋利III"+"火焰附加I"= 同时拥有两个效果。矩阵乘法就是"合成变换"——把旋转和平移合成一个矩阵，GPU只做<strong>一次</strong>乘法就完成两个变换。</p>
+</div>
+
+<pre><code>// ===== 矩阵乘法 C = B × A =====
+// 意味着"先做A变换，再做B变换"（从右往左读）
+// 就像穿衣服：先穿内衣(A)，再穿外套(B)
+//
+// 使用：
+//   var combined = mat4Multiply(matrixB, matrixA);
+//   // combined = 先A后B</code></pre>
+
+<h3>B4：透视投影——远处变小、近处变大的魔法</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：猫眼门镜</strong></p>
+<p>通过<strong>猫眼门镜</strong>看门外：正前方的人很大（近处），走廊远处的人很小（远处），走廊线条向远处汇聚。透视投影矩阵就是给3D世界装了个"猫眼门镜"。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的FOV设置</strong></p>
+<p>游戏设置里的<strong>"视野"(FOV)</strong>：FOV小（如30°）= 望远镜效果，物体大；FOV大（如90°）= 广角镜头，物体小但看得多。透视投影矩阵的参数之一就是FOV。</p>
+</div>
+
+<pre><code>// ===== 透视投影的4个关键参数 =====
+// 1. FOV（视野角度）——"猫眼门镜有多宽"，通常45°~90°
+// 2. Aspect（宽高比）——画布宽÷高，如 500/400 = 1.25
+// 3. Near（近平面）——最近能看到多近，通常0.1（不能是0！）
+// 4. Far（远平面）——最远能看到多远，通常100或1000</code></pre>
+
+<h3>B5：MVP三兄弟——Model、View、Projection</h3>
+
+<table>
+<tr><th>矩阵</th><th>缩写</th><th>作用</th><th>《我的世界》类比</th></tr>
+<tr><td><strong>模型矩阵</strong></td><td>M (Model)</td><td>物体自身的旋转/移动/缩放</td><td>方块放在哪、朝哪个方向</td></tr>
+<tr><td><strong>视图矩阵</strong></td><td>V (View)</td><td>摄像机在哪里、看哪个方向</td><td>玩家站在哪、面朝哪</td></tr>
+<tr><td><strong>投影矩阵</strong></td><td>P (Projection)</td><td>3D→2D的压扁变换</td><td>眼睛/屏幕的视野效果</td></tr>
+</table>
+
+<pre><code>// ===== MVP变换流程 =====
+// 原始坐标 → [M模型] → [V视图] → [P投影] → 屏幕坐标
+//
+// 用《我的世界》类比：
+//   M：方块放在村庄的哪个位置、朝哪个方向
+//   V：玩家站在哪、面朝哪（把村庄坐标转成"相对于玩家"的坐标）
+//   P：玩家的眼睛怎么把3D世界投影到2D屏幕上
+//
+// 最终：MVP = P × V × M（从右往左应用：先旋转→再移动→最后投影）</code></pre>
+
+<div class="tip-box">
+<p><strong>矩阵组合顺序很重要！</strong><code>MVP = P × V × M</code>，GPU从右到左应用：先旋转（M），再移动（V），最后投影（P）。就像先穿衣服（M），再出门（V），最后被摄像机拍下来（P）。顺序反了画面就乱了。</p>
+</div>
+
+<h3>B6：Uniform缓冲区——CPU和GPU之间的"公告板"</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：村庄公告板</strong></p>
+<p><strong>CPU</strong>（JavaScript）每帧在公告板上写"当前旋转角度"，<strong>GPU</strong>（着色器）读取公告板上的数字来计算顶点位置。数据对所有顶点/像素都一样——这就是"Uniform"（统一）的意思。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：红石信号广播</strong></p>
+<p>一根红石线路同时驱动<strong>多个活塞</strong>——所有活塞收到的信号一样。CPU是"信号源"，GPU的每个顶点/像素都是"接收器"，收到同一份数据。</p>
+</div>
+
+<pre><code>// ===== 在着色器中声明Uniform =====
+@group(0) @binding(0) var&lt;uniform&gt; mvp: mat4x4&lt;f32&gt;;
+// @group(0)    → 第0号绑定组（公告板编号）
+// @binding(0)  → 组内第0号槽位（公告板上的位置）
+// var&lt;uniform&gt; → uniform变量（公告板上的数据）
+// mat4x4&lt;f32&gt;  → 4×4浮点矩阵
+
+// ===== 在JavaScript中创建和使用Uniform缓冲区 =====
+var uniformBuffer = device.createBuffer({
+    size: 64,   // 4×4矩阵 = 16个float × 4字节 = 64字节
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    // UNIFORM → 告诉GPU这是uniform缓冲区
+    // COPY_DST → 允许CPU往里写数据
+});
+
+// 写入矩阵数据：
+device.queue.writeBuffer(uniformBuffer, 0, matrixData);
+// uniformBuffer → 目标缓冲区
+// 0 → 从第0字节开始写
+// matrixData → Float32Array格式的矩阵数据</code></pre>
+
+<hr>
+
+<!-- ========== 模块C：📖 核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：创建旋转矩阵的JavaScript函数</h3>
+
+<pre><code>// ===== 创建"绕Y轴旋转"矩阵 =====
+// 输入：角度（弧度）  输出：4×4矩阵（Float32Array）
+//
+// 弧度对照：360° = 2π ≈ 6.28，180° = π ≈ 3.14，90° = π/2 ≈ 1.57
+
+function createRotationY(angleInRadians) {
+    var c = Math.cos(angleInRadians);  // 余弦——旋转矩阵的一部分
+    var s = Math.sin(angleInRadians);  // 正弦——旋转矩阵的另一部分
+    
+    // 返回4×4矩阵（按列排列，WebGPU使用"列主序"）
+    return new Float32Array([
+         c, 0, s, 0,    // 第1列：新X由cos和sin决定
+         0, 1, 0, 0,    // 第2列：Y不变（绕Y轴旋转）
+        -s, 0, c, 0,    // 第3列：新Z由cos和sin决定
+         0, 0, 0, 1     // 第4列：齐次坐标（固定填1）
+    ]);
+}
+// cos(0)=1, sin(0)=0 → 不旋转
+// cos(90°)=0, sin(90°)=1 → 旋转90度
+// cos(180°)=-1, sin(180°)=0 → 旋转180度（转到对面）</code></pre>
+
+<h3>C2：创建平移矩阵——把物体移到指定位置</h3>
+
+<pre><code>// ===== 创建平移矩阵 =====
+// 输入：x, y, z 三个方向的移动距离
+// 输出：4×4平移矩阵
+
+function createTranslation(x, y, z) {
+    // 对角线全是1（保持原有坐标不变）
+    // 最后一列的前三个数字是平移量
+    return new Float32Array([
+        1, 0, 0, 0,    // X坐标不变
+        0, 1, 0, 0,    // Y坐标不变
+        0, 0, 1, 0,    // Z坐标不变
+        x, y, z, 1     // 加上平移量 (x, y, z)
+    ]);
+}
+// 使用：createTranslation(0, 0, -3) → 把物体"推远"3个单位</code></pre>
+
+<h3>C3：创建透视投影矩阵</h3>
+
+<pre><code>// ===== 创建透视投影矩阵 =====
+// fov=视野角度(弧度)，aspect=宽高比，near=近平面，far=远平面
+
+function createPerspective(fov, aspect, near, far) {
+    var f = 1.0 / Math.tan(fov / 2);    // 缩放因子（FOV越大f越小）
+    var ri = 1.0 / (near - far);         // 深度范围的倒数
+    
+    return new Float32Array([
+        f / aspect, 0, 0,                        0,  // X：除以宽高比防变形
+        0,          f, 0,                        0,  // Y：由FOV决定
+        0,          0, (near + far) * ri,       -1,  // Z：深度压缩+透视除法标记
+        0,          0, near * far * ri * 2,      0   // 深度偏移
+    ]);
+}
+
+// 使用示例：
+// createPerspective(Math.PI/4, 500/400, 0.1, 100)
+//   → 45°视野，宽高比1.25，近平面0.1，远平面100</code></pre>
+
+<h3>C4：矩阵乘法函数</h3>
+
+<pre><code>// ===== 两个4×4矩阵相乘 =====
+// 输入：矩阵a和矩阵b  输出：a × b 的结果
+
+function mat4Multiply(a, b) {
+    var out = new Float32Array(16);  // 16个数字的结果矩阵
+    // 三重循环：计算矩阵乘法的每一个元素
+    for (var i = 0; i &lt; 4; i++) {          // 遍历4列
+        for (var j = 0; j &lt; 4; j++) {      // 遍历4行
+            out[j * 4 + i] = 0;             // 初始化
+            for (var k = 0; k &lt; 4; k++) {  // 累加乘积
+                out[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k];
+            }
+        }
+    }
+    return out;
+}
+// 你不需要理解三重循环！只需要知道：
+//   传入两个矩阵 → 返回组合后的新矩阵
+// 使用：var mvp = mat4Multiply(proj, mat4Multiply(view, model));</code></pre>
+
+<h3>C5：在着色器中使用MVP矩阵</h3>
+
+<pre><code>// ===== WGSL着色器代码 =====
+var shaderCode = `
+    // Uniform声明：0号组0号槽放了一个4×4矩阵
+    @group(0) @binding(0) var&lt;uniform&gt; mvp: mat4x4&lt;f32&gt;;
+    
+    @vertex
+    fn vertexMain(@location(0) pos: vec3&lt;f32&gt;) -&gt; @builtin(position) vec4&lt;f32&gt; {
+        // 用MVP矩阵变换顶点
+        // vec4(pos, 1.0) 把3D坐标扩展成4D（加1.0是因为4×4矩阵需要4个数）
+        let transformedPos = mvp * vec4&lt;f32&gt;(pos, 1.0);
+        // GPU内置矩阵乘法，速度极快！
+        return transformedPos;
+    }
+    
+    @fragment
+    fn fragmentMain() -&gt; @location(0) vec4&lt;f32&gt; {
+        return vec4&lt;f32&gt;(0.3, 0.8, 0.2, 1.0);  // 草绿色
+    }
+`;</code></pre>
+
+<h3>C6：完整实现——旋转的立方体！</h3>
+
+<pre><code>// ===== 完整的旋转立方体代码 =====
+
+// --- 着色器代码 ---
+var shaderCode = `
+    @group(0) @binding(0) var&lt;uniform&gt; mvp: mat4x4&lt;f32&gt;;
+    
+    @vertex
+    fn vertexMain(@location(0) pos: vec3&lt;f32&gt;) -&gt; @builtin(position) vec4&lt;f32&gt; {
+        return mvp * vec4&lt;f32&gt;(pos, 1.0);  // 矩阵变换顶点
+    }
+    
+    @fragment
+    fn fragmentMain() -&gt; @location(0) vec4&lt;f32&gt; {
+        return vec4&lt;f32&gt;(0.3, 0.8, 0.2, 1.0);  // 草绿色
+    }
+`;
+
+// --- 矩阵辅助函数（前面已详细解释）---
+function mat4Multiply(a, b) {
+    var out = new Float32Array(16);
+    for (var i = 0; i &lt; 4; i++) for (var j = 0; j &lt; 4; j++) {
+        out[j*4+i] = 0;
+        for (var k = 0; k &lt; 4; k++) out[j*4+i] += a[k*4+i] * b[j*4+k];
+    }
+    return out;
+}
+
+function createRotationY(angle) {
+    var c = Math.cos(angle), s = Math.sin(angle);
+    return new Float32Array([c,0,s,0, 0,1,0,0, -s,0,c,0, 0,0,0,1]);
+}
+
+function createTranslation(x, y, z) {
+    return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]);
+}
+
+function createPerspective(fov, aspect, near, far) {
+    var f = 1.0 / Math.tan(fov / 2), ri = 1.0 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(near+far)*ri,-1, 0,0,near*far*ri*2,0]);
+}
+
+// --- 创建Uniform缓冲区 ---
+var uniformBuffer = device.createBuffer({
+    size: 64,  // 64字节 = 16个float × 4字节
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+});
+
+// --- 渲染循环 ---
+var startTime = performance.now();
+
+function render() {
+    var t = (performance.now() - startTime) / 1000;  // 当前时间（秒）
+    
+    // 1. 模型矩阵：绕Y轴旋转（每秒0.8弧度 ≈ 每秒46度）
+    var model = createRotationY(t * 0.8);
+    
+    // 2. 视图矩阵：把立方体"推远"3个单位（否则和摄像机重合看不到）
+    var view = createTranslation(0, 0, -3);
+    
+    // 3. 投影矩阵：45°视野，近平面0.1，远平面100
+    var proj = createPerspective(Math.PI / 4, canvas.width / canvas.height, 0.1, 100);
+    
+    // 4. 组合MVP = P × V × M（顺序很重要！）
+    var mvp = mat4Multiply(proj, mat4Multiply(view, model));
+    
+    // 5. 上传矩阵到GPU
+    device.queue.writeBuffer(uniformBuffer, 0, mvp);
+    
+    // 6. 绘制
+    var textureView = context.getCurrentTexture().createView();
+    var depthView = depthTexture.createView();
+    var encoder = device.createCommandEncoder();
+    var pass = encoder.beginRenderPass({
+        colorAttachments: [{
+            view: textureView,
+            clearValue: { r: 0.05, g: 0.05, b: 0.08, a: 1.0 },
+            loadOp: "clear", storeOp: "store"
+        }],
+        depthStencilAttachment: {
+            view: depthView,
+            depthClearValue: 1.0,
+            depthLoadOp: "clear", depthStoreOp: "store"
+        }
+    });
+    pass.setPipeline(pipeline);           // 使用渲染管线
+    pass.setVertexBuffer(0, vertexBuffer); // 绑定顶点缓冲区
+    pass.setIndexBuffer(indexBuffer, "uint16"); // 绑定索引缓冲区
+    pass.setBindGroup(0, bindGroup);      // 绑定Uniform缓冲区
+    pass.drawIndexed(36);                 // 绘制36个索引（6面×2三角×3顶点）
+    pass.end();
+    device.queue.submit([encoder.finish()]);
+    
+    requestAnimationFrame(render);  // 请求下一帧（形成循环）
+}
+render();  // 开始！</code></pre>
+
+<div class="tip-box">
+<p><strong>组合矩阵顺序：</strong><code>mvp = P × V × M</code>。GPU从右到左应用：先旋转（M），再移动（V），最后投影（P）。就像先穿衣服、再出门、最后被拍照——顺序反了就乱套。</p>
+</div>
+
+<hr>
+
+<!-- ========== 互动演示 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示：旋转的立方体</h3>
+<p>立方体正在绕Y轴自动旋转！拖动滑块改变旋转速度和视野角度。注意观察网格背景线——它帮助你感知3D空间的深度。</p>
+<canvas id="cubeCanvas" width="560" height="440"></canvas>
+<div style="margin-top:16px; text-align:left; max-width:460px; margin-left:auto; margin-right:auto;">
+  <label style="color:#ffa657;">旋转速度: <span id="speedVal">0.8</span> 弧度/秒</label><br>
+  <input type="range" id="speedSlider" min="0" max="300" value="80" style="width:100%;"><br>
+  <label style="color:#79c0ff;">视野(FOV): <span id="fovVal">45</span>°</label><br>
+  <input type="range" id="fovSlider" min="20" max="120" value="45" style="width:100%;"><br>
+</div>
+<div class="demo-output" id="cubeStatus">正在初始化...</div>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：✏️ 动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：把旋转速度改为每秒90度</h3>
+
+<p>找到渲染循环中的这一行：</p>
+<pre><code>var model = createRotationY(t * 0.8);</code></pre>
+
+<p>把 <code>0.8</code> 改成 <code>1.57</code>（90度 ≈ 1.57弧度）：</p>
+<pre><code>var model = createRotationY(t * 1.57);</code></pre>
+
+<p><strong>预期效果：</strong>立方体转得很快——每秒90度，4秒转一圈。试试改成 <code>6.28</code>（2π），立方体每秒转一圈，可能会晕！</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：绕X轴旋转——让立方体"翻跟头"</h3>
+
+<p>新增一个绕X轴旋转的函数：</p>
+<pre><code>function createRotationX(angle) {
+    var c = Math.cos(angle), s = Math.sin(angle);
+    return new Float32Array([
+        1, 0,  0, 0,   // X不变
+        0, c, -s, 0,   // Y和Z交换
+        0, s,  c, 0,
+        0, 0,  0, 1
+    ]);
+}
+// 然后把渲染循环中的 createRotationY 改成 createRotationX</code></pre>
+
+<p><strong>预期效果：</strong>立方体不再左右旋转，而是像"翻跟头"一样前后翻转！</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3：改变摄像机距离——拉近或推远</h3>
+
+<p>找到视图矩阵这一行：</p>
+<pre><code>var view = createTranslation(0, 0, -3);</code></pre>
+
+<p>试试改成 <code>-1.5</code>（拉近）或 <code>-8</code>（推远）：</p>
+<pre><code>var view = createTranslation(0, 0, -1.5);  // 拉近：立方体变大
+var view = createTranslation(0, 0, -8);    // 推远：立方体变小</code></pre>
+
+<p><strong>思考：</strong>为什么z是负数？因为WebGPU中Z轴正方向是"朝向屏幕外"（朝向你），所以 <code>z=-3</code> = "推远3个单位"。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务4：修改FOV——望远镜 vs 广角镜头</h3>
+
+<p>找到投影矩阵这一行：</p>
+<pre><code>var proj = createPerspective(Math.PI / 4, canvas.width / canvas.height, 0.1, 100);</code></pre>
+
+<p>把 <code>Math.PI / 4</code>（45°）改成 <code>Math.PI / 2</code>（90°广角）或 <code>Math.PI / 8</code>（22.5°望远镜）：</p>
+<pre><code>var proj = createPerspective(Math.PI / 2, ...);  // 广角：看得多但物体小
+var proj = createPerspective(Math.PI / 8, ...);  // 望远镜：物体大但看得少</code></pre>
+
+<p><strong>预期效果：</strong>就像在《我的世界》里调整FOV设置一样——广角看到更多场景，望远镜把物体拉近放大。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：⚡ 优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>脏标记优化——角度没变就不更新矩阵</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：天空盒更新</strong></p>
+<p>《我的世界》的天空盒只有在玩家<strong>转动视角</strong>时才需要更新。站着不动时，天空盒完全不需要每帧重算——浪费！</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：告示牌只在内容变化时重写</strong></p>
+<p>村庄告示牌的公告和昨天一样时，你不会擦掉重写——只有内容变化时才更新。"脏标记"就是这个逻辑。</p>
+</div>
+
+<pre><code>// ===== 脏标记优化 =====
+var lastAngle = -999;  // 记录上一帧的角度
+
+function render() {
+    var t = (performance.now() - startTime) / 1000;
+    var currentAngle = t * 0.8;
+    
+    // 脏标记检查：角度有没有变化？
+    // 用容差值0.001避免浮点数精度问题
+    if (Math.abs(currentAngle - lastAngle) > 0.001) {
+        // 角度变了！才计算和上传矩阵
+        var model = createRotationY(currentAngle);
+        var view = createTranslation(0, 0, -3);
+        var proj = createPerspective(Math.PI / 4, canvas.width / canvas.height, 0.1, 100);
+        var mvp = mat4Multiply(proj, mat4Multiply(view, model));
+        device.queue.writeBuffer(uniformBuffer, 0, mvp);
+        lastAngle = currentAngle;
+    }
+    // 没变 → 跳过计算和上传 → 节省GPU通信！
+    
+    // 绘制代码（每帧都要执行）
+    // ...
+    requestAnimationFrame(render);
+}
+
+// 效果：
+// - 立方体旋转时 → 每帧更新（必要的）
+// - 立方体静止时 → 跳过更新（节省！）
+// - 10000个不动的方块 → 节省大量开销！</code></pre>
+
+<p><strong>性能验证Console代码：</strong>打开F12，在渲染循环中加入计数器：</p>
+
+<pre><code>// ===== 在Console中验证脏标记优化 =====
+var frameCount = 0;
+var updateCount = 0;
+
+function render() {
+    frameCount++;
+    var t = (performance.now() - startTime) / 1000;
+    var angle = t * 0.8;
+    
+    if (Math.abs(angle - lastAngle) > 0.001) {
+        // ... 矩阵计算代码 ...
+        updateCount++;
+        lastAngle = angle;
+    }
+    // ... 绘制代码 ...
+    
+    // 每60帧打印统计
+    if (frameCount % 60 === 0) {
+        console.log("帧:" + frameCount + " 更新:" + updateCount + " 节省:" + (frameCount - updateCount));
+    }
+    requestAnimationFrame(render);
+}
+
+// 旋转时输出：帧:60 更新:60 节省:0（每帧角度都变）
+// 静止时输出：帧:60 更新:1 节省:59（只第1帧更新！）
+// 10000个物体 × 每帧节省几十微秒 = 从卡顿变流畅！</code></pre>
+
+<hr>
+
+<!-- ========== 模块F：💡 常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："为什么叫 MVP 矩阵？"</h3>
+<p>MVP = <strong>M</strong>odel（模型）× <strong>V</strong>iew（视图）× <strong>P</strong>rojection（投影）。GPU用这一个矩阵同时完成旋转+移动+投影。就像一个"超级附魔台"——一次搞定所有变换。</p>
+
+<h3>卡壳点 2："cos 和 sin 是什么？我需要学三角函数吗？"</h3>
+<p>不需要深入学！<code>Math.cos(弧度)</code> 和 <code>Math.sin(弧度)</code> 是JavaScript内置函数，传入弧度返回-1到1的数字。矩阵用这两个数来算旋转后的坐标——你不需要手动算，函数帮你算好了。</p>
+
+<h3>卡壳点 3："为什么要加 vec4(pos, 1.0) 的 1.0？"</h3>
+<p>4×4矩阵需要4个数才能乘。这个1.0叫"齐次坐标的w分量"：</p>
+<ul>
+<li>w=1 时矩阵能正确执行<strong>平移</strong>（移动物体）</li>
+<li>w≠1 时GPU自动做"透视除法"（xyz除以w），产生透视效果</li>
+<li>对于模型/视图变换，总是填1.0；对于方向向量（如法线），填0.0</li>
+</ul>
+
+<h3>卡壳点 4："为什么矩阵乘法顺序是 P×V×M 而不是 M×V×P？"</h3>
+<p>矩阵乘法<strong>从右往左</strong>应用：<code>P × V × M × 坐标</code> = 先M（旋转）→ 再V（移动）→ 最后P（投影）。就像穿衣服：先内衣(M)，再外套(V)，最后照相(P)。反了就乱套。</p>
+
+<h3>卡壳点 5："Uniform缓冲区和顶点缓冲区有什么区别？"</h3>
+<table>
+<tr><th></th><th>顶点缓冲区</th><th>Uniform缓冲区</th></tr>
+<tr><td><strong>数据</strong></td><td>每个顶点不同（24个顶点=24组数据）</td><td>所有顶点共享同一份数据</td></tr>
+<tr><td><strong>用途</strong></td><td>顶点坐标、法线、UV</td><td>变换矩阵、时间、光照参数</td></tr>
+<tr><td><strong>更新</strong></td><td>通常只创建一次</td><td>可能每帧更新</td></tr>
+<tr><td><strong>类比</strong></td><td>每个人的个人资料（各不相同）</td><td>广播通知（所有人收到同样内容）</td></tr>
+</table>
+
+<h3>卡壳点 6："为什么立方体看起来变形了？"</h3>
+<p>通常是<strong>宽高比</strong>设错了。检查：<code>canvas.width / canvas.height</code> 必须是"宽÷高"。如果画布500×400，宽高比=1.25。写成0.8就会变形。</p>
+
+<h3>卡壳点 7："为什么用 requestAnimationFrame 而不是 setInterval？"</h3>
+<ul>
+<li><strong>自动同步刷新率</strong>：通常60fps，高端显示器120/144fps</li>
+<li><strong>页面不可见时暂停</strong>：切标签页时停止渲染，节省资源</li>
+<li><strong>比setInterval更精确</strong>：setInterval时间不准确，可能导致丢帧或撕裂</li>
+</ul>
+
+<hr>
+
+<!-- ========== 模块G：🔮 下一章预告 ========== -->
+<div class="nav-box">
+<h2>🔮 下一章预告</h2>
+<p>在这一章，我们让立方体成功旋转了起来！但它是<strong>纯色的</strong>——6个面都是同一个草绿色。</p>
+<p>在<strong>第7章</strong>（阶段巩固章）中，我们将：</p>
+<ul>
+<li>给立方体的<strong>6个面分别上不同的颜色</strong>（草绿、土棕、石灰等《我的世界》风格配色）</li>
+<li>整合前6章的所有知识：坐标 + 颜色 + 着色器 + 旋转 + 投影</li>
+<li>用之前学过的优化手段（const、脏标记）重构代码</li>
+</ul>
+<p>第7章是"里程碑"——完成后你就掌握了WebGPU渲染3D物体的完整流程！准备好了吗？🚀</p>
+</div>
+
+</div><!-- .container -->
+
+<!-- ============================================================ -->
+<!-- 互动演示的WebGPU代码 -->
+<!-- ============================================================ -->
+<script>
+(async function() {
+    var statusEl = document.getElementById("cubeStatus");
+    var canvas = document.getElementById("cubeCanvas");
+    
+    if (!navigator.gpu) {
+        statusEl.textContent = "❌ 浏览器不支持WebGPU，请使用Chrome 113+或Edge 113+";
+        statusEl.className = "demo-output demo-error";
+        return;
+    }
+    
+    try {
+        // === 初始化WebGPU ===
+        var adapter = await navigator.gpu.requestAdapter();
+        var device = await adapter.requestDevice();
+        var ctx = canvas.getContext("webgpu");
+        var format = navigator.gpu.getPreferredCanvasFormat();
+        ctx.configure({ device: device, format: format });
+        
+        // === 立方体顶点数据：24个顶点（6面×4顶点）===
+        var vertices = new Float32Array([
+            -0.5,0.5,0.5, 0.5,0.5,0.5, -0.5,-0.5,0.5, 0.5,-0.5,0.5,   // 前面
+             0.5,0.5,-0.5, -0.5,0.5,-0.5, 0.5,-0.5,-0.5, -0.5,-0.5,-0.5, // 后面
+            -0.5,0.5,0.5, 0.5,0.5,0.5, -0.5,0.5,-0.5, 0.5,0.5,-0.5,   // 上面
+            -0.5,-0.5,-0.5, 0.5,-0.5,-0.5, -0.5,-0.5,0.5, 0.5,-0.5,0.5, // 下面
+             0.5,0.5,0.5, 0.5,0.5,-0.5, 0.5,-0.5,0.5, 0.5,-0.5,-0.5,   // 右面
+            -0.5,0.5,-0.5, -0.5,0.5,0.5, -0.5,-0.5,-0.5, -0.5,-0.5,0.5  // 左面
+        ]);
+        // 索引数据：36个索引（6面×2三角×3顶点）
+        var indices = new Uint16Array([
+            0,1,2,2,1,3, 4,5,6,6,5,7, 8,9,10,10,9,11,
+            12,13,14,14,13,15, 16,17,18,18,17,19, 20,21,22,22,21,23
+        ]);
+        
+        // === 创建GPU缓冲区 ===
+        var uniformBuffer = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+        var vb = device.createBuffer({ size: vertices.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+        device.queue.writeBuffer(vb, 0, vertices);
+        var ib = device.createBuffer({ size: indices.byteLength, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST });
+        device.queue.writeBuffer(ib, 0, indices);
+        var dt = device.createTexture({ size: [canvas.width, canvas.height], format: "depth24plus", usage: GPUTextureUsage.RENDER_ATTACHMENT });
+        
+        // === 着色器和渲染管线（立方体）===
+        var shader = device.createShaderModule({
+            code: `
+                @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
+                @vertex fn vs(@location(0) p: vec3<f32>) -> @builtin(position) vec4<f32> { return mvp * vec4<f32>(p, 1.0); }
+                @fragment fn fs() -> @location(0) vec4<f32> { return vec4<f32>(0.3, 0.8, 0.2, 1.0); }
+            `
+        });
+        var bgl = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } }] });
+        var pipeline = device.createRenderPipeline({
+            layout: device.createPipelineLayout({ bindGroupLayouts: [bgl] }),
+            vertex: { module: shader, entryPoint: "vs", buffers: [{ arrayStride: 12, attributes: [{ shaderLocation: 0, offset: 0, format: "float32x3" }] }] },
+            fragment: { module: shader, entryPoint: "fs", targets: [{ format }] },
+            primitive: { topology: "triangle-list", cullMode: "none" },
+            depthStencil: { format: "depth24plus", depthWriteEnabled: true, depthCompare: "less" }
+        });
+        var bg = device.createBindGroup({ layout: bgl, entries: [{ binding: 0, resource: { buffer: uniformBuffer } }] });
+        
+        // === 网格背景线管线 ===
+        var gridShader = device.createShaderModule({
+            code: `
+                @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
+                @vertex fn vs(@location(0) pos: vec3<f32>) -> @builtin(position) vec4<f32> { return mvp * vec4<f32>(pos, 1.0); }
+                @fragment fn fs() -> @location(0) vec4<f32> { return vec4<f32>(0.18, 0.20, 0.25, 0.6); }
+            `
+        });
+        var gridPipeline = device.createRenderPipeline({
+            layout: device.createPipelineLayout({ bindGroupLayouts: [bgl] }),
+            vertex: { module: gridShader, entryPoint: "vs", buffers: [{ arrayStride: 12, attributes: [{ shaderLocation: 0, offset: 0, format: "float32x3" }] }] },
+            fragment: { module: gridShader, entryPoint: "fs", targets: [{ format }] },
+            primitive: { topology: "line-list" }
+        });
+        
+        // 生成XZ平面网格线
+        var gridLines = [];
+        var ge = 4, gs = 0.5;
+        for (var x = -ge; x <= ge + 0.001; x += gs) gridLines.push(x, 0, -ge, x, 0, ge);
+        for (var z = -ge; z <= ge + 0.001; z += gs) gridLines.push(-ge, 0, z, ge, 0, z);
+        gridLines.push(-ge, 0, 0, ge, 0, 0);  // X轴
+        gridLines.push(0, 0, -ge, 0, 0, ge);  // Z轴
+        var gridData = new Float32Array(gridLines);
+        var gridBuffer = device.createBuffer({ size: gridData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+        device.queue.writeBuffer(gridBuffer, 0, gridData);
+        
+        // === 交互控件 ===
+        var rotSpeed = 0.8;
+        document.getElementById("speedSlider").addEventListener("input", function() {
+            rotSpeed = parseInt(this.value) / 100;
+            document.getElementById("speedVal").textContent = rotSpeed.toFixed(1);
+        });
+        var fovDegrees = 45;
+        document.getElementById("fovSlider").addEventListener("input", function() {
+            fovDegrees = parseInt(this.value);
+            document.getElementById("fovVal").textContent = fovDegrees;
+        });
+        
+        // === 矩阵辅助函数 ===
+        function mul(a, b) {
+            var o = new Float32Array(16);
+            for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { o[j*4+i]=0; for (var k=0;k<4;k++) o[j*4+i]+=a[k*4+i]*b[j*4+k]; }
+            return o;
+        }
+        function rotY(a) { var c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,0,s,0,0,1,0,0,-s,0,c,0,0,0,0,1]); }
+        function trans(x,y,z) { return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]); }
+        function persp(f,as,n,fa) { var r=1/Math.tan(f/2),ri=1/(n-fa); return new Float32Array([r/as,0,0,0,0,r,0,0,0,0,(n+fa)*ri,-1,0,0,n*fa*ri*2,0]); }
+        
+        // === 渲染循环 ===
+        var start = performance.now();
+        var lastAngle = -999;
+        var frameCount = 0, updateCount = 0;
+        
+        function render() {
+            frameCount++;
+            var t = (performance.now() - start) / 1000;
+            var angle = t * rotSpeed;
+            
+            // 脏标记优化
+            if (Math.abs(angle - lastAngle) > 0.001) {
+                var fovRad = fovDegrees * Math.PI / 180;
+                var m = mul(persp(fovRad, canvas.width/canvas.height, 0.1, 100), mul(trans(0, -0.3, -4), rotY(angle)));
+                device.queue.writeBuffer(uniformBuffer, 0, m);
+                lastAngle = angle;
+                updateCount++;
+            }
+            
+            var tv = ctx.getCurrentTexture().createView();
+            var dv = dt.createView();
+            var enc = device.createCommandEncoder();
+            var pass = enc.beginRenderPass({
+                colorAttachments: [{ view: tv, clearValue: {r:0.05,g:0.05,b:0.08,a:1}, loadOp:"clear", storeOp:"store" }],
+                depthStencilAttachment: { view: dv, depthClearValue: 1, depthLoadOp: "clear", depthStoreOp: "store" }
+            });
+            // 先画网格
+            pass.setPipeline(gridPipeline);
+            pass.setVertexBuffer(0, gridBuffer);
+            pass.setBindGroup(0, bg);
+            pass.draw(gridData.length / 3);
+            // 再画立方体
+            pass.setPipeline(pipeline);
+            pass.setVertexBuffer(0, vb);
+            pass.setIndexBuffer(ib, "uint16");
+            pass.setBindGroup(0, bg);
+            pass.drawIndexed(36);
+            pass.end();
+            device.queue.submit([enc.finish()]);
+            
+            if (frameCount % 60 === 0) {
+                statusEl.textContent = "✅ 旋转:" + rotSpeed.toFixed(1) + " rad/s | FOV:" + fovDegrees + "° | 帧:" + frameCount + " | 矩阵更新:" + updateCount + " (脏标记优化)";
+            }
+            requestAnimationFrame(render);
+        }
+        render();
+    } catch(e) {
+        statusEl.textContent = "❌ " + e.message;
+        statusEl.className = "demo-output demo-error";
+    }
+})();
+</script>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>window.addEventListener("scroll", function() { document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none"; });</script>
+
+</body>
+</html>

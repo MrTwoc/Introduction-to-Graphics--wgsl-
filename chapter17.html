@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第17章：优化渲染成本（下）——Hi-Z（层级深度测试进阶） — 体素世界的光影之旅</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.9; font-size: 17px; }
+  .container { max-width: 920px; margin: 0 auto; padding: 40px 24px 100px; }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>第17章：优化渲染成本（下）——Hi-Z（层级深度测试进阶）</h1>
+
+<!-- ========== 模块A ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第16章中，我们学习了Early-Z优化——一种"像素级"的深度测试优化技术。通过提前测试像素深度，避免对被遮挡像素进行昂贵的片元着色器计算。Early-Z就像一个细心的监工，在着色前先检查每个像素是否可见，不可见就直接跳过。但我们发现Early-Z只能优化<strong>单个像素</strong>的渲染成本，对于大量几何体（比如成千上万个体素区块）仍然效率不足。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章，我们要学习<strong>Hi-Z（层级深度测试）</strong>——一种"几何体级"的深度测试优化技术。具体来说：</p>
+<ol>
+<li>理解<strong>深度缓冲的"金字塔"</strong>结构——如何为深度图创建多级Mipmap链</li>
+<li>掌握<strong>Hi-Z剔除原理</strong>——如何用金字塔顶层快速判断整个区块是否被遮挡</li>
+<li>对比<strong>Early-Z vs Hi-Z</strong>——像素级优化 vs 几何体级优化</li>
+<li>在CPU端实现<strong>简化的Hi-Z剔除逻辑</strong>，并与视锥体剔除协同工作</li>
+<li>通过<strong>性能验证</strong>量化Hi-Z带来的渲染成本节省</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>Hi-Z（Hierarchical Depth）</strong>——层级深度测试，为深度缓冲创建多级"金字塔"，用低分辨率版本快速判断几何体是否被遮挡</li>
+<li><strong>深度缓冲（Depth Buffer）</strong>——存储每个像素深度值的纹理，值域0~1，0表示近，1表示远</li>
+<li><strong>深度金字塔（Depth Pyramid）</strong>——深度缓冲的多级Mipmap链，每级分辨率减半，存储对应区域的最远深度值</li>
+<li><strong>Mipmap链</strong>——一组逐渐缩小的图片，每级尺寸减半，用于纹理过滤和Hi-Z优化</li>
+<li><strong>遮挡剔除（Occlusion Culling）</strong>——跳过被其他物体完全遮挡的几何体，不进行渲染</li>
+<li><strong>视锥体剔除（Frustum Culling）</strong>——跳过不在摄像机视锥体内的几何体</li>
+<li><strong>AABB（轴对齐包围盒）</strong>——Axis-Aligned Bounding Box，用最小和最大坐标定义的立方体包围盒</li>
+</ul>
+</div>
+
+<!-- ========== 模块B ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>深度尺：从0到1的距离</h3>
+
+<p>在图形学中，<strong>深度值</strong>是一个0到1之间的数字，表示物体离摄像机的远近：</p>
+
+<pre><code>// ===== 深度尺的含义 =====
+//
+// 深度值 = 0.0 → 物体在近裁剪面（非常近）
+// 深度值 = 1.0 → 物体在远裁剪面（非常远）
+// 深度值 = 0.5 → 物体在中间位置
+//
+// 深度缓冲（Depth Buffer）就是一个"深度记录表"：
+// ┌─────────────────────────────┐
+// │  每个像素都有一个深度值      │
+// │  0.1  0.2  0.3  0.4  0.5   │
+// │  0.2  0.3  0.4  0.5  0.6   │
+// │  0.3  0.4  0.5  0.6  0.7   │
+// │  0.4  0.5  0.6  0.7  0.8   │
+// │  0.5  0.6  0.7  0.8  0.9   │
+// └─────────────────────────────┘
+//
+// 深度值不是线性分布的！
+// 近处物体的深度值变化大（0.0~0.1之间有很多精度）
+// 远处物体的深度值变化小（0.9~1.0之间精度很少）
+// 这是因为人眼对近处物体更敏感</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》的亮度等级</strong></p>
+<p>想象《我的世界》中的亮度系统——亮度从0（完全黑暗）到15（最亮）。深度值就像亮度等级，但范围是0~1。近处的方块"亮度高"（深度值小），远处的方块"亮度低"（深度值大）。深度缓冲就是记录每个像素"亮度"的表格。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：山的高度地图</strong></p>
+<p>想象你有一张《我的世界》山区的"高度地图"——每个格子记录该位置的山有多高。深度缓冲就像这张高度地图，但记录的是"离你有多远"。Hi-Z优化就是：你先看一张缩小版的高度地图（金字塔顶层），如果某个区域全部是高山（深度值大），你就知道那里肯定被挡住了，不用仔细看每个格子。</p>
+</div>
+
+<h3>金字塔：一层层缩小的图片</h3>
+
+<p><strong>深度金字塔</strong>就是为深度缓冲创建的多级Mipmap链。每一级都是上一级的"缩小版"，但存储的不是颜色，而是<strong>该区域的最远深度值</strong>：</p>
+
+<pre><code>// ===== 深度金字塔的结构 =====
+//
+// 原始深度缓冲（Level 0）：8x8 像素
+// ┌─────────────────────────────┐
+// │ 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 │
+// │ 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 │
+// │ ...                         │
+// └─────────────────────────────┘
+//          ↓ 缩小一半（取2x2区域的最大值）
+// Level 1：4x4 像素
+// ┌─────────────────────────────┐
+// │ 0.3 0.5 0.7 0.9             │
+// │ 0.5 0.7 0.9 1.0             │
+// │ 0.7 0.9 1.0 1.0             │
+// │ 0.9 1.0 1.0 1.0             │
+// └─────────────────────────────┘
+//          ↓ 再缩小一半
+// Level 2：2x2 像素
+// ┌─────────────────────────────┐
+// │ 0.7 0.9                     │
+// │ 0.9 1.0                     │
+// └─────────────────────────────┘
+//          ↓ 再缩小一半
+// Level 3：1x1 像素（金字塔顶层）
+// ┌─────────────────────────────┐
+// │ 1.0                         │
+// └─────────────────────────────┘
+//
+// 金字塔顶层（1x1）存储整个场景的最远深度值
+// 这个值可以快速判断"最远的物体在哪里"</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》地图的缩放</strong></p>
+<p>想象你在《我的世界》里用制图台制作地图：</p>
+<ul>
+<li><strong>Level 0</strong>：最大的地图，每个方块都画得很清楚（原始深度缓冲）</li>
+<li><strong>Level 1</strong>：缩小版地图，每4个方块合成1个（取最远深度）</li>
+<li><strong>Level 2</strong>：更小的地图，每16个方块合成1个</li>
+<li><strong>Level 3</strong>：最小的地图，整个区域就一个点（金字塔顶层）</li>
+</ul>
+<p>你先看最小的地图（Level 3），如果发现某个区域全是海洋（深度值大），就知道那里不需要详细探索——这就是Hi-Z的快速剔除。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：建筑工地的俯瞰图</strong></p>
+<p>想象你是建筑工地的经理，有一张工地的<strong>俯瞰照片</strong>（深度缓冲）。你把照片缩小一半（Level 1），再缩小一半（Level 2），直到变成一个小点（Level 3）。从高处俯瞰（Level 3），你能快速判断"工地上最高的塔吊在哪里"。如果某个区域在俯瞰图中全是低矮的工棚（深度值小），你就知道那里没有高层建筑——不需要去每个工棚查看。Hi-Z就是用这种"俯瞰"思想快速判断几何体是否被遮挡。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：Hi-Z是什么？——几何体级的深度测试</h3>
+
+<p><strong>Hi-Z（Hierarchical Depth）</strong>是一种"几何体级"的深度测试优化技术。它的核心思想是：</p>
+
+<ol>
+<li>为深度缓冲创建<strong>多级金字塔</strong>（Mipmap链）</li>
+<li>渲染几何体前，先用<strong>金字塔顶层</strong>进行粗略测试</li>
+<li>如果几何体的包围盒<strong>完全被遮挡</strong>，就跳过整个几何体</li>
+</ol>
+
+<pre><code>// ===== Hi-Z剔除的工作流程 =====
+//
+// 第1步：渲染不透明物体，生成深度缓冲（Level 0）
+//        ┌─────────────────────────────┐
+//        │ 深度缓冲（8x8）             │
+//        │ 每个像素记录该位置的最远深度 │
+//        └─────────────────────────────┘
+//
+// 第2步：为深度缓冲创建金字塔（逐级缩小）
+//        Level 0 (8x8) → Level 1 (4x4) → Level 2 (2x2) → Level 3 (1x1)
+//        每级取2x2区域的最大深度值
+//
+// 第3步：渲染新几何体前，进行Hi-Z测试
+//        a. 计算几何体的AABB包围盒
+//        b. 将AABB投影到屏幕空间，得到屏幕矩形
+//        c. 查询金字塔对应层级的深度值
+//        d. 如果AABB最近深度 > 金字塔深度 → 被遮挡，跳过！
+//        e. 否则 → 需要渲染
+//
+// 第4步：重复第3步，直到所有几何体处理完毕</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：Early-Z像"细心的监工"，Hi-Z像"高明的项目经理"</strong></p>
+<ul>
+<li><strong>Early-Z（细心的监工）</strong>：站在每个工人旁边，检查每块砖是否被前面的墙挡住了。如果挡住了，就不让工人砌这块砖。优点：精确；缺点：要检查每一块砖，很累。</li>
+<li><strong>Hi-Z（高明的项目经理）</strong>：先看一张工地的"俯瞰图"（金字塔顶层），发现某个区域全是低矮的工棚（深度值小），就直接告诉工人："这个区域不需要盖高楼，跳过！"优点：快速；缺点：可能误判（需要保守测试）。</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》挖矿策略</strong></p>
+<ul>
+<li><strong>Early-Z</strong>：你一个方块一个方块地挖，每挖一个就检查前面是否有石头挡住。如果有，就跳过这个方块。精确但慢。</li>
+<li><strong>Hi-Z</strong>：你先看一张缩小版的地图（金字塔顶层），发现某个区域全是石头（深度值大），就直接跳过整个区域。快速但可能漏掉石头缝里的钻石（需要保守测试）。</li>
+</ul>
+</div>
+
+<h3>C2：Early-Z vs Hi-Z——像素级 vs 几何体级</h3>
+
+<p>让我们对比这两种深度测试优化技术：</p>
+
+<table>
+<tr><th></th><th>Early-Z</th><th>Hi-Z</th></tr>
+<tr><td><strong>优化级别</strong></td><td>像素级</td><td>几何体级</td></tr>
+<tr><td><strong>工作阶段</strong></td><td>片元着色器之前</td><td>顶点着色器之前（CPU端）</td></tr>
+<tr><td><strong>判断依据</strong></td><td>单个像素的深度值</td><td>几何体包围盒的深度范围</td></tr>
+<tr><td><strong>精度</strong></td><td>精确（每个像素）</td><td>保守（可能误判）</td></tr>
+<tr><td><strong>开销</strong></td><td>低（硬件加速）</td><td>中（需要创建金字塔）</td></tr>
+<tr><td><strong>适用场景</strong></td><td>复杂片元着色器</td><td>大量几何体（如体素世界）</td></tr>
+<tr><td><strong>类比</strong></td><td>细心的监工</td><td>高明的项目经理</td></tr>
+</table>
+
+<pre><code>// ===== Early-Z vs Hi-Z 的工作流程对比 =====
+//
+// Early-Z（像素级）：
+// 顶点着色器 → 光栅化 → [Early-Z测试] → 片元着色器 → 深度测试
+//                         ↑
+//                   检查每个像素是否被遮挡
+//                   如果被遮挡，跳过片元着色器
+//
+// Hi-Z（几何体级）：
+// [Hi-Z测试] → 顶点着色器 → 光栅化 → 片元着色器 → 深度测试
+//       ↑
+// 检查整个几何体是否被遮挡
+// 如果被遮挡，跳过整个几何体（连顶点着色器都不用跑）
+//
+// 关键区别：
+// Early-Z 在"片元着色器之前"判断，节省的是"片元着色器"的计算
+// Hi-Z 在"顶点着色器之前"判断，节省的是"整个几何体"的计算
+// 对于体素世界（成千上万个区块），Hi-Z的节省更显著</code></pre>
+
+<h3>C3：Hi-Z金字塔的构建——逐级缩小</h3>
+
+<p>构建Hi-Z金字塔的核心是：将深度缓冲<strong>逐级缩小</strong>，每级取2x2区域的<strong>最大深度值</strong>：</p>
+
+<pre><code>// ===== Hi-Z金字塔构建的伪代码 =====
+//
+// 输入：原始深度缓冲 depthBuffer（Level 0）
+// 输出：Hi-Z金字塔 hizPyramid（多级纹理）
+//
+// function buildHiZPyramid(depthBuffer):
+//     // Level 0 = 原始深度缓冲
+//     hizPyramid[0] = depthBuffer
+//     
+//     // 逐级构建
+//     for level = 1 to maxLevel:
+//         // 上一级的尺寸
+//         prevWidth = depthBuffer.width >> (level - 1)  // 右移1位 = 除以2
+//         prevHeight = depthBuffer.height >> (level - 1)
+//         
+//         // 当前级的尺寸（减半）
+//         currWidth = prevWidth >> 1
+//         currHeight = prevHeight >> 1
+//         
+//         // 创建当前级的纹理
+//         hizPyramid[level] = createTexture(currWidth, currHeight)
+//         
+//         // 对每个像素，取2x2区域的最大深度值
+//         for y = 0 to currHeight - 1:
+//             for x = 0 to currWidth - 1:
+//                 // 取2x2区域的四个深度值
+//                 d00 = hizPyramid[level-1].sample(x*2, y*2)
+//                 d10 = hizPyramid[level-1].sample(x*2+1, y*2)
+//                 d01 = hizPyramid[level-1].sample(x*2, y*2+1)
+//                 d11 = hizPyramid[level-1].sample(x*2+1, y*2+1)
+//                 
+//                 // 取最大值（最远深度）
+//                 maxDepth = max(d00, d10, d01, d11)
+//                 
+//                 // 存储到当前级
+//                 hizPyramid[level].setPixel(x, y, maxDepth)
+//     
+//     return hizPyramid</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》区块合并</strong></p>
+<p>想象你把《我的世界》的地图分成16x16的区块。现在你想制作一张"简化地图"：</p>
+<ul>
+<li>取4个相邻区块（2x2），找出其中<strong>最高的方块高度</strong></li>
+<li>用这个最高高度代表这4个区块</li>
+<li>重复这个过程，直到整个地图变成一个点</li>
+</ul>
+<p>这就是Hi-Z金字塔的构建过程——每级取2x2区域的最大深度值。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：建筑工地的"最高塔吊"地图</strong></p>
+<p>想象你是建筑工地的安全检查员，需要知道每个区域的"最高塔吊位置"：</p>
+<ul>
+<li>你先看整个工地的俯瞰图（Level 0），记录每个位置的塔吊高度</li>
+<li>然后你制作一张缩小版地图（Level 1），每4个位置取最高的塔吊</li>
+<li>再制作一张更小的地图（Level 2），直到整个工地变成一个点</li>
+<li>从最小的地图（Level 3），你能快速知道"整个工地最高的塔吊在哪里"</li>
+</ul>
+<p>Hi-Z金字塔就是这种"逐级取最大值"的结构。</p>
+</div>
+
+<h3>C4：Hi-Z剔除逻辑——CPU端实现</h3>
+
+<p>现在让我们在CPU端实现简化的Hi-Z剔除逻辑。这个逻辑会：</p>
+<ol>
+<li>计算几何体的AABB包围盒</li>
+<li>将AABB投影到屏幕空间</li>
+<li>查询Hi-Z金字塔对应层级的深度值</li>
+<li>判断是否被遮挡</li>
+</ol>
+
+<pre><code>// ===== Hi-Z剔除逻辑的JavaScript实现 =====
+//
+// 这是一个简化的CPU端Hi-Z剔除实现
+// 实际游戏中通常在GPU端用Compute Shader实现
+
+// 第1步：定义Hi-Z金字塔结构
+class HiZPyramid {
+    constructor(depthBuffer, width, height) {
+        // depthBuffer: 原始深度缓冲（Float32Array）
+        // width, height: 深度缓冲的尺寸
+        
+        this.width = width;
+        this.height = height;
+        this.levels = [];  // 存储每一级的深度数据
+        
+        // 计算金字塔层数（直到1x1）
+        let maxLevel = Math.floor(Math.log2(Math.max(width, height)));
+        
+        // 构建金字塔
+        this.buildPyramid(depthBuffer, maxLevel);
+    }
+    
+    buildPyramid(depthBuffer, maxLevel) {
+        // Level 0 = 原始深度缓冲
+        this.levels[0] = new Float32Array(depthBuffer);
+        
+        let currentWidth = this.width;
+        let currentHeight = this.height;
+        
+        // 逐级构建
+        for (let level = 1; level <= maxLevel; level++) {
+            // 上一级的尺寸
+            let prevWidth = currentWidth;
+            let prevHeight = currentHeight;
+            
+            // 当前级的尺寸（减半）
+            currentWidth = Math.max(1, Math.floor(prevWidth / 2));
+            currentHeight = Math.max(1, Math.floor(prevHeight / 2));
+            
+            // 创建当前级的深度数据
+            this.levels[level] = new Float32Array(currentWidth * currentHeight);
+            
+            // 对每个像素，取2x2区域的最大深度值
+            for (let y = 0; y < currentHeight; y++) {
+                for (let x = 0; x < currentWidth; x++) {
+                    // 取2x2区域的四个深度值
+                    let d00 = this.getDepth(level - 1, x * 2, y * 2);
+                    let d10 = this.getDepth(level - 1, x * 2 + 1, y * 2);
+                    let d01 = this.getDepth(level - 1, x * 2, y * 2 + 1);
+                    let d11 = this.getDepth(level - 1, x * 2 + 1, y * 2 + 1);
+                    
+                    // 取最大值（最远深度）
+                    let maxDepth = Math.max(d00, d10, d01, d11);
+                    
+                    // 存储到当前级
+                    this.levels[level][y * currentWidth + x] = maxDepth;
+                }
+            }
+        }
+    }
+    
+    getDepth(level, x, y) {
+        // 获取指定层级的深度值
+        let levelData = this.levels[level];
+        let width = Math.max(1, Math.floor(this.width / Math.pow(2, level)));
+        let height = Math.max(1, Math.floor(this.height / Math.pow(2, level)));
+        
+        // 边界检查
+        x = Math.max(0, Math.min(x, width - 1));
+        y = Math.max(0, Math.min(y, height - 1));
+        
+        return levelData[y * width + x];
+    }
+    
+    testAABB(aabb, viewProjectionMatrix, screenWidth, screenHeight) {
+        // 测试AABB包围盒是否被Hi-Z遮挡
+        // aabb: { min: [x, y, z], max: [x, y, z] }
+        // viewProjectionMatrix: 4x4视图投影矩阵
+        // screenWidth, screenHeight: 屏幕尺寸
+        
+        // 第1步：将AABB的8个顶点投影到屏幕空间
+        let screenPoints = [];
+        let corners = [
+            [aabb.min[0], aabb.min[1], aabb.min[2]],
+            [aabb.max[0], aabb.min[1], aabb.min[2]],
+            [aabb.min[0], aabb.max[1], aabb.min[2]],
+            [aabb.max[0], aabb.max[1], aabb.min[2]],
+            [aabb.min[0], aabb.min[1], aabb.max[2]],
+            [aabb.max[0], aabb.min[1], aabb.max[2]],
+            [aabb.min[0], aabb.max[1], aabb.max[2]],
+            [aabb.max[0], aabb.max[1], aabb.max[2]]
+        ];
+        
+        for (let corner of corners) {
+            // 应用视图投影矩阵
+            let clipPos = multiplyMatrixVector(viewProjectionMatrix, corner);
+            
+            // 透视除法（从裁剪空间到NDC空间）
+            if (clipPos[3] <= 0) continue; // 在摄像机后面
+            let ndcX = clipPos[0] / clipPos[3];
+            let ndcY = clipPos[1] / clipPos[3];
+            let ndcZ = clipPos[2] / clipPos[3]; // 深度值（0~1）
+            
+            // 从NDC空间到屏幕空间
+            let screenX = (ndcX * 0.5 + 0.5) * screenWidth;
+            let screenY = (ndcY * 0.5 + 0.5) * screenHeight;
+            
+            screenPoints.push({ x: screenX, y: screenY, z: ndcZ });
+        }
+        
+        if (screenPoints.length === 0) return false; // 在摄像机后面，不剔除
+        
+        // 第2步：计算屏幕空间的包围盒
+        let minX = Infinity, maxX = -Infinity;
+        let minY = Infinity, maxY = -Infinity;
+        let minZ = Infinity, maxZ = -Infinity;
+        
+        for (let point of screenPoints) {
+            minX = Math.min(minX, point.x);
+            maxX = Math.max(maxX, point.x);
+            minY = Math.min(minY, point.y);
+            maxY = Math.max(maxY, point.y);
+            minZ = Math.min(minZ, point.z);
+            maxZ = Math.max(maxZ, point.z);
+        }
+        
+        // 第3步：计算屏幕矩形的尺寸（像素）
+        let rectWidth = maxX - minX;
+        let rectHeight = maxY - minY;
+        
+        // 第4步：选择合适的金字塔层级
+        // 选择层级，使得屏幕矩形至少覆盖2x2像素
+        let level = 0;
+        let levelWidth = this.width;
+        let levelHeight = this.height;
+        
+        while (levelWidth > 2 && levelHeight > 2) {
+            if (rectWidth <= levelWidth / 2 && rectHeight <= levelHeight / 2) {
+                level++;
+                levelWidth = Math.floor(levelWidth / 2);
+                levelHeight = Math.floor(levelHeight / 2);
+            } else {
+                break;
+            }
+        }
+        
+        // 第5步：查询金字塔对应层级的深度值
+        let centerX = (minX + maxX) / 2;
+        let centerY = (minY + maxY) / 2;
+        
+        // 将屏幕坐标转换为层级坐标
+        let levelX = Math.floor(centerX / Math.pow(2, level));
+        let levelY = Math.floor(centerY / Math.pow(2, level));
+        
+        let pyramidDepth = this.getDepth(level, levelX, levelY);
+        
+        // 第6步：判断是否被遮挡
+        // 如果AABB最近深度 > 金字塔深度 → 被遮挡
+        return minZ > pyramidDepth;
+    }
+}
+
+// 辅助函数：矩阵向量乘法（简化版）
+function multiplyMatrixVector(matrix, vector) {
+    // matrix: 4x4矩阵（行主序）
+    // vector: [x, y, z]（假设w=1）
+    let x = vector[0], y = vector[1], z = vector[2];
+    return [
+        matrix[0]*x + matrix[4]*y + matrix[8]*z + matrix[12],
+        matrix[1]*x + matrix[5]*y + matrix[9]*z + matrix[13],
+        matrix[2]*x + matrix[6]*y + matrix[10]*z + matrix[14],
+        matrix[3]*x + matrix[7]*y + matrix[11]*z + matrix[15]
+    ];
+}</code></pre>
+
+<h3>C5：Hi-Z与视锥体剔除协同工作</h3>
+
+<p>在实际游戏中，Hi-Z剔除通常与<strong>视锥体剔除</strong>协同工作，形成两层剔除机制：</p>
+
+<pre><code>// ===== Hi-Z与视锥体剔除的协同工作流程 =====
+//
+// 对于每个几何体（如体素区块）：
+//
+// 第1层剔除：视锥体剔除（Frustum Culling）
+//   → 检查几何体是否在摄像机视锥体内
+//   → 如果完全在视锥体外，跳过
+//   → 如果在视锥体内或相交，进入第2层
+//
+// 第2层剔除：Hi-Z剔除（Occlusion Culling）
+//   → 检查几何体是否被其他物体遮挡
+//   → 如果完全被遮挡，跳过
+//   → 如果可见，进行渲染
+//
+// 代码示例：
+function renderScene(geometryList, frustum, hiZPyramid) {
+    let renderedCount = 0;
+    let culledByFrustum = 0;
+    let culledByHiZ = 0;
+    
+    for (let geometry of geometryList) {
+        // 第1层：视锥体剔除
+        if (!frustum.testAABB(geometry.aabb)) {
+            culledByFrustum++;
+            continue; // 不在视锥体内，跳过
+        }
+        
+        // 第2层：Hi-Z剔除
+        if (hiZPyramid.testAABB(geometry.aabb, viewProjectionMatrix, screenWidth, screenHeight)) {
+            culledByHiZ++;
+            continue; // 被遮挡，跳过
+        }
+        
+        // 通过两层剔除，进行渲染
+        renderGeometry(geometry);
+        renderedCount++;
+    }
+    
+    console.log(`渲染: ${renderedCount}, 视锥体剔除: ${culledByFrustum}, Hi-Z剔除: ${culledByHiZ}`);
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》的区块加载策略</strong></p>
+<p>想象《我的世界》的区块加载系统：</p>
+<ul>
+<li><strong>视锥体剔除</strong>：只加载玩家视野范围内的区块（比如16个区块半径）。视野外的区块根本不加载。</li>
+<li><strong>Hi-Z剔除</strong>：在视野范围内，如果某个区块被高山或建筑物完全遮挡，就不渲染它（但可能仍然加载了数据）。</li>
+</ul>
+<p>两层剔除协同工作：先排除视野外的，再排除被遮挡的，最后只渲染真正可见的。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：建筑工地的安全检查</strong></p>
+<p>想象你是建筑工地的安全检查员：</p>
+<ul>
+<li><strong>视锥体剔除</strong>：你只检查你视线范围内的建筑物。你身后的建筑物不检查。</li>
+<li><strong>Hi-Z剔除</strong>：在视线范围内，如果某个建筑物被更高的建筑物完全挡住，你也不用检查它。</li>
+</ul>
+<p>两层检查协同工作：先排除视线外的，再排除被遮挡的，最后只检查真正可见的建筑物。</p>
+</div>
+
+<hr>
+
+<!-- ========== 互动演示1 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示 1：Hi-Z金字塔可视化</h3>
+<p>观察深度缓冲如何逐级缩小，形成金字塔结构！</p>
+<canvas id="hiZCanvas" width="600" height="400"></canvas>
+<div style="margin-top:16px; text-align:left; max-width:520px; margin-left:auto; margin-right:auto;">
+  <label style="color:#ffa657;">金字塔层级: <span id="levelVal">0</span></label><br>
+  <input type="range" id="levelSlider" min="0" max="4" value="0" style="width:100%;"><br>
+  <label style="color:#79c0ff;">场景深度: <span id="depthVal">0.50</span></label><br>
+  <input type="range" id="depthSlider" min="10" max="90" value="50" style="width:100%;"><br>
+</div>
+<div class="demo-output" id="hiZInfo">Level 0: 64x64 像素</div>
+</div>
+
+<hr>
+
+<!-- ========== 模块D ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：修改金字塔层级数，观察性能变化</h3>
+
+<p>在Hi-Z金字塔构建代码中，找到最大层级计算：</p>
+<pre><code>let maxLevel = Math.floor(Math.log2(Math.max(width, height)));</code></pre>
+
+<p>修改为固定层级数，观察性能变化：</p>
+<pre><code>// 尝试不同的层级数
+let maxLevel = 2;  // 只有3层金字塔（Level 0, 1, 2）
+let maxLevel = 4;  // 5层金字塔（Level 0, 1, 2, 3, 4）
+let maxLevel = 6;  // 7层金字塔（Level 0, 1, 2, 3, 4, 5, 6）
+
+// 层级越多，金字塔构建时间越长，但剔除精度越高
+// 层级越少，金字塔构建时间越短，但剔除精度越低</code></pre>
+
+<p><strong>预期效果：</strong>层级数增加时，金字塔构建时间变长，但Hi-Z剔除的精度提高（可能剔除更多几何体）。层级数减少时，金字塔构建时间变短，但剔除精度降低（可能漏掉一些被遮挡的几何体）。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：修改金字塔合并策略，从"取最大值"改为"取平均值"</h3>
+
+<p>在金字塔构建代码中，找到深度合并逻辑：</p>
+<pre><code>// 取最大值（最远深度）
+let maxDepth = Math.max(d00, d10, d01, d11);</code></pre>
+
+<p>修改为取平均值：</p>
+<pre><code>// 取平均值（平均深度）
+let avgDepth = (d00 + d10 + d01 + d11) / 4;</code></pre>
+
+<p><strong>预期效果：</strong>使用"取最大值"策略时，Hi-Z剔除是<strong>保守的</strong>（不会误剔除可见几何体，但可能漏掉一些被遮挡的几何体）。使用"取平均值"策略时，Hi-Z剔除可能<strong>过于激进</strong>（可能误剔除可见几何体，导致画面出现空洞）。通常我们使用"取最大值"策略，因为它更安全。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3：集成Hi-Z剔除到渲染循环，对比渲染几何体数量</h3>
+
+<p>修改渲染循环，添加Hi-Z剔除统计：</p>
+<pre><code>// 在渲染循环中添加Hi-Z剔除统计
+function renderWithHiZ() {
+    let totalGeometry = geometryList.length;
+    let renderedGeometry = 0;
+    let culledByFrustum = 0;
+    let culledByHiZ = 0;
+    
+    for (let geometry of geometryList) {
+        // 第1层：视锥体剔除
+        if (!frustum.testAABB(geometry.aabb)) {
+            culledByFrustum++;
+            continue;
+        }
+        
+        // 第2层：Hi-Z剔除
+        if (hiZPyramid.testAABB(geometry.aabb, viewProjectionMatrix, screenWidth, screenHeight)) {
+            culledByHiZ++;
+            continue;
+        }
+        
+        // 渲染几何体
+        renderGeometry(geometry);
+        renderedGeometry++;
+    }
+    
+    // 更新统计信息
+    document.getElementById("stats").innerHTML = `
+        总几何体: ${totalGeometry}<br>
+        视锥体剔除: ${culledByFrustum}<br>
+        Hi-Z剔除: ${culledByHiZ}<br>
+        实际渲染: ${renderedGeometry}
+    `;
+}</code></pre>
+
+<p><strong>预期效果：</strong>启用Hi-Z剔除后，实际渲染的几何体数量会显著减少，帧率提高。禁用Hi-Z剔除后，所有视锥体内的几何体都会被渲染，帧率降低。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>Hi-Z剔除的性能验证——用Console量化效果</h3>
+
+<p>让我们通过Console代码验证Hi-Z剔除的性能效果：</p>
+
+<pre><code>// ===== Hi-Z剔除性能验证Console代码 =====
+//
+// 在浏览器开发者工具（F12）的Console中运行此代码
+// 前提：页面中已实现Hi-Z剔除逻辑
+
+console.log("=== Hi-Z剔除性能验证 ===");
+console.log("");
+
+// 第1步：测试金字塔构建性能
+console.log("1. 金字塔构建性能测试");
+let testWidth = 1024;
+let testHeight = 1024;
+let testDepthBuffer = new Float32Array(testWidth * testHeight);
+
+// 生成测试深度数据（模拟场景深度）
+for (let i = 0; i < testDepthBuffer.length; i++) {
+    testDepthBuffer[i] = Math.random() * 0.8 + 0.1; // 0.1 ~ 0.9
+}
+
+// 测试构建时间
+let startTime = performance.now();
+let testPyramid = new HiZPyramid(testDepthBuffer, testWidth, testHeight);
+let endTime = performance.now();
+let buildTime = endTime - startTime;
+
+console.log(`   金字塔尺寸: ${testWidth}x${testHeight}`);
+console.log(`   金字塔层数: ${testPyramid.levels.length}`);
+console.log(`   构建时间: ${buildTime.toFixed(2)} ms`);
+console.log("");
+
+// 第2步：测试剔除性能
+console.log("2. Hi-Z剔除性能测试");
+let testAABBs = [];
+let testCount = 10000;
+
+// 生成测试AABB
+for (let i = 0; i < testCount; i++) {
+    testAABBs.push({
+        min: [Math.random() * 100, Math.random() * 100, Math.random() * 100],
+        max: [Math.random() * 100 + 10, Math.random() * 100 + 10, Math.random() * 100 + 10]
+    });
+}
+
+// 模拟视图投影矩阵（单位矩阵）
+let identityMatrix = [
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    0, 0, 0, 1
+];
+
+// 测试剔除时间
+startTime = performance.now();
+let culledCount = 0;
+for (let aabb of testAABBs) {
+    if (testPyramid.testAABB(aabb, identityMatrix, testWidth, testHeight)) {
+        culledCount++;
+    }
+}
+endTime = performance.now();
+let cullTime = endTime - startTime;
+
+console.log(`   测试AABB数量: ${testCount}`);
+console.log(`   剔除时间: ${cullTime.toFixed(2)} ms`);
+console.log(`   平均每个AABB: ${(cullTime / testCount * 1000).toFixed(3)} µs`);
+console.log(`   被剔除的AABB: ${culledCount} (${(culledCount / testCount * 100).toFixed(1)}%)`);
+console.log("");
+
+// 第3步：性能建议
+console.log("3. 性能优化建议");
+console.log("   - 金字塔构建是离线操作，每帧只构建一次");
+console.log("   - Hi-Z剔除是在线操作，对每个几何体都要测试");
+console.log("   - 可以使用GPU Compute Shader加速金字塔构建");
+console.log("   - 可以使用空间划分（如八叉树）减少测试的几何体数量");
+console.log("   - 可以缓存上一帧的剔除结果，减少重复测试");
+
+// 第4步：对比测试
+console.log("");
+console.log("4. 对比测试：启用/禁用Hi-Z剔除");
+console.log("   在渲染循环中添加以下代码：");
+console.log("   ");
+console.log("   // 启用Hi-Z剔除");
+console.log("   let useHiZ = true;");
+console.log("   ");
+console.log("   function render() {");
+console.log("       if (useHiZ) {");
+console.log("           // 使用Hi-Z剔除");
+console.log("           renderWithHiZ();");
+console.log("       } else {");
+console.log("           // 不使用Hi-Z剔除");
+console.log("           renderWithoutHiZ();");
+console.log("       }");
+console.log("   }");
+console.log("   ");
+console.log("   // 按'H'键切换Hi-Z剔除");
+console.log("   document.addEventListener('keydown', (e) => {");
+console.log("       if (e.key === 'h' || e.key === 'H') {");
+console.log("           useHiZ = !useHiZ;");
+console.log("           console.log('Hi-Z剔除:', useHiZ ? '启用' : '禁用');");
+console.log("       }");
+console.log("   });");</code></pre>
+
+<div class="tip-box">
+<p><strong>性能提示：</strong>在实际游戏中，Hi-Z金字塔的构建通常在GPU端用Compute Shader完成，比CPU端快很多。CPU端的Hi-Z剔除主要用于原型开发和调试。在生产环境中，应该将剔除逻辑也移到GPU端。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："Hi-Z金字塔为什么取最大深度值，而不是最小深度值？"</h3>
+
+<p>取最大深度值（最远深度）是为了<strong>保守性</strong>：</p>
+<ul>
+<li>如果取最小深度值（最近深度），可能会<strong>误剔除</strong>可见几何体（导致画面出现空洞）</li>
+<li>如果取最大深度值（最远深度），可能会<strong>漏剔除</strong>一些被遮挡的几何体（但不会误剔除）</li>
+</ul>
+<p>类比：想象你检查一个房间是否被家具挡住：</p>
+<ul>
+<li>取最小深度值：只看最近的家具，如果最近家具挡住了，你就认为整个房间被挡住。但可能房间深处还有空地！</li>
+<li>取最大深度值：看最远的家具，如果最远家具都没有挡住，你就认为整个房间可见。虽然可能漏掉一些被挡住的区域，但不会误判。</li>
+</ul>
+<p>在图形学中，我们宁愿<strong>多渲染一些几何体</strong>（漏剔除），也不愿<strong>丢失可见几何体</strong>（误剔除）。</p>
+
+<h3>卡壳点 2："Hi-Z剔除和视锥体剔除有什么区别？能互相替代吗？"</h3>
+
+<p>两者解决的问题不同，不能互相替代：</p>
+<ul>
+<li><strong>视锥体剔除</strong>：解决"几何体是否在视野内"的问题。如果几何体在摄像机后面或侧面，就不渲染。</li>
+<li><strong>Hi-Z剔除</strong>：解决"几何体是否被其他物体遮挡"的问题。如果几何体在视野内，但被前面的物体完全挡住，就不渲染。</li>
+</ul>
+<p>类比：</p>
+<ul>
+<li>视锥体剔除就像"你只看你面前的东西"——你身后的东西不看。</li>
+<li>Hi-Z剔除就像"你面前有堵墙，墙后面的东西不用看"——即使在你面前，但被墙挡住了。</li>
+</ul>
+<p>两者是<strong>互补关系</strong>，通常协同工作：先排除视野外的，再排除被遮挡的。</p>
+
+<h3>卡壳点 3："Hi-Z金字塔的层数怎么选？越多越好吗？"</h3>
+
+<p>金字塔层数不是越多越好，需要权衡：</p>
+<ul>
+<li><strong>层数多</strong>：金字塔构建时间长，但剔除精度高（可以更精确地判断小几何体是否被遮挡）</li>
+<li><strong>层数少</strong>：金字塔构建时间短，但剔除精度低（可能漏掉一些小几何体的遮挡判断）</li>
+</ul>
+<p>通常选择 <code>log2(max(width, height))</code> 层，直到1x1像素。对于1024x1024的深度缓冲，大约10层。</p>
+<p>类比：想象你用不同倍数的望远镜看远处：</p>
+<ul>
+<li>低倍望远镜（层数少）：看得快，但看不清细节</li>
+<li>高倍望远镜（层数多）：看得慢，但能看清细节</li>
+</ul>
+<p>你需要根据场景复杂度和性能要求选择合适的倍数。</p>
+
+<h3>卡壳点 4："Hi-Z剔除在CPU端实现太慢了，怎么办？"</h3>
+
+<p>CPU端的Hi-Z剔除确实较慢，因为：</p>
+<ul>
+<li>金字塔构建需要遍历所有像素</li>
+<li>每个几何体的剔除测试需要多次内存访问</li>
+</ul>
+<p>解决方案：</p>
+<ol>
+<li><strong>GPU端实现</strong>：用Compute Shader构建金字塔和执行剔除，比CPU快很多</li>
+<li><strong>空间划分</strong>：用八叉树、BVH等数据结构减少需要测试的几何体数量</li>
+<li><strong>异步处理</strong>：将剔除计算放到Web Worker中，避免阻塞主线程</li>
+<li><strong>缓存结果</strong>：缓存上一帧的剔除结果，只对移动的几何体重新测试</li>
+</ol>
+<p>类比：想象你是一个建筑工地的经理：</p>
+<ul>
+<li>CPU端实现：你自己一个一个检查每个工人（慢）</li>
+<li>GPU端实现：你雇佣了一个检查团队，同时检查所有工人（快）</li>
+<li>空间划分：你先把工地分成几个区域，每个区域派一个检查员（减少检查范围）</li>
+<li>缓存结果：你只检查昨天没检查过的工人（减少重复工作）</li>
+</ol>
+
+<h3>卡壳点 5："Hi-Z剔除会不会导致画面出现空洞或闪烁？"</h3>
+
+<p>如果实现正确，Hi-Z剔除<strong>不会</strong>导致画面问题。但如果实现有误，可能出现：</p>
+<ul>
+<li><strong>空洞</strong>：误剔除了可见几何体，导致画面出现黑色空洞</li>
+<li><strong>闪烁</strong>：剔除结果每帧变化，导致几何体时而可见时而不可见</li>
+</ul>
+<p>常见错误：</p>
+<ol>
+<li>金字塔合并时取了最小深度值（应该取最大值）</li>
+<li>AABB包围盒计算不正确（太小或太大）</li>
+<li>屏幕空间投影计算有误（坐标转换错误）</li>
+<li>金字塔层级选择不当（对小几何体用了太高层级）</li>
+</ol>
+<p>类比：想象你检查房间是否被家具挡住：</p>
+<ul>
+<li>空洞：你错误地认为房间被挡住了，但实际上没有挡（误判）</li>
+<li>闪烁：你每分钟改变一次判断，一会儿说挡住了，一会儿说没挡住（不稳定）</li>
+</ul>
+<p>调试建议：先禁用Hi-Z剔除，确认画面正常；再逐步启用，检查是否有问题。</p>
+
+<h3>卡壳点 6："Hi-Z金字塔每帧都要重新构建吗？"</h3>
+
+<p>是的，Hi-Z金字塔<strong>每帧都要重新构建</strong>，因为：</p>
+<ul>
+<li>摄像机每帧都在移动，深度缓冲每帧都在变化</li>
+<li>动态物体（如玩家、NPC）每帧都在移动，深度缓冲需要更新</li>
+</ul>
+<p>优化策略：</p>
+<ol>
+<li><strong>只更新变化区域</strong>：如果只有小部分区域变化，只更新金字塔的对应部分</li>
+<li><strong>异步构建</strong>：将金字塔构建放到后台线程，避免阻塞主线程</li>
+<li><strong>使用上一帧金字塔</strong>：对于静态场景，可以使用上一帧的金字塔（可能有些误差，但通常可接受）</li>
+</ol>
+<p>类比：想象你每天更新一张地图：</p>
+<ul>
+<li>每帧重新构建：你每天都重新画一张新地图（准确但耗时）</li>
+<li>只更新变化区域：你只修改地图上变化的部分（省时但可能遗漏）</li>
+<li>使用上一帧金字塔：你直接用昨天的地图（最快但可能过时）</li>
+</ul>
+
+<hr>
+
+<div class="nav-box">
+<h2>🔮 下一章预告</h2>
+<p>在这一章，我们学习了Hi-Z剔除——一种"几何体级"的深度测试优化技术。通过为深度缓冲创建金字塔，我们可以快速判断几何体是否被遮挡，显著减少渲染成本。但你可能还有一个疑问：<strong>"这些优化技术能用在更复杂的场景中吗？比如模拟生命游戏？"</strong></p>
+<p>在<strong>第18章</strong>中，我们将：</p>
+<ul>
+<li>探索<strong>康威生命游戏</strong>的终极实战——用WebGPU模拟细胞自动机</li>
+<li>将前17章学到的所有技术（渲染管线、着色器、优化技巧）整合到一个完整项目中</li>
+<li>实现<strong>高性能的细胞自动机模拟</strong>，展示GPU计算的强大能力</li>
+</ul>
+<p>第18章是本系列课程的<strong>终极实战</strong>——我们将用一个有趣的生命游戏项目，串联起所有知识点。准备好了吗？🎮</p>
+</div>
+
+</div><!-- .container -->
+
+<!-- ============================================================ -->
+<script>
+// =====================================================
+// 互动演示1：Hi-Z金字塔可视化
+// =====================================================
+(function() {
+    var canvas = document.getElementById("hiZCanvas");
+    var ctx = canvas.getContext("2d");
+    var levelSlider = document.getElementById("levelSlider");
+    var depthSlider = document.getElementById("depthSlider");
+    var levelVal = document.getElementById("levelVal");
+    var depthVal = document.getElementById("depthVal");
+    var infoEl = document.getElementById("hiZInfo");
+    
+    var baseWidth = 64;
+    var baseHeight = 64;
+    var depthBuffer = [];
+    var pyramid = [];
+    
+    // 生成模拟深度缓冲
+    function generateDepthBuffer(depthScale) {
+        depthBuffer = [];
+        for (let y = 0; y < baseHeight; y++) {
+            for (let x = 0; x < baseWidth; x++) {
+                // 创建有趣的深度图案
+                let cx = x / baseWidth - 0.5;
+                let cy = y / baseHeight - 0.5;
+                let dist = Math.sqrt(cx * cx + cy * cy);
+                let depth = 0.5 + Math.sin(dist * 10 + depthScale * 5) * 0.3;
+                depth = Math.max(0.1, Math.min(0.9, depth));
+                depthBuffer.push(depth);
+            }
+        }
+    }
+    
+    // 构建金字塔
+    function buildPyramid() {
+        pyramid = [];
+        let currentWidth = baseWidth;
+        let currentHeight = baseHeight;
+        let currentData = [...depthBuffer];
+        
+        pyramid.push({
+            width: currentWidth,
+            height: currentHeight,
+            data: [...currentData]
+        });
+        
+        while (currentWidth > 1 || currentHeight > 1) {
+            let prevWidth = currentWidth;
+            let prevHeight = currentHeight;
+            let prevData = currentData;
+            
+            currentWidth = Math.max(1, Math.floor(prevWidth / 2));
+            currentHeight = Math.max(1, Math.floor(prevHeight / 2));
+            currentData = [];
+            
+            for (let y = 0; y < currentHeight; y++) {
+                for (let x = 0; x < currentWidth; x++) {
+                    // 取2x2区域的最大深度值
+                    let d00 = getDepthFromData(prevData, prevWidth, prevHeight, x * 2, y * 2);
+                    let d10 = getDepthFromData(prevData, prevWidth, prevHeight, x * 2 + 1, y * 2);
+                    let d01 = getDepthFromData(prevData, prevWidth, prevHeight, x * 2, y * 2 + 1);
+                    let d11 = getDepthFromData(prevData, prevWidth, prevHeight, x * 2 + 1, y * 2 + 1);
+                    
+                    let maxDepth = Math.max(d00, d10, d01, d11);
+                    currentData.push(maxDepth);
+                }
+            }
+            
+            pyramid.push({
+                width: currentWidth,
+                height: currentHeight,
+                data: currentData
+            });
+        }
+    }
+    
+    function getDepthFromData(data, width, height, x, y) {
+        x = Math.max(0, Math.min(x, width - 1));
+        y = Math.max(0, Math.min(y, height - 1));
+        return data[y * width + x];
+    }
+    
+    // 绘制金字塔层级
+    function drawPyramidLevel(level) {
+        if (level >= pyramid.length) return;
+        
+        let levelData = pyramid[level];
+        let cellWidth = canvas.width / levelData.width;
+        let cellHeight = canvas.height / levelData.height;
+        
+        // 清除画布
+        ctx.fillStyle = "#0d1117";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // 绘制网格背景
+        ctx.strokeStyle = "#30363d";
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= levelData.width; x++) {
+            ctx.beginPath();
+            ctx.moveTo(x * cellWidth, 0);
+            ctx.lineTo(x * cellWidth, canvas.height);
+            ctx.stroke();
+        }
+        for (let y = 0; y <= levelData.height; y++) {
+            ctx.beginPath();
+            ctx.moveTo(0, y * cellHeight);
+            ctx.lineTo(canvas.width, y * cellHeight);
+            ctx.stroke();
+        }
+        
+        // 绘制深度值
+        for (let y = 0; y < levelData.height; y++) {
+            for (let x = 0; x < levelData.width; x++) {
+                let depth = levelData.data[y * levelData.width + x];
+                
+                // 将深度值映射到颜色
+                let r = Math.floor(depth * 255);
+                let g = Math.floor(depth * 200);
+                let b = Math.floor(255 - depth * 255);
+                
+                ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                ctx.fillRect(x * cellWidth + 1, y * cellHeight + 1, cellWidth - 2, cellHeight - 2);
+                
+                // 显示深度值
+                if (cellWidth > 20) {
+                    ctx.fillStyle = "#f0f6fc";
+                    ctx.font = `${Math.min(12, cellWidth / 3)}px monospace`;
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(depth.toFixed(2), x * cellWidth + cellWidth / 2, y * cellHeight + cellHeight / 2);
+                }
+            }
+        }
+        
+        // 更新信息
+        infoEl.textContent = `Level ${level}: ${levelData.width}x${levelData.height} 像素`;
+    }
+    
+    // 更新演示
+    function update() {
+        let level = parseInt(levelSlider.value);
+        let depthScale = parseInt(depthSlider.value) / 100;
+        
+        levelVal.textContent = level;
+        depthVal.textContent = depthScale.toFixed(2);
+        
+        generateDepthBuffer(depthScale);
+        buildPyramid();
+        drawPyramidLevel(level);
+    }
+    
+    // 事件监听
+    levelSlider.addEventListener("input", update);
+    depthSlider.addEventListener("input", update);
+    
+    // 初始更新
+    update();
+})();
+
+// =====================================================
+// 回到顶部按钮
+// =====================================================
+window.addEventListener("scroll", function() {
+    document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none";
+});
+</script>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+</body>
+</html>

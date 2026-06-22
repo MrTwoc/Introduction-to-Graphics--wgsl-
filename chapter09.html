@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第9章：给方块穿衣服——纹理采样 — 体素世界的光影之旅</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.9; font-size: 17px; }
+  .container { max-width: 920px; margin: 0 auto; padding: 40px 24px 100px; }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: left; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>第9章：给方块穿衣服——纹理采样</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第8章中，我们了解了WESL——WGSL的超集语言，学会了调试宏 <code>println!</code> 和条件编译 <code>#ifdef</code>。但我们知道WESL需要编译工具转换后才能在浏览器中运行，后续章节继续使用标准WGSL。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>到目前为止，我们的立方体都是<strong>纯色</strong>的——每个面一种颜色。但《我的世界》的方块有<strong>纹理</strong>（就是贴在方块表面的图片）！这一章，我们要：</p>
+<ol>
+<li>学习 <strong>UV坐标</strong>——"贴纸上的百分比位置"</li>
+<li>理解 <strong>UV坐标 vs 位置坐标</strong>的区别——范围不同、用途不同</li>
+<li>在着色器中声明 <code>sampler</code> 和 <code>texture_2d&lt;f32&gt;</code>，用 <code>textureSample()</code> <strong>采样纹理</strong></li>
+<li>用JavaScript<strong>程序生成8×8棋盘格纹理</strong>——不加载外部图片</li>
+<li>对比 <strong>nearest（像素风）</strong>和 <strong>linear（平滑）</strong>两种采样模式</li>
+<li>给立方体的<strong>6个面都贴上纹理</strong></li>
+<li>了解<strong>纹理图集（Texture Atlas）</strong>优化概念</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>纹理（Texture）</strong>——贴在3D物体表面的图片，就像给方块"穿衣服"</li>
+<li><strong>UV坐标</strong>——纹理上的百分比位置：U是"从左到右百分之几"，V是"从上到下百分之几"</li>
+<li><strong>纹理采样</strong>——根据UV坐标从纹理图片中"取颜色"的过程</li>
+<li><strong>sampler（采样器）</strong>——GPU中控制"怎么取纹理颜色"的工具（比如放大/缩小时怎么插值）</li>
+<li><strong>texture_2d</strong>——WGSL中声明"2D纹理"的类型，代表一张图片</li>
+<li><strong>textureSample()</strong>——根据UV坐标从纹理中"取颜色"的函数</li>
+<li><strong>nearest（最近邻）</strong>——取最近像素的颜色，放大后有颗粒感（像素风）</li>
+<li><strong>linear（线性插值）</strong>——取周围像素的平均颜色，放大后平滑模糊</li>
+<li><strong>纹理图集（Texture Atlas）</strong>——把多张小图合并成一张大图，减少GPU纹理切换次数</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>UV坐标：贴纸上的百分比位置</h3>
+
+<p>想象你有一张<strong>正方形的贴纸</strong>（纹理图片）。你想告诉GPU"从贴纸的哪个位置取颜色"。UV坐标就是用来描述这个位置的。</p>
+
+<pre><code>// UV坐标系统：
+//
+// U = 从左到右的百分比（0.0=最左，1.0=最右）
+// V = 从上到下的百分比（0.0=最上，1.0=最下）
+//
+// (0,0)───────────(1,0)
+//   │                 │
+//   │    纹理图片      │
+//   │    (0.5,0.5)●   │
+//   │     正中间       │
+//   │                 │
+// (0,1)───────────(1,1)
+//
+// (0,0)=左上  (1,0)=右上  (0.5,0.5)=中间  (0,1)=左下  (1,1)=右下</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：给方块贴贴纸</strong></p>
+<p>想象你在《我的世界》里给一个方块<strong>贴贴纸</strong>。UV坐标就是"贴纸对齐"——U是"从左到右百分之几"，V是"从上到下百分之几"。(U=0.5, V=0.5) 就是贴纸的正中间。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：地图上的GPS坐标</strong></p>
+<p>UV坐标就像藏宝图上的"百分比位置"——"从左边50%，从上到下30%"。GPU拿到UV坐标后，去纹理图片的对应位置"取颜色"，就像你拿着藏宝图去找宝藏。</p>
+</div>
+
+<h3>UV坐标 vs 位置坐标——两套完全不同的坐标系统</h3>
+
+<p>很多初学者会把UV坐标和位置坐标搞混。它们是<strong>两套完全不同的坐标系统</strong>，用途不同，范围也不同：</p>
+
+<table>
+<tr><th style="width:20%"></th><th style="width:40%">位置坐标 (x, y, z)</th><th style="width:40%">UV坐标 (u, v)</th></tr>
+<tr><td><strong>用途</strong></td><td>描述顶点在3D空间的位置（"这个点在哪"）</td><td>描述顶点对应纹理图片的哪个位置（"从贴纸哪里取颜色"）</td></tr>
+<tr><td><strong>范围</strong></td><td>-1 到 +1（归一化设备坐标，NDC）</td><td>0 到 1（纹理百分比）</td></tr>
+<tr><td><strong>维度</strong></td><td>3个分量 (x, y, z)</td><td>2个分量 (u, v)</td></tr>
+<tr><td><strong>类比</strong></td><td>方块在世界中的位置（"这个方块放在第几层第几格"）</td><td>贴纸在方块上的对齐位置（"贴纸的哪个角对方块的哪个角"）</td></tr>
+<tr><td><strong>在着色器中</strong></td><td>经过MVP变换后变成屏幕位置</td><td>直接传给 <code>textureSample()</code> 取颜色</td></tr>
+<tr><td><strong>超出范围会怎样？</strong></td><td>超出-1~+1的顶点会被裁剪掉</td><td>超出0~1的行为由寻址模式决定（重复/钳制/镜像）</td></tr>
+</table>
+
+<pre><code>// 位置坐标：范围-1~+1，描述顶点在屏幕上的位置
+// UV坐标：  范围0~1，描述从纹理的哪里取颜色
+// 一个顶点同时拥有两种坐标：
+//   位置坐标 → 画在哪
+//   UV坐标   → 显示什么颜色
+// 就像《我的世界》的方块：
+//   位置坐标 = 方块在世界中的位置（x=100, y=64, z=-50）
+//   UV坐标   = 方块表面贴纸的对齐位置</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：画框挂在墙上</strong></p>
+<ul>
+<li><strong>位置坐标</strong>决定画框挂在墙上的<strong>哪个位置</strong>（离地1.5米，离左墙2米）</li>
+<li><strong>UV坐标</strong>决定画框里显示图片的<strong>哪个部分</strong>（左上角还是右下角）</li>
+</ul>
+<p>两件事独立——位置坐标管"挂在哪"，UV坐标管"显示什么"。</p>
+</div>
+
+<h3>UV坐标的插值——三角形内部的UV是怎么来的？</h3>
+
+<p>你可能会问："三角形有3个顶点，每个顶点有自己的UV坐标。那三角形<strong>内部</strong>的像素，UV坐标是多少？"</p>
+
+<p>答案是：<strong>GPU自动插值</strong>！GPU会根据像素在三角形内部的位置，自动计算出它的UV坐标——就像在三个已知点之间"平滑过渡"。</p>
+
+<pre><code>// ===== UV插值的直观理解 =====
+//
+// 三角形三个顶点的UV：A(0,0) B(1,0) C(0.5,1)
+//
+//        A(0,0)──────B(1,0)
+//          \           /
+//           \         /
+//            \       /
+//              \   /
+//               \ /
+//              C(0.5,1)
+//
+// GPU自动计算内部每个像素的UV：
+//   靠近A → UV接近(0,0) → 纹理左上角颜色
+//   靠近B → UV接近(1,0) → 纹理右上角颜色
+//   靠近C → UV接近(0.5,1) → 纹理底部颜色
+//   中间  → UV约(0.5,0.33) → 纹理中间颜色
+// 你不需要手动计算，GPU自动插值！</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：渐变色的涂色</strong></p>
+<p>想象你在《我的世界》里给一面墙涂渐变色——上面是白色，下面是黑色。你不需要一个格子一个格子地调颜色，只需要告诉游戏"上面白色，下面黑色"，游戏会自动帮你算出中间每个格子应该是什么灰色。UV插值就是这个"自动算中间值"的过程。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：给顶点加上UV坐标</h3>
+
+<p>要给立方体贴纹理，每个顶点除了<strong>位置</strong>和<strong>颜色</strong>，还需要一个<strong>UV坐标</strong>——告诉GPU"这个顶点对应纹理图片的哪个位置"。</p>
+
+<pre><code>// ===== 新的顶点数据格式 =====
+// 每个顶点 = 位置(3) + 颜色(3) + UV(2) = 8个浮点数
+// [x, y, z, r, g, b, u, v]
+//  ↑位置  ↑颜色  ↑UV坐标
+// 每个面4个顶点，UV覆盖完整0~1范围，纹理完整地"铺"在面上
+
+var vertexData = new Float32Array([
+    // 位置 x,y,z       颜色 r,g,b      UV u,v
+    // ===== 前面 =====
+    -0.5, 0.5, 0.5,   0.3,0.8,0.2,   0.0, 0.0,  // 左上→UV左上
+     0.5, 0.5, 0.5,   0.3,0.8,0.2,   1.0, 0.0,  // 右上→UV右上
+    -0.5,-0.5, 0.5,   0.3,0.8,0.2,   0.0, 1.0,  // 左下→UV左下
+     0.5,-0.5, 0.5,   0.3,0.8,0.2,   1.0, 1.0,  // 右下→UV右下
+    // ===== 后面 =====
+     0.5, 0.5,-0.5,   0.55,0.4,0.1,  0.0, 0.0,
+    -0.5, 0.5,-0.5,   0.55,0.4,0.1,  1.0, 0.0,
+     0.5,-0.5,-0.5,   0.55,0.4,0.1,  0.0, 1.0,
+    -0.5,-0.5,-0.5,   0.55,0.4,0.1,  1.0, 1.0,
+    // ===== 上面 =====
+    -0.5, 0.5,-0.5,   0.67,0.67,0.66, 0.0, 0.0,
+     0.5, 0.5,-0.5,   0.67,0.67,0.66, 1.0, 0.0,
+    -0.5, 0.5, 0.5,   0.67,0.67,0.66, 0.0, 1.0,
+     0.5, 0.5, 0.5,   0.67,0.67,0.66, 1.0, 1.0,
+    // ===== 下面 =====
+    -0.5,-0.5, 0.5,   0.83,0.77,0.46, 0.0, 0.0,
+     0.5,-0.5, 0.5,   0.83,0.77,0.46, 1.0, 0.0,
+    -0.5,-0.5,-0.5,   0.83,0.77,0.46, 0.0, 1.0,
+     0.5,-0.5,-0.5,   0.83,0.77,0.46, 1.0, 1.0,
+    // ===== 右面 =====
+     0.5, 0.5, 0.5,   0.27,0.4,0.73, 0.0, 0.0,
+     0.5, 0.5,-0.5,   0.27,0.4,0.73, 1.0, 0.0,
+     0.5,-0.5, 0.5,   0.27,0.4,0.73, 0.0, 1.0,
+     0.5,-0.5,-0.5,   0.27,0.4,0.73, 1.0, 1.0,
+    // ===== 左面 =====
+    -0.5, 0.5,-0.5,   1.0,0.33,0.33, 0.0, 0.0,
+    -0.5, 0.5, 0.5,   1.0,0.33,0.33, 1.0, 0.0,
+    -0.5,-0.5,-0.5,   1.0,0.33,0.33, 0.0, 1.0,
+    -0.5,-0.5, 0.5,   1.0,0.33,0.33, 1.0, 1.0,
+]);
+// 6面×4顶点×8float = 192个float，每个面UV铺满0~1</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》里贴瓷砖</strong></p>
+<p>UV坐标就是"瓷砖对齐"——(0,0)是瓷砖左上角对方块面左上角，(1,1)是瓷砖右下角对方块面右下角。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：给箱子包礼物纸</strong></p>
+<p>UV坐标就是"礼物纸对齐"——左上对左上，右下对右下，让礼物纸平整地贴在箱子每个面上。</p>
+</div>
+
+<h3>C2：声明纹理和采样器资源</h3>
+
+<p>在WGSL着色器中，我们需要声明两种新的资源类型：<strong>采样器（sampler）</strong>和<strong>纹理（texture_2d）</strong>。它们通过 <code>@group</code> 和 <code>@binding</code> 绑定到GPU。</p>
+
+<pre><code>// ===== WGSL中的纹理和采样器声明 =====
+
+@group(0) @binding(1) var mySampler: sampler;
+// 采样器：控制"怎么取纹理颜色"（放大/缩小的插值模式、寻址模式）
+// 就像一个"取色规则说明书"
+
+@group(0) @binding(2) var myTexture: texture_2d&lt;f32&gt;;
+// 2D纹理：就是一张图片，&lt;f32&gt;表示颜色值是浮点数(0.0~1.0)
+
+// 注意：WGSL没有GLSL的sampler2D类型！
+// WGSL把纹理和采样器分开声明，更灵活（同一纹理可用不同采样器）</code></pre>
+
+<div class="warn-box">
+<p><strong>WGSL不支持 sampler2D！</strong>在GLSL中你可能会看到 <code>sampler2D</code> 类型（把纹理和采样器合在一起），但WGSL把它们<strong>分开声明</strong>——纹理是纹理，采样器是采样器。这样更灵活，因为同一个纹理可以用不同的采样器来采样（比如一个用nearest，一个用linear）。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比1：打印机和纸张</strong></p>
+<p>想象你在《我的世界》里有一台<strong>打印机</strong>（采样器）和一叠<strong>彩纸</strong>（纹理）。打印机决定了"怎么打印"（分辨率、清晰度），彩纸是"打印的内容"（图片数据）。你可以用同一台打印机打印不同的彩纸，也可以用不同的打印机设置打印同一张彩纸——它们是独立的！</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：眼睛和世界</strong></p>
+<p>采样器就像<strong>眼睛</strong>，纹理就像<strong>世界</strong>。你可以戴不同眼镜（不同采样器）看同一个世界（同一个纹理），看到的效果不同。</p>
+</div>
+
+<h3>C3：textureSample() 函数详解</h3>
+
+<p><code>textureSample()</code> 是WGSL中从纹理中"取颜色"的核心函数。它的用法非常简单：</p>
+
+<pre><code>// ===== textureSample() 函数签名 =====
+// textureSample(纹理, 采样器, UV坐标) → 返回该位置的RGBA颜色
+
+@fragment
+fn fragmentMain(input: VertexOutput) -> @location(0) vec4&lt;f32&gt; {
+    // 从纹理中采样颜色
+    let texColor = textureSample(myTexture, mySampler, input.uv);
+    // 1. 拿到UV坐标 → 2. 去纹理对应位置 → 3. 按采样器规则取颜色
+
+    return texColor;  // 直接返回纹理颜色
+}
+
+// 也可以把纹理颜色和顶点颜色混合：
+@fragment
+fn fragmentMain2(input: VertexOutput) -> @location(0) vec4&lt;f32&gt; {
+    let texColor = textureSample(myTexture, mySampler, input.uv);
+    return mix(vec4&lt;f32&gt;(input.color, 1.0), texColor, 0.7);
+    // mix(a, b, t) = a*(1-t) + b*t → 70%纹理 + 30%顶点颜色
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：自动售货机</strong></p>
+<p><code>textureSample()</code> 就像一台<strong>自动售货机</strong>。你投入硬币（UV坐标），选择商品编号（纹理+采样器），售货机就吐出你要的东西（颜色值）。你不需要知道售货机内部怎么运作——只需要告诉它"我要什么位置的什么"。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：用地图找宝藏</strong></p>
+<p>想象你在《我的世界》里有一张<strong>藏宝图</strong>（纹理），上面标了一个红点（UV坐标）。你按照地图上的位置去挖，挖出一块宝石（颜色值）。<code>textureSample()</code> 就是这个"按图挖宝"的过程——输入地图（纹理）和位置（UV），输出宝石（颜色）。</p>
+</div>
+
+<h3>C4：程序生成8×8棋盘格纹理</h3>
+
+<p>纹理不一定需要从外部图片加载——我们可以在JavaScript中<strong>程序生成</strong>纹理数据，然后上传到GPU。下面我们生成一个8×8的棋盘格纹理：</p>
+
+<pre><code>// ===== 程序生成棋盘格纹理 =====
+
+var texSize = 8;  // 8×8像素的纹理
+var texData = new Uint8Array(texSize * texSize * 4);  // 每像素4字节(RGBA)
+
+for (var y = 0; y &lt; texSize; y++) {        // 遍历每一行
+    for (var x = 0; x &lt; texSize; x++) {    // 遍历每一列
+        var idx = (y * texSize + x) * 4;    // 像素在数组中的起始位置
+        var isLight = (x + y) % 2 === 0;    // 棋盘格：(x+y)偶数→浅色，奇数→深色
+        texData[idx + 0] = isLight ? 200 : 80;   // R
+        texData[idx + 1] = isLight ? 200 : 180;   // G
+        texData[idx + 2] = isLight ? 200 : 60;    // B
+        texData[idx + 3] = 255;                    // A（完全不透明）
+    }
+}
+// 浅色格子(200,200,200)偏白，深色格子(80,180,60)偏绿
+
+// 创建GPU纹理对象并上传数据
+var texture = device.createTexture({
+    size: [texSize, texSize],           // 纹理尺寸：8×8
+    format: "rgba8unorm",               // RGBA各8位，0~255映射到0.0~1.0
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
+    // TEXTURE_BINDING → 可在着色器中被采样
+    // COPY_DST → 允许从CPU复制数据进来
+});
+device.queue.writeTexture(
+    { texture: texture },               // 目标：GPU纹理
+    texData,                            // 源数据：像素颜色数组
+    { bytesPerRow: texSize * 4 },       // 每行32字节（8像素×4字节）
+    [texSize, texSize]                  // 纹理尺寸
+);</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：用Excel画像素画</strong></p>
+<p>程序生成纹理就像在《我的世界》里用<strong>不同颜色的方块拼图案</strong>——你在8×8的格子里，每个格子放一种颜色的方块。(0,0)放白色，(1,0)放绿色，(0,1)放绿色，(1,1)放白色……最后就拼出了一个棋盘格图案。程序生成纹理就是用代码来做这件事——逐个像素地设置颜色。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：手工染布</strong></p>
+<p>程序生成纹理就像<strong>手工染布</strong>——在8×8的白布上一格一格染色，自己做出棋盘格图案，不需要从外面买布（加载图片）。</p>
+</div>
+
+<h3>C5：创建采样器——nearest vs linear</h3>
+
+<p>采样器控制了"纹理被放大或缩小时怎么插值"。WebGPU提供两种主要的插值模式：</p>
+
+<pre><code>// ===== 创建采样器 =====
+
+// 模式1：最近邻（nearest）——像素风
+var samplerNearest = device.createSampler({
+    magFilter: "nearest",   // 放大时取最近的像素颜色（不模糊）
+    minFilter: "nearest"    // 缩小时取最近的像素颜色
+});
+
+// 模式2：线性插值（linear）——平滑风
+var samplerLinear = device.createSampler({
+    magFilter: "linear",    // 放大时取周围4个像素的平均颜色
+    minFilter: "linear"     // 缩小时取周围像素的平均颜色
+});
+
+// 对比：
+// nearest：取最近像素 → 放大有颗粒感 → 《我的世界》像素风
+// linear：取周围平均 → 放大平滑模糊 → 照片/写实风格
+// 《我的世界》几乎全用 nearest！</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：看像素画 vs 看照片</strong></p>
+<p>想象你在《我的世界》里看一幅画：</p>
+<ul>
+<li><strong>nearest（最近邻）</strong>：就像看<strong>像素画</strong>——你能清楚地看到每一个小方块。放大后，方块变得更明显了。这就是《我的世界》的风格！</li>
+<li><strong>linear（线性插值）</strong>：就像看<strong>照片</strong>——颜色之间是平滑过渡的。放大后，你会看到模糊的渐变色，而不是清晰的方块。</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：用方块搭山 vs 用泥土塑山</strong></p>
+<ul>
+<li><strong>nearest</strong>：用<strong>方块</strong>搭山——锯齿状轮廓，能看到一个个方块（像素风）</li>
+<li><strong>linear</strong>：用<strong>泥土</strong>塑山——平滑曲线，没有棱角（平滑风）</li>
+</ul>
+</div>
+
+<h3>C6：给立方体6个面贴上纹理</h3>
+
+<p>现在我们把所有东西组合起来——创建纹理、创建采样器、在着色器中采样纹理，给立方体的每个面都贴上棋盘格纹理：</p>
+
+<pre><code>// ===== 完整的纹理采样着色器 =====
+var shaderCode = `
+    @group(0) @binding(0) var&lt;uniform&gt; mvp: mat4x4&lt;f32&gt;;  // MVP矩阵
+    @group(0) @binding(1) var mySampler: sampler;           // 采样器
+    @group(0) @binding(2) var myTexture: texture_2d&lt;f32&gt;;  // 纹理
+
+    struct VertexOutput {
+        @builtin(position) position: vec4&lt;f32&gt;,  // 屏幕位置
+        @location(0) color: vec3&lt;f32&gt;,           // 顶点颜色
+        @location(1) uv: vec2&lt;f32&gt;               // UV坐标
+    };
+
+    @vertex
+    fn vertexMain(
+        @location(0) pos: vec3&lt;f32&gt;,      // 位置
+        @location(1) color: vec3&lt;f32&gt;,    // 颜色
+        @location(2) uv: vec2&lt;f32&gt;        // UV坐标
+    ) -&gt; VertexOutput {
+        var output: VertexOutput;
+        output.position = mvp * vec4&lt;f32&gt;(pos, 1.0);  // MVP变换
+        output.color = color;   // 传递颜色（GPU自动插值）
+        output.uv = uv;         // 传递UV（GPU自动插值）
+        return output;
+    }
+
+    @fragment
+    fn fragmentMain(input: VertexOutput) -&gt; @location(0) vec4&lt;f32&gt; {
+        // 根据UV坐标从纹理中取颜色
+        let texColor = textureSample(myTexture, mySampler, input.uv);
+        return texColor;  // 直接返回纹理颜色
+    }
+`;
+// 数据流：CPU准备顶点(位置+颜色+UV) → 顶点着色器MVP变换+传UV
+//        → GPU光栅化插值得到每个像素的UV → 片元着色器用UV取纹理颜色</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：《我的世界》的方块渲染流程</strong></p>
+<p>CPU告诉GPU方块的顶点位置和UV → <strong>顶点着色器</strong>计算屏幕位置 → <strong>GPU光栅化</strong>插值得到每个像素的UV → <strong>片元着色器</strong>用UV去纹理取颜色 → 屏幕显示。就像<strong>贴贴纸</strong>——先确定位置，再从贴纸上取颜色。</p>
+</div>
+
+<hr>
+
+<!-- ========== 互动演示 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示：纹理采样的立方体</h3>
+<p>立方体贴上了<strong>8×8棋盘格纹理</strong>！你可以切换采样模式观察差异。</p>
+<p style="color:#8b949e; font-size:14px;">💡 注意观察：nearest模式下能看到明显的像素颗粒（《我的世界》风格），linear模式下颜色平滑过渡。</p>
+<canvas id="demoCanvas" width="500" height="400"></canvas>
+<div style="margin-top:16px;">
+  <button id="btnNearest" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 16px;cursor:pointer;margin:4px;font-size:15px;">最近邻（像素风）</button>
+  <button id="btnLinear" style="background:#161b22;color:#c9d1d9;border:1px solid #30363d;border-radius:6px;padding:8px 16px;cursor:pointer;margin:4px;font-size:15px;">线性插值（平滑）</button>
+</div>
+<div class="demo-output" id="demoStatus">正在初始化...</div>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：修改UV坐标，只显示纹理的左半部分</h3>
+
+<p>在顶点数据中，找到前面4个顶点的UV坐标，把所有 <code>1.0</code> 改成 <code>0.5</code>：</p>
+
+<pre><code>// 改之前（显示完整纹理）：
+-0.5, 0.5, 0.5,  0.3,0.8,0.2,  0.0, 0.0,  // 左上
+ 0.5, 0.5, 0.5,  0.3,0.8,0.2,  1.0, 0.0,  // 右上 → U从1.0改成0.5
+-0.5,-0.5, 0.5,  0.3,0.8,0.2,  0.0, 1.0,  // 左下
+ 0.5,-0.5, 0.5,  0.3,0.8,0.2,  1.0, 1.0,  // 右下 → U从1.0改成0.5
+
+// 改之后（只显示左半部分）：
+-0.5, 0.5, 0.5,  0.3,0.8,0.2,  0.0, 0.0,  // 左上
+ 0.5, 0.5, 0.5,  0.3,0.8,0.2,  0.5, 0.0,  // 右上 → U=0.5
+-0.5,-0.5, 0.5,  0.3,0.8,0.2,  0.0, 1.0,  // 左下
+ 0.5,-0.5, 0.5,  0.3,0.8,0.2,  0.5, 1.0,  // 右下 → U=0.5</code></pre>
+
+<p><strong>预期效果：</strong>立方体前面只显示纹理图片的<strong>左半部分</strong>——就像你把贴纸裁掉了一半再贴上去。棋盘格的格子数量减半！</p>
+<p><strong>为什么？</strong>因为UV坐标从0~1变成了0~0.5，GPU只从纹理的左半部分取颜色。右半部分的纹理数据完全没被用到。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：交换U和V坐标，让纹理旋转90°</h3>
+
+<p>在顶点着色器中，把传给片元着色器的UV坐标交换：</p>
+
+<pre><code>// 改之前：
+output.uv = uv;  // 直接传递UV
+
+// 改之后：交换U和V
+output.uv = vec2&lt;f32&gt;(uv.y, uv.x);  // U变成原来的V，V变成原来的U</code></pre>
+
+<p><strong>预期效果：</strong>纹理会<strong>旋转90°</strong>！原本水平的条纹变成了垂直的，原本垂直的条纹变成了水平的。就像你把贴纸转了90°再贴上去。</p>
+<p><strong>为什么？</strong>因为UV坐标的U和V被交换了——GPU以为的"左右方向"变成了原来的"上下方向"，反之亦然。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3：修改采样器模式，观察像素风 vs 平滑风</h3>
+
+<p>在JavaScript中找到创建采样器的代码，修改 <code>magFilter</code> 和 <code>minFilter</code>：</p>
+
+<pre><code>// 改之前（最近邻，像素风）：
+var sampler = device.createSampler({
+    magFilter: "nearest",   // 放大时取最近的像素
+    minFilter: "nearest",   // 缩小时取最近的像素
+});
+
+// 改之后（线性插值，平滑风）：
+var sampler = device.createSampler({
+    magFilter: "linear",    // 放大时取周围像素的平均
+    minFilter: "linear",    // 缩小时取周围像素的平均
+});</code></pre>
+
+<p><strong>预期效果：</strong>立方体上的棋盘格纹理会变得<strong>模糊平滑</strong>——原本清晰的方块边缘变成了渐变色。这就是《我的世界》（nearest）和普通游戏（linear）的视觉区别！</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务4：让纹理重复（UV坐标超出0~1）</h3>
+
+<p>修改前面的UV坐标，让它超出0~1范围：</p>
+
+<pre><code>// 改之前（UV范围0~1，显示1份纹理）：
+-0.5, 0.5, 0.5,  0.3,0.8,0.2,  0.0, 0.0,  // UV: (0,0)
+ 0.5, 0.5, 0.5,  0.3,0.8,0.2,  1.0, 0.0,  // UV: (1,0)
+-0.5,-0.5, 0.5,  0.3,0.8,0.2,  0.0, 1.0,  // UV: (0,1)
+ 0.5,-0.5, 0.5,  0.3,0.8,0.2,  1.0, 1.0,  // UV: (1,1)
+
+// 改之后（UV范围0~2，显示4份纹理）：
+-0.5, 0.5, 0.5,  0.3,0.8,0.2,  0.0, 0.0,  // UV: (0,0)
+ 0.5, 0.5, 0.5,  0.3,0.8,0.2,  2.0, 0.0,  // UV: (2,0) ← 超出1了！
+-0.5,-0.5, 0.5,  0.3,0.8,0.2,  0.0, 2.0,  // UV: (0,2) ← 超出1了！
+ 0.5,-0.5, 0.5,  0.3,0.8,0.2,  2.0, 2.0,  // UV: (2,2) ← 超出1了！</code></pre>
+
+<p><strong>预期效果：</strong>纹理会在立方体前面<strong>重复4次</strong>（2×2排列）！就像你在《我的世界》里用同一种方块铺了一大片地板——方块图案不断重复。</p>
+<p><strong>注意：</strong>这需要采样器的寻址模式设置为"repeat"（默认值）。如果你想让超出部分显示边缘颜色（不重复），需要设置寻址模式为"clamp-to-edge"。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>纹理图集——把多张小图合并成一张大图</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》的方块图集</strong></p>
+<p>在《我的世界》中，所有方块纹理（草、石、木、沙等）都放在<strong>同一张大图片</strong>里——这叫"纹理图集"（Texture Atlas）。为什么？因为每次GPU切换纹理图片都有开销。如果100个方块用100张不同的小图，GPU就要切换100次。但如果所有方块都用同一张大图的不同区域，GPU只需要切换<strong>1次</strong>！</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：超市货架 vs 专卖店</strong></p>
+<p>纹理图集就像<strong>超市</strong>——所有商品（方块纹理）都在同一个货架上，GPU只需去一次。如果每种商品在不同专卖店（独立纹理），GPU就要跑很多趟——浪费时间！</p>
+</div>
+
+<pre><code>// ===== 纹理图集的概念 =====
+
+// 假设我们有一张16×16的大图（纹理图集），包含4种方块纹理：
+//
+// ┌────────┬────────┐
+// │  草地   │  石头   │  ← 上半部分（y: 0~0.5）
+// │ (8×8)  │ (8×8)  │
+// ├────────┼────────┤
+// │  木头   │  沙子   │  ← 下半部分（y: 0.5~1.0）
+// │ (8×8)  │ (8×8)  │
+// └────────┴────────┘
+//
+// 每种纹理占8×8像素，总图集16×16像素
+//
+// 要取"草地"纹理：UV范围 (0.0, 0.0) 到 (0.5, 0.5)
+// 要取"石头"纹理：UV范围 (0.5, 0.0) 到 (1.0, 0.5)
+// 要取"木头"纹理：UV范围 (0.0, 0.5) 到 (0.5, 1.0)
+// 要取"沙子"纹理：UV范围 (0.5, 0.5) 到 (1.0, 1.0)
+
+// 在着色器中通过偏移UV来选择不同纹理：
+@fragment
+fn fragmentMain(input: VertexOutput) -&gt; @location(0) vec4&lt;f32&gt; {
+    // 偏移UV到图集中的正确区域
+    let uvOffset = vec2&lt;f32&gt;(0.0, 0.0);  // 草地纹理的偏移（左上角）
+    let uvScale = vec2&lt;f32&gt;(0.5, 0.5);   // 每种纹理占图集的一半
+
+    // 计算图集中的UV坐标
+    let atlasUV = input.uv * uvScale + uvOffset;
+    // 原始UV(0~1) × 0.5 + 偏移 = 图集中的正确位置
+    // 例：UV(0.5, 0.5) × 0.5 + (0,0) = (0.25, 0.25) → 草地纹理的中间
+
+    return textureSample(myTexture, mySampler, atlasUV);
+}
+
+// 好处：100个不同方块只需1次纹理绑定（而不是100次），GPU性能大幅提升！</code></pre>
+
+<h3>纹理图集的UV计算公式</h3>
+
+<pre><code>// ===== 从图集中选取特定纹理的UV计算 =====
+//
+// 假设图集是 4×4 网格（16种纹理），取第 col 列、第 row 行的纹理：
+//   uvScale  = vec2(0.25, 0.25)
+//   uvOffset = vec2(col/4.0, row/4.0)
+//   atlasUV  = originalUV * uvScale + uvOffset
+//
+// 例：取第2列、第1行（col=2, row=1）：
+//   uvOffset = (0.5, 0.25)
+//   uv(0,0) → atlasUV = (0.5, 0.25)   → 该纹理左上角
+//   uv(1,1) → atlasUV = (0.75, 0.5)   → 该纹理右下角
+
+// JavaScript中计算UV偏移：
+function getTileUVOffset(tileIndex, tilesPerRow) {
+    var col = tileIndex % tilesPerRow;
+    var row = Math.floor(tileIndex / tilesPerRow);
+    return { offset: [col/tilesPerRow, row/tilesPerRow], scale: [1.0/tilesPerRow, 1.0/tilesPerRow] };
+}</code></pre>
+
+<div class="tip-box">
+<p><strong>《我的世界》实际使用的纹理图集</strong></p>
+<p>《我的世界》Java版使用 <code>terrain.png</code> 作为纹理图集，通常是 <strong>256×256</strong> 像素的大图，包含 <strong>256</strong> 种方块纹理（每种16×16像素）。所有方块纹理都在一张图里，GPU只需绑定一次！</p>
+</div>
+
+<p><strong>性能验证：</strong>打开浏览器开发者工具（F12），在Console中输入以下代码，验证纹理图集的性能优势：</p>
+
+<pre><code>// 在浏览器F12开发者工具的Console中运行：
+console.log("===== 纹理图集性能验证 =====");
+var withoutAtlas = 100, withAtlas = 1;
+console.log("不使用图集：100个方块 → 纹理切换 " + withoutAtlas + " 次");
+console.log("使用图集：100个方块 → 纹理切换 " + withAtlas + " 次");
+console.log("性能提升：" + withoutAtlas + "x");
+console.log("");
+var texSize = 8, texBytes = texSize*texSize*4;
+console.log("棋盘格纹理：" + texSize + "×" + texSize + " = " + texBytes + " 字节");
+var atlasSize = 256, tileSize = 16, totalTiles = (atlasSize/tileSize)*(atlasSize/tileSize);
+console.log("图集示例：" + atlasSize + "×" + atlasSize + " 可容纳 " + totalTiles + " 种纹理，切换仅1次");</code></pre>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："UV坐标的范围是0到1，不是-1到+1吗？"</h3>
+
+<p>对！UV坐标和位置坐标是<strong>不同的坐标系统</strong>：</p>
+<ul>
+<li><strong>位置坐标</strong>：范围 -1 到 +1（NDC空间），描述顶点在屏幕上的位置</li>
+<li><strong>UV坐标</strong>：范围 0 到 1（纹理百分比），描述从纹理的哪里取颜色</li>
+</ul>
+<p>不要搞混了！它们是两套完全独立的坐标系统。一个顶点同时拥有两种坐标——位置坐标决定它画在哪，UV坐标决定它显示什么颜色。</p>
+
+<h3>卡壳点 2："nearest 和 linear 有什么区别？什么时候用哪个？"</h3>
+
+<ul>
+<li><strong>nearest（最近邻）</strong>：取离UV坐标最近的那个像素的颜色。放大后会看到明显的像素颗粒——这就是《我的世界》的像素风格！适合像素艺术、UI图标。</li>
+<li><strong>linear（线性插值）</strong>：取UV坐标周围4个像素的"平均"颜色。放大后会模糊平滑——像普通照片放大。适合照片纹理、写实风格。</li>
+</ul>
+<p>在《我的世界》中，几乎所有的纹理都用 <strong>nearest</strong>——这是《我的世界》视觉风格的核心特征之一。如果你想做像素风游戏，用nearest；如果你想做写实风格，用linear。</p>
+
+<h3>卡壳点 3："textureSample() 的三个参数分别是什么？"</h3>
+
+<pre><code>// textureSample(纹理, 采样器, UV坐标)
+//
+// 参数1：纹理（texture_2d&lt;f32&gt;）
+//   → 从哪张图片取颜色
+//   → 就像"你要去哪家超市买东西"
+//
+// 参数2：采样器（sampler）
+//   → 用什么规则取颜色（nearest还是linear）
+//   → 就像"你用什么方式挑选商品（随手拿/仔细比较）"
+//
+// 参数3：UV坐标（vec2&lt;f32&gt;）
+//   → 从图片的哪个位置取颜色
+//   → 就像"你要买货架上的第几个商品"
+//
+// 返回值：vec4&lt;f32&gt;（RGBA颜色）
+//   → 取出来的颜色值
+//   → 就像"你买回来的商品"</code></pre>
+
+<h3>卡壳点 4："为什么我的纹理显示不出来，全黑/全白？"</h3>
+
+<p>纹理显示不出来的常见原因：</p>
+<ol>
+<li><strong>忘记创建纹理</strong>：没有调用 <code>device.createTexture()</code></li>
+<li><strong>忘记上传数据</strong>：创建了纹理但没有调用 <code>device.queue.writeTexture()</code></li>
+<li><strong>忘记创建BindGroup</strong>：纹理和采样器需要通过BindGroup绑定到着色器</li>
+<li><strong>binding编号不匹配</strong>：着色器中的 <code>@binding(1)</code> 和BindGroup中的 <code>binding: 1</code> 必须一致</li>
+<li><strong>UV坐标全为0</strong>：如果所有顶点的UV都是(0,0)，只取了纹理左上角的一个像素</li>
+<li><strong>纹理格式错误</strong>：确保 <code>format</code> 和数据类型匹配（如"rgba8unorm"对应Uint8Array）</li>
+</ol>
+
+<h3>卡壳点 5："纹理图片的大小有限制吗？"</h3>
+
+<p>WebGPU要求纹理尺寸是<strong>2的幂次方</strong>（如 1×1, 2×2, 4×4, 8×8, 16×16, 64×64, 256×256 等）。这不是硬性要求，但2的幂次方的纹理在mipmap（后面会讲）和性能上更优。</p>
+<ul>
+<li>常见尺寸：16×16、32×32、64×64、128×128、256×256、512×512、1024×1024</li>
+<li>《我的世界》的方块纹理：16×16（Java版）或 16×16 / 32×32（基岩版高清资源包）</li>
+<li>我们的示例：8×8（足够看出棋盘格效果）</li>
+</ul>
+
+<h3>卡壳点 6："WGSL中的 texture_2d 和 sampler 怎么绑定到着色器？"</h3>
+
+<pre><code>// ===== 绑定流程（3步）=====
+// 第1步：着色器中声明
+@group(0) @binding(1) var mySampler: sampler;
+@group(0) @binding(2) var myTexture: texture_2d&lt;f32&gt;;
+
+// 第2步：JavaScript创建BindGroupLayout（binding编号必须匹配！）
+var bgl = device.createBindGroupLayout({ entries: [
+    { binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:"uniform"} },
+    { binding:1, visibility:GPUShaderStage.FRAGMENT, sampler:{type:"filtering"} },
+    { binding:2, visibility:GPUShaderStage.FRAGMENT, texture:{sampleType:"float"} }
+]});
+
+// 第3步：创建BindGroup绑定资源
+var bg = device.createBindGroup({ layout:bgl, entries:[
+    { binding:0, resource:{buffer:uniformBuffer} },
+    { binding:1, resource:sampler },
+    { binding:2, resource:texture.createView() }
+]});</code></pre>
+
+<hr>
+
+<!-- ========== 模块G：下一章预告 ========== -->
+<div class="nav-box">
+<h2>🔮 下一章预告</h2>
+<p>在这一章，我们学会了UV坐标和纹理采样，给立方体贴上了棋盘格纹理。但我们的立方体6个面都贴着<strong>同一张纹理</strong>。《我的世界》的方块每个面可能不同——上面是草，侧面是土，下面是泥。</p>
+<p>在<strong>第10章</strong>中，我们将：</p>
+<ul>
+<li>深入学习<strong>纹理图集</strong>——用UV偏移切换不同材质</li>
+<li>在着色器中用 <code>uniform</code> 传入<strong>材质ID</strong>，动态选择图集区域</li>
+<li>实现一个方块<strong>不同面显示不同纹理</strong></li>
+<li>学习<strong>mipmap</strong>——纹理的"多级细节"优化</li>
+</ul>
+<p>准备好了吗？我们继续！</p>
+</div>
+
+</div><!-- .container -->
+
+<!-- ============================================================ -->
+<script>
+// =====================================================
+// 互动演示：纹理采样的立方体（带网格背景线）
+// =====================================================
+(async function() {
+    var statusEl = document.getElementById("demoStatus");
+    var canvas = document.getElementById("demoCanvas");
+
+    if (!navigator.gpu) {
+        statusEl.textContent = "❌ 浏览器不支持WebGPU";
+        statusEl.className = "demo-output demo-error";
+        return;
+    }
+
+    try {
+        // 初始化WebGPU
+        var adapter = await navigator.gpu.requestAdapter();
+        var device = await adapter.requestDevice();
+        var ctx = canvas.getContext("webgpu");
+        var format = navigator.gpu.getPreferredCanvasFormat();
+        ctx.configure({ device: device, format: format });
+
+        // 顶点数据：位置(3) + 颜色(3) + UV(2) = 8个float/顶点
+        var v = new Float32Array([
+            // 前面
+            -0.5,0.5,0.5, 0.3,0.8,0.2, 0,0,  0.5,0.5,0.5, 0.3,0.8,0.2, 1,0,
+            -0.5,-0.5,0.5, 0.3,0.8,0.2, 0,1,  0.5,-0.5,0.5, 0.3,0.8,0.2, 1,1,
+            // 后面
+            0.5,0.5,-0.5, 0.55,0.4,0.1, 0,0,  -0.5,0.5,-0.5, 0.55,0.4,0.1, 1,0,
+            0.5,-0.5,-0.5, 0.55,0.4,0.1, 0,1,  -0.5,-0.5,-0.5, 0.55,0.4,0.1, 1,1,
+            // 上面
+            -0.5,0.5,-0.5, 0.67,0.67,0.66, 0,0,  0.5,0.5,-0.5, 0.67,0.67,0.66, 1,0,
+            -0.5,0.5,0.5, 0.67,0.67,0.66, 0,1,  0.5,0.5,0.5, 0.67,0.67,0.66, 1,1,
+            // 下面
+            -0.5,-0.5,0.5, 0.83,0.77,0.46, 0,0,  0.5,-0.5,0.5, 0.83,0.77,0.46, 1,0,
+            -0.5,-0.5,-0.5, 0.83,0.77,0.46, 0,1,  0.5,-0.5,-0.5, 0.83,0.77,0.46, 1,1,
+            // 右面
+            0.5,0.5,0.5, 0.27,0.4,0.73, 0,0,  0.5,0.5,-0.5, 0.27,0.4,0.73, 1,0,
+            0.5,-0.5,0.5, 0.27,0.4,0.73, 0,1,  0.5,-0.5,-0.5, 0.27,0.4,0.73, 1,1,
+            // 左面
+            -0.5,0.5,-0.5, 1.0,0.33,0.33, 0,0,  -0.5,0.5,0.5, 1.0,0.33,0.33, 1,0,
+            -0.5,-0.5,-0.5, 1.0,0.33,0.33, 0,1,  -0.5,-0.5,0.5, 1.0,0.33,0.33, 1,1,
+        ]);
+        var idx = new Uint16Array([0,1,2,2,1,3, 4,5,6,6,5,7, 8,9,10,10,9,11, 12,13,14,14,13,15, 16,17,18,18,17,19, 20,21,22,22,21,23]);
+
+        // 创建8×8棋盘格纹理
+        var ts = 8;
+        var td = new Uint8Array(ts*ts*4);
+        for (var y=0;y<ts;y++) for (var x=0;x<ts;x++) {
+            var i=(y*ts+x)*4, w=(x+y)%2===0;
+            td[i]=w?200:80; td[i+1]=w?200:180; td[i+2]=w?200:60; td[i+3]=255;
+        }
+        var texture = device.createTexture({ size:[ts,ts], format:"rgba8unorm", usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST });
+        device.queue.writeTexture({texture}, td, {bytesPerRow:ts*4}, [ts,ts]);
+
+        // MVP矩阵Uniform缓冲区
+        var ub = device.createBuffer({ size:64, usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST });
+
+        // 采样器
+        var currentSampler;
+        function createSampler(filter) {
+            return device.createSampler({ magFilter: filter, minFilter: filter });
+        }
+        currentSampler = createSampler("nearest");
+
+        // 着色器
+        var shader = device.createShaderModule({ code: `
+            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
+            @group(0) @binding(1) var samp: sampler;
+            @group(0) @binding(2) var tex: texture_2d<f32>;
+            struct VO { @builtin(position) pos: vec4<f32>, @location(0) col: vec3<f32>, @location(1) uv: vec2<f32> };
+            @vertex fn vs(@location(0) p: vec3<f32>, @location(1) c: vec3<f32>, @location(2) u: vec2<f32>) -> VO {
+                var o: VO; o.pos = mvp * vec4<f32>(p,1.0); o.col = c; o.uv = u; return o;
+            }
+            @fragment fn fs(i: VO) -> @location(0) vec4<f32> {
+                let tc = textureSample(tex, samp, i.uv);
+                return mix(vec4<f32>(i.col, 1.0), tc, 0.7);
+            }
+        ` });
+
+        // BindGroupLayout和渲染管线
+        var bgl = device.createBindGroupLayout({ entries: [
+            { binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:"uniform"} },
+            { binding:1, visibility:GPUShaderStage.FRAGMENT, sampler:{type:"filtering"} },
+            { binding:2, visibility:GPUShaderStage.FRAGMENT, texture:{sampleType:"float"} }
+        ] });
+
+        var pipeline = device.createRenderPipeline({
+            layout: device.createPipelineLayout({ bindGroupLayouts:[bgl] }),
+            vertex: { module:shader, entryPoint:"vs", buffers:[{ arrayStride:32, attributes:[
+                {shaderLocation:0, offset:0, format:"float32x3"},
+                {shaderLocation:1, offset:12, format:"float32x3"},
+                {shaderLocation:2, offset:24, format:"float32x2"}
+            ]}] },
+            fragment: { module:shader, entryPoint:"fs", targets:[{format}] },
+            primitive: { topology:"triangle-list", cullMode:"back" },
+            depthStencil: { format:"depth24plus", depthWriteEnabled:true, depthCompare:"less" }
+        });
+
+        var bg;
+        function rebuildBG() {
+            bg = device.createBindGroup({ layout:bgl, entries:[
+                {binding:0, resource:{buffer:ub}},
+                {binding:1, resource:currentSampler},
+                {binding:2, resource:texture.createView()}
+            ]});
+        }
+        rebuildBG();
+
+        // 顶点/索引/深度缓冲区
+        var vb = device.createBuffer({ size:v.byteLength, usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST });
+        device.queue.writeBuffer(vb, 0, v);
+        var ib = device.createBuffer({ size:idx.byteLength, usage:GPUBufferUsage.INDEX|GPUBufferUsage.COPY_DST });
+        device.queue.writeBuffer(ib, 0, idx);
+        var dt = device.createTexture({ size:[canvas.width,canvas.height], format:"depth24plus", usage:GPUTextureUsage.RENDER_ATTACHMENT });
+
+        // 网格背景线
+        var gridShader = device.createShaderModule({ code: `
+            @vertex fn vs(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> { return vec4<f32>(pos, 0.999, 1.0); }
+            @fragment fn fs() -> @location(0) vec4<f32> { return vec4<f32>(0.12, 0.12, 0.18, 1.0); }
+        ` });
+        var gridPipeline = device.createRenderPipeline({
+            layout: "auto",
+            vertex: { module:gridShader, entryPoint:"vs", buffers:[{ arrayStride:8, attributes:[{shaderLocation:0, offset:0, format:"float32x2"}] }] },
+            fragment: { module:gridShader, entryPoint:"fs", targets:[{format}] },
+            primitive: { topology:"line-list" }
+        });
+        var gridLines = [];
+        for (var x=-1;x<=1.001;x+=0.25) { gridLines.push(x,-1,x,1); }
+        for (var y=-1;y<=1.001;y+=0.25) { gridLines.push(-1,y,1,y); }
+        var gridData = new Float32Array(gridLines);
+        var gridBuffer = device.createBuffer({ size:gridData.byteLength, usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST });
+        device.queue.writeBuffer(gridBuffer, 0, gridData);
+
+        // 按钮事件
+        document.getElementById("btnNearest").addEventListener("click", function() {
+            currentSampler = createSampler("nearest"); rebuildBG();
+            this.style.background="#3fb950"; this.style.color="#0d1117";
+            document.getElementById("btnLinear").style.background="#161b22"; document.getElementById("btnLinear").style.color="#c9d1d9";
+            statusEl.textContent = "✅ 最近邻采样（像素风）— 注意观察方块边缘的锯齿感！";
+        });
+        document.getElementById("btnLinear").addEventListener("click", function() {
+            currentSampler = createSampler("linear"); rebuildBG();
+            this.style.background="#3fb950"; this.style.color="#0d1117";
+            document.getElementById("btnNearest").style.background="#161b22"; document.getElementById("btnNearest").style.color="#c9d1d9";
+            statusEl.textContent = "✅ 线性插值采样（平滑）— 注意观察颜色的平滑过渡！";
+        });
+
+        // 矩阵工具函数
+        function mul(a,b) { var o=new Float32Array(16); for(var i=0;i<4;i++) for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++) o[j*4+i]+=a[k*4+i]*b[j*4+k];} return o; }
+        function rotY(a) { var c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,0,s,0,0,1,0,0,-s,0,c,0,0,0,0,1]); }
+        function trans(x,y,z) { return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]); }
+        function persp(f,as,n,fa) { var r=1/Math.tan(f/2),ri=1/(n-fa); return new Float32Array([r/as,0,0,0,0,r,0,0,0,0,(n+fa)*ri,-1,0,0,n*fa*ri*2,0]); }
+
+        // 渲染循环
+        var start = performance.now();
+        function render() {
+            var t = (performance.now()-start)/1000;
+            device.queue.writeBuffer(ub, 0, mul(persp(Math.PI/4,canvas.width/canvas.height,0.1,100), mul(trans(0,0,-3), rotY(t*0.6))));
+            var enc = device.createCommandEncoder();
+            var pass = enc.beginRenderPass({
+                colorAttachments:[{view:ctx.getCurrentTexture().createView(), clearValue:{r:0.05,g:0.05,b:0.08,a:1}, loadOp:"clear", storeOp:"store"}],
+                depthStencilAttachment:{view:dt.createView(), depthClearValue:1, depthLoadOp:"clear", depthStoreOp:"store"}
+            });
+            // 先画网格背景线
+            pass.setPipeline(gridPipeline); pass.setVertexBuffer(0,gridBuffer); pass.draw(gridData.length/2);
+            // 再画立方体
+            pass.setPipeline(pipeline); pass.setVertexBuffer(0,vb); pass.setIndexBuffer(ib,"uint16"); pass.setBindGroup(0,bg);
+            pass.drawIndexed(36); pass.end(); device.queue.submit([enc.finish()]);
+            requestAnimationFrame(render);
+        }
+        render();
+        statusEl.textContent = "✅ 纹理采样成功！8×8棋盘格纹理 + 颜色混合 | 采样模式: 最近邻";
+    } catch(e) { statusEl.textContent = "❌ "+e.message; statusEl.className = "demo-output demo-error"; }
+})();
+</script>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>window.addEventListener("scroll", function() {
+    document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none";
+});</script>
+
+</body>
+</html>

@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第18章：终极实战——用计算着色器实现《康威生命游戏》 — 体素世界的光影之旅</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.9; font-size: 17px; }
+  .container { max-width: 920px; margin: 0 auto; padding: 40px 24px 100px; }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+  .finale-box { background: linear-gradient(135deg, #1a1e2e 0%, #0d2818 100%); border: 2px solid #d2a8ff; border-radius: 12px; padding: 32px; margin: 32px 0; text-align: center; }
+  .finale-box h2 { border-left: none; padding-left: 0; margin-top: 0; color: #d2a8ff; }
+  .chapter-list { text-align: left; max-width: 680px; margin: 0 auto; }
+  .chapter-list li { padding: 4px 0; color: #8b949e; }
+  .chapter-list li strong { color: #c9d1d9; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>第18章：终极实战——用计算着色器实现《康威生命游戏》</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第17章中，我们学习了<strong>Hi-Z（层次化Z缓冲）</strong>技术——一种通过"由粗到细"逐层剔除不可见物体来加速渲染的优化方法。我们理解了Mipmap金字塔思想：先用低分辨率深度图做粗筛，再对"不确定"区域做精细测试。这种"先粗后细"的策略让GPU能跳过大量不必要的像素计算，是现代游戏引擎中<strong>遮挡剔除</strong>的核心技术之一。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章是<strong>全书的终极实战</strong>！我们要用计算着色器实现经典的<strong>《康威生命游戏》</strong>（Conway's Game of Life）——一个由数学家约翰·康威在1970年提出的细胞自动机。这个项目将把我们学过的所有知识<strong>融会贯通</strong>：</p>
+<ol>
+<li>理解<strong>生命游戏的规则</strong>——活细胞和死细胞的生死法则</li>
+<li>学习<strong>双缓冲（Double Buffering）</strong>技术——读写分离避免数据竞争</li>
+<li>用<strong>计算着色器</strong>并行处理整个网格——<code>@compute @workgroup_size(8,8)</code></li>
+<li>用<strong>storage buffer</strong>在GPU上存储和读写网格数据</li>
+<li>用<strong>共享内存（var&lt;workgroup&gt;）</strong>优化邻居读取——减少全局内存访问</li>
+<li>用<strong>片元着色器</strong>将网格数据可视化——把0/1变成像素颜色</li>
+</ol>
+<p>准备好了吗？这是你作为GPU程序员的<strong>毕业考试</strong>！🎓</p>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>康威生命游戏（Conway's Game of Life）</strong>——一个零玩家的数学游戏，细胞根据邻居数量自动"生"或"死"，涌现出复杂的生命形态</li>
+<li><strong>细胞自动机（Cellular Automaton）</strong>——由格子和规则组成的系统，每个格子根据邻居状态按规则更新自己</li>
+<li><strong>双缓冲（Double Buffering）</strong>——用两个缓冲区交替读写：当前帧读A写B，下一帧读B写A，避免"边读边写"的数据竞争</li>
+<li><strong>compute shader</strong>——GPU上的通用计算着色器，不处理图形，只做纯计算</li>
+<li><strong>@workgroup_size</strong>——计算着色器的工作组大小，决定每个工作组有多少个线程</li>
+<li><strong>storage buffer</strong>——GPU上的可读写存储缓冲区，比uniform buffer容量大得多</li>
+<li><strong>var&lt;workgroup&gt;</strong>——工作组共享内存，同一工作组内所有线程都能访问，速度比全局内存快10-100倍</li>
+<li><strong>邻居计数</strong>——某个格子周围8个格子中活细胞的数量</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>二维网格坐标：像棋盘一样定位</h3>
+
+<p>生命游戏在一个<strong>二维网格</strong>上运行——就像一个棋盘。每个格子用坐标 <code>(x, y)</code> 来定位：</p>
+
+<pre><code>// ===== 二维网格坐标系 =====
+//
+// y轴（行，从上往下增长）
+// ↑
+// │  (0,0) (1,0) (2,0) (3,0) (4,0)
+// │  (0,1) (1,1) (2,1) (3,1) (4,1)
+// │  (0,2) (1,2) (2,2) (3,2) (4,2)
+// │  (0,3) (1,3) (2,3) (3,3) (4,3)
+// └──────────────────────────→ x轴（列，从左往右增长）
+//
+// 坐标 (x, y) 中：
+//   x = 列号（水平方向）
+//   y = 行号（垂直方向）
+//
+// 举例：坐标 (2, 1) 表示第2列、第1行的那个格子
+//
+// 在《我的世界》中，这就是你的地图坐标：
+//   x = 东西方向
+//   z = 南北方向（注意：MC用z而不是y！）
+//   y = 上下方向（高度）
+
+// ===== 一维数组中存储二维网格 =====
+//
+// GPU的buffer是一维的（一条长线），但我们的网格是二维的
+// 需要把2D坐标"压平"成1D索引：
+//
+//   网格大小：width × height
+//   坐标 (x, y) → 一维索引 = y * width + x
+//
+// 例子（5×4网格）：
+//   (2, 1) → 1 * 5 + 2 = 7
+//   (3, 3) → 3 * 5 + 3 = 18
+//
+// 就像《我的世界》里把箱子按顺序排成一行：
+//   第1行的箱子编号 0~4
+//   第2行的箱子编号 5~9
+//   第3行的箱子编号 10~14
+//   ...以此类推</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》的箱子仓库</strong></p>
+<p>想象你在《我的世界》里建了一个巨大的仓库，里面按网格排列着箱子。要找到第3行第2列的箱子，你会先走到第3排，再数到第2个。在GPU中，我们把所有箱子排成一条直线——先放第1行的箱子，再放第2行的，以此类推。所以"第3行第2列"的箱子在直线上的位置就是 <code>第3行×每行箱子数 + 第2列</code>。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》地图画</strong></p>
+<p>想象你用《我的世界》的羊毛方块拼一幅像素画。虽然画是二维的（宽×高），但你放置方块时是一个接一个放的——先放第一行从左到右，再放第二行从左到右。第2行第3个方块在你放置顺序中的位置就是 <code>1×宽度 + 2</code>（行号从0开始）。这就是"二维压平成一维"的道理。</p>
+</div>
+
+<h3>邻居计数：周围8个格子</h3>
+
+<p>生命游戏的核心是<strong>邻居计数</strong>——对于每个格子，数它周围8个格子中有几个是"活"的：</p>
+
+<pre><code>// ===== 8邻居的相对坐标 =====
+//
+// 对于中心格子 (cx, cy)，它的8个邻居是：
+//
+//   (cx-1, cy-1)  (cx, cy-1)  (cx+1, cy-1)    ← 上排3个
+//   (cx-1, cy  )  [  中心  ]  (cx+1, cy  )    ← 中排2个（不含自己）
+//   (cx-1, cy+1)  (cx, cy+1)  (cx+1, cy+1)    ← 下排3个
+//
+// 用偏移量表示（dx, dy）：
+//   (-1,-1) (0,-1) (+1,-1)
+//   (-1, 0)        (+1, 0)
+//   (-1,+1) (0,+1) (+1,+1)
+//
+// 一共8个偏移量对！
+
+// ===== 邻居计数的代码逻辑 =====
+// 假设网格存储在一维数组 grid[] 中
+// 网格宽度为 width，高度为 height
+
+var neighborCount = 0u;  // 邻居计数器，初始化为0
+
+// 遍历3×3的小窗口（包含自己）
+for (var dy = -1; dy <= 1; dy++) {        // dy: -1, 0, +1（行偏移）
+    for (var dx = -1; dx <= 1; dx++) {    // dx: -1, 0, +1（列偏移）
+        // 跳过自己（dx=0 且 dy=0 时）
+        if (dx == 0 && dy == 0) {
+            continue;  // "我不算自己的邻居"
+        }
+        
+        // 计算邻居的坐标
+        let nx = cx + dx;  // 邻居的x坐标
+        let ny = cy + dy;  // 邻居的y坐标
+        
+        // 检查边界（超出网格的不算）
+        if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+            // 把2D坐标压平成1D索引
+            let idx = ny * width + nx;
+            // 如果这个邻居是活的，计数+1
+            if (grid[idx] == 1u) {
+                neighborCount++;
+            }
+        }
+    }
+}
+// 循环结束后，neighborCount 就是周围活邻居的数量（0~8）</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》数苦力怕</strong></p>
+<p>想象你在《我的世界》里站在一个方块上，想数周围8个方块上有几个苦力怕。你会检查：左上角、正上方、右上角、左边、右边、左下角、正下方、右下角——一共8个方向。如果有苦力怕就+1，没有就不加。最后得到的数字就是"邻居苦力怕数量"。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》红石信号强度</strong></p>
+<p>在《我的世界》中，一个红石火把如果被8个红石火把包围，它会接收到很强的信号。你需要数一数周围有几个激活的红石火把——这就是邻居计数。生命游戏的邻居计数完全一样：数周围8个格子中活细胞的数量。</p>
+</div>
+
+<h3>模运算：网格的"环绕"边界</h3>
+
+<p>很多生命游戏实现使用<strong>环绕边界</strong>——网格的边缘会"卷"到对面，就像贪吃蛇从一边出去从另一边回来：</p>
+
+<pre><code>// ===== 模运算实现环绕边界 =====
+//
+// 如果网格宽度是 width=64，坐标范围是 0~63
+// 当 x=64 时，应该回到 x=0（因为 64 % 64 = 0）
+// 当 x=-1 时，应该变成 x=63（因为 (-1+64) % 64 = 63）
+//
+// 正数环绕：nx = (cx + dx + width) % width
+//           ↑      ↑         ↑       ↑
+//          结果   当前位置   偏移量   加上宽度再取模
+//
+// 举例（width=64）：
+//   cx=63, dx=+1 → (63+1+64) % 64 = 128 % 64 = 0  ✅ 右边缘环绕到左边缘
+//   cx=0,  dx=-1 → (0-1+64) % 64 = 63 % 64 = 63   ✅ 左边缘环绕到右边缘
+//
+// 为什么加 width？因为负数取模在不同语言中行为不同，
+// 加上 width 确保结果始终为正数，避免"负索引"问题。
+//
+// 在《我的世界》中，这就像"平坦世界"的边界——
+// 你走到世界边缘，会从另一边出现（虽然MC实际不这样做，
+// 但如果MC是环形世界，就是这个效果）。</code></pre>
+
+<hr>
+
+<!-- ========== 模块C：核心理论 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：生命游戏的规则——简单规则，复杂行为</h3>
+
+<p>康威生命游戏的规则极其简单，只有两条：</p>
+
+<table>
+<tr><th>当前状态</th><th>活邻居数</th><th>下一帧状态</th><th>说明</th></tr>
+<tr><td><strong>活细胞</strong></td><td>2 或 3</td><td>继续活</td><td>刚好的邻居数，舒适生存</td></tr>
+<tr><td><strong>活细胞</strong></td><td>0, 1 或 4~8</td><td>死亡</td><td>太孤独或太拥挤，都会死</td></tr>
+<tr><td><strong>死细胞</strong></td><td>恰好 3</td><td>复活</td><td>3个活邻居产生新生命</td></tr>
+<tr><td><strong>死细胞</strong></td><td>其他 (0~2, 4~8)</td><td>继续死</td><td>邻居数不对，无法复活</td></tr>
+</table>
+
+<pre><code>// ===== 生命游戏规则的WGSL表达 =====
+//
+// grid_current[idx] = 当前状态（0=死，1=活）
+// neighborCount     = 周围8个格子中活细胞的数量
+
+// 当前是活细胞
+if (grid_current[idx] == 1u) {
+    // 规则：活细胞有2或3个活邻居 → 继续活
+    if (neighborCount == 2u || neighborCount == 3u) {
+        grid_next[idx] = 1u;  // 存活！
+    } else {
+        grid_next[idx] = 0u;  // 死亡（孤独或拥挤）
+    }
+}
+// 当前是死细胞
+else {
+    // 规则：死细胞恰好有3个活邻居 → 复活
+    if (neighborCount == 3u) {
+        grid_next[idx] = 1u;  // 新生命诞生！
+    } else {
+        grid_next[idx] = 0u;  // 继续死
+    }
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》村庄的人口法则</strong></p>
+<p>想象每个《我的世界》村庄里有一个村民。如果一个村民周围有2-3个邻居，村庄大小合适，他能生存。如果只有0-1个邻居，太孤独了，村民会离开（死亡）。如果有4个以上邻居，太拥挤了，村民也会搬走（死亡）。而空房子如果恰好有3个邻居村民，就会有新村民搬进来（复活）。这就是生命游戏的"村庄人口法则"！</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》草地方块的蔓延</strong></p>
+<p>在《我的世界》中，草方块会蔓延到周围的泥土方块上——但需要满足条件（附近有草方块、光照足够）。生命游戏类似：一个"死"的格子如果有恰好3个"活"邻居，就会被"感染"而复活。不过生命游戏更严格——必须恰好3个，多了少了都不行！</p>
+</div>
+
+<h3>C2：双缓冲——避免"边改边读"的数据竞争</h3>
+
+<p>生命游戏最大的编程挑战是：<strong>所有格子需要同时更新</strong>。如果你在读取邻居状态的同时修改它们，就会产生数据竞争——你读到的可能是"旧状态"也可能是"新状态"，结果不确定。</p>
+
+<p>解决方案是<strong>双缓冲</strong>（Double Buffering）：用两个缓冲区交替读写。</p>
+
+<pre><code>// ===== 双缓冲的工作原理 =====
+//
+// 帧1：读 bufferA，写 bufferB
+// ┌──────────┐         ┌──────────┐
+// │ bufferA  │ ──读──→ │ 计算规则 │ ──写──→ │ bufferB │
+// │ (当前状态)│         │          │         │ (新状态)│
+// └──────────┘         └──────────┘         └─────────┘
+//
+// 帧2：读 bufferB，写 bufferA
+// ┌──────────┐         ┌──────────┐
+// │ bufferB  │ ──读──→ │ 计算规则 │ ──写──→ │ bufferA │
+// │ (当前状态)│         │          │         │ (新状态)│
+// └──────────┘         └──────────┘         └─────────┘
+//
+// 帧3：又读 bufferA，写 bufferB（循环往复）
+//
+// 关键思想：
+//   - 每一帧只读"旧的"，写"新的"
+//   - 不会出现"我正在改的数据被别人读了"的情况
+//   - 帧结束后，把"新的"变成"旧的"（交换角色）
+//
+// 在《我的世界》中的类比：
+//   想象你有两本账本。每月底，你用旧账本的数据计算新账本。
+//   计算过程中你只看旧账本，新数据全写到新账本。
+//   算完后，旧账本作废，新账本变成下月的"旧账本"。
+//   这样永远不会出现"一边算一边改"的混乱。
+
+// ===== WGSL中的双缓冲声明 =====
+// 奇数帧：读 binding(0)，写 binding(1)
+// 偶数帧：读 binding(1)，写 binding(0)
+@group(0) @binding(0) var<storage, read>        gridA: array<u32>;  // 缓冲区A
+@group(0) @binding(1) var<storage, read_write>  gridB: array<u32>;  // 缓冲区B
+@group(0) @binding(2) var<uniform>              params: Params;      // 参数（网格宽度、当前帧号等）
+
+struct Params {
+    width: u32,       // 网格宽度（列数）
+    height: u32,      // 网格高度（行数）
+    frame: u32,       // 当前帧号（0, 1, 2, 3...）
+    _padding: u32,    // 对齐填充
+};</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》的存档备份</strong></p>
+<p>想象你在《我的世界》中每次大改之前都会备份存档。你有两个存档文件夹：<code>saveA</code> 和 <code>saveB</code>。每次更新世界时，你读取 <code>saveA</code> 的数据，把新状态写入 <code>saveB</code>。下次更新时反过来：读 <code>saveB</code>，写 <code>saveA</code>。这样即使写到一半崩溃了，你的旧存档也完好无损——这就是双缓冲的安全性！</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》双箱系统</strong></p>
+<p>在红石自动化中，你可能用两个箱子轮流存放物品：箱子A在装东西的时候，箱子B在被清空；然后B装东西，A被清空。两个箱子永远不会同时被操作——这就是双缓冲的思想。生命游戏的两个grid缓冲区就像这两个箱子，一个用来读，一个用来写，角色每帧交替。</p>
+</div>
+
+<h3>C3：计算着色器——GPU的"通用工人"</h3>
+
+<p>计算着色器（Compute Shader）是GPU上最灵活的着色器类型。它不处理顶点、不生成像素——它只做<strong>纯计算</strong>。在生命游戏中，每个计算着色器线程负责<strong>一个格子</strong>的邻居计数和状态更新。</p>
+
+<pre><code>// ===== 计算着色器的基本结构 =====
+
+// @compute 标记：这是一个计算着色器
+// @workgroup_size(8, 8)：每个工作组有 8×8 = 64 个线程
+//   → 就像《我的世界》里一个8×8的区块
+//   → 每个线程处理一个格子
+//   → 64个线程同时并行工作
+
+@compute @workgroup_size(8, 8)
+fn computeMain(
+    @builtin(global_invocation_id) id: vec3<u32>  // 全局线程ID
+) {
+    // id.x = 这个线程在全局网格中的列号
+    // id.y = 这个线程在全局网格中的行号
+    // id.z = 总是0（我们用2D，不用第3维）
+    
+    let cx = id.x;  // 当前格子的x坐标（列号）
+    let cy = id.y;  // 当前格子的y坐标（行号）
+    
+    // 边界检查：如果超出网格范围，直接返回
+    if (cx >= params.width || cy >= params.height) {
+        return;  // "这个线程没有工作，休息"
+    }
+    
+    // 把2D坐标压平成1D索引
+    let idx = cy * params.width + cx;
+    
+    // 读取当前状态
+    let currentState = gridA[idx];  // 0=死，1=活
+    
+    // === 计算邻居数量 ===
+    var neighbors = 0u;
+    for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+            if (dx == 0 && dy == 0) { continue; }  // 跳过自己
+            
+            // 用模运算实现环绕边界
+            let nx = (u32(i32(cx) + dx) + params.width) % params.width;
+            let ny = (u32(i32(cy) + dy) + params.height) % params.height;
+            let nIdx = ny * params.width + nx;
+            
+            if (gridA[nIdx] == 1u) {
+                neighbors++;
+            }
+        }
+    }
+    
+    // === 应用生命游戏规则 ===
+    var newState = 0u;
+    if (currentState == 1u) {
+        // 活细胞：2或3个邻居存活，否则死亡
+        if (neighbors == 2u || neighbors == 3u) {
+            newState = 1u;
+        }
+    } else {
+        // 死细胞：恰好3个邻居复活
+        if (neighbors == 3u) {
+            newState = 1u;
+        }
+    }
+    
+    // 写入新状态到缓冲区B
+    gridB[idx] = newState;
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》的村民会议</strong></p>
+<p>想象每个《我的世界》格子里坐着一个村民（线程）。每帧开始时，村长（CPU）吹一声哨，所有村民同时开始工作：每个村民看看自己周围8个邻居的情况，然后按照规则决定自己下一帧是继续待着还是离开。所有村民<strong>同时</strong>行动——这就是GPU的并行计算。64个村民（8×8工作组）一起开会，各自检查各自的邻居。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》区块加载</strong></p>
+<p>《我的世界》把世界分成16×16的区块来管理。类似地，计算着色器把网格分成8×8的工作组。每个工作组内有64个线程（就像64个村民），它们可以快速共享信息（共享内存）。工作组之间相对独立——就像不同区块的村民各管各的。</p>
+</div>
+
+<h3>C4：Storage Buffer——GPU的"大仓库"</h3>
+
+<p>在之前的章节中，我们用 <code>var&lt;uniform&gt;</code> 传递少量参数。但生命游戏的网格可能有 <code>256×256 = 65536</code> 个格子——这远超 uniform buffer 的容量限制（通常64KB）。我们需要 <strong>storage buffer</strong>——一个容量大得多的可读写存储。</p>
+
+<pre><code>// ===== uniform buffer vs storage buffer =====
+//
+// uniform buffer:
+//   - 容量小（通常 ≤ 64KB，即 16384 个 u32）
+//   - 只能读，不能在着色器中写入
+//   - 适合：少量参数（矩阵、颜色、时间等）
+//   - 声明：var<uniform> params: Params;
+//
+// storage buffer:
+//   - 容量大（通常 ≤ 128MB 或更多）
+//   - 可以读也可以写！
+//   - 适合：大量数据（网格、粒子、顶点等）
+//   - 声明：var<storage, read> data: array<u32>;        // 只读
+//           var<storage, read_write> data: array<u32>;   // 可读写
+//
+// 在《我的世界》中的类比：
+//   uniform buffer → 你口袋里的指南针（小而快，只读）
+//   storage buffer → 你仓库里的箱子墙（大而全，可读写）
+
+// ===== 在JavaScript端创建storage buffer =====
+// 
+// let gridBufferA = device.createBuffer({
+//     size: width * height * 4,           // 每个格子4字节（u32）
+//     usage: GPUBufferUsage.STORAGE |     // 用作storage buffer
+//            GPUBufferUsage.COPY_DST,     // 允许从CPU写入
+// });
+//
+// let gridBufferB = device.createBuffer({
+//     size: width * height * 4,
+//     usage: GPUBufferUsage.STORAGE |
+//            GPUBufferUsage.COPY_DST,
+// });
+//
+// 注意：storage buffer 不需要在 usage 中加 VERTEX！
+// 它不是用来画的，它是用来存数据的。</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》的末影箱 vs 普通箱子</strong></p>
+<p>uniform buffer 就像你身上的<strong>末影箱</strong>——容量有限（27格），但访问快。storage buffer 就像你基地里的<strong>大型仓库</strong>——可以装成千上万的物品，虽然访问稍慢但容量巨大。生命游戏需要存储整个网格的状态（可能6万多个格子），所以必须用 storage buffer 这个"大仓库"。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》物品栏 vs 潜影盒</strong></p>
+<p>你的物品栏（uniform buffer）只能放36格，但取用很快。如果你想存大量物资，你需要用箱子（storage buffer）。生命游戏的网格数据量太大，"物品栏"装不下，必须放进"箱子"里。</p>
+</div>
+
+<h3>C5：渲染——用片元着色器把数据变成像素</h3>
+
+<p>计算着色器处理完网格数据后，我们需要把它<strong>可视化</strong>——在屏幕上显示出来。方法是：画一个覆盖整个画布的矩形，然后在片元着色器中根据像素坐标查找对应格子的状态，给活细胞上色，死细胞留黑。</p>
+
+<pre><code>// ===== 渲染着色器：把网格数据变成画面 =====
+
+// 顶点着色器：画一个覆盖整个画布的矩形
+// 我们只需要4个顶点（两个三角形拼成一个矩形）
+// 顶点数据在JavaScript中预定义：
+//   (-1,-1), (1,-1), (-1,1), (1,1)  ← 4个角
+//   用 triangle-strip 方式绘制，自动生成两个三角形
+
+@vertex
+fn vertMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
+    // 直接返回 NDC 坐标，覆盖整个屏幕 [-1,1]
+    return vec4<f32>(pos, 0.0, 1.0);
+}
+
+// 片元着色器：根据像素位置查找格子状态
+@fragment
+fn fragMain(@builtin(position) fragPos: vec4<f32>) -> @location(0) vec4<f32> {
+    // fragPos 是像素在屏幕上的坐标（像素单位，如 512.0, 256.0）
+    
+    // 把屏幕坐标映射到网格坐标
+    let gridX = u32(fragPos.x / canvasWidth * f32(params.width));
+    let gridY = u32(fragPos.y / canvasHeight * f32(params.height));
+    
+    // 确保不越界
+    if (gridX >= params.width || gridY >= params.height) {
+        return vec4<f32>(0.05, 0.05, 0.08, 1.0);  // 边界外：深色背景
+    }
+    
+    // 查找格子状态
+    let idx = gridY * params.width + gridX;
+    let state = gridA[idx];  // 0=死，1=活
+    
+    // 根据状态选择颜色
+    if (state == 1u) {
+        // 活细胞：绿色（像《我的世界》的草方块）
+        return vec4<f32>(0.3, 0.9, 0.2, 1.0);
+    } else {
+        // 死细胞：深色背景
+        return vec4<f32>(0.05, 0.05, 0.08, 1.0);
+    }
+}
+
+// 绘制方式：
+//   pass.setPipeline(renderPipeline);
+//   pass.draw(4);  // 画4个顶点（triangle-strip → 2个三角形 → 1个矩形）</code></pre>
+
+<h3>C6：完整的计算着色器代码（逐行注释）</h3>
+
+<p>让我们把所有片段整合成<strong>完整的、可运行的</strong>计算着色器：</p>
+
+<pre><code>// ===== 完整的生命游戏计算着色器 =====
+// 这是第18章的核心代码，每一行都有详细注释
+
+// ---- 参数结构体（从uniform buffer传入）----
+struct Params {
+    width: u32,       // 网格宽度（列数），如 64
+    height: u32,      // 网格高度（行数），如 64
+    frame: u32,       // 当前帧号（0, 1, 2...），用于判断读哪个缓冲区
+    _pad: u32,        // 对齐填充（结构体大小需要是16字节的倍数）
+};
+
+// ---- 绑定组 ----
+@group(0) @binding(0) var<storage, read>       gridIn:  array<u32>;  // 输入网格（只读）
+@group(0) @binding(1) var<storage, read_write> gridOut: array<u32>; // 输出网格（可读写）
+@group(0) @binding(2) var<uniform>             params:  Params;     // 参数
+
+// ---- 计算着色器入口 ----
+@compute @workgroup_size(8, 8)
+// ↑ @compute = "这是一个计算着色器"
+// ↑ @workgroup_size(8, 8) = "每个工作组有8列×8行=64个线程"
+// ↑ 选择8×8是因为：GPU的wavefront/warp通常是32或64个线程，
+//   8×8=64恰好匹配一次wavefront，效率最高
+
+fn computeMain(
+    @builtin(global_invocation_id) globalId: vec3<u32>
+    // ↑ globalId = 这个线程在整个网格中的"门牌号"
+    //   globalId.x = 列号（0, 1, 2, ...）
+    //   globalId.y = 行号（0, 1, 2, ...）
+    //   globalId.z = 总是0（2D网格不用第3维）
+) {
+    // === 第1步：确定当前线程负责的格子坐标 ===
+    let cx = globalId.x;  // 当前格子的x坐标（列号）
+    let cy = globalId.y;  // 当前格子的y坐标（行号）
+    
+    // === 第2步：边界检查 ===
+    // 如果网格不是8的倍数，有些线程会"越界"
+    // 这些线程直接返回，不做任何事
+    if (cx >= params.width || cy >= params.height) {
+        return;  // "我不是有效线程，休息"
+    }
+    
+    // === 第3步：计算一维索引 ===
+    // 二维坐标 (cx, cy) → 一维索引 idx
+    let idx = cy * params.width + cx;
+    // 例：64宽的网格，(10, 5) → 5*64 + 10 = 330
+    
+    // === 第4步：计算邻居数量 ===
+    var neighbors = 0u;  // 邻居计数器，初始化为0
+    
+    // 遍历3×3窗口（从左上到右下）
+    for (var dy: i32 = -1; dy <= 1; dy = dy + 1) {
+        // dy = -1（上一行），0（当前行），+1（下一行）
+        for (var dx: i32 = -1; dx <= 1; dx = dx + 1) {
+            // dx = -1（左一列），0（当前列），+1（右一列）
+            
+            // 跳过自己：dx=0 且 dy=0 时是中心格子，不是邻居
+            if (dx == 0 && dy == 0) {
+                continue;  // "我不算自己的邻居"
+            }
+            
+            // 用模运算计算邻居坐标（环绕边界）
+            // i32(cx) + dx 可能是负数，所以先加 width 再取模
+            let nx = (u32(i32(cx) + dx) + params.width) % params.width;
+            let ny = (u32(i32(cy) + dy) + params.height) % params.height;
+            // ↑ 举例：cx=0, dx=-1 → i32(0)+(-1) = -1
+            //          u32(-1) 会溢出！所以先加 width
+            //          (u32(-1+64)) % 64 = 63 → 环绕到右边缘 ✅
+            
+            // 把邻居的2D坐标压平成1D索引
+            let nIdx = ny * params.width + nx;
+            
+            // 读取邻居状态，如果是活的就+1
+            if (gridIn[nIdx] == 1u) {
+                neighbors = neighbors + 1;
+            }
+        }
+    }
+    // 循环结束，neighbors 现在是0~8中的一个数
+    
+    // === 第5步：应用生命游戏规则 ===
+    var newState = 0u;  // 默认：死
+    
+    if (gridIn[idx] == 1u) {
+        // 当前是活细胞
+        if (neighbors == 2u || neighbors == 3u) {
+            newState = 1u;  // 2或3个邻居 → 存活
+        }
+        // 其他情况（0, 1, 4~8）→ 死亡（newState 保持 0）
+    } else {
+        // 当前是死细胞
+        if (neighbors == 3u) {
+            newState = 1u;  // 恰好3个邻居 → 复活
+        }
+        // 其他情况 → 继续死（newState 保持 0）
+    }
+    
+    // === 第6步：写入新状态 ===
+    gridOut[idx] = newState;
+    // 注意：我们读的是 gridIn（旧状态），写的是 gridOut（新状态）
+    // 这就是双缓冲——读写分离，避免数据竞争！
+}</code></pre>
+
+<h3>C7：JavaScript端的完整实现</h3>
+
+<pre><code>// ===== JavaScript端：初始化WebGPU + 生命游戏 =====
+// 这段代码在浏览器中运行，设置好所有GPU资源
+
+// --- 第1步：获取GPU设备 ---
+const adapter = await navigator.gpu.requestAdapter();
+const device = await adapter.requestDevice();
+const context = canvas.getContext("webgpu");
+const format = navigator.gpu.getPreferredCanvasFormat();
+context.configure({ device, format });
+
+// --- 第2步：常量定义 ---
+const GRID_W = 64;        // 网格宽度（64列）
+const GRID_H = 64;        // 网格高度（64行）
+const CELL_COUNT = GRID_W * GRID_H;  // 总格子数 = 4096
+
+// --- 第3步：创建storage buffer（两个，用于双缓冲）---
+// bufferA 和 bufferB 交替作为"读"和"写"的角色
+const bufferA = device.createBuffer({
+    size: CELL_COUNT * 4,                  // 每个格子4字节（u32 = 4字节）
+    usage: GPUBufferUsage.STORAGE |        // 用作storage buffer
+           GPUBufferUsage.COPY_DST,        // 允许从CPU写入初始数据
+});
+const bufferB = device.createBuffer({
+    size: CELL_COUNT * 4,
+    usage: GPUBufferUsage.STORAGE |
+           GPUBufferUsage.COPY_DST,
+});
+
+// --- 第4步：初始化网格数据（随机或预设图案）---
+const initData = new Uint32Array(CELL_COUNT);
+for (let i = 0; i < CELL_COUNT; i++) {
+    initData[i] = Math.random() < 0.3 ? 1 : 0;  // 30%概率活，70%概率死
+}
+device.queue.writeBuffer(bufferA, 0, initData);  // 写入bufferA
+device.queue.writeBuffer(bufferB, 0, initData);  // bufferB也初始化一下
+
+// --- 第5步：创建uniform buffer（存放参数）---
+const paramsBuffer = device.createBuffer({
+    size: 16,                                // 4个u32 = 16字节
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+});
+
+// --- 第6步：创建计算着色器模块 ---
+const computeModule = device.createShaderModule({
+    code: computeShaderCode  // 上面那段完整的WGSL代码
+});
+
+// --- 第7步：创建渲染着色器模块 ---
+const renderModule = device.createShaderModule({
+    code: renderShaderCode   // 顶点着色器 + 片元着色器
+});
+
+// --- 第8步：创建绑定组布局 ---
+// 计算着色器需要3个绑定：gridIn(0), gridOut(1), params(2)
+const computeBindGroupLayout = device.createBindGroupLayout({
+    entries: [
+        { binding: 0, visibility: GPUShaderStage.COMPUTE,
+          buffer: { type: "read-only-storage" } },   // gridIn（只读）
+        { binding: 1, visibility: GPUShaderStage.COMPUTE,
+          buffer: { type: "storage" } },              // gridOut（可读写）
+        { binding: 2, visibility: GPUShaderStage.COMPUTE,
+          buffer: { type: "uniform" } },              // params（uniform）
+    ]
+});
+
+// --- 第9步：创建计算管线 ---
+const computePipeline = device.createComputePipeline({
+    layout: device.createPipelineLayout({
+        bindGroupLayouts: [computeBindGroupLayout]
+    }),
+    compute: {
+        module: computeModule,
+        entryPoint: "computeMain",
+    }
+});
+
+// --- 第10步：创建两个绑定组（A→B 和 B→A 交替使用）---
+// 帧0：读A写B（bindGroup_AB）
+const bindGroup_AB = device.createBindGroup({
+    layout: computeBindGroupLayout,
+    entries: [
+        { binding: 0, resource: { buffer: bufferA } },  // 读A
+        { binding: 1, resource: { buffer: bufferB } },  // 写B
+        { binding: 2, resource: { buffer: paramsBuffer } },
+    ]
+});
+// 帧1：读B写A（bindGroup_BA）
+const bindGroup_BA = device.createBindGroup({
+    layout: computeBindGroupLayout,
+    entries: [
+        { binding: 0, resource: { buffer: bufferB } },  // 读B
+        { binding: 1, resource: { buffer: bufferA } },  // 写A
+        { binding: 2, resource: { buffer: paramsBuffer } },
+    ]
+});
+
+// --- 第11步：主循环 ---
+let frame = 0;
+function tick() {
+    // 更新参数
+    const params = new Uint32Array([GRID_W, GRID_H, frame, 0]);
+    device.queue.writeBuffer(paramsBuffer, 0, params);
+    
+    // 选择绑定组：偶数帧读A写B，奇数帧读B写A
+    const bindGroup = (frame % 2 === 0) ? bindGroup_AB : bindGroup_BA;
+    
+    // 计算工作组数量：ceil(64/8) × ceil(64/8) = 8×8 = 64个工作组
+    const workgroupsX = Math.ceil(GRID_W / 8);  // 8
+    const workgroupsY = Math.ceil(GRID_H / 8);  // 8
+    
+    // 创建命令编码器
+    const encoder = device.createCommandEncoder();
+    
+    // === 计算阶段：运行生命游戏规则 ===
+    const computePass = encoder.beginComputePass();
+    computePass.setPipeline(computePipeline);
+    computePass.setBindGroup(0, bindGroup);
+    computePass.dispatchWorkgroups(workgroupsX, workgroupsY);
+    // ↑ dispatchWorkgroups(8, 8) = 启动 8×8 = 64 个工作组
+    //   每个工作组有 8×8 = 64 个线程
+    //   总共 64×64 = 4096 个线程，每个处理一个格子！
+    computePass.end();
+    
+    // === 渲染阶段：把网格画到屏幕上 ===
+    // （省略渲染管线的具体代码，和前面章节类似）
+    
+    // 提交命令
+    device.queue.submit([encoder.finish()]);
+    
+    frame++;  // 帧号+1，下帧交换读写方向
+    requestAnimationFrame(tick);  // 请求下一帧
+}
+tick();  // 启动！</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》的红石时钟</strong></p>
+<p>生命游戏的主循环就像《我的世界》里的红石时钟——每"滴答"一次，所有红石元件同时更新状态。时钟脉冲 = requestAnimationFrame，红石线路 = 计算着色器，红石火把的状态 = 格子的0/1。整个系统像一台精密的红石计算机！</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的自动农场收割周期</strong></p>
+<p>自动农场每过一段时间收割一次——活塞推动、水流冲刷、漏斗收集。生命游戏也一样：每帧是一个"收割周期"，计算着色器检查每个格子（庄稼）的邻居情况，决定它是继续生长还是枯萎。双缓冲就像两个轮换的农田——这一季种A田、休息B田，下一季反过来。</p>
+</div>
+
+<h3>C8（可选）：WESL版本对比</h3>
+
+<p>如果你在用WESL（WebGPU Enhanced Shading Language），语法会有一些差异：</p>
+
+<pre><code>// ===== WESL vs 标准WGSL 对比 =====
+
+// --- 标准WGSL版本 ---
+@compute @workgroup_size(8, 8)
+fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {
+    let idx = id.y * params.width + id.x;
+    // ...
+    gridOut[idx] = newState;
+}
+
+// --- WESL版本（如果有模块系统支持）---
+// WESL允许把代码拆分成多个模块文件，用 import 引入
+// 比如把生命游戏规则单独放在 life_rules.wesl 中：
+//
+// // life_rules.wesl
+// export fn applyLifeRule(current: u32, neighbors: u32) -> u32 {
+//     if (current == 1u) {
+//         return select(0u, 1u, neighbors == 2u || neighbors == 3u);
+//     } else {
+//         return select(0u, 1u, neighbors == 3u);
+//     }
+// }
+//
+// // main.wesl
+// import { applyLifeRule } from "./life_rules.wesl";
+//
+// @compute @workgroup_size(8, 8)
+// fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {
+//     // ... 计算邻居 ...
+//     gridOut[idx] = applyLifeRule(gridIn[idx], neighbors);
+// }
+//
+// WESL的优势：代码可以模块化，更易维护
+// WGSL的现状：所有代码必须在同一个字符串中
+
+// WGSL中的 select() 函数（内联替代方案）：
+// select(falseValue, trueValue, condition)
+// 如果 condition 为 true，返回 trueValue；否则返回 falseValue
+// 例子：
+//   select(0u, 1u, neighbors == 3u)  →  neighbors==3时返回1，否则返回0
+// 等价于：
+//   if (neighbors == 3u) { 1u } else { 0u }</code></pre>
+
+<hr>
+
+<!-- ========== 互动演示 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示：康威生命游戏</h3>
+<p>点击 <strong>Start</strong> 启动模拟，点击 <strong>Step</strong> 单步执行，点击格子可以手动设置细胞状态！</p>
+<canvas id="gameCanvas" width="512" height="512"></canvas>
+<div style="margin-top:16px;">
+  <button id="btnStart" style="padding:8px 20px; margin:4px; background:#3fb950; color:#0d1117; border:none; border-radius:4px; cursor:pointer; font-size:15px;">Start</button>
+  <button id="btnStop" style="padding:8px 20px; margin:4px; background:#f85149; color:#0d1117; border:none; border-radius:4px; cursor:pointer; font-size:15px;">Stop</button>
+  <button id="btnStep" style="padding:8px 20px; margin:4px; background:#58a6ff; color:#0d1117; border:none; border-radius:4px; cursor:pointer; font-size:15px;">Step</button>
+  <button id="btnReset" style="padding:8px 20px; margin:4px; background:#8b949e; color:#0d1117; border:none; border-radius:4px; cursor:pointer; font-size:15px;">Reset</button>
+  <button id="btnGlider" style="padding:8px 20px; margin:4px; background:#d2a8ff; color:#0d1117; border:none; border-radius:4px; cursor:pointer; font-size:15px;">Glider</button>
+  <button id="btnPulsar" style="padding:8px 20px; margin:4px; background:#ffa657; color:#0d1117; border:none; border-radius:4px; cursor:pointer; font-size:15px;">Pulsar</button>
+</div>
+<div style="margin-top:12px; color:#8b949e; font-size:14px;">
+  <span id="fpsDisplay">FPS: --</span> | <span id="genDisplay">Generation: 0</span> | <span id="aliveDisplay">Alive: 0</span>
+</div>
+<div class="demo-output" id="demoInfo">点击 Start 开始生命游戏模拟。点击格子可手动切换活/死状态。</div>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：修改 @workgroup_size 观察性能变化</h3>
+
+<p>找到计算着色器的工作组大小声明：</p>
+<pre><code>@compute @workgroup_size(8, 8)</code></pre>
+
+<p>尝试修改为不同的大小，观察性能差异：</p>
+<pre><code>// 方案A：4×4 = 16个线程/组（更小的工作组）
+@compute @workgroup_size(4, 4)
+
+// 方案B：16×16 = 256个线程/组（更大的工作组）
+@compute @workgroup_size(16, 16)
+
+// 方案C：32×1 = 32个线程/组（一维工作组）
+@compute @workgroup_size(32, 1)
+
+// 方案D：1×32 = 32个线程/组（另一种一维）
+@compute @workgroup_size(1, 32)</code></pre>
+
+<p><strong>预期效果：</strong>在大多数GPU上，8×8或16×16性能最好，因为它们与GPU的wavefront/warp大小对齐。太小的工作组会浪费GPU的并行能力，太大的工作组可能超出硬件限制。记住修改工作组大小后，<code>dispatchWorkgroups()</code> 的参数也要相应调整！</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：添加"细胞年龄"可视化</h3>
+
+<p>修改代码，让存活时间越长的细胞颜色越亮：</p>
+
+<p>首先，把 <code>grid</code> 从 <code>u32</code>（0/1）改为记录年龄：</p>
+<pre><code>// 修改前：grid[idx] = 0 或 1
+// 修改后：grid[idx] = 0（死）或 1,2,3,4...（活了多久）
+
+// 在计算着色器中：
+if (newState == 1u) {
+    // 如果继续活着，年龄+1（但不超过255）
+    gridOut[idx] = min(gridIn[idx] + 1u, 255u);
+} else {
+    // 如果死了，年龄归零
+    gridOut[idx] = 0u;
+}</code></pre>
+
+<p>然后在片元着色器中根据年龄调色：</p>
+<pre><code>// 在片元着色器中：
+let age = gridIn[idx];
+if (age > 0u) {
+    // 年龄越大，颜色越亮（从暗绿到亮绿到白色）
+    let brightness = min(f32(age) / 20.0, 1.0);
+    return vec4<f32>(0.1 + brightness * 0.9, 0.3 + brightness * 0.7, 0.1, 1.0);
+} else {
+    return vec4<f32>(0.05, 0.05, 0.08, 1.0);
+}</code></pre>
+
+<p><strong>预期效果：</strong>新出生的细胞是暗绿色，存活时间长的细胞越来越亮，最终变成亮绿色甚至白色。这样你可以一眼看出哪些区域是"老居民区"！</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3：实现"B36/S23"规则变体（HighLife）</h3>
+
+<p>生命游戏有很多变体规则。HighLife的规则是 <strong>B36/S23</strong>（死细胞有3或6个邻居复活，活细胞有2或3个邻居存活）。修改规则部分：</p>
+
+<pre><code>// 修改前（标准生命游戏 B3/S23）：
+if (gridIn[idx] == 1u) {
+    if (neighbors == 2u || neighbors == 3u) { newState = 1u; }
+} else {
+    if (neighbors == 3u) { newState = 1u; }
+}
+
+// 修改后（HighLife B36/S23）：
+if (gridIn[idx] == 1u) {
+    if (neighbors == 2u || neighbors == 3u) { newState = 1u; }
+} else {
+    // 注意这里多了 || neighbors == 6u
+    if (neighbors == 3u || neighbors == 6u) { newState = 1u; }
+}</code></pre>
+
+<p><strong>预期效果：</strong>HighLife规则下会出现一种叫"复制器"（Replicator）的图案——它会不断复制自己，产生无穷无尽的复杂结构！试试看，比标准生命游戏更"热闹"。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>共享内存（var&lt;workgroup&gt;）——工作组内的"快速通道"</h3>
+
+<p>在当前实现中，每个线程要读取8个邻居的状态——这些邻居可能被<strong>同一个工作组内</strong>的其他线程重复读取。比如一个8×8工作组内，中间的格子会被周围的格子当作邻居读取很多次。</p>
+
+<p><strong>优化思路：</strong>先把整个工作组负责的区域（加上1圈边界）加载到<strong>共享内存</strong>中，然后所有线程都从共享内存读取——比全局内存快10~100倍！</p>
+
+<pre><code>// ===== 使用共享内存优化邻居读取 =====
+
+@compute @workgroup_size(8, 8)
+fn computeMain(
+    @builtin(global_invocation_id) globalId: vec3<u32>,
+    @builtin(local_invocation_id) localId: vec3<u32>
+    // ↑ localId = 这个线程在工作组内的"门牌号"
+    //   localId.x = 0~7（组内列号）
+    //   localId.y = 0~7（组内行号）
+) {
+    // === 第1步：声明共享内存 ===
+    // 大小是 10×10（8×8的工作组 + 每边1圈边界）
+    // 为什么是10×10？因为8×8的格子，每个格子要读周围8个邻居，
+    // 最外圈的格子需要读到"组外"的数据，所以要多加载1圈
+    var<workgroup> tile: array<array<u32, 10>, 10>;
+    // ↑ var<workgroup> = 工作组共享内存
+    //   同一个工作组内的所有64个线程都能读写这块内存
+    //   访问速度比全局内存（storage buffer）快10~100倍！
+    
+    // === 第2步：协作加载数据到共享内存 ===
+    // 每个线程加载1个格子到共享内存
+    // 但我们需要加载 10×10 = 100 个格子，只有64个线程
+    // 所以有些线程需要加载多个格子
+    
+    let lx = localId.x;  // 组内列号（0~7）
+    let ly = localId.y;  // 组内行号（0~7）
+    
+    // 全局网格中，这个工作组负责的区域起始坐标
+    let baseX = (globalId.x - lx);  // 工作组第一列的全局x
+    let baseY = (globalId.y - ly);  // 工作组第一行的全局y
+    
+    // 每个线程加载1个格子（从 (lx,ly) 位置加载到共享内存）
+    // 需要加载的共享内存范围是 (0,0) 到 (9,9)
+    // 但线程只有 (0,0) 到 (7,7)，共64个
+    // 我们让每个线程先加载1个，再由部分线程加载额外的
+    
+    // 第一轮：64个线程各加载1个（覆盖 8×8 的区域）
+    let loadX = baseX + lx;  // 全局x坐标
+    let loadY = baseY + ly;  // 全局y坐标
+    
+    if (loadX < params.width && loadY < params.height) {
+        tile[lx + 1][ly + 1] = gridIn[loadY * params.width + loadX];
+        // ↑ +1 是因为共享内存的 (0,0) 对应的是工作组外1圈的边界
+    } else {
+        tile[lx + 1][ly + 1] = 0u;  // 越界视为死细胞
+    }
+    
+    // 第二轮：由边缘线程加载边界圈
+    // 上边界（ly==0 的线程加载 y-1 的行）
+    if (ly == 0u) {
+        let bY = (baseY == 0u) ? params.height - 1u : baseY - 1u;  // 环绕
+        if (loadX < params.width) {
+            tile[lx + 1][0] = gridIn[bY * params.width + loadX];
+        } else {
+            tile[lx + 1][0] = 0u;
+        }
+        // 下边界（ly==0 的线程也帮忙加载底部边界）
+        let bY2 = (baseY + 8u >= params.height) ? 0u : baseY + 8u;
+        if (loadX < params.width) {
+            tile[lx + 1][9] = gridIn[bY2 * params.width + loadX];
+        } else {
+            tile[lx + 1][9] = 0u;
+        }
+    }
+    // 左右边界（lx==0 的线程加载 x-1 的列）
+    if (lx == 0u) {
+        let bX = (baseX == 0u) ? params.width - 1u : baseX - 1u;
+        if (loadY < params.height) {
+            tile[0][ly + 1] = gridIn[loadY * params.width + bX];
+        } else {
+            tile[0][ly + 1] = 0u;
+        }
+        let bX2 = (baseX + 8u >= params.width) ? 0u : baseX + 8u;
+        if (loadY < params.height) {
+            tile[9][ly + 1] = gridIn[loadY * params.width + bX2];
+        } else {
+            tile[9][ly + 1] = 0u;
+        }
+    }
+    
+    // 四个角（由 (0,0) 线程加载）
+    if (lx == 0u && ly == 0u) {
+        // 左上角
+        let cX = (baseX == 0u) ? params.width - 1u : baseX - 1u;
+        let cY = (baseY == 0u) ? params.height - 1u : baseY - 1u;
+        tile[0][0] = gridIn[cY * params.width + cX];
+        // 右上角
+        let cX2 = (baseX + 8u >= params.width) ? 0u : baseX + 8u;
+        tile[9][0] = gridIn[cY * params.width + cX2];
+        // 左下角
+        let cY2 = (baseY + 8u >= params.height) ? 0u : baseY + 8u;
+        tile[0][9] = gridIn[cY2 * params.width + cX];
+        // 右下角
+        tile[9][9] = gridIn[cY2 * params.width + cX2];
+    }
+    
+    // === 第3步：同步屏障 ===
+    // 确保所有线程都加载完数据后，才开始读取
+    workgroupBarrier();
+    // ↑ 这个函数让工作组内所有线程在这里"集合"
+    //   只有当所有线程都到达这里后，才能继续执行
+    //   就像《我的世界》里所有人喊"准备好了！"才一起开始
+    
+    // === 第4步：从共享内存读取邻居并计算 ===
+    var neighbors = 0u;
+    for (var dy = 0u; dy < 3u; dy++) {
+        for (var dx = 0u; dx < 3u; dx++) {
+            if (dx == 1u && dy == 1u) { continue; }  // 跳过自己
+            // 注意：tile的索引是 (lx+dx, ly+dy)，因为 +1 的偏移
+            if (tile[lx + dx][ly + dy] == 1u) {
+                neighbors++;
+            }
+        }
+    }
+    
+    // === 第5步：应用规则（和之前一样）===
+    let idx = globalId.y * params.width + globalId.x;
+    if (globalId.x < params.width && globalId.y < params.height) {
+        var newState = 0u;
+        if (gridIn[idx] == 1u) {
+            if (neighbors == 2u || neighbors == 3u) { newState = 1u; }
+        } else {
+            if (neighbors == 3u) { newState = 1u; }
+        }
+        gridOut[idx] = newState;
+    }
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》的村民共享仓库</strong></p>
+<p>想象8×8个村民（一个工作组）共用一个<strong>小型共享仓库</strong>（共享内存）。他们先把周围需要的物资从远处的大仓库（全局内存/缓冲区）搬到共享仓库，然后大家直接从共享仓库取用——这比每个人都跑去大仓库快多了！<code>workgroupBarrier()</code> 就是村长喊的"物资都搬完了没？等大家都搬完再一起开工！"</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》合成台的协作</strong></p>
+<p>想象多个玩家同时用一个合成台。他们先把材料从各自的箱子里拿出来放到合成台上（加载到共享内存），然后大家一起查看合成台上的材料（从共享内存读取）。<code>workgroupBarrier()</code> 确保所有玩家都把材料放好了，才开始合成——否则有人还没放好材料，其他人就开始看，会看到不完整的配方！</p>
+</div>
+
+<p><strong>性能验证：</strong>打开浏览器开发者工具（F12），在Console中输入：</p>
+<pre><code>// ===== 性能验证：Console代码 =====
+// 将以下代码粘贴到浏览器Console中，观察生命游戏的性能数据
+
+console.log("=== 康威生命游戏性能验证 ===");
+console.log("");
+console.log("网格大小: 64×64 = 4096 格子");
+console.log("工作组大小: 8×8 = 64 线程/组");
+console.log("工作组数量: 8×8 = 64 组");
+console.log("总线程数: 64×64 = 4096 线程");
+console.log("");
+console.log("内存使用:");
+console.log("  每个格子: 4字节 (u32)");
+console.log("  单缓冲: 4096 × 4 = 16KB");
+console.log("  双缓冲: 16KB × 2 = 32KB");
+console.log("  共享内存/组: 10×10×4 = 400字节");
+console.log("  总共享内存: 400 × 64组 = 25.6KB");
+console.log("");
+console.log("优化对比:");
+console.log("  无共享内存: 每线程读8次全局内存 = 32次/字节");
+console.log("  有共享内存: 每线程读8次共享内存 + 1次全局写入");
+console.log("  共享内存速度: 全局内存的10~100倍");
+console.log("");
+console.log("预期FPS: 60fps (现代GPU轻松达到)");
+console.log("瓶颈: 往往在渲染阶段而非计算阶段");
+
+// 测量实际FPS（在运行互动演示时执行）：
+var lastTime = performance.now();
+var frameCount = 0;
+function measureFPS() {
+    frameCount++;
+    var now = performance.now();
+    if (now - lastTime >= 1000) {
+        console.log("实际FPS: " + frameCount);
+        frameCount = 0;
+        lastTime = now;
+    }
+    requestAnimationFrame(measureFPS);
+}
+// measureFPS();  // 取消注释以启动FPS测量</code></pre>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："双缓冲读反了怎么办？"</h3>
+
+<p>最常见的bug之一：把"读"和"写"的缓冲区搞反了。症状是网格要么不动，要么每一帧都"翻转"。</p>
+
+<p><strong>检查方法：</strong>在计算着色器开头加调试输出：</p>
+<pre><code>// 调试：打印当前帧号和读写方向
+// 注意：WebGPU不能直接print，但可以用一个debug buffer存储结果
+
+// 在JS端检查：
+// console.log("Frame:", frame, "Reading:", frame%2===0 ? "A" : "B");
+// 确保帧0读A写B，帧1读B写A，帧2读A写B...
+
+// 常见错误：
+// ❌ bindGroup_AB 和 bindGroup_BA 的buffer顺序搞反了
+// ❌ frame 的初始值不是0
+// ❌ 忘记每帧交换绑定组</code></pre>
+
+<p><strong>类比：</strong>就像《我的世界》里你有两个箱子，你把"取东西"和"放东西"的箱子搞反了——你从空箱子里取，放到满箱子里。结果当然不对！记住：<strong>读旧的，写新的，帧后交换角色</strong>。</p>
+
+<h3>卡壳点 2："邻居计数多了或少了"</h3>
+
+<p>如果生命游戏的行为异常（比如所有细胞都死了，或者无限增长），很可能是邻居计数有bug。</p>
+
+<p><strong>检查清单：</strong></p>
+<ul>
+<li>是否正确跳过了自己？<code>if (dx == 0 && dy == 0) { continue; }</code></li>
+<li>边界处理是否正确？环绕边界还是截断边界？</li>
+<li><code>dy</code> 和 <code>dx</code> 的范围是 -1 到 +1，不是 0 到 2</li>
+<li>压平索引公式 <code>ny * width + nx</code> 是否写对？有没有把 x 和 y 弄反？</li>
+</ul>
+
+<p><strong>调试方法：</strong>在网格中央放一个活细胞，周围8格应该都显示邻居数为1：</p>
+<pre><code>// 手动设置：grid[32*64+32] = 1;  // 中央一个活细胞
+// 预期：周围的8个格子各有1个邻居（中央那个）
+// 如果邻居数不对，检查循环和索引计算</code></pre>
+
+<h3>卡壳点 3："共享内存加载后结果是错的"</h3>
+
+<p>共享内存是本章最容易出错的部分。常见问题：</p>
+
+<ul>
+<li><strong>忘记 <code>workgroupBarrier()</code></strong>——有些线程还没加载完数据，其他线程就开始读了。症状是结果随机闪烁。</li>
+<li><strong>索引偏移错误</strong>——共享内存的 (0,0) 对应工作组外1圈的边界，所以实际数据在 (1~8, 1~8) 位置。写成 <code>tile[lx][ly]</code> 而不是 <code>tile[lx+1][ly+1]</code> 会读到边界数据。</li>
+<li><strong>边界加载不完整</strong>——角落的4个格子需要单独加载，如果遗漏会导致角落邻居计数错误。</li>
+</ul>
+
+<p><strong>类比：</strong>就像《我的世界》里多人合作搬箱子。如果有人说"我搬完了！"但其实还在搬，其他人就开始用箱子里的东西——结果用了空箱子或者一半的材料。<code>workgroupBarrier()</code> 就是确保<strong>所有人都搬完了</strong>才开始用！</p>
+
+<h3>卡壳点 4："计算着色器跑完了但屏幕上什么都没有"</h3>
+
+<p>计算着色器不会自动把结果显示到屏幕上——你需要<strong>额外的渲染步骤</strong>。常见遗漏：</p>
+
+<ul>
+<li>忘记创建渲染管线（render pipeline）</li>
+<li>忘记在计算着色器之后添加渲染通道（render pass）</li>
+<li>渲染着色器读的是错误的缓冲区（比如读了A，但计算写到了B）</li>
+<li>画布尺寸和着色器中的 <code>canvasWidth/canvasHeight</code> 不匹配</li>
+</ul>
+
+<p><strong>检查方法：</strong>先确认计算着色器确实产生了数据——在JS端用 <code>device.queue.readBuffer()</code> 读回数据并打印：</p>
+<pre><code>// 读回计算结果并打印前10个值
+const readBuf = device.createBuffer({
+    size: 10 * 4,
+    usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ
+});
+encoder.copyBufferToBuffer(bufferA, 0, readBuf, 0, 10 * 4);
+await readBuf.mapAsync(GPUMapMode.READ);
+const data = new Uint32Array(readBuf.getMappedRange());
+console.log("前10个格子状态:", Array.from(data));
+readBuf.unmap();</code></pre>
+
+<h3>卡壳点 5："dispatchWorkgroups 的参数搞不清"</h3>
+
+<p><code>dispatchWorkgroups(x, y, z)</code> 的参数是<strong>工作组数量</strong>，不是线程数量！</p>
+
+<pre><code>// ❌ 错误理解：dispatchWorkgroups(64, 64) = 启动64×64个线程
+// ✅ 正确理解：dispatchWorkgroups(8, 8) = 启动8×8 = 64个工作组
+//              每个工作组有 8×8 = 64个线程
+//              总线程数 = 64组 × 64线程 = 4096线程
+
+// 计算公式：
+let workgroupsX = Math.ceil(GRID_W / 8);  // ceil(64/8) = 8
+let workgroupsY = Math.ceil(GRID_H / 8);  // ceil(64/8) = 8
+computePass.dispatchWorkgroups(workgroupsX, workgroupsY);
+
+// 如果网格是 100×100：
+// workgroupsX = ceil(100/8) = 13（13×8=104，多了4个"空闲"线程）
+// workgroupsY = ceil(100/8) = 13
+// 总线程数 = 13×13×64 = 10816（其中 10816-10000=816 个是空闲的）
+// 空闲线程通过边界检查 return 掉
+
+// 在《我的世界》中的类比：
+// dispatchWorkgroups(8, 8) = 派出8×8=64个"施工队"
+// 每个施工队有8×8=64个工人
+// 总共派出了4096个工人去处理4096个格子
+// 如果格子不是8的倍数，有些工人会"闲着"（边界检查 return）</code></pre>
+
+<h3>卡壳点 6："Uniform buffer 数据对齐问题"</h3>
+
+<p>WebGPU对 <code>var&lt;uniform&gt;</code> 的数据对齐有严格要求。结构体大小必须是16字节的倍数：</p>
+
+<pre><code>// ❌ 错误：结构体只有12字节，不是16的倍数
+struct Params {
+    width: u32,    // 4字节
+    height: u32,   // 4字节
+    frame: u32,    // 4字节
+};
+// 总大小 = 12字节 → ❌ WebGPU要求uniform buffer至少16字节对齐！
+
+// ✅ 正确：添加padding到16字节
+struct Params {
+    width: u32,    // 4字节
+    height: u32,   // 4字节
+    frame: u32,    // 4字节
+    _padding: u32, // 4字节（填充用，值无所谓）
+};
+// 总大小 = 16字节 → ✅
+
+// JS端写入时也要传16字节：
+const paramsData = new Uint32Array([GRID_W, GRID_H, frame, 0]);
+//                                                   ↑ padding填0
+device.queue.writeBuffer(paramsBuffer, 0, paramsData);</code></pre>
+
+<hr>
+
+<!-- ========== 模块G：全书总结 ========== -->
+<div class="finale-box">
+<h2>🔮 全书总结：体素世界的光影之旅</h2>
+
+<p style="font-size: 1.2em; color: #f0f6fc; margin-bottom: 24px;">
+恭喜你完成了《体素世界的光影之旅》全部18章的学习！🎉
+</p>
+
+<p>从第1章的第一行代码到第18章的生命游戏，你已经走过了一段非凡的旅程。让我们回顾这段旅程中的每一个里程碑：</p>
+
+<div class="chapter-list">
+<ul>
+<li><strong>第1-2章：起步</strong> —— 认识WebGPU，渲染第一个三角形</li>
+<li><strong>第3章：WGSL基础</strong> —— 变量、向量、常量，着色器的"字母表"</li>
+<li><strong>第4章：着色器家族</strong> —— 顶点、片元、计算着色器的分工</li>
+<li><strong>第5-6章：变换与投影</strong> —— 旋转、缩放、平移，把3D世界投影到2D屏幕</li>
+<li><strong>第7-8章：光照基础</strong> —— 环境光、漫反射、镜面反射</li>
+<li><strong>第9-10章：纹理与采样</strong> —— 给方块贴上《我的世界》风格的材质</li>
+<li><strong>第11-12章：深度与剔除</strong> —— 让GPU知道什么是"前面"什么是"后面"</li>
+<li><strong>第13-14章：实例化渲染</strong> —— 一次画成千上万个方块</li>
+<li><strong>第15-16章：后处理与特效</strong> —— 全屏模糊、边缘检测、色调映射</li>
+<li><strong>第17章：Hi-Z优化</strong> —— 层次化遮挡剔除，让渲染更快</li>
+<li><strong>第18章：生命游戏</strong> —— 用计算着色器实现细胞自动机，终极实战</li>
+</ul>
+</div>
+
+<p style="margin-top: 24px;">你现在掌握了：</p>
+<ul style="text-align: left; max-width: 600px; margin: 0 auto;">
+<li>WebGPU的完整初始化和使用流程</li>
+<li>WGSL着色器语言的核心语法和最佳实践</li>
+<li>GPU并行计算的思维方式——"同时处理所有数据"</li>
+<li>图形渲染管线的每一个阶段</li>
+<li>性能优化的关键技巧——实例化、共享内存、遮挡剔除</li>
+<li>计算着色器的通用计算能力</li>
+</ul>
+
+<p style="margin-top: 24px; color: #ffa657; font-size: 1.1em;">
+<strong>但更重要的是</strong>——你学会了像GPU程序员一样思考：<br>
+把大问题拆成小任务，让成千上万个"工人"同时干活。
+</p>
+
+<p style="margin-top: 24px;">
+《我的世界》之所以迷人，是因为它用简单的方块创造出了无限的可能。<br>
+GPU编程也是如此——用简单的着色器规则，渲染出令人惊叹的世界。<br><br>
+<strong>现在，轮到你去创造属于自己的体素世界了。</strong>
+</p>
+
+<p style="margin-top: 32px; font-size: 1.3em; color: #58a6ff;">
+<strong>🚀 出发吧，GPU程序员！</strong>
+</p>
+</div>
+
+</div><!-- .container -->
+
+<!-- ============================================================ -->
+<script>
+// =====================================================
+// 互动演示：康威生命游戏
+// 使用Canvas 2D实现（CPU版本，概念与GPU版本一致）
+// =====================================================
+(function() {
+    var canvas = document.getElementById("gameCanvas");
+    var ctx = canvas.getContext("2d");
+    var infoEl = document.getElementById("demoInfo");
+    var fpsEl = document.getElementById("fpsDisplay");
+    var genEl = document.getElementById("genDisplay");
+    var aliveEl = document.getElementById("aliveDisplay");
+    
+    // 网格参数
+    var GRID_W = 64;          // 网格宽度
+    var GRID_H = 64;          // 网格高度
+    var CELL_SIZE = canvas.width / GRID_W;  // 每个格子的像素大小 = 8px
+    
+    // 双缓冲：两个一维数组
+    var gridA = new Uint32Array(GRID_W * GRID_H);  // 缓冲区A
+    var gridB = new Uint32Array(GRID_W * GRID_H);  // 缓冲区B
+    var currentBuffer = 0;  // 0 = 读A写B，1 = 读B写A
+    
+    var generation = 0;     // 当前代数
+    var running = false;    // 是否正在运行
+    var animId = null;      // 动画帧ID
+    
+    // FPS计算
+    var lastFpsTime = performance.now();
+    var frameCount = 0;
+    var fps = 0;
+    
+    // === 初始化网格（随机）===
+    function resetGrid() {
+        for (var i = 0; i < GRID_W * GRID_H; i++) {
+            gridA[i] = Math.random() < 0.3 ? 1 : 0;  // 30%概率活
+            gridB[i] = 0;
+        }
+        generation = 0;
+        currentBuffer = 0;
+    }
+    
+    // === 设置预设图案：Glider（滑翔机）===
+    function setGlider() {
+        resetGrid();
+        // Glider图案（经典的4格移动图案）
+        // 在网格左上角附近放置
+        var cx = 5, cy = 5;
+        gridA[cy * GRID_W + cx] = 1;           // 中心
+        gridA[(cy + 1) * GRID_W + cx + 1] = 1; // 右下
+        gridA[(cy + 1) * GRID_W + cx + 2] = 1; // 右边
+        gridA[cy * GRID_W + cx + 2] = 1;       // 右上
+        gridA[(cy - 1) * GRID_W + cx + 2] = 1; // 最右边
+        generation = 0;
+    }
+    
+    // === 设置预设图案：Pulsar（脉冲星，周期3振荡器）===
+    function setPulsar() {
+        resetGrid();
+        // Pulsar图案（经典的周期3振荡器）
+        var cx = 28, cy = 28;
+        var pattern = [
+            // 上半部分
+            [-4,-6],[-3,-6],[-2,-6], [2,-6],[3,-6],[4,-6],
+            [-6,-4],[-6,-3],[-6,-2], [6,-4],[6,-3],[6,-2],
+            [-4,-1],[-3,-1],[-2,-1], [2,-1],[3,-1],[4,-1],
+            [-1,-4],[-1,-3],[-1,-2], [1,-4],[1,-3],[1,-2],
+            // 下半部分（对称）
+            [-4,6],[-3,6],[-2,6], [2,6],[3,6],[4,6],
+            [-6,4],[-6,3],[-6,2], [6,4],[6,3],[6,2],
+            [-4,1],[-3,1],[-2,1], [2,1],[3,1],[4,1],
+            [-1,4],[-1,3],[-1,2], [1,4],[1,3],[1,2],
+        ];
+        for (var i = 0; i < pattern.length; i++) {
+            var px = cx + pattern[i][0];
+            var py = cy + pattern[i][1];
+            if (px >= 0 && px < GRID_W && py >= 0 && py < GRID_H) {
+                gridA[py * GRID_W + px] = 1;
+            }
+        }
+        generation = 0;
+    }
+    
+    // === 计算一帧（生命游戏规则）===
+    function step() {
+        var src = (currentBuffer === 0) ? gridA : gridB;  // 读源
+        var dst = (currentBuffer === 0) ? gridB : gridA;  // 写目标
+        
+        for (var y = 0; y < GRID_H; y++) {
+            for (var x = 0; x < GRID_W; x++) {
+                var idx = y * GRID_W + x;
+                
+                // 计算邻居数量（环绕边界）
+                var neighbors = 0;
+                for (var dy = -1; dy <= 1; dy++) {
+                    for (var dx = -1; dx <= 1; dx++) {
+                        if (dx === 0 && dy === 0) continue;  // 跳过自己
+                        
+                        // 环绕边界
+                        var nx = (x + dx + GRID_W) % GRID_W;
+                        var ny = (y + dy + GRID_H) % GRID_H;
+                        var nIdx = ny * GRID_W + nx;
+                        
+                        if (src[nIdx] === 1) neighbors++;
+                    }
+                }
+                
+                // 应用生命游戏规则
+                if (src[idx] === 1) {
+                    // 活细胞：2或3个邻居存活
+                    dst[idx] = (neighbors === 2 || neighbors === 3) ? 1 : 0;
+                } else {
+                    // 死细胞：恰好3个邻居复活
+                    dst[idx] = (neighbors === 3) ? 1 : 0;
+                }
+            }
+        }
+        
+        // 交换缓冲区
+        currentBuffer = 1 - currentBuffer;
+        generation++;
+    }
+    
+    // === 渲染网格到Canvas ===
+    function render() {
+        var src = (currentBuffer === 0) ? gridA : gridB;
+        var alive = 0;
+        
+        // 清除画布
+        ctx.fillStyle = "#0d1117";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // 绘制网格背景线
+        ctx.strokeStyle = "#1a1e2e";
+        ctx.lineWidth = 0.5;
+        for (var x = 0; x <= GRID_W; x++) {
+            ctx.beginPath();
+            ctx.moveTo(x * CELL_SIZE, 0);
+            ctx.lineTo(x * CELL_SIZE, canvas.height);
+            ctx.stroke();
+        }
+        for (var y = 0; y <= GRID_H; y++) {
+            ctx.beginPath();
+            ctx.moveTo(0, y * CELL_SIZE);
+            ctx.lineTo(canvas.width, y * CELL_SIZE);
+            ctx.stroke();
+        }
+        
+        // 绘制活细胞
+        ctx.fillStyle = "#3fb950";  // 绿色，像《我的世界》草地
+        for (var y = 0; y < GRID_H; y++) {
+            for (var x = 0; x < GRID_W; x++) {
+                if (src[y * GRID_W + x] === 1) {
+                    alive++;
+                    ctx.fillRect(
+                        x * CELL_SIZE + 0.5,
+                        y * CELL_SIZE + 0.5,
+                        CELL_SIZE - 1,
+                        CELL_SIZE - 1
+                    );
+                }
+            }
+        }
+        
+        // 更新显示信息
+        genEl.textContent = "Generation: " + generation;
+        aliveEl.textContent = "Alive: " + alive;
+    }
+    
+    // === 主循环 ===
+    function tick() {
+        if (!running) return;
+        
+        step();
+        render();
+        
+        // FPS计算
+        frameCount++;
+        var now = performance.now();
+        if (now - lastFpsTime >= 1000) {
+            fps = frameCount;
+            frameCount = 0;
+            lastFpsTime = now;
+            fpsEl.textContent = "FPS: " + fps;
+        }
+        
+        animId = requestAnimationFrame(tick);
+    }
+    
+    // === 鼠标点击：切换格子状态 ===
+    canvas.addEventListener("click", function(e) {
+        var rect = canvas.getBoundingClientRect();
+        var mx = e.clientX - rect.left;
+        var my = e.clientY - rect.top;
+        
+        // 映射到网格坐标
+        var gx = Math.floor(mx / CELL_SIZE);
+        var gy = Math.floor(my / CELL_SIZE);
+        
+        if (gx >= 0 && gx < GRID_W && gy >= 0 && gy < GRID_H) {
+            var idx = gy * GRID_W + gx;
+            var src = (currentBuffer === 0) ? gridA : gridB;
+            // 切换状态
+            src[idx] = 1 - src[idx];
+            render();
+            infoEl.textContent = "切换 (" + gx + "," + gy + ") 状态 → " + (src[idx] ? "活" : "死");
+        }
+    });
+    
+    // === 鼠标拖拽：连续设置细胞 ===
+    var mouseDown = false;
+    var mouseSetAlive = true;  // true=设活，false=设死
+    canvas.addEventListener("mousedown", function(e) {
+        mouseDown = true;
+        var rect = canvas.getBoundingClientRect();
+        var mx = e.clientX - rect.left;
+        var my = e.clientY - rect.top;
+        var gx = Math.floor(mx / CELL_SIZE);
+        var gy = Math.floor(my / CELL_SIZE);
+        if (gx >= 0 && gx < GRID_W && gy >= 0 && gy < GRID_H) {
+            var src = (currentBuffer === 0) ? gridA : gridB;
+            mouseSetAlive = src[gy * GRID_W + gx] === 0;  // 如果是死的，设为活的
+        }
+    });
+    canvas.addEventListener("mousemove", function(e) {
+        if (!mouseDown) return;
+        var rect = canvas.getBoundingClientRect();
+        var mx = e.clientX - rect.left;
+        var my = e.clientY - rect.top;
+        var gx = Math.floor(mx / CELL_SIZE);
+        var gy = Math.floor(my / CELL_SIZE);
+        if (gx >= 0 && gx < GRID_W && gy >= 0 && gy < GRID_H) {
+            var src = (currentBuffer === 0) ? gridA : gridB;
+            src[gy * GRID_W + gx] = mouseSetAlive ? 1 : 0;
+            render();
+        }
+    });
+    canvas.addEventListener("mouseup", function() { mouseDown = false; });
+    canvas.addEventListener("mouseleave", function() { mouseDown = false; });
+    
+    // === 按钮事件 ===
+    document.getElementById("btnStart").addEventListener("click", function() {
+        if (!running) {
+            running = true;
+            infoEl.textContent = "模拟运行中... 每帧自动更新所有格子状态。";
+            tick();
+        }
+    });
+    
+    document.getElementById("btnStop").addEventListener("click", function() {
+        running = false;
+        if (animId) cancelAnimationFrame(animId);
+        infoEl.textContent = "已暂停。点击格子可手动编辑，点击 Start 继续。";
+    });
+    
+    document.getElementById("btnStep").addEventListener("click", function() {
+        if (running) return;
+        step();
+        render();
+        infoEl.textContent = "单步执行第 " + generation + " 代。";
+    });
+    
+    document.getElementById("btnReset").addEventListener("click", function() {
+        running = false;
+        if (animId) cancelAnimationFrame(animId);
+        resetGrid();
+        render();
+        fpsEl.textContent = "FPS: --";
+        infoEl.textContent = "网格已重置（30%随机活细胞）。点击 Start 或手动编辑。";
+    });
+    
+    document.getElementById("btnGlider").addEventListener("click", function() {
+        running = false;
+        if (animId) cancelAnimationFrame(animId);
+        setGlider();
+        render();
+        infoEl.textContent = "已加载 Glider（滑翔机）图案——经典的4格移动结构！";
+    });
+    
+    document.getElementById("btnPulsar").addEventListener("click", function() {
+        running = false;
+        if (animId) cancelAnimationFrame(animId);
+        setPulsar();
+        render();
+        infoEl.textContent = "已加载 Pulsar（脉冲星）图案——周期为3的大型振荡器！";
+    });
+    
+    // === 初始化 ===
+    resetGrid();
+    render();
+    infoEl.textContent = "点击 Start 启动模拟。点击格子可手动切换活/死状态。试试 Glider 和 Pulsar 预设！";
+})();
+</script>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>window.addEventListener("scroll", function() { document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none"; });</script>
+
+</body>
+</html>

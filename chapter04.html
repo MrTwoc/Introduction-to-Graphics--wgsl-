@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第4章：着色器家族三兄弟 — 体素世界的光影之旅</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.9; font-size: 17px; }
+  .container { max-width: 920px; margin: 0 auto; padding: 40px 24px 100px; }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: left; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+  .quiz-table { width: 100%; margin: 20px 0; }
+  .quiz-table td input { background: #161b22; color: #c9d1d9; border: 1px solid #30363d; border-radius: 4px; padding: 6px 10px; font-size: 15px; width: 100%; }
+  .check-btn { background: #3fb950; color: #0d1117; border: none; border-radius: 6px; padding: 10px 24px; font-size: 16px; cursor: pointer; margin-top: 12px; }
+  .result-correct { color: #3fb950; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>第4章：着色器家族三兄弟</h1>
+
+<!-- ========== 模块A ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第3章中，我们学习了WGSL的基础语法——<code>var</code>（可变变量）、<code>let</code>（局部常量）和<code>const</code>（编译常量），学会了用<strong>向量加法</strong>移动三角形的位置，用<strong>标量乘法</strong>缩放三角形的大小。我们还理解了 <code>const</code> 的性能优势：把固定值在编译时嵌入代码，让GPU少做一次内存读取。我们还通过3个动手练习（偏移、缩放、顺序交换）加深了对向量运算的理解。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章是<strong>纯概念章</strong>——不写新代码。我们要搞清楚一个关键问题：<strong>着色器到底有几种？它们各自负责什么？</strong>就像一个建筑工地有不同工种（设计师、油漆工、工程师），GPU里也有不同类型的着色器，各司其职。</p>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>顶点着色器（Vertex Shader）</strong>——负责确定"每个点画在屏幕哪里"，标签 <code>@vertex</code></li>
+<li><strong>片元着色器（Fragment Shader）</strong>——负责确定"每个像素显示什么颜色"，标签 <code>@fragment</code></li>
+<li><strong>计算着色器（Compute Shader）</strong>——负责"纯数据计算"，不直接画图，标签 <code>@compute</code></li>
+<li><strong>渲染管线（Render Pipeline）</strong>——GPU处理图形的"流水线"，从顶点数据到最终像素</li>
+<li><strong>片元（Fragment）</strong>——像素的"前身"，GPU还没最终确定颜色时的中间状态</li>
+<li><strong>并行处理</strong>——GPU同时处理成千上万个数据的能力</li>
+</ul>
+</div>
+
+<!-- ========== 模块B ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<p>本章没有新数学内容。让我们快速复习前几章学过的知识：</p>
+
+<table>
+<tr><th>概念</th><th>含义</th><th>例子</th></tr>
+<tr><td>坐标 (x, y)</td><td>方格纸上的位置</td><td>(0.3, -0.5) = 往右0.3，往下0.5</td></tr>
+<tr><td>三维坐标 (x, y, z)</td><td>空间中的位置</td><td>(0.3, -0.5, 0.2) = 右0.3，下0.5，前0.2</td></tr>
+<tr><td>RGB颜色</td><td>三盏灯的亮度</td><td>(1.0, 0.0, 0.0) = 纯红色</td></tr>
+<tr><td>向量加法</td><td>两段路合在一起</td><td>(1,2) + (3,1) = (4,3)</td></tr>
+<tr><td>标量乘法</td><td>每个方向放大/缩小</td><td>(1,2) × 0.5 = (0.5,1)</td></tr>
+<tr><td>矩阵</td><td>坐标旋转打包盒</td><td>输入原坐标 → 输出旋转后的新坐标</td></tr>
+</table>
+
+<hr>
+
+<!-- ========== 模块C ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<!-- 概念图 -->
+<div class="demo-box">
+<h3>🗺️ GPU渲染流水线全景图</h3>
+<svg viewBox="0 0 820 480" style="max-width:820px; width:100%;">
+  <!-- 背景 -->
+  <rect x="0" y="0" width="820" height="480" fill="#0d1117"/>
+  
+  <!-- CPU区域 -->
+  <rect x="15" y="25" width="210" height="430" rx="12" fill="#161b22" stroke="#58a6ff" stroke-width="2"/>
+  <text x="120" y="55" fill="#58a6ff" font-size="16" font-weight="bold" text-anchor="middle">CPU（你的JavaScript）</text>
+  
+  <rect x="35" y="75" width="170" height="36" rx="6" fill="#1c2333" stroke="#79c0ff" stroke-width="1"/>
+  <text x="120" y="98" fill="#c9d1d9" font-size="13" text-anchor="middle">1. 准备顶点数据</text>
+  
+  <rect x="35" y="125" width="170" height="36" rx="6" fill="#1c2333" stroke="#79c0ff" stroke-width="1"/>
+  <text x="120" y="148" fill="#c9d1d9" font-size="13" text-anchor="middle">2. 创建着色器模块</text>
+  
+  <rect x="35" y="175" width="170" height="36" rx="6" fill="#1c2333" stroke="#79c0ff" stroke-width="1"/>
+  <text x="120" y="198" fill="#c9d1d9" font-size="13" text-anchor="middle">3. 组装渲染管线</text>
+  
+  <rect x="35" y="225" width="170" height="36" rx="6" fill="#1c2333" stroke="#79c0ff" stroke-width="1"/>
+  <text x="120" y="248" fill="#c9d1d9" font-size="13" text-anchor="middle">4. 下达"画！"命令</text>
+  
+  <!-- 箭头 CPU → GPU -->
+  <line x1="225" y1="200" x2="290" y2="200" stroke="#ffa657" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="258" y="190" fill="#ffa657" font-size="12" text-anchor="middle">数据</text>
+  
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#ffa657"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#3fb950"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#58a6ff"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#ffa657"/>
+    </marker>
+  </defs>
+  
+  <!-- GPU区域 -->
+  <rect x="290" y="25" width="515" height="430" rx="12" fill="#161b22" stroke="#d2a8ff" stroke-width="2"/>
+  <text x="547" y="55" fill="#d2a8ff" font-size="16" font-weight="bold" text-anchor="middle">GPU（显卡工厂）</text>
+  
+  <!-- 顶点着色器 -->
+  <rect x="310" y="80" width="230" height="100" rx="10" fill="#1c2333" stroke="#3fb950" stroke-width="2.5"/>
+  <text x="425" y="108" fill="#3fb950" font-size="16" font-weight="bold" text-anchor="middle">🧱 顶点着色器</text>
+  <text x="425" y="130" fill="#c9d1d9" font-size="13" text-anchor="middle">确定每个角画在哪</text>
+  <text x="425" y="150" fill="#8b949e" font-size="12" text-anchor="middle">"搭脚手架的工人"</text>
+  <text x="425" y="168" fill="#8b949e" font-size="11" text-anchor="middle">每个顶点运行1次</text>
+  
+  <!-- 片元着色器 -->
+  <rect x="560" y="80" width="230" height="100" rx="10" fill="#1c2333" stroke="#58a6ff" stroke-width="2.5"/>
+  <text x="675" y="108" fill="#58a6ff" font-size="16" font-weight="bold" text-anchor="middle">🎨 片元着色器</text>
+  <text x="675" y="130" fill="#c9d1d9" font-size="13" text-anchor="middle">确定每个像素什么色</text>
+  <text x="675" y="150" fill="#8b949e" font-size="12" text-anchor="middle">"刷油漆的工人"</text>
+  <text x="675" y="168" fill="#8b949e" font-size="11" text-anchor="middle">每个像素运行1次</text>
+  
+  <!-- 箭头 顶点 → 片元 -->
+  <line x1="540" y1="130" x2="560" y2="130" stroke="#3fb950" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  
+  <!-- 计算着色器 -->
+  <rect x="380" y="230" width="280" height="100" rx="10" fill="#1c2333" stroke="#ffa657" stroke-width="2.5"/>
+  <text x="520" y="258" fill="#ffa657" font-size="16" font-weight="bold" text-anchor="middle">⚙️ 计算着色器</text>
+  <text x="520" y="280" fill="#c9d1d9" font-size="13" text-anchor="middle">纯数据计算，不画图</text>
+  <text x="520" y="300" fill="#8b949e" font-size="12" text-anchor="middle">"画图纸的工程师"</text>
+  <text x="520" y="318" fill="#8b949e" font-size="11" text-anchor="middle">按你设定的数量运行</text>
+  
+  <!-- 箭头 顶点 → 输出 -->
+  <line x1="425" y1="180" x2="425" y2="200" stroke="#3fb950" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <line x1="675" y1="180" x2="675" y2="200" stroke="#58a6ff" stroke-width="1.5" stroke-dasharray="5,3"/>
+  
+  <!-- 输出 -->
+  <rect x="340" y="370" width="370" height="55" rx="10" fill="#0d2818" stroke="#3fb950" stroke-width="2"/>
+  <text x="525" y="395" fill="#3fb950" font-size="15" font-weight="bold" text-anchor="middle">📺 屏幕上出现彩色画面！</text>
+  <text x="525" y="415" fill="#8b949e" font-size="12" text-anchor="middle">数百万个像素同时被计算和显示</text>
+  
+  <!-- 数据流箭头 -->
+  <line x1="425" y1="340" x2="425" y2="370" stroke="#3fb950" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <line x1="675" y1="180" x2="675" y2="370" stroke="#58a6ff" stroke-width="1.5" stroke-dasharray="5,3"/>
+</svg>
+</div>
+
+<h3>三兄弟登场：一个建筑工地的比喻</h3>
+
+<p>想象你要在《我的世界》里<strong>盖一栋房子</strong>。这个过程需要三种不同角色的人合作。每种角色做不同的工作，但最终合在一起就建成了一栋完整的房子。</p>
+
+<h4>🧱 老大：顶点着色器（搭脚手架的工人）</h4>
+
+<div class="analogy-box">
+<p><strong>类比1：搭脚手架</strong></p>
+<p>老大是<strong>搭脚手架的工人</strong>。他的工作是<strong>确定每根柱子应该立在哪个格子上</strong>。他不关心柱子是什么颜色，只关心位置。他会看图纸上的坐标，然后说："这根柱子放在第3行第5列。"</p>
+<p>在GPU中，<strong>顶点着色器</strong>（Vertex Shader）做同样的事：它接收每个顶点的坐标，计算出这个顶点应该画在屏幕的什么位置。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：地图标注员</strong></p>
+<p>老大也像一个<strong>地图标注员</strong>——他的工作是在地图上标出所有建筑的位置。他不关心建筑是什么颜色、什么风格——他只负责"在哪里"。标完位置后，他把地图交给下一个工人。</p>
+</div>
+
+<pre><code>// 顶点着色器的代码示例（你在第2章已经写过）：
+@vertex
+fn vertexMain(@location(0) pos: vec3&lt;f32&gt;) -> @builtin(position) vec4&lt;f32&gt; {
+    // 输入：顶点的原始坐标 (x, y, z)
+    // 输出：屏幕上的位置 (x, y, z, w)
+    // 就像标注员说："这个点应该画在屏幕的这个位置"
+    return vec4&lt;f32&gt;(pos, 1.0);
+}
+
+// 关键特点：
+// - 每个顶点运行一次（一个三角形有3个顶点，就运行3次）
+// - 输入：顶点坐标、法线、UV等数据
+// - 输出：屏幕位置（@builtin(position)）
+// - 不能改变物体的形状以外的东西（不能决定颜色）</code></pre>
+
+<h4>🎨 老二：片元着色器（刷油漆的工人）</h4>
+
+<div class="analogy-box">
+<p><strong>类比1：刷油漆</strong></p>
+<p>老二是<strong>刷油漆的工人</strong>。他的工作是<strong>确定每面墙应该刷什么颜色</strong>。他不关心柱子怎么搭的，只关心颜色。他会看图纸上标注的颜色，然后说："这面墙刷草绿色。"</p>
+<p>在GPU中，<strong>片元着色器</strong>（Fragment Shader）做同样的事：它接收"这个像素在三角形内部"的信息，计算出这个像素应该显示什么颜色。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：像素画师</strong></p>
+<p>老二也像一个<strong>像素画师</strong>——他拿到一张"数字填色画"（顶点着色器确定的形状），然后一个格子一个格子地填上颜色。他可以填纯色、渐变色、甚至贴上纹理图片——但他不能改变格子的位置。</p>
+</div>
+
+<pre><code>// 片元着色器的代码示例（你在第2章已经写过）：
+@fragment
+fn fragmentMain() -> @location(0) vec4&lt;f32&gt; {
+    // 输入：无（或从顶点着色器传来的数据）
+    // 输出：像素的颜色 (r, g, b, a)
+    // 就像油漆工说："这个像素应该显示红色"
+    return vec4&lt;f32&gt;(1.0, 0.0, 0.0, 1.0);
+}
+
+// 关键特点：
+// - 每个像素运行一次（三角形覆盖1000个像素，就运行1000次！）
+// - 输入：顶点着色器的输出（经过插值）
+// - 输出：像素颜色（@location(0)）
+// - 不能改变物体的形状（形状是顶点着色器决定的）</code></pre>
+
+<h4>⚙️ 老三：计算着色器（画图纸的工程师）</h4>
+
+<div class="analogy-box">
+<p><strong>类比1：画施工图纸</strong></p>
+<p>老三是<strong>画图纸的工程师</strong>。他的工作是<strong>计算和规划</strong>——不直接搬砖刷漆，而是做那些"看不见但很重要"的工作：计算水流向哪里、光照怎么传播、地形长什么样。他在办公室里画图纸，画完交给工人去执行。</p>
+<p>在GPU中，<strong>计算着色器</strong>（Compute Shader）做同样的事：它不直接画图，而是做大规模的并行计算——比如模拟物理、生成地形数据、AI寻路等。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：红石工程师</strong></p>
+<p>老三也像《我的世界》里的<strong>红石工程师</strong>——他设计红石电路的逻辑（哪个信号触发哪个机关），但红石电路本身不"显示"任何东西——它只是在幕后默默地计算和传递信号。计算着色器也是这样：它在幕后做大量计算，把结果交给顶点和片元着色器去显示。</p>
+</div>
+
+<pre><code>// 计算着色器的代码示例（📅 我们将在第12章真正动手写它）：
+@compute @workgroup_size(64)
+fn computeMain(@builtin(global_invocation_id) id: vec3&lt;u32&gt;) {
+    // 输入：一个"线程编号"（告诉这个实例处理第几个数据）
+    // 输出：计算结果写入缓冲区（不直接画图）
+    // 就像工程师说："第42号方块的高度应该是64"
+}
+
+// 关键特点：
+// - 按你设定的数量运行（可以同时运行几万个！）
+// - 输入：线程编号、缓冲区数据
+// - 输出：计算结果（写入缓冲区）
+// - 不能直接画图——它的输出需要由其他着色器来使用</code></pre>
+
+<h3>它们是怎么合作的？——流水线</h3>
+
+<p>在GPU中，顶点着色器和片元着色器按照<strong>固定的顺序</strong>组成一条"流水线"。计算着色器是独立的"支线"，可以在渲染之前或之后做各种计算工作。</p>
+
+<pre><code>// GPU的渲染流水线（简化版）：
+//
+// ┌─────────────┐      ┌─────────────┐      ┌─────────────┐
+// │  顶点数据   │ ──→  │ 顶点着色器  │ ──→  │ 片元着色器  │ ──→ 屏幕
+// │ (三角形坐标) │      │ (确定位置)  │      │ (确定颜色)  │
+// └─────────────┘      └─────────────┘      └─────────────┘
+//
+// 第1步：CPU把三角形的顶点坐标送给GPU
+// 第2步：顶点着色器计算每个顶点在屏幕上的位置
+// 第3步：GPU自动把三角形内部的每个像素"找出来"
+// 第4步：片元着色器计算每个像素的颜色
+// 第5步：颜色写入屏幕，你看到了画面！
+//
+// 计算着色器不在这条流水线上——它是一条独立的"支线"，
+// 可以在渲染之前或之后做各种计算工作。
+
+// 用《我的世界》盖房子的流程来类比：
+//
+// 1. 工程师（计算着色器）画好图纸："地基多大，用什么材料"
+//    → 对应：GPU计算地形数据、物理模拟
+//
+// 2. 搭架工（顶点着色器）确定每根柱子的位置
+//    → 对应：GPU计算每个顶点的屏幕坐标
+//
+// 3. 油漆工（片元着色器）给每面墙刷颜色
+//    → 对应：GPU计算每个像素的最终颜色
+//
+// 4. 房子盖好了！你在屏幕上看到了画面。</code></pre>
+
+<h3>三兄弟的详细对比</h3>
+
+<table>
+<tr>
+<th style="width:15%"></th>
+<th style="width:28%">🧱 顶点着色器</th>
+<th style="width:28%">🎨 片元着色器</th>
+<th style="width:28%">⚙️ 计算着色器</th>
+</tr>
+<tr><td><strong>WGSL标签</strong></td><td><code>@vertex</code></td><td><code>@fragment</code></td><td><code>@compute</code></td></tr>
+<tr><td><strong>运行次数</strong></td><td>每个顶点运行一次</td><td>每个像素运行一次</td><td>按你设定的数量运行</td></tr>
+<tr><td><strong>输入</strong></td><td>顶点坐标、法线、UV等</td><td>顶点着色器的输出（插值后）</td><td>线程编号、缓冲区数据</td></tr>
+<tr><td><strong>输出</strong></td><td>屏幕位置（@builtin(position)）</td><td>像素颜色（@location(0)）</td><td>计算结果（写入缓冲区）</td></tr>
+<tr><td><strong>能画图吗？</strong></td><td>不直接画（只定位置）</td><td>✅ 直接决定画面颜色</td><td>❌ 不画图（只算数据）</td></tr>
+<tr><td><strong>《我的世界》类比</strong></td><td>搭脚手架 / 地图标注员</td><td>刷油漆 / 像素画师</td><td>画图纸 / 红石工程师</td></tr>
+<tr><td><strong>典型用途</strong></td><td>移动/旋转/缩放物体</td><td>着色、光照、纹理采样</td><td>物理模拟、地形生成、AI</td></tr>
+<tr><td><strong>性能关键</strong></td><td>顶点数量</td><td>像素数量（通常最多）</td><td>数据量和线程数</td></tr>
+<tr><td><strong>何时学到</strong></td><td>第2章（已学）</td><td>第2章（已学）</td><td>📅 第12章</td></tr>
+</table>
+
+<h3>三兄弟各自的"超能力"和"限制"</h3>
+
+<h4>🧱 顶点着色器的超能力与限制</h4>
+<ul>
+<li><strong>超能力</strong>：可以移动、旋转、缩放任何3D物体。只需改变顶点坐标，整个物体就动了。这是GPU最擅长的"坐标变换"操作。</li>
+<li><strong>限制</strong>：它只能处理"点"——它知道每个角在哪，但不知道"两个角之间是什么颜色"。颜色是片元着色器的事。</li>
+<li><strong>运行频率</strong>：一个三角形有3个顶点，顶点着色器运行3次。一个1000面的模型，顶点着色器运行3000次。</li>
+</ul>
+
+<div class="analogy-box">
+<p>搭架工说："这根柱子在(3,5)，那根柱子在(7,5)。"但他不知道两根柱子之间的墙应该刷什么颜色——那是油漆工的事。他也不知道整个建筑的结构是否合理——那是工程师的事。</p>
+</div>
+
+<h4>🎨 片元着色器的超能力与限制</h4>
+<ul>
+<li><strong>超能力</strong>：可以为每个像素单独计算颜色——这就是为什么我们能做出光照、阴影、纹理等漂亮效果。它是"视觉效果"的核心。</li>
+<li><strong>限制</strong>：它不能改变物体的形状。形状是顶点着色器决定的，片元着色器只负责"填色"。</li>
+<li><strong>运行频率</strong>：一个三角形覆盖1000个像素，片元着色器运行1000次。所以它通常是性能瓶颈——运行次数比顶点着色器多得多！</li>
+</ul>
+
+<div class="analogy-box">
+<p>油漆工可以刷出渐变色、画花纹、甚至贴贴纸——但他不能移动柱子。柱子的位置已经由搭架工定好了。而且油漆工的工作量通常最大——一面墙有几万个像素要刷！</p>
+</div>
+
+<h4>⚙️ 计算着色器的超能力与限制</h4>
+<ul>
+<li><strong>超能力</strong>：可以做<strong>任何</strong>数学计算，而且是大规模并行的——几万个计算任务同时进行。适合模拟水流、生成地形、计算光照传播等。</li>
+<li><strong>限制</strong>：它不直接输出像素颜色。它的输出是"数据"——需要由其他着色器或代码来使用这些数据画图。</li>
+<li><strong>运行频率</strong>：按你设定的数量运行。你可以让它同时处理100万个数据点！</li>
+</ul>
+
+<div class="analogy-box">
+<p>工程师画出了详细的施工图纸，但图纸本身不是房子。需要搭架工和油漆工按照图纸来建造，图纸才能变成真正的房子。而且工程师可以同时处理很多张图纸——这就是"并行计算"的威力。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块D ========== -->
+<h2>✏️ 动手：填写"三兄弟分工表"</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：判断该用哪种着色器</h3>
+
+<p>下面有5个场景，请在脑海中判断每个场景应该用哪种着色器，然后点击"查看答案"来核对：</p>
+
+<table>
+<tr>
+<th style="width:35%">场景</th>
+<th style="width:25%">该用哪种着色器？</th>
+<th style="width:40%">为什么？</th>
+</tr>
+<tr>
+<td>让一个方块旋转起来</td>
+<td><span id="q1" style="color:#ffa657;">？</span></td>
+<td>改变了物体的<strong>位置</strong></td>
+</tr>
+<tr>
+<td>给方块贴上草地纹理</td>
+<td><span id="q2" style="color:#ffa657;">？</span></td>
+<td>改变了每个像素的<strong>颜色</strong></td>
+</tr>
+<tr>
+<td>模拟水流在1000个方块间流动</td>
+<td><span id="q3" style="color:#ffa657;">？</span></td>
+<td>纯<strong>数据计算</strong>，不直接画图</td>
+</tr>
+<tr>
+<td>让三角形变大2倍</td>
+<td><span id="q4" style="color:#ffa657;">？</span></td>
+<td>改变了顶点的<strong>坐标</strong></td>
+</tr>
+<tr>
+<td>给方块添加光照阴影</td>
+<td><span id="q5" style="color:#ffa657;">？</span></td>
+<td>计算每个像素的<strong>明暗</strong></td>
+</tr>
+</table>
+
+<button class="check-btn" onclick="checkQuiz()">查看答案</button>
+<div id="quizResult" style="margin-top:12px;"></div>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：画一张职能分工图</h3>
+
+<p>拿一张纸，画三个方框，分别写上"顶点着色器"、"片元着色器"、"计算着色器"。在每个方框里写下：</p>
+<ol>
+<li>它负责什么（一句话）</li>
+<li>它的输入是什么</li>
+<li>它的输出是什么</li>
+<li>一个《我的世界》类比</li>
+</ol>
+<p>画完后，用箭头把三个方框连起来，表示数据流向。这张图就是你对GPU渲染管线的理解——后面所有章节都建立在这个基础上。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E ========== -->
+<h2>⚡ 认知优化：三问判断法</h2>
+
+<p>以后遇到任何图形学问题，问自己三个问题，就能快速判断该用哪种着色器：</p>
+
+<pre><code>// ===== 三问判断法 =====
+//
+// 问1："我是在改变物体的位置/形状吗？"
+//   → 如果是 → 顶点着色器（@vertex）
+//   → 例子：旋转、移动、缩放、变形
+//
+// 问2："我是在改变像素的颜色吗？"
+//   → 如果是 → 片元着色器（@fragment）
+//   → 例子：着色、光照、纹理、透明度
+//
+// 问3："我是在做纯数据计算，不直接画图吗？"
+//   → 如果是 → 计算着色器（@compute）
+//   → 例子：物理模拟、地形生成、AI寻路
+
+// 举几个真实例子：
+//
+// Q: 我想让一个立方体上下跳动？
+// A: 问1 → 是！改变位置 → 顶点着色器
+//
+// Q: 我想让草地在白天偏绿、晚上偏黑？
+// A: 问2 → 是！改变颜色 → 片元着色器
+//
+// Q: 我想模拟10000个粒子的物理碰撞？
+// A: 问3 → 是！纯数据计算 → 计算着色器
+//
+// Q: 我想给物体贴上图片纹理？
+// A: 问2 → 是！改变颜色 → 片元着色器
+//
+// Q: 我想生成随机地形数据？
+// A: 问3 → 是！纯数据计算 → 计算着色器
+//   （计算着色器生成数据，然后顶点着色器用这些数据来放置方块）
+//
+// Q: 我想让水面有波浪效果？
+// A: 问1 + 问2！
+//   顶点着色器：让水面顶点上下波动（改变位置）
+//   片元着色器：让水面呈现半透明蓝色（改变颜色）
+//   → 同一个效果可能需要多种着色器合作！
+
+console.log("记住三问判断法：位置→顶点 | 颜色→片元 | 数据→计算");</code></pre>
+
+<div class="tip-box">
+<p><strong>一个真实的例子：《我的世界》的水面</strong></p>
+<ul>
+<li><strong>顶点着色器</strong>：让水面上下波动（改变每个水面顶点的y坐标）</li>
+<li><strong>片元着色器</strong>：让水面呈现半透明蓝色，还有波纹效果（改变每个像素的颜色和透明度）</li>
+<li><strong>计算着色器</strong>：模拟水流方向和速度（计算每个方块的水流数据）</li>
+</ul>
+<p>三种着色器各做各的事，合在一起就形成了你看到的漂亮水面！这就是"团队合作"的力量。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："顶点着色器和片元着色器是同时运行的吗？"</h3>
+
+<p>不是同时。顺序是：<strong>先顶点，后片元</strong>。就像盖房子——你必须先搭好框架（确定位置），才能刷油漆（确定颜色）。你不能在柱子还没立起来之前就刷漆。</p>
+<p>更准确地说，GPU的工作流程是：</p>
+<ol>
+<li>顶点着色器处理所有顶点（并行）</li>
+<li>GPU自动"光栅化"——把三角形变成像素列表</li>
+<li>片元着色器处理所有像素（并行）</li>
+</ol>
+<p>步骤2是GPU硬件自动完成的，你不需要写代码。</p>
+
+<h3>卡壳点 2："一个三角形，顶点着色器运行几次？片元着色器运行几次？"</h3>
+
+<ul>
+<li><strong>顶点着色器</strong>：运行<strong>3次</strong>（每个顶点一次）。因为三角形有3个顶点。</li>
+<li><strong>片元着色器</strong>：运行<strong>N次</strong>（三角形覆盖的每个像素一次）。如果三角形覆盖了1000个像素，片元着色器就运行1000次！</li>
+</ul>
+<p>这就是为什么片元着色器通常是性能瓶颈——它的运行次数比顶点着色器多得多。一个简单的三角形就有几百个像素，一个复杂的场景可能有几百万个像素。</p>
+
+<h3>卡壳点 3："计算着色器什么时候才会学到？"</h3>
+
+<p>📅 我们将在<strong>第12章</strong>真正动手写计算着色器的代码。在那之前，我们主要使用顶点着色器和片元着色器。计算着色器是一个"进阶工具"——等你对前两种着色器足够熟悉后，再来学它会更轻松。</p>
+
+<h3>卡壳点 4："片元和像素有什么区别？"</h3>
+
+<p><strong>片元（Fragment）</strong>是像素的"前身"。一个片元包含了"可能成为像素"的所有信息（颜色、深度、透明度等），但还没最终确定。经过深度测试、透明度混合等步骤后，片元才会变成真正的像素写入屏幕。</p>
+<p>简单理解：<strong>片元 = 像素的候选者</strong>。大部分时候你可以把它们当作同一个东西，但在讨论"提前深度测试"（第16章）时，这个区别会变得重要。</p>
+
+<h3>卡壳点 5："为什么计算着色器不直接画图？"</h3>
+
+<p>因为计算着色器的设计目的就是"纯计算"——它不经过渲染管线的"光栅化"步骤。它没有"像素位置"的概念，所以不能直接输出颜色。但它的计算结果可以被其他着色器使用——比如计算着色器生成地形数据，顶点着色器用这些数据来放置方块，片元着色器给方块上色。</p>
+
+<hr>
+
+<div class="nav-box">
+<h2>🔮 下一章预告</h2>
+<p>在这一章，我们理解了着色器家族三兄弟的分工。但从第2章到现在，我们画的都只是一个<strong>三角形</strong>——真正的3D世界需要<strong>立方体</strong>！</p>
+<p>在<strong>第5章</strong>中，我们将：</p>
+<ul>
+<li>从一个三角形升级到<strong>一个完整的立方体</strong></li>
+<li>学习<strong>三维坐标</strong>（x, y, z）——加上"高度"维度</li>
+<li>认识<strong>索引缓冲区</strong>——让多个三角形共享顶点，减少数据量</li>
+<li>画出一个<strong>3D线框立方体</strong></li>
+</ul>
+<p>准备好了吗？我们继续！🚀</p>
+</div>
+
+</div><!-- .container -->
+
+<script>
+function checkQuiz() {
+    var answers = {
+        q1: "🧱 顶点着色器",
+        q2: "🎨 片元着色器",
+        q3: "⚙️ 计算着色器",
+        q4: "🧱 顶点着色器",
+        q5: "🎨 片元着色器"
+    };
+    for (var key in answers) {
+        document.getElementById(key).textContent = answers[key];
+        document.getElementById(key).style.color = "#3fb950";
+    }
+    document.getElementById("quizResult").innerHTML = 
+        '<span class="result-correct">✅ 全部答案已显示！记住三问判断法：位置→顶点 | 颜色→片元 | 数据→计算</span>';
+}
+</script>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>window.addEventListener("scroll", function() { document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none"; });</script>
+
+</body>
+</html>

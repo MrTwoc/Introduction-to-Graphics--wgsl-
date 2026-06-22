@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第2章：初识WGSL——绘制第一个彩色三角形 — 体素世界的光影之旅</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    background: #0d1117; color: #c9d1d9; line-height: 1.9; font-size: 17px;
+  }
+  .container { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 48px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 32px; margin-bottom: 12px; }
+  p { margin-bottom: 16px; }
+  strong { color: #f0f6fc; }
+  em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; }
+  .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 48px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; }
+  td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ============================================================ -->
+<!-- 第2章正文                                                      -->
+<!-- ============================================================ -->
+
+<h1>第2章：初识WGSL——绘制第一个彩色三角形</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第1章中，我们用 <strong>JavaScript + Canvas 2D API</strong> 在屏幕上画了一个红色三角形。我们学会了方格纸坐标系（中心为0，-1到+1的百分比尺）、<code>moveTo</code>/<code>lineTo</code> 等绘图命令，还用 <code>requestAnimationFrame</code> 实现了帧率计数器。但我们也发现了一个问题：<strong>所有绘图工作都是CPU一条一条命令完成的</strong>——如果要画成千上万个三角形，CPU会忙不过来。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章，我们要做一个重大升级：<strong>让GPU来帮我们画三角形！</strong>具体来说：</p>
+<ol>
+<li>认识 <strong>WebGPU</strong>——浏览器中直接使用GPU的"大门"</li>
+<li>学习 <strong>RGB颜色百分比</strong>——用0.0到1.0的小数表示颜色</li>
+<li>编写你的<strong>第一个WGSL着色器</strong>——一段在GPU上运行的小程序</li>
+<li>用GPU渲染出一个<strong>彩色三角形</strong>——这是你踏入GPU编程世界的第一步！</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>WebGPU</strong>——浏览器提供的"GPU使用许可证"，让你可以直接指挥显卡工作</li>
+<li><strong>WGSL</strong>（读作 "wig-sill"）——WebGPU着色器语言，GPU专用的编程语言</li>
+<li><strong>着色器（Shader）</strong>——运行在GPU上的小程序，告诉GPU"怎么画每一个像素"</li>
+<li><strong>渲染管线（Render Pipeline）</strong>——GPU处理图形的"流水线"，从顶点数据到最终像素</li>
+<li><strong>顶点缓冲区（Vertex Buffer）</strong>——存储三角形坐标数据的GPU内存区域</li>
+<li><strong>渲染通道（Render Pass）</strong>——一次完整的"开始画→画东西→结束画"过程</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>RGB颜色：用三个小数表示一种颜色</h3>
+
+<p>在第1章中，我们用 <code>ctx.fillStyle = "red"</code> 来设置颜色。但在着色器里，颜色不是用文字表示的，而是用<strong>三个小数</strong>来表示。</p>
+
+<div class="analogy-box">
+<p>想象你有一个<strong>调色盘</strong>，上面有三盏灯：<strong>红灯（R）</strong>、<strong>绿灯（G）</strong>、<strong>蓝灯（B）</strong>。每盏灯的亮度可以从 <strong>0（完全关闭）</strong>到 <strong>1（最亮）</strong>。</p>
+<ul>
+<li>三盏灯全关 (0, 0, 0) → <strong>黑色</strong>（什么都看不见）</li>
+<li>三盏灯全开 (1, 1, 1) → <strong>白色</strong>（三原色混合最亮）</li>
+<li>只开红灯 (1, 0, 0) → <strong>纯红色</strong></li>
+<li>只开绿灯 (0, 1, 0) → <strong>纯绿色</strong></li>
+<li>只开蓝灯 (0, 0, 1) → <strong>纯蓝色</strong></li>
+<li>红灯+绿灯 (1, 1, 0) → <strong>黄色</strong>（红+绿=黄，就像画画混色）</li>
+<li>红灯半亮 (0.5, 0, 0) → <strong>暗红色</strong>（只有50%亮度的红）</li>
+</ul>
+</div>
+
+<p>在着色器代码中，颜色就是这样写的：</p>
+
+<pre><code>// WGSL中表示颜色的写法：
+// vec3&lt;f32&gt;(红色亮度, 绿色亮度, 蓝色亮度)
+//
+// vec3 是"三个数打包在一起"的意思（3 = 三个数）
+// f32 是"小数"的意思（32位浮点数）
+//
+// 你可以把它想象成一个有三个格子的小盒子：
+// ┌─────┬─────┬─────┐
+// │  R  │  G  │  B  │
+// │ 0.0 │ 0.0 │ 0.0 │  → 纯黑色
+// └─────┴─────┴─────┘
+//
+// ┌─────┬─────┬─────┐
+// │  R  │  G  │  B  │
+// │ 1.0 │ 0.0 │ 0.0 │  → 纯红色
+// └─────┴─────┴─────┘
+//
+// ┌─────┬─────┬─────┐
+// │  R  │  G  │  B  │
+// │ 0.5 │ 0.8 │ 0.2 │  → 一种偏绿的颜色
+// └─────┴─────┴─────┘
+
+// 常见颜色的RGB值对照表：
+// 红色 Red     → (1.0, 0.0, 0.0)
+// 绿色 Green   → (0.0, 1.0, 0.0)
+// 蓝色 Blue    → (0.0, 0.0, 1.0)
+// 黄色 Yellow  → (1.0, 1.0, 0.0)
+// 青色 Cyan    → (0.0, 1.0, 1.0)
+// 紫色 Purple  → (0.8, 0.2, 0.8)
+// 白色 White   → (1.0, 1.0, 1.0)
+// 黑色 Black   → (0.0, 0.0, 0.0)
+// 橙色 Orange  → (1.0, 0.6, 0.0)
+// 草绿色 Grass → (0.3, 0.8, 0.2)  -- 《我的世界》草地色！</code></pre>
+
+<div class="tip-box">
+<p><strong>和第1章的关系：</strong>在第1章中，我们用 <code>ctx.fillStyle = "red"</code> 这种"文字式"的颜色。在着色器里，我们需要用数字——因为GPU只懂数字，不懂"red"是什么。三个小数 (1.0, 0.0, 0.0) 就是GPU理解的"红色"。</p>
+</div>
+
+<h3>坐标系统回顾：从画布到GPU</h3>
+
+<p>还记得第1章的百分比坐标吗？在WebGPU中，坐标系统<strong>和画布稍有不同</strong>：</p>
+
+<table>
+<tr>
+<th></th><th>第1章 Canvas 2D</th><th>本章 WebGPU</th>
+</tr>
+<tr><td><strong>原点</strong></td><td>左上角</td><td><strong>屏幕中心</strong></td></tr>
+<tr><td><strong>x方向</strong></td><td>往右为正 (0到宽度)</td><td>往右为正 (-1到+1)</td></tr>
+<tr><td><strong>y方向</strong></td><td><strong>往下</strong>为正 (0到高度)</td><td><strong>往上</strong>为正 (-1到+1)</td></tr>
+<tr><td><strong>z方向</strong></td><td>没有</td><td>往屏幕外为正 (-1到+1)</td></tr>
+</table>
+
+<div class="analogy-box">
+<p>WebGPU的坐标系统其实<strong>更像我们第1章数学工具箱里学的方格纸</strong>：中心是(0,0)，往右x增大，往上y增大。范围是 -1 到 +1。画布坐标反而是"不标准"的那个——WebGPU的坐标和数学方格纸是一致的！</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：什么是GPU？为什么要用GPU？</h3>
+
+<p>在第1章，我们所有的绘图工作都由 <strong>CPU</strong>（中央处理器，就是电脑的"大脑"）完成。CPU是一个很聪明的"全才"——它什么都能做，但<strong>每次只能做一件事</strong>（或者很少几件事并行）。</p>
+
+<p><strong>GPU</strong>（图形处理器，就是"显卡"里的芯片）完全不同。它没有CPU那么"聪明"，但它有一个超级能力：<strong>同时做几千几万件简单的事情</strong>。</p>
+
+<div class="analogy-box">
+<p>想象你在《我的世界》里要给10000个方块刷油漆：</p>
+<ul>
+<li><strong>CPU</strong> 就像一个<strong>超级熟练的工匠</strong>——他技术精湛，什么都会，但他只有<strong>一双手</strong>。他得一个方块一个方块地刷，刷完第一个再刷第二个。刷10000个方块可能要很久。</li>
+<li><strong>GPU</strong> 就像一个<strong>10000人的刷漆大军</strong>——每个人只会做一件事（刷油漆），但10000个人<strong>同时开工</strong>。10000个方块几乎一瞬间就全刷完了！</li>
+</ul>
+<p>在图形学中，我们需要处理<strong>数百万个像素</strong>——每个像素的颜色都要计算。这种"大量重复的简单计算"正是GPU的强项。</p>
+</div>
+
+<p>那我们怎么"指挥"GPU工作呢？浏览器提供了一个工具叫 <strong>WebGPU</strong>。你可以把WebGPU想象成<strong>"GPU使用许可证"</strong>——有了它，你就可以在网页中直接给GPU下达指令。</p>
+
+<h3>C2：第一次启动GPU——获取WebGPU设备</h3>
+
+<p>要用GPU画图，我们需要先"打开GPU的大门"。这需要几个步骤：</p>
+
+<pre><code>// ===== 步骤1：获取WebGPU适配器（Adapter）=====
+// "适配器"就是你电脑里显卡的"名片"。
+// 这一步问浏览器："你的电脑有支持WebGPU的显卡吗？"
+var adapter = await navigator.gpu.requestAdapter();
+
+// 逐行解释：
+// navigator.gpu          → 浏览器提供的WebGPU入口（"GPU服务台"）
+// .requestAdapter()      → "请给我显卡的名片"
+// await                  → "等一下，我去问问浏览器"（因为问浏览器需要时间）
+// var adapter            → 把拿到的"名片"存到 adapter 这个盒子里
+//
+// 如果你的浏览器不支持WebGPU（比如旧版浏览器），
+// adapter 会是 null（空的），后面就不能继续了。
+
+// ===== 步骤2：获取WebGPU设备（Device）=====
+// "设备"就是你和GPU之间的"通信通道"。
+// 拿到设备后，你就可以给GPU下达各种指令了。
+var device = await adapter.requestDevice();
+
+// 逐行解释：
+// adapter.requestDevice() → "请给我一个和GPU通信的通道"
+// await                   → 等待GPU准备好
+// var device              → 把通信通道存到 device 这个盒子里
+//
+// 从现在开始，device 就是你和GPU之间的"对讲机"。
+// 所有要GPU做的事情，都通过 device 来下达命令。</code></pre>
+
+<div class="analogy-box">
+<p>这个过程就像你在《我的世界》里搭建一个<strong>红石控制中心</strong>：</p>
+<ul>
+<li><strong>adapter（适配器）</strong>= 检查你有没有红石材料（确认硬件支持）</li>
+<li><strong>device（设备）</strong>= 搭好红石线路（建立通信通道）</li>
+</ul>
+<p>搭好之后，你就可以通过红石信号（device）来控制远处的机器（GPU）了。</p>
+</div>
+
+<h3>C3：编写第一个WGSL着色器</h3>
+
+<p>现在我们有了和GPU通信的通道（device），接下来要给GPU写一份"工作指南"——也就是<strong>着色器</strong>。</p>
+
+<div class="analogy-box">
+<p>着色器（Shader）是什么？想象你在《我的世界》里雇了一个<strong>建筑工人</strong>（GPU）。你要教他怎么盖房子。你不会一个方块一个方块地告诉他放哪里——你会给他一份<strong>建筑图纸</strong>（着色器），让他按照图纸自己去盖。</p>
+<p>着色器就是这样一份"图纸"：它是一段<strong>运行在GPU上的小程序</strong>，告诉GPU"对于每一个顶点/像素，应该怎么处理"。</p>
+</div>
+
+<p>WGSL（WebGPU Shading Language）是WebGPU专用的编程语言。让我们来写最简单的着色器：</p>
+
+<pre><code>// ===== WGSL着色器代码 =====
+// 这段代码不是在CPU上运行的，而是在GPU上运行的！
+// 就像你写了一封信寄给远方的建筑工人（GPU），让他按照信里的指示工作。
+
+// --- 顶点着色器 ---
+// "顶点着色器"负责确定三角形的三个角应该画在屏幕的什么位置。
+// 就像建筑工人确定每根柱子应该立在哪个格子上。
+@vertex
+fn vertexMain(@location(0) pos: vec2&lt;f32&gt;) -> @builtin(position) vec4&lt;f32&gt; {
+    // pos 是从CPU传来的顶点坐标（比如 (0.0, 0.5)）
+    // 我们把它"扩展"成4个数的坐标，加上 z=0.0 和 w=1.0
+    // （GPU需要4个数的坐标，z是深度，w是"齐次坐标"——后面会讲）
+    return vec4&lt;f32&gt;(pos.x, pos.y, 0.0, 1.0);
+}
+
+// 逐行解释：
+// @vertex
+//   这是一个"标签"，告诉GPU："这是一个顶点着色器"。
+//   就像在文档上贴一个"顶点处理"的标签。
+//
+// fn vertexMain(...)
+//   定义一个叫 vertexMain 的函数。
+//   "fn" 是 function（函数）的缩写。
+//   函数就像一个"加工机器"：你放进去原料，它吐出成品。
+//
+// @location(0) pos: vec2&lt;f32&gt;
+//   这是输入参数。@location(0) 表示"从第0号数据通道读取数据"。
+//   pos 是变量名。vec2&lt;f32&gt; 表示"两个小数组成的包"（x和y坐标）。
+//
+// -> @builtin(position) vec4&lt;f32&gt;
+//   这是输出。-> 表示"返回"。
+//   @builtin(position) 表示"这是GPU内置的位置输出"——
+//   GPU看到这个标签就知道："哦，这个返回值是顶点的屏幕位置"。
+//   vec4&lt;f32&gt; 表示"四个小数组成的包"（x, y, z, w）。
+//
+// return vec4&lt;f32&gt;(pos.x, pos.y, 0.0, 1.0);
+//   把输入的2D坐标 (x, y) 转换成GPU需要的4D坐标 (x, y, 0, 1)。
+//   pos.x = 横坐标，pos.y = 纵坐标
+//   0.0 = 深度（我们暂时不用深度，放0就行）
+//   1.0 = 齐次坐标（固定填1，后面第6章会详细讲）
+
+// --- 片元着色器 ---
+// "片元着色器"负责确定三角形内部每个像素应该显示什么颜色。
+// 就像建筑工人确定每面墙应该刷什么颜色的漆。
+@fragment
+fn fragmentMain() -> @location(0) vec4&lt;f32&gt; {
+    // 返回颜色：vec4(红, 绿, 蓝, 透明度)
+    // 1.0, 0.0, 0.0 = 纯红色（RGB: 红100%, 绿0%, 蓝0%）
+    // 1.0 = 完全不透明
+    return vec4&lt;f32&gt;(1.0, 0.0, 0.0, 1.0);
+}
+
+// 逐行解释：
+// @fragment
+//   告诉GPU："这是一个片元着色器"。
+//   "片元"就是"像素的前身"——GPU还没最终确定颜色时的中间状态。
+//
+// fn fragmentMain()
+//   这个函数没有输入参数（因为颜色是固定的，不需要外部数据）。
+//
+// -> @location(0) vec4&lt;f32&gt;
+//   返回4个小数：(红, 绿, 蓝, 透明度)。
+//   @location(0) 表示"输出到第0号颜色通道"。
+//
+// return vec4&lt;f32&gt;(1.0, 0.0, 0.0, 1.0);
+//   返回纯红色，完全不透明。
+//   就像工人说："所有墙面都刷红色！"</code></pre>
+
+<div class="tip-box">
+<p><strong>顶点着色器 vs 片元着色器——分工不同！</strong></p>
+<ul>
+<li><strong>顶点着色器</strong>：决定三角形的<strong>三个角在屏幕上的位置</strong>（"柱子立在哪"）</li>
+<li><strong>片元着色器</strong>：决定三角形内部<strong>每个像素的颜色</strong>（"墙刷什么色"）</li>
+</ul>
+<p>GPU的工作流程是：先跑顶点着色器确定位置 → 再跑片元着色器填充颜色。就像盖房子：先搭框架，再刷油漆。</p>
+</div>
+
+<h3>C4：组装GPU流水线</h3>
+
+<p>有了着色器代码，我们需要把它和一些配置信息组装成一个<strong>渲染管线</strong>（Render Pipeline）。渲染管线就像工厂的<strong>流水线</strong>——原料（顶点数据）从一头进去，成品（彩色三角形）从另一头出来。</p>
+
+<pre><code>// ===== 步骤3：把WGSL代码编译成GPU能理解的格式 =====
+// GPU不能直接读懂WGSL文本，需要先"编译"成GPU的机器语言。
+// 就像你写了一封中文信寄给只会英文的工人，需要先翻译成英文。
+
+var shaderModule = device.createShaderModule({
+    // label 是给这个着色器模块起的名字（方便调试时识别）
+    label: "我的第一个着色器",
+    // code 就是我们写的WGSL代码（上面那段）
+    code: `
+        @vertex
+        fn vertexMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
+            return vec4<f32>(pos.x, pos.y, 0.0, 1.0);
+        }
+        
+        @fragment
+        fn fragmentMain() -> @location(0) vec4<f32> {
+            return vec4<f32>(1.0, 0.0, 0.0, 1.0);
+        }
+    `
+});
+// 逐行解释：
+// device.createShaderModule({...}) → 用GPU通信通道(device)创建一个着色器模块
+// label: "..."                     → 给模块起名字（调试用，不影响功能）
+// code: `...`                      → WGSL代码文本（用反引号 ` 包围多行文本）
+//
+// 这一步完成后，shaderModule 就是GPU可以理解的"编译后的图纸"了。
+
+// ===== 步骤4：创建渲染管线 =====
+// 渲染管线把着色器、顶点数据格式等信息"打包"在一起。
+// 就像把建筑图纸、材料清单、施工规范装进一个文件夹里。
+
+var pipeline = device.createRenderPipeline({
+    label: "三角形管线",
+    layout: "auto",    // 让GPU自动处理布局（后面会讲自定义布局）
+    
+    // --- 顶点着色器配置 ---
+    vertex: {
+        module: shaderModule,         // 使用我们刚创建的着色器模块
+        entryPoint: "vertexMain",     // 使用着色器中叫 vertexMain 的函数
+        buffers: [{
+            // 告诉GPU顶点数据的格式
+            arrayStride: 2 * 4,       // 每个顶点占多少字节
+                                       // 2个float × 4字节/float = 8字节
+                                       // 就像告诉工人："每根柱子的说明书占8个字节"
+            attributes: [{
+                shaderLocation: 0,     // 对应着色器中的 @location(0)
+                offset: 0,            // 数据从第0字节开始
+                format: "float32x2"   // 每个顶点是2个32位小数（x和y）
+                                       // 就像告诉工人："每份数据包含横纵两个坐标"
+            }]
+        }]
+    },
+    
+    // --- 片元着色器配置 ---
+    fragment: {
+        module: shaderModule,         // 使用同一个着色器模块
+        entryPoint: "fragmentMain",   // 使用着色器中叫 fragmentMain 的函数
+        targets: [{
+            format: navigator.gpu.getPreferredCanvasFormat()
+            // 告诉GPU输出颜色的格式（和画布的格式匹配）
+            // 就像告诉工人："用和墙面一样的涂料品牌"
+        }]
+    }
+});
+// 逐行解释：
+// device.createRenderPipeline({...}) → 创建渲染管线
+// layout: "auto"                     → 让GPU自动计算数据布局
+// vertex.module                      → 顶点着色器用哪个模块
+// vertex.entryPoint                  → 用模块中的哪个函数
+// vertex.buffers                     → 描述顶点数据的格式
+//   arrayStride                      → 每个顶点数据占多少字节
+//   attributes                       → 每个顶点包含哪些数据
+//     shaderLocation: 0              → 对应 @location(0)
+//     format: "float32x2"           → 2个小数（x和y坐标）
+// fragment.module                    → 片元着色器用哪个模块
+// fragment.entryPoint                → 用模块中的哪个函数
+// fragment.targets                   → 输出格式</code></pre>
+
+<div class="warn-box">
+<p><strong>arrayStride: 2 * 4 是怎么算的？</strong>每个顶点有2个坐标值（x和y），每个坐标值是一个32位浮点数（float），一个float占4个字节。所以：2个值 × 4字节 = 8字节。这就是"步长"——GPU每读8字节就知道"这是一个新顶点"。就像乐高说明书上写着"每8行描述一个积木"。</p>
+</div>
+
+<h3>C5：准备顶点数据并开始绘制！</h3>
+
+<p>管线组装好了，现在需要把三角形的三个顶点坐标<strong>送到GPU的内存里</strong>，然后下达"画！"的命令。</p>
+
+<pre><code>// ===== 步骤5：创建顶点缓冲区，把三角形坐标送给GPU =====
+// "顶点缓冲区"就是GPU内部的一块内存，用来存放顶点坐标数据。
+// 就像把乐高说明书放在工人伸手就能拿到的地方。
+
+// 三角形的三个顶点坐标（百分比坐标，-1到+1）
+// 顶点1: (0.0, 0.5)   —— 正上方
+// 顶点2: (0.5, -0.5)   —— 右下
+// 顶点3: (-0.5, -0.5)  —— 左下
+var vertexData = new Float32Array([
+    0.0,  0.5,    // 顶点1的 x, y
+    0.5, -0.5,    // 顶点2的 x, y
+   -0.5, -0.5     // 顶点3的 x, y
+]);
+// 逐行解释：
+// new Float32Array([...]) → 创建一个存储小数的数组。
+//   "Float32"表示"32位浮点数"（就是普通小数）。
+//   "Array"表示"数组"（一排连续的数字）。
+//   就像把三个顶点的坐标写在一张纸上：
+//   ┌──────┬──────┬──────┬──────┬──────┬──────┐
+//   │ 0.0  │ 0.5  │ 0.5  │ -0.5 │ -0.5 │ -0.5 │
+//   │ 顶点1.x │ 顶点1.y │ 顶点2.x │ 顶点2.y │ 顶点3.x │ 顶点3.y │
+//   └──────┴──────┴──────┴──────┴──────┴──────┘
+
+var vertexBuffer = device.createBuffer({
+    label: "三角形顶点缓冲区",
+    size: vertexData.byteLength,     // 缓冲区大小 = 数据的字节数
+    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+    // usage 告诉GPU这个缓冲区的用途：
+    //   VERTEX   → "这块内存用来存顶点数据"
+    //   COPY_DST → "允许从CPU往这块内存复制数据"
+});
+// 逐行解释：
+// device.createBuffer({...}) → 在GPU内存中创建一块缓冲区
+// size: vertexData.byteLength → 大小刚好够存我们的三角形数据
+// usage: ... | ...           → 可以同时有多个用途（用 | 连接）
+
+// 把三角形坐标数据从CPU复制到GPU缓冲区
+device.queue.writeBuffer(vertexBuffer, 0, vertexData);
+// 逐行解释：
+// device.queue   → GPU的"任务队列"（GPU要做的事情排队的地方）
+// .writeBuffer   → "往缓冲区里写数据"
+// vertexBuffer   → 目标：我们刚创建的GPU缓冲区
+// 0              → 从第0字节开始写
+// vertexData     → 要写入的数据（三角形坐标）
+
+// ===== 步骤6：配置画布并开始渲染！=====
+
+// 获取画布
+var canvas = document.getElementById("gpuCanvas");
+
+// 获取WebGPU上下文（和Canvas 2D类似，但用的是GPU模式）
+var context = canvas.getContext("webgpu");
+
+// 配置画布上下文
+context.configure({
+    device: device,                    // 使用我们的GPU设备
+    format: navigator.gpu.getPreferredCanvasFormat(),
+    // 画布的像素格式（让GPU输出和画布格式匹配）
+});
+
+// ===== 步骤7：下达绘制命令！=====
+// 这是最激动人心的一步——我们终于要让GPU画出三角形了！
+
+function drawTriangle() {
+    // 获取当前画布上的"纹理"（可以理解为画布的"画面"）
+    var textureView = context.getCurrentTexture().createView();
+    
+    // 创建一个"渲染通道描述符"——告诉GPU这次绘制的设置
+    var renderPassDescriptor = {
+        label: "三角形渲染通道",
+        colorAttachments: [{
+            view: textureView,         // 画到哪里（画布的当前画面）
+            clearValue: [0.0, 0.0, 0.0, 1.0],
+            // 开始画之前先把画布清空成什么颜色
+            // [0.0, 0.0, 0.0, 1.0] = 纯黑色，完全不透明
+            // 就像先用黑漆把画布刷一遍
+            loadOp: "clear",           // "开始画之前先清空画布"
+            storeOp: "store"           // "画完后保存结果"
+        }]
+    };
+    
+    // 开始录制GPU命令
+    var encoder = device.createCommandEncoder();
+    // "命令编码器"就像一个录音机——
+    // 你把要GPU做的事情一条一条"录"进去，
+    // 最后一次性"播放"给GPU执行。
+    
+    // 开始渲染通道
+    var pass = encoder.beginRenderPass(renderPassDescriptor);
+    // "渲染通道"就是一次完整的绘画过程：
+    // 清空画布 → 设置管线 → 设置数据 → 画图 → 结束
+    
+    pass.setPipeline(pipeline);
+    // "使用这条渲染管线"——告诉GPU用我们组装好的"流水线"
+    
+    pass.setVertexBuffer(0, vertexBuffer);
+    // "把顶点数据放到0号通道"——告诉GPU三角形的坐标在哪里
+    
+    pass.draw(3);
+    // "画！"——命令GPU画3个顶点（一个三角形有3个顶点）。
+    // 就像对建筑工人说："按图纸，用这3根柱子，开始盖！"
+    
+    pass.end();
+    // 结束渲染通道
+    
+    // 提交所有命令给GPU执行
+    var commandBuffer = encoder.finish();
+    device.queue.submit([commandBuffer]);
+    // encoder.finish()  → "录完了，把录音带拿出来"
+    // device.queue.submit → "提交给GPU执行"
+    // 就像把施工命令书交给工人，工人开始干活！
+}
+
+// 执行绘制！
+drawTriangle();
+// 刷新浏览器后，你应该能在画布上看到一个红色的三角形！🎉</code></pre>
+
+<hr>
+
+<!-- ========== 互动演示 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示：GPU渲染的彩色三角形</h3>
+<p>下面就是上面代码的实际运行效果！如果一切正常，你应该看到一个<strong>红色三角形</strong>在黑色画布上。</p>
+<p style="font-size:14px; color:#8b949e;">（需要浏览器支持WebGPU——Chrome 113+、Edge 113+、Firefox Nightly）</p>
+<canvas id="gpuCanvas" width="500" height="400"></canvas>
+<div class="demo-output" id="gpuStatus">正在初始化WebGPU...</div>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务：把三角形从红色改成蓝色</h3>
+
+<p>在上面的着色器代码中，找到片元着色器的这一行：</p>
+<pre><code>return vec4&lt;f32&gt;(1.0, 0.0, 0.0, 1.0);</code></pre>
+<p>这一行的意思是"颜色 = (红100%, 绿0%, 蓝0%, 不透明)"——纯红色。</p>
+
+<p><strong>把它改成蓝色：</strong></p>
+<pre><code>return vec4&lt;f32&gt;(0.0, 0.0, 1.0, 1.0);</code></pre>
+<p>意思是"颜色 = (红0%, 绿0%, 蓝100%, 不透明)"——纯蓝色。</p>
+
+<p><strong>预期效果：</strong>三角形从红色变成蓝色。因为片元着色器是"刷漆工人"，你改了漆的颜色，所有墙面（像素）自然就换色了。</p>
+
+<div class="tip-box">
+<p><strong>试试其他颜色！</strong></p>
+<ul>
+<li>绿色：<code>vec4&lt;f32&gt;(0.0, 1.0, 0.0, 1.0)</code></li>
+<li>黄色：<code>vec4&lt;f32&gt;(1.0, 1.0, 0.0, 1.0)</code></li>
+<li>草绿色（《我的世界》草地色）：<code>vec4&lt;f32&gt;(0.3, 0.8, 0.2, 1.0)</code></li>
+<li>半透明红色：<code>vec4&lt;f32&gt;(1.0, 0.0, 0.0, 0.5)</code>（最后那个0.5就是50%透明度）</li>
+</ul>
+</div>
+</div>
+
+<!-- ========== 动手演示：颜色选择器 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示 2：实时改变三角形颜色</h3>
+<p>用下方的滑块调整RGB值，三角形颜色会<strong>实时变化</strong>！</p>
+<canvas id="colorCanvas" width="500" height="350"></canvas>
+<div style="margin-top:16px; text-align:left; max-width:400px; margin-left:auto; margin-right:auto;">
+  <label style="color:#ff4444;">红(R): <span id="rVal">1.0</span></label><br>
+  <input type="range" id="rSlider" min="0" max="100" value="100" style="width:100%;"><br>
+  <label style="color:#44ff44;">绿(G): <span id="gVal">0.0</span></label><br>
+  <input type="range" id="gSlider" min="0" max="100" value="0" style="width:100%;"><br>
+  <label style="color:#4488ff;">蓝(B): <span id="bVal">0.0</span></label><br>
+  <input type="range" id="bSlider" min="0" max="100" value="0" style="width:100%;"><br>
+</div>
+<div class="demo-output" id="colorOutput">当前颜色: vec4(1.0, 0.0, 0.0, 1.0) — 纯红色</div>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>静态顶点缓冲复用——乐高说明书放桌上，不再每次重写</h3>
+
+<p>在上面的代码中，我们做了一件很重要的事：<strong>把三角形的坐标数据一次性存入GPU缓冲区</strong>，然后每一帧绘制时只是引用这个缓冲区，而不是每次重新上传数据。</p>
+
+<div class="analogy-box">
+<p>想象你是一个《我的世界》建筑工人，你要反复盖同一栋房子：</p>
+<ul>
+<li><strong>没有优化的做法</strong>：每次盖房子前，工头都重新写一份建筑图纸给你。写图纸很费时间，而且图纸内容每次都一样——完全浪费！</li>
+<li><strong>优化后的做法</strong>：工头只写一次图纸，放在桌上。以后每次盖房子，直接看桌上的图纸就行，不用重新写。</li>
+</ul>
+<p>在代码中，<code>device.queue.writeBuffer(vertexBuffer, 0, vertexData)</code> 就是"写一次图纸"，<code>pass.setVertexBuffer(0, vertexBuffer)</code> 就是"看桌上的图纸"。</p>
+</div>
+
+<p>让我们看看这个优化在代码中是怎么体现的：</p>
+
+<pre><code>// ===== 优化前（低效做法）：每帧都重新上传顶点数据 =====
+function drawTriangleSlow() {
+    // 每帧都创建新的缓冲区并上传数据——很浪费！
+    var buffer = device.createBuffer({
+        size: vertexData.byteLength,
+        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+    });
+    device.queue.writeBuffer(buffer, 0, vertexData);
+    // ... 绘制代码 ...
+}
+
+// ===== 优化后（高效做法）：只上传一次，反复使用 =====
+// 在初始化阶段（程序启动时，只执行一次）：
+var vertexBuffer = device.createBuffer({
+    size: vertexData.byteLength,
+    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+});
+device.queue.writeBuffer(vertexBuffer, 0, vertexData);
+// ↑ 数据只上传一次
+
+// 在绘制阶段（每帧执行）：
+function drawTriangleFast() {
+    // ... 设置管线 ...
+    pass.setVertexBuffer(0, vertexBuffer);
+    // ↑ 只是引用已有的缓冲区，不重新上传数据
+    pass.draw(3);
+}
+
+// 性能对比（用浏览器开发者工具查看）：
+console.log("静态缓冲区已创建，大小: " + vertexData.byteLength + " 字节");
+console.log("每帧只需引用缓冲区，不需要重新上传数据");</code></pre>
+
+<p><strong>性能验证：</strong>打开浏览器开发者工具（F12），在Console中输入：</p>
+<pre><code>// 在Console中查看缓冲区信息
+console.log("顶点缓冲区大小: " + vertexData.byteLength + " 字节");
+// 应该输出: 顶点缓冲区大小: 24 字节
+// （6个float × 4字节/float = 24字节）
+//
+// 这24字节的数据只上传到GPU一次，
+// 之后每帧绘制时GPU直接从自己的内存中读取——
+// 比从CPU传过来快几千倍！</code></pre>
+
+<div class="tip-box">
+<p><strong>为什么这很重要？</strong>在后面的章节中，我们的场景会变得越来越复杂——成千上万个方块、每帧几万个三角形。如果每帧都重新上传所有数据，CPU和GPU之间的"通信管道"会堵塞，帧率会暴跌。把不变的数据只传一次、存在GPU自己的内存里，是最基本也最重要的优化。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："WebGPU初始化失败了，看不到三角形！"</h3>
+
+<p>最常见的原因是<strong>浏览器不支持WebGPU</strong>。请检查：</p>
+<ul>
+<li>你用的是 <strong>Chrome 113+</strong> 或 <strong>Edge 113+</strong> 吗？</li>
+<li>你的电脑有<strong>独立显卡</strong>或较新的<strong>集成显卡</strong>吗？</li>
+<li>如果用的是Firefox，需要 <strong>Firefox Nightly</strong> 版本并手动开启WebGPU。</li>
+</ul>
+<p>如果浏览器不支持，页面上的演示区域会显示红色错误信息。不用担心——<strong>代码逻辑是正确的</strong>，只是你的浏览器还不认识WebGPU。换一个支持的浏览器就好。</p>
+
+<h3>卡壳点 2："vec2、vec4 是什么意思？为什么要4个数？"</h3>
+
+<p><code>vec</code> 是 <strong>vector</strong>（向量）的缩写，意思就是"一组数字打包在一起"：</p>
+<ul>
+<li><code>vec2</code> = 2个数字的包（x, y）</li>
+<li><code>vec3</code> = 3个数字的包（x, y, z 或 R, G, B）</li>
+<li><code>vec4</code> = 4个数字的包（x, y, z, w 或 R, G, B, A）</li>
+</ul>
+<p>为什么顶点位置需要4个数而不是2个？因为GPU内部统一使用4个数的坐标系统（<strong>齐次坐标</strong>）。你只需要知道：<strong>2D坐标 (x, y) 传给GPU时要变成 (x, y, 0, 1)</strong>。后面的 z 填0（没有深度），w 填1（固定值）。具体的数学原理在第6章会详细讲。</p>
+
+<h3>卡壳点 3："着色器代码里的 @ 是什么意思？"</h3>
+
+<p><code>@</code> 在WGSL中叫<strong>属性</strong>（attribute），就像给代码贴"标签"。这些标签告诉GPU"这段代码有什么特殊含义"：</p>
+<ul>
+<li><code>@vertex</code> = "这是顶点着色器"</li>
+<li><code>@fragment</code> = "这是片元着色器"</li>
+<li><code>@location(0)</code> = "数据从第0号通道进出"</li>
+<li><code>@builtin(position)</code> = "这是GPU内置的位置输出"</li>
+</ul>
+<p>就像你在《我的世界》里给箱子贴标签："这个箱子放矿物"、那个箱子放食物"——标签本身不改变箱子里的东西，但帮你（和GPU）快速找到需要的东西。</p>
+
+<h3>卡壳点 4："await 是什么意思？为什么要等？"</h3>
+
+<p><code>await</code> 的意思是"等一下，让这件事先做完再继续"。为什么需要等？因为有些操作需要时间：</p>
+<ul>
+<li><code>requestAdapter()</code> 需要时间去检查你的电脑有没有合适的显卡</li>
+<li><code>requestDevice()</code> 需要时间去和GPU建立连接</li>
+</ul>
+<p>就像你在《我的世界》里用发射器发射物品——发射器需要时间准备好，你不能在它还没准备好时就按按钮。await 就是"等发射器亮绿灯再按"。</p>
+
+<hr>
+
+<!-- ========== 下一章预告 ========== -->
+<div class="nav-box">
+<h2>🔮 下一章预告</h2>
+<p>在这一章，我们成功地用 <strong>WebGPU + WGSL</strong> 在屏幕上画出了一个红色三角形！但你可能注意到，着色器里的代码看起来有点"奇怪"——<code>var</code>、<code>const</code>、<code>vec2&lt;f32&gt;</code> 这些都是什么？</p>
+<p>在<strong>第3章</strong>中，我们将：</p>
+<ul>
+<li>学习 <strong>WGSL的基础语法</strong>——变量（var）、常量（const）、向量（vec）</li>
+<li>用<strong>向量运算</strong>移动三角形的位置</li>
+<li>理解 <strong>const</strong> 在GPU中的性能优势</li>
+</ul>
+<p>准备好了吗？我们继续！🚀</p>
+</div>
+
+</div><!-- .container -->
+
+<!-- ============================================================ -->
+<!-- 互动演示的 JavaScript 代码                                      -->
+<!-- ============================================================ -->
+<script>
+// =====================================================
+// 演示1：GPU渲染的红色三角形
+// =====================================================
+(async function() {
+    var statusEl = document.getElementById("gpuStatus");
+    var canvas = document.getElementById("gpuCanvas");
+    
+    // 检查WebGPU是否可用
+    if (!navigator.gpu) {
+        statusEl.textContent = "❌ 你的浏览器不支持WebGPU。请使用 Chrome 113+ 或 Edge 113+。";
+        statusEl.className = "demo-output demo-error";
+        return;
+    }
+    
+    try {
+        // 步骤1：获取适配器
+        var adapter = await navigator.gpu.requestAdapter();
+        if (!adapter) {
+            statusEl.textContent = "❌ 无法获取WebGPU适配器。你的显卡可能不支持WebGPU。";
+            statusEl.className = "demo-output demo-error";
+            return;
+        }
+        
+        // 步骤2：获取设备
+        var device = await adapter.requestDevice();
+        
+        // 步骤3：配置画布
+        var context = canvas.getContext("webgpu");
+        var format = navigator.gpu.getPreferredCanvasFormat();
+        context.configure({ device: device, format: format });
+        
+        // 步骤4：创建着色器模块
+        var shaderModule = device.createShaderModule({
+            label: "三角形着色器",
+            code: `
+                @vertex
+                fn vertexMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
+                    return vec4<f32>(pos.x, pos.y, 0.0, 1.0);
+                }
+                @fragment
+                fn fragmentMain() -> @location(0) vec4<f32> {
+                    return vec4<f32>(1.0, 0.0, 0.0, 1.0);
+                }
+            `
+        });
+        
+        // 步骤5：创建渲染管线
+        var pipeline = device.createRenderPipeline({
+            label: "三角形管线",
+            layout: "auto",
+            vertex: {
+                module: shaderModule,
+                entryPoint: "vertexMain",
+                buffers: [{
+                    arrayStride: 2 * 4,
+                    attributes: [{ shaderLocation: 0, offset: 0, format: "float32x2" }]
+                }]
+            },
+            fragment: {
+                module: shaderModule,
+                entryPoint: "fragmentMain",
+                targets: [{ format: format }]
+            }
+        });
+        
+        // 步骤6：创建顶点缓冲区
+        var vertexData = new Float32Array([0.0, 0.5, 0.5, -0.5, -0.5, -0.5]);
+        var vertexBuffer = device.createBuffer({
+            label: "三角形顶点",
+            size: vertexData.byteLength,
+            usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+        });
+        device.queue.writeBuffer(vertexBuffer, 0, vertexData);
+        
+        // 步骤7：绘制！
+        var textureView = context.getCurrentTexture().createView();
+        var renderPassDescriptor = {
+            colorAttachments: [{
+                view: textureView,
+                clearValue: { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
+                loadOp: "clear",
+                storeOp: "store"
+            }]
+        };
+        
+        var encoder = device.createCommandEncoder();
+        var pass = encoder.beginRenderPass(renderPassDescriptor);
+        pass.setPipeline(pipeline);
+        pass.setVertexBuffer(0, vertexBuffer);
+        pass.draw(3);
+        pass.end();
+        device.queue.submit([encoder.finish()]);
+        
+        statusEl.textContent = "✅ GPU渲染成功！红色三角形已显示。缓冲区大小: " + vertexData.byteLength + " 字节";
+        
+    } catch (err) {
+        statusEl.textContent = "❌ WebGPU初始化出错: " + err.message;
+        statusEl.className = "demo-output demo-error";
+    }
+})();
+
+// =====================================================
+// 演示2：颜色选择器（实时改变三角形颜色）
+// =====================================================
+(async function() {
+    var canvas = document.getElementById("colorCanvas");
+    var output = document.getElementById("colorOutput");
+    
+    if (!navigator.gpu) {
+        output.textContent = "❌ 浏览器不支持WebGPU";
+        output.className = "demo-output demo-error";
+        return;
+    }
+    
+    try {
+        var adapter = await navigator.gpu.requestAdapter();
+        var device = await adapter.requestDevice();
+        var context = canvas.getContext("webgpu");
+        var format = navigator.gpu.getPreferredCanvasFormat();
+        context.configure({ device: device, format: format });
+        
+        // 创建一个 uniform 缓冲区来传颜色给着色器
+        var uniformBuffer = device.createBuffer({
+            size: 16, // vec4<f32> = 4 * 4 bytes
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+        });
+        
+        var shaderModule = device.createShaderModule({
+            code: `
+                @group(0) @binding(0) var<uniform> color: vec4<f32>;
+                
+                @vertex
+                fn vertexMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
+                    return vec4<f32>(pos.x, pos.y, 0.0, 1.0);
+                }
+                
+                @fragment
+                fn fragmentMain() -> @location(0) vec4<f32> {
+                    return color;
+                }
+            `
+        });
+        
+        var bindGroupLayout = device.createBindGroupLayout({
+            entries: [{
+                binding: 0,
+                visibility: GPUShaderStage.FRAGMENT,
+                buffer: { type: "uniform" }
+            }]
+        });
+        
+        var pipeline = device.createRenderPipeline({
+            layout: device.createPipelineLayout({ bindGroupLayouts: [bindGroupLayout] }),
+            vertex: {
+                module: shaderModule,
+                entryPoint: "vertexMain",
+                buffers: [{
+                    arrayStride: 2 * 4,
+                    attributes: [{ shaderLocation: 0, offset: 0, format: "float32x2" }]
+                }]
+            },
+            fragment: {
+                module: shaderModule,
+                entryPoint: "fragmentMain",
+                targets: [{ format: format }]
+            }
+        });
+        
+        var bindGroup = device.createBindGroup({
+            layout: bindGroupLayout,
+            entries: [{ binding: 0, resource: { buffer: uniformBuffer } }]
+        });
+        
+        var vertexData = new Float32Array([0.0, 0.6, 0.7, -0.5, -0.7, -0.5]);
+        var vertexBuffer = device.createBuffer({
+            size: vertexData.byteLength,
+            usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+        });
+        device.queue.writeBuffer(vertexBuffer, 0, vertexData);
+        
+        var currentColor = new Float32Array([1.0, 0.0, 0.0, 1.0]);
+        
+        function render() {
+            device.queue.writeBuffer(uniformBuffer, 0, currentColor);
+            var textureView = context.getCurrentTexture().createView();
+            var encoder = device.createCommandEncoder();
+            var pass = encoder.beginRenderPass({
+                colorAttachments: [{
+                    view: textureView,
+                    clearValue: { r: 0.05, g: 0.05, b: 0.08, a: 1.0 },
+                    loadOp: "clear",
+                    storeOp: "store"
+                }]
+            });
+            pass.setPipeline(pipeline);
+            pass.setVertexBuffer(0, vertexBuffer);
+            pass.setBindGroup(0, bindGroup);
+            pass.draw(3);
+            pass.end();
+            device.queue.submit([encoder.finish()]);
+        }
+        
+        function getColorName(r, g, b) {
+            if (r > 0.8 && g < 0.2 && b < 0.2) return "纯红色";
+            if (r < 0.2 && g > 0.8 && b < 0.2) return "纯绿色";
+            if (r < 0.2 && g < 0.2 && b > 0.8) return "纯蓝色";
+            if (r > 0.8 && g > 0.8 && b < 0.2) return "黄色";
+            if (r < 0.2 && g > 0.8 && b > 0.8) return "青色";
+            if (r > 0.8 && g < 0.2 && b > 0.8) return "紫色";
+            if (r > 0.8 && g > 0.8 && b > 0.8) return "白色";
+            if (r < 0.2 && g < 0.2 && b < 0.2) return "黑色";
+            return "自定义颜色";
+        }
+        
+        function updateColor() {
+            var r = parseInt(document.getElementById("rSlider").value) / 100;
+            var g = parseInt(document.getElementById("gSlider").value) / 100;
+            var b = parseInt(document.getElementById("bSlider").value) / 100;
+            currentColor[0] = r;
+            currentColor[1] = g;
+            currentColor[2] = b;
+            document.getElementById("rVal").textContent = r.toFixed(1);
+            document.getElementById("gVal").textContent = g.toFixed(1);
+            document.getElementById("bVal").textContent = b.toFixed(1);
+            output.textContent = "当前颜色: vec4(" + r.toFixed(1) + ", " + g.toFixed(1) + ", " + b.toFixed(1) + ", 1.0) — " + getColorName(r, g, b);
+            render();
+        }
+        
+        document.getElementById("rSlider").addEventListener("input", updateColor);
+        document.getElementById("gSlider").addEventListener("input", updateColor);
+        document.getElementById("bSlider").addEventListener("input", updateColor);
+        
+        render();
+    } catch (err) {
+        output.textContent = "❌ 出错: " + err.message;
+        output.className = "demo-output demo-error";
+    }
+})();
+</script>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>
+window.addEventListener("scroll", function() {
+    document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none";
+});
+</script>
+
+</body>
+</html>

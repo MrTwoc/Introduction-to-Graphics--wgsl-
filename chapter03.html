@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第3章：WGSL基础语法——变量、向量与常量 — 体素世界的光影之旅</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.9; font-size: 17px; }
+  .container { max-width: 920px; margin: 0 auto; padding: 40px 24px 100px; }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>第3章：WGSL基础语法——变量、向量与常量</h1>
+
+<!-- ========== 模块A ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第2章中，我们首次启动了WebGPU，编写了第一个WGSL着色器，用GPU渲染出了一个红色三角形。我们学会了WebGPU的初始化流程（adapter → device → shaderModule → pipeline → draw），理解了RGB颜色用三个0~1的小数表示，还实现了"静态顶点缓冲复用"优化——数据只上传一次，反复使用。我们还用 <code>requestAnimationFrame</code> 做了帧率计数器，理解了"每帧都重新画"的概念。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章，我们要学习WGSL语言的<strong>基础语法</strong>——就像学英语先学字母和单词。具体来说：</p>
+<ol>
+<li>学习 <strong>变量（var）</strong>和<strong>常量（const）</strong>的区别——哪些值可以改，哪些不能改</li>
+<li>学习 <strong>向量</strong>的"拆包"——怎么从一个 vec3 中取出第1个、第2个、第3个数字</li>
+<li>用<strong>向量加法</strong>移动三角形的位置——"先向右走几步，再向上走几步"</li>
+<li>用<strong>标量乘法</strong>缩放三角形——"把物体放大或缩小"</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>变量（var）</strong>——一个"可以改变内容的盒子"，里面放的值可以在程序运行时修改</li>
+<li><strong>常量（const）</strong>——一个"写死的盒子"，里面的值在程序开始前就确定了，永远不能改</li>
+<li><strong>let</strong>——另一种"不可变值"，在函数内部使用，运行时确定但确定后不能改</li>
+<li><strong>向量（vec）</strong>——"一组数字打包在一起"，vec2是2个数，vec3是3个数，vec4是4个数</li>
+<li><strong>向量分量</strong>——向量"包"里的每一个单独的数字，用 .x .y .z .w 来取</li>
+<li><strong>向量加法</strong>——两个向量对应位置的数字分别相加，结果是一个新向量</li>
+<li><strong>标量乘法</strong>——向量的每个分量都乘以同一个数，用于缩放</li>
+</ul>
+</div>
+
+<!-- ========== 模块B ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>向量的分量：拆开"数字包"</h3>
+
+<p>在第2章，我们学了 <code>vec2</code>、<code>vec3</code>、<code>vec4</code> 是"数字打包"。现在让我们学会怎么从包里<strong>取出每一个数字</strong>。</p>
+
+<p>打包在一起的每一个数字，叫做<strong>分量</strong>（component）。取分量的方法很简单：在变量名后面加一个点和字母：</p>
+
+<pre><code>// ===== 向量分量的取法 =====
+//
+// 假设我们有一个 vec3（3个数字的包）：
+var myPoint = vec3&lt;f32&gt;(3.0, 5.0, 7.0);
+//
+// 这个向量在内存中的样子：
+// ┌─────┬─────┬─────┐
+// │  x  │  y  │  z  │
+// │ 3.0 │ 5.0 │ 7.0 │
+// └─────┴─────┴─────┘
+//
+// 取出每一个分量：
+myPoint.x  → 3.0  （第1个数字，横坐标）
+myPoint.y  → 5.0  （第2个数字，纵坐标）
+myPoint.z  → 7.0  （第3个数字，高度坐标）
+//
+// 你也可以用 .r .g .b 来取（和 .x .y .z 完全等价）：
+myPoint.r  → 3.0  （第1个数字，红色通道）
+myPoint.g  → 5.0  （第2个数字，绿色通道）
+myPoint.b  → 7.0  （第3个数字，蓝色通道）
+//
+// .x/.y/.z 和 .r/.g/.b 是"同一扇门的两个名字"——
+// 当这个向量表示"位置"时，用 .x .y .z 更直观
+// 当这个向量表示"颜色"时，用 .r .g .b 更直观
+// 但它们取出来的值完全一样！
+
+// ===== vec4 的分量（4个数字的包）=====
+var myVec4 = vec4&lt;f32&gt;(1.0, 2.0, 3.0, 4.0);
+//
+// ┌─────┬─────┬─────┬─────┐
+// │  x  │  y  │  z  │  w  │
+// │ 1.0 │ 2.0 │ 3.0 │ 4.0 │
+// └─────┴─────┴─────┴─────┘
+//
+// .x .y .z .w → 位置坐标（w是"齐次坐标"，第6章会详细讲）
+// .r .g .b .a → 颜色（a是"透明度"，Alpha通道）
+//
+// vec4 的第四分量 .w 和 .a 是同一个东西：
+// 当表示位置时叫 .w（Weight，权重）
+// 当表示颜色时叫 .a（Alpha，透明度）</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：快递包裹</strong></p>
+<p>想象你收到一个<strong>快递包裹</strong>，里面有三样东西：一本书（x）、一支笔（y）、一块橡皮（z）。"拆包"就是打开包裹，把每样东西单独拿出来。向量的 .x .y .z 就是"拆包"的方法——从一组数字中取出你需要的那一个。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：三兄弟的身高</strong></p>
+<p>想象你记录了三兄弟的身高：<code>vec3(170.0, 165.0, 180.0)</code>。要查老大的身高，用 <code>.x</code>（或 <code>[0]</code>）；查老二的身高，用 <code>.y</code>（或 <code>[1]</code>）；查老三的身高，用 <code>.z</code>（或 <code>[2]</code>）。向量就是"把一组相关的数字放在一起"，方便你用名字（.x）或编号（[0]）来查找。</p>
+</div>
+
+<h3>向量加法：先向右走几步，再向上走几步</h3>
+
+<p>向量加法是图形学中最常用的操作之一。它的规则非常简单：<strong>两个向量对应位置的数字分别相加</strong>。</p>
+
+<pre><code>// ===== 向量加法的计算过程 =====
+//
+//   vec3(1.0, 2.0, 3.0) + vec3(0.5, 0.5, 0.0)
+//
+//   = vec3(1.0+0.5, 2.0+0.5, 3.0+0.0)
+//
+//   = vec3(1.5, 2.5, 3.0)
+//
+// 就像这样逐个位置相加：
+//   第1个位置：1.0 + 0.5 = 1.5
+//   第2个位置：2.0 + 0.5 = 2.5
+//   第3个位置：3.0 + 0.0 = 3.0
+//
+// 注意：只能两个"大小一样"的向量相加！
+// vec2 + vec2 ✅（都是2个数）
+// vec3 + vec3 ✅（都是3个数）
+// vec2 + vec3 ❌（2个数和3个数不能直接加——就像你不能把"2个苹果"和"3个橘子"直接相加）</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：在地图上走路</strong></p>
+<p>想象你在《我的世界》的一张地图上。你从出生点 (0, 0) 出发：</p>
+<ul>
+<li>第一步：你往<strong>右走3格，上走2格</strong>——这是一个位移 "vec2(3, 2)"</li>
+<li>第二步：你再往<strong>右走1格，上走1格</strong>——这是另一个位移 "vec2(1, 1)"</li>
+<li>两步加起来：你总共往<strong>右走了4格，上走了3格</strong>——"vec2(3+1, 2+1) = vec2(4, 3)"</li>
+</ul>
+<p><strong>向量加法就是"把两段路合在一起"</strong>。在着色器里，我们用向量加法来<strong>移动物体的位置</strong>——把"原始位置"加上"偏移量"，就得到"新位置"。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：搭积木的高度</strong></p>
+<p>想象你在《我的世界》里搭一座塔。第一层积木高10格，第二层积木高8格，第三层积木高12格。总高度 = 10 + 8 + 12 = 30格。如果用向量来表示每层的"额外高度贡献"，那就是向量加法——把每层的高度"叠加"起来。</p>
+</div>
+
+<h3>标量乘法：把物体放大或缩小</h3>
+
+<p>除了加法，向量还支持<strong>标量乘法</strong>——"每个分量都乘以同一个数"：</p>
+
+<pre><code>// ===== 标量乘法的计算过程 =====
+//
+//   vec3(1.0, 2.0, 3.0) * 2.0
+//
+//   = vec3(1.0*2.0, 2.0*2.0, 3.0*2.0)
+//
+//   = vec3(2.0, 4.0, 6.0)
+//
+// 就像这样每个位置都乘以同一个数：
+//   第1个位置：1.0 × 2.0 = 2.0
+//   第2个位置：2.0 × 2.0 = 4.0
+//   第3个位置：3.0 × 2.0 = 6.0
+//
+// 在图形学中的含义：
+//   乘以 2.0 → 物体变大2倍（每个方向都变大）
+//   乘以 0.5 → 物体缩小到一半（每个方向都缩小）
+//   乘以 1.0 → 大小不变（乘以1等于没乘）
+//   乘以 -1.0 → 物体翻转到对面（镜像效果）</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：缩放一张地图</strong></p>
+<p>想象你有一张《我的世界》的小地图，上面标着你的建筑位置。现在你想把地图<strong>放大2倍</strong>——地图上每个点离中心的距离都会变成2倍。标量乘法就是这个"放大/缩小"操作：每个坐标值都乘以同一个倍数。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：var、let 和 const——三种"盒子"</h3>
+
+<p>在WGSL中，存放数据有三种方式。它们的区别很重要——就像《我的世界》里不同类型的容器有不同的用途：</p>
+
+<table>
+<tr><th></th><th>var（变量）</th><th>let（局部常量）</th><th>const（编译常量）</th></tr>
+<tr><td><strong>能改吗？</strong></td><td>✅ 能改（可以重新赋值）</td><td>❌ 不能改（确定后不能变）</td><td>❌ 不能改（写死的）</td></tr>
+<tr><td><strong>什么时候确定值？</strong></td><td>程序运行时（每帧都可能变）</td><td>函数运行时（确定后不变）</td><td>程序编译时（运行之前）</td></tr>
+<tr><td><strong>GPU怎么处理？</strong></td><td>每帧都要从内存读取</td><td>函数内计算一次</td><td>编译时直接把数字嵌入代码</td></tr>
+<tr><td><strong>速度</strong></td><td>较慢（要从内存读取）</td><td>较快（函数内局部）</td><td>最快（数字已经在代码里）</td></tr>
+<tr><td><strong>声明位置</strong></td><td>函数内外都行</td><td>只能在函数内部</td><td>通常在函数外部（全局）</td></tr>
+<tr><td><strong>类比</strong></td><td>玩家背包（随时可以换东西）</td><td>写在纸条上的数字（看过就定了）</td><td>刻在石碑上的规则（永远不变）</td></tr>
+</table>
+
+<pre><code>// ===== var（变量）：可以改变的值 =====
+var offset = vec2&lt;f32&gt;(0.0, 0.0);
+// "offset 目前是 (0, 0)，但后面可能会变。"
+// 就像玩家的位置——每时每刻都在变化。
+
+offset = vec2&lt;f32&gt;(0.5, 0.3);
+// "把 offset 改成 (0.5, 0.3)。"
+// 这是合法的，因为 offset 是 var（可变的）。
+// 就像玩家走了一步，位置变了。
+
+offset = vec2&lt;f32&gt;(0.8, 0.1);
+// "再把 offset 改成 (0.8, 0.1)。"
+// 又改了一次——var 可以无限次修改。
+
+// ===== let（局部常量）：确定后不能改 =====
+fn myFunction() {
+    let tempPos = vec2&lt;f32&gt;(0.3, 0.2);
+    // "tempPos 就是 (0.3, 0.2)，之后不能再改。"
+    // 就像你在纸上记下一个数字——记下来就不能涂改了。
+    
+    // tempPos = vec2&lt;f32&gt;(0.5, 0.5);
+    // ❌ 这行会报错！不能修改 let！
+    // 就像你不能涂改已经写在纸上的数字。
+}
+
+// ===== const（编译常量）：写死的数字，永远不变 =====
+const PI = 3.14159;
+// "PI 就是 3.14159，永远不变。"
+// 就像《我的世界》里一天永远是20分钟——这是游戏规则，改不了。
+
+const MY_COLOR = vec3&lt;f32&gt;(0.3, 0.8, 0.2);
+// "MY_COLOR 就是草绿色，永远不变。"
+// 就像僵尸永远是绿色的——这个颜色是固定的。
+
+// MY_COLOR = vec3&lt;f32&gt;(1.0, 0.0, 0.0);
+// ❌ 这行会报错！不能修改 const！
+// 就像你不能修改游戏规则——一天不能变成30分钟。</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》的三种存储方式</strong></p>
+<ul>
+<li><strong>var</strong> 就像<strong>玩家的背包</strong>——你随时可以放东西进去、拿出来、换成别的。背包里的东西每时每刻都在变化。</li>
+<li><strong>let</strong> 就像<strong>写在纸条上的坐标</strong>——你找到了一个矿洞，把坐标记在纸条上。纸条上的数字不能改（写错了就只能扔掉重写），但你可以用它来定位。</li>
+<li><strong>const</strong> 就像<strong>游戏规则手册</strong>——"一天是20分钟"、"重力让方块往下掉"。这些规则在游戏开始前就定好了，玩家永远不能改。</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：厨房里的容器</strong></p>
+<ul>
+<li><strong>var</strong> 就像<strong>搅拌碗</strong>——你可以不断往里面加材料、倒出来、换新的。碗里的东西一直在变。</li>
+<li><strong>let</strong> 就像<strong>量杯里量好的水</strong>——你量了200毫升水，这个量确定了就不能改（你不能让量杯里的水凭空变多）。但你可以用这200毫升水去做不同的菜。</li>
+<li><strong>const</strong> 就像<strong>刻在量杯上的刻度线</strong>——"这里是200毫升的标记"，这个标记永远不会变。它是制作量杯时就刻好的。</li>
+</ul>
+</div>
+
+<h3>C2：向量运算——让三角形"走"起来</h3>
+
+<p>现在让我们用向量加法来<strong>移动三角形的位置</strong>！</p>
+
+<p>在第2章的顶点着色器中，我们是直接返回顶点坐标的：</p>
+<pre><code>// 第2章的写法（没有偏移）：
+return vec4&lt;f32&gt;(pos.x, pos.y, 0.0, 1.0);
+// 直接返回原始坐标，三角形在中心位置</code></pre>
+
+<p>如果我们想把整个三角形<strong>往右移0.3，往上移0.2</strong>，只需要在返回之前<strong>加上一个偏移量</strong>：</p>
+
+<pre><code>// ===== 新版顶点着色器——三角形可以移动了！=====
+@vertex
+fn vertexMain(@location(0) pos: vec2&lt;f32&gt;) -> @builtin(position) vec4&lt;f32&gt; {
+    // 第1步：定义偏移量（三角形要移动多远）
+    let offset = vec2&lt;f32&gt;(0.3, 0.2);
+    // "let" 表示这是一个不可变值——偏移量是固定的
+    // vec2&lt;f32&gt;(0.3, 0.2) = 创建一个包含两个小数的包
+    // 0.3 = 往右移0.3（x方向）
+    // 0.2 = 往上移0.2（y方向）
+    
+    // 第2步：向量加法——原始坐标 + 偏移量 = 新坐标
+    let newPos = pos + offset;
+    // pos 是原始坐标，比如 (0.0, 0.5)
+    // offset 是偏移量 (0.3, 0.2)
+    // newPos = (0.0+0.3, 0.5+0.2) = (0.3, 0.7)
+    // 就像"从出生点往右走3格再往上走2格"
+    
+    // 第3步：返回新位置（4D坐标格式）
+    return vec4&lt;f32&gt;(newPos.x, newPos.y, 0.0, 1.0);
+    // newPos.x = 0.3（新的横坐标）
+    // newPos.y = 0.7（新的纵坐标）
+    // 0.0 = 深度（我们暂时不用）
+    // 1.0 = 齐次坐标（固定填1）
+}</code></pre>
+
+<h3>C3：更多向量运算——缩放</h3>
+
+<p>除了加法，向量还支持<strong>标量乘法</strong>——"每个分量都乘以一个数"，这可以用来<strong>放大或缩小</strong>物体：</p>
+
+<pre><code>// ===== 在着色器中使用缩放 =====
+@vertex
+fn vertexMain(@location(0) pos: vec2&lt;f32&gt;) -> @builtin(position) vec4&lt;f32&gt; {
+    // 定义缩放比例
+    let scale = 0.5;
+    // 0.5 = 缩小到一半
+    // 2.0 = 放大到2倍
+    // 1.0 = 大小不变
+    
+    // 定义偏移量
+    let offset = vec2&lt;f32&gt;(0.3, 0.2);
+    
+    // 先缩放，再偏移
+    let newPos = pos * scale + offset;
+    // pos * scale = 每个坐标值都乘以0.5（缩小到一半）
+    // + offset = 再加上偏移量（移动位置）
+    //
+    // 举例：假设 pos = (0.6, 0.4)
+    // 第1步（缩放）：(0.6*0.5, 0.4*0.5) = (0.3, 0.2)
+    // 第2步（偏移）：(0.3+0.3, 0.2+0.2) = (0.6, 0.4)
+    // 结果：三角形缩小到一半，然后移到了 (0.6, 0.4) 的位置
+    
+    return vec4&lt;f32&gt;(newPos.x, newPos.y, 0.0, 1.0);
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：先缩放再偏移 vs 先偏移再缩放</strong></p>
+<p>在《我的世界》里想象你搭了一个小房子（三角形）：</p>
+<ul>
+<li><strong>先缩放再偏移</strong>：先把房子缩小，再搬到新位置。房子变小了，位置是你指定的新位置。</li>
+<li><strong>先偏移再缩放</strong>：先把房子搬到新位置，再缩小。但注意——<strong>偏移量也会被放大/缩小</strong>！如果你偏移了0.3，再缩放2倍，偏移就变成了0.6。</li>
+</ul>
+<p>通常我们<strong>先缩放再偏移</strong>——这样偏移量不受缩放影响，更直观。就像你先把积木缩小，再放到桌上的指定位置——放的位置就是你想要的位置，不会因为缩小而改变。</p>
+</div>
+
+<h3>C4：完整的偏移+缩放着色器代码</h3>
+
+<p>让我们把所有代码整合在一起，写出一个<strong>完整的、可运行的</strong>着色器：</p>
+
+<pre><code>// ===== 完整的WGSL着色器代码（带偏移和缩放）=====
+var shaderCode = `
+    // 顶点着色器
+    @vertex
+    fn vertexMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
+        // 缩放比例（0.5 = 缩小到一半）
+        let scale = 0.5;
+        
+        // 偏移量（往右0.3，往上0.2）
+        let offset = vec2<f32>(0.3, 0.2);
+        
+        // 先缩放，再偏移
+        let newPos = pos * scale + offset;
+        
+        // 返回4D坐标
+        return vec4<f32>(newPos.x, newPos.y, 0.0, 1.0);
+    }
+    
+    // 片元着色器
+    @fragment
+    fn fragmentMain() -> @location(0) vec4<f32> {
+        // 草绿色——《我的世界》草地的颜色
+        return vec4<f32>(0.3, 0.8, 0.2, 1.0);
+    }
+`;
+// 逐行解释：
+// @vertex                    → "这是顶点着色器"
+// fn vertexMain(...)         → 定义顶点着色器函数
+// @location(0) pos: vec2<f32> → 从第0号通道读取顶点坐标
+// let scale = 0.5            → 定义缩放比例（let不可变）
+// let offset = vec2(...)     → 定义偏移量（let不可变）
+// let newPos = pos*scale+offset → 先缩放再偏移
+// return vec4(...)           → 返回变换后的坐标
+// @fragment                  → "这是片元着色器"
+// fn fragmentMain()          → 定义片元着色器函数
+// return vec4(0.3,0.8,0.2,1.0) → 返回草绿色</code></pre>
+
+<hr>
+
+<!-- ========== 互动演示1 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示 1：偏移和缩放三角形</h3>
+<p>拖动滑块改变偏移量和缩放比例，观察三角形的变化！</p>
+<canvas id="demoCanvas" width="500" height="400"></canvas>
+<div style="margin-top:16px; text-align:left; max-width:420px; margin-left:auto; margin-right:auto;">
+  <label style="color:#ffa657;">水平偏移(X): <span id="oxVal">0.00</span></label><br>
+  <input type="range" id="oxSlider" min="-80" max="80" value="0" style="width:100%;"><br>
+  <label style="color:#ffa657;">垂直偏移(Y): <span id="oyVal">0.00</span></label><br>
+  <input type="range" id="oySlider" min="-80" max="80" value="0" style="width:100%;"><br>
+  <label style="color:#79c0ff;">缩放比例: <span id="scVal">1.00</span></label><br>
+  <input type="range" id="scSlider" min="20" max="200" value="100" style="width:100%;"><br>
+</div>
+<div class="demo-output" id="demoInfo">着色器: pos × 1.00 + (0.00, 0.00)</div>
+</div>
+
+<hr>
+
+<!-- ========== 模块D ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：修改偏移量，让三角形移到左上角</h3>
+
+<p>在着色器中找到偏移量的定义：</p>
+<pre><code>let offset = vec2&lt;f32&gt;(0.3, 0.2);</code></pre>
+
+<p>把偏移量改成 <strong>(-0.5, 0.5)</strong>：</p>
+<pre><code>let offset = vec2&lt;f32&gt;(-0.5, 0.5);</code></pre>
+
+<p><strong>预期效果：</strong>三角形会从中心移到<strong>左上角</strong>。因为 x=-0.5 是往左移，y=0.5 是往上移。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：修改缩放比例，让三角形放大到2倍</h3>
+
+<p>在着色器中找到缩放比例的定义：</p>
+<pre><code>let scale = 0.5;</code></pre>
+
+<p>把缩放比例改成 <strong>2.0</strong>：</p>
+<pre><code>let scale = 2.0;</code></pre>
+
+<p><strong>预期效果：</strong>三角形变得很大——可能会超出画布范围！因为2倍放大意味着每个坐标值都乘以2，三角形的大小翻倍了。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3：交换缩放和偏移的顺序</h3>
+
+<p>找到这一行：</p>
+<pre><code>let newPos = pos * scale + offset;</code></pre>
+
+<p>改成先偏移再缩放：</p>
+<pre><code>let newPos = (pos + offset) * scale;</code></pre>
+
+<p><strong>预期效果：</strong>三角形的位置会变化——因为偏移量也被缩放了！如果缩放是0.5，偏移是(0.3, 0.2)，那么实际偏移变成了(0.15, 0.10)。这就是"先偏移再缩放"和"先缩放再偏移"的区别。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>编译期常量（const）替代运行时变量——让GPU少干活</h3>
+
+<p>在第2章的着色器中，我们写的偏移量是用 <code>let</code> 声明的：</p>
+<pre><code>let offset = vec2&lt;f32&gt;(0.3, 0.2);  // 用 let 声明</code></pre>
+
+<p>现在，让我们改用 <code>const</code>：</p>
+<pre><code>const OFFSET = vec2&lt;f32&gt;(0.3, 0.2);  // 用 const 声明</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：查手册 vs 刻在墙上</strong></p>
+<p>想象你在《我的世界》里开了一个自动农场：</p>
+<ul>
+<li><strong>用 let（每次都要查手册）</strong>：每次收割时，工人都要翻开手册找"种子应该种在第几行"——手册上写着第3行，他每次都得查一遍。</li>
+<li><strong>用 const（把规则刻在墙上）</strong>：你直接在墙上刻了"种子种在第3行"。工人一抬头就能看到，不用翻手册——更快！</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：游戏规则的两种传达方式</strong></p>
+<ul>
+<li><strong>let</strong> 就像<strong>每次开局前裁判宣读规则</strong>——每局比赛开始前，裁判都要重新读一遍规则。规则虽然不变，但每次都要读。</li>
+<li><strong>const</strong> 就像<strong>规则刻在赛场旁边的石碑上</strong>——所有人一进场就能看到，不需要裁判每局都读。石碑上的字永远不变，而且"读取"速度最快（不用等裁判开口）。</li>
+</ul>
+</div>
+
+<pre><code>// ===== 优化前 =====
+@vertex
+fn vertexMain(@location(0) pos: vec2&lt;f32&gt;) -> @builtin(position) vec4&lt;f32&gt; {
+    let offset = vec2&lt;f32&gt;(0.3, 0.2);  // 每次调用都要读取这个值
+    let newPos = pos + offset;
+    return vec4&lt;f32&gt;(newPos.x, newPos.y, 0.0, 1.0);
+}
+
+// ===== 优化后 =====
+const OFFSET = vec2&lt;f32&gt;(0.3, 0.2);   // 编译时就确定了，GPU运行时直接用
+const SCALE = 1.0;                      // 缩放比例也是固定的
+
+@vertex
+fn vertexMain(@location(0) pos: vec2&lt;f32&gt;) -> @builtin(position) vec4&lt;f32&gt; {
+    let newPos = pos * SCALE + OFFSET;  // SCALE 和 OFFSET 已经是代码的一部分了
+    return vec4&lt;f32&gt;(newPos.x, newPos.y, 0.0, 1.0);
+}
+
+// 这个优化在三角形上感觉不到差异，
+// 但当你有成千上万个顶点时，
+// 每个顶点都省一点点，累积起来就很可观了！
+// 就像《我的世界》里每个红石信号快一点点，
+// 整个红石计算机就快了很多。</code></pre>
+
+<p><strong>性能验证：</strong>打开浏览器开发者工具（F12），在Console中输入：</p>
+<pre><code>// 在Console中验证const优化
+console.log("=== const vs let 性能对比 ===");
+console.log("const 值在编译时嵌入代码，运行时零开销");
+console.log("let 值在运行时确定，但确定后也不能改");
+console.log("var 值在运行时可以随时修改，但每帧都要从内存读取");
+console.log("");
+console.log("使用建议：");
+console.log("  写代码时就知道的固定值 → const（最快）");
+console.log("  函数内计算出的结果，之后不变 → let（较快）");
+console.log("  需要在运行时修改的值 → var（较慢但灵活）");</code></pre>
+
+<hr>
+
+<!-- ========== 模块F ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："let 和 const 有什么区别？用哪个？"</h3>
+
+<p>在WGSL中：</p>
+<ul>
+<li><code>const</code>：值在<strong>编译时</strong>确定，适用于<strong>全局常量</strong>（如数学常数、固定颜色、固定偏移量）</li>
+<li><code>let</code>：值在<strong>运行时</strong>确定（但确定后不能改），适用于<strong>函数内部的局部计算结果</strong></li>
+</ul>
+<p>简单记忆：<strong>如果值在写代码时就知道了，用 const；如果值要运行时算出来但之后不变，用 let。</strong></p>
+<p>就像《我的世界》里：<strong>游戏规则</strong>用 const（写代码时就定好了），<strong>玩家当前位置</strong>用 let（运行时才知道，但某个时刻是确定的）。</p>
+
+<h3>卡壳点 2："向量加法和普通加法有什么不同？"</h3>
+
+<p>没有不同！只是"对应位置分别加"而已：</p>
+<pre><code>// vec2 加法：
+(a, b) + (c, d) = (a+c, b+d)
+
+// 例子：
+(3, 5) + (1, 2) = (3+1, 5+2) = (4, 7)
+
+// 就像你在方格纸上：
+// 从(3,5)出发，再往右走1格、往上走2格，到达(4,7)</code></pre>
+<p>唯一需要注意的是：<strong>两个向量的大小必须一样</strong>。vec2只能和vec2加，vec3只能和vec3加。就像你不能把"2个苹果"和"3个橘子"直接相加——类型不同，不能混着来。</p>
+
+<h3>卡壳点 3："pos * scale + offset 的顺序很重要吗？"</h3>
+
+<p>是的！就像数学中的"先乘除后加减"：</p>
+<ul>
+<li><code>pos * scale + offset</code> → 先缩放，再偏移 ✅（推荐）</li>
+<li><code>(pos + offset) * scale</code> → 先偏移，再缩放（偏移量也会被缩放！）</li>
+</ul>
+<p>如果你先偏移再缩放，偏移量也会被放大——比如偏移0.3，缩放2倍后就变成了0.6。通常我们<strong>先缩放再偏移</strong>。</p>
+
+<h3>卡壳点 4："为什么 vec3 的分量叫 .x .y .z，而颜色叫 .r .g .b？"</h3>
+
+<p>它们是<strong>同一个东西的两个名字</strong>！GPU不会因为你用 .x 还是 .r 而做不同的处理——取出来的值完全一样。只是为了方便程序员理解：</p>
+<ul>
+<li>当向量表示<strong>位置</strong>时，用 .x .y .z（横、纵、高）更直观</li>
+<li>当向量表示<strong>颜色</strong>时，用 .r .g .b（红、绿、蓝）更直观</li>
+</ul>
+<p>就像同一个人在家叫"小明"，在学校叫"同学"——名字不同，但指的是同一个人。</p>
+
+<h3>卡壳点 5："WGSL里的数字后面为什么有时加 .0，有时不加？"</h3>
+
+<p>在WGSL中，<code>3</code> 和 <code>3.0</code> 是<strong>不同类型</strong>：</p>
+<ul>
+<li><code>3</code> 是<strong>整数</strong>（i32 类型）</li>
+<li><code>3.0</code> 是<strong>小数</strong>（f32 类型）</li>
+</ul>
+<p>你不能把整数和小数直接混着运算——就像你不能把"3个苹果"和"3.5公斤"直接相加。需要先统一类型。在着色器中，我们几乎总是用小数（f32），所以数字后面通常加 <code>.0</code>。</p>
+
+<hr>
+
+<div class="nav-box">
+<h2>🔮 下一章预告</h2>
+<p>在这一章，我们学会了WGSL的基本语法——var、const、let、向量运算。但你可能还有一个疑问：<strong>"顶点着色器和片元着色器到底有什么区别？还有别的着色器吗？"</strong></p>
+<p>在<strong>第4章</strong>中，我们将：</p>
+<ul>
+<li>认识着色器家族的<strong>"三兄弟"</strong>——顶点着色器、片元着色器、计算着色器</li>
+<li>用<strong>《我的世界》盖房子</strong>的全过程来类比三者的分工</li>
+<li>学会用<strong>"三问判断法"</strong>快速判断该用哪种着色器</li>
+</ul>
+<p>第4章是纯概念章，不写新代码——但它是后面所有章节的"地基"。准备好了吗？🚀</p>
+</div>
+
+</div><!-- .container -->
+
+<!-- ============================================================ -->
+<script>
+// =====================================================
+// 互动演示：偏移和缩放三角形
+// =====================================================
+(async function() {
+    var canvas = document.getElementById("demoCanvas");
+    var infoEl = document.getElementById("demoInfo");
+    
+    if (!navigator.gpu) {
+        infoEl.textContent = "❌ 浏览器不支持WebGPU";
+        infoEl.className = "demo-output demo-error";
+        return;
+    }
+    
+    try {
+        var adapter = await navigator.gpu.requestAdapter();
+        var device = await adapter.requestDevice();
+        var context = canvas.getContext("webgpu");
+        var format = navigator.gpu.getPreferredCanvasFormat();
+        context.configure({ device: device, format: format });
+        
+        // Uniform buffer for offset and scale
+        // Layout: offsetX(f32), offsetY(f32), scale(f32), padding(f32) = 16 bytes
+        var uniformBuffer = device.createBuffer({
+            size: 16,
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+        });
+        
+        var shaderModule = device.createShaderModule({
+            code: `
+                @group(0) @binding(0) var<uniform> params: vec4<f32>;
+                // params.x = offsetX, params.y = offsetY, params.z = scale
+                
+                @vertex
+                fn vertexMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
+                    let offset = vec2<f32>(params.x, params.y);
+                    let scale = params.z;
+                    let newPos = pos * scale + offset;
+                    return vec4<f32>(newPos.x, newPos.y, 0.0, 1.0);
+                }
+                
+                @fragment
+                fn fragmentMain() -> @location(0) vec4<f32> {
+                    return vec4<f32>(0.3, 0.8, 0.2, 1.0);
+                }
+            `
+        });
+        
+        var bindGroupLayout = device.createBindGroupLayout({
+            entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } }]
+        });
+        
+        var pipeline = device.createRenderPipeline({
+            layout: device.createPipelineLayout({ bindGroupLayouts: [bindGroupLayout] }),
+            vertex: {
+                module: shaderModule, entryPoint: "vertexMain",
+                buffers: [{ arrayStride: 2 * 4, attributes: [{ shaderLocation: 0, offset: 0, format: "float32x2" }] }]
+            },
+            fragment: {
+                module: shaderModule, entryPoint: "fragmentMain",
+                targets: [{ format: format }]
+            }
+        });
+        
+        var bindGroup = device.createBindGroup({
+            layout: bindGroupLayout,
+            entries: [{ binding: 0, resource: { buffer: uniformBuffer } }]
+        });
+        
+        // Triangle vertices
+        var vertexData = new Float32Array([0.0, 0.5, 0.5, -0.5, -0.5, -0.5]);
+        var vertexBuffer = device.createBuffer({
+            size: vertexData.byteLength,
+            usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+        });
+        device.queue.writeBuffer(vertexBuffer, 0, vertexData);
+        
+        // Grid shader (separate pipeline for grid lines)
+        var gridShader = device.createShaderModule({
+            code: `
+                @vertex
+                fn vs(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
+                    return vec4<f32>(pos, 0.0, 1.0);
+                }
+                @fragment
+                fn fs() -> @location(0) vec4<f32> {
+                    return vec4<f32>(0.15, 0.15, 0.2, 1.0);
+                }
+            `
+        });
+        
+        var gridPipeline = device.createRenderPipeline({
+            layout: "auto",
+            vertex: {
+                module: gridShader, entryPoint: "vs",
+                buffers: [{ arrayStride: 2 * 4, attributes: [{ shaderLocation: 0, offset: 0, format: "float32x2" }] }]
+            },
+            fragment: {
+                module: gridShader, entryPoint: "fs",
+                targets: [{ format: format }]
+            },
+            primitive: { topology: "line-list" }
+        });
+        
+        // Generate grid lines
+        var gridLines = [];
+        for (var x = -1; x <= 1.001; x += 0.25) {
+            gridLines.push(x, -1, x, 1);
+        }
+        for (var y = -1; y <= 1.001; y += 0.25) {
+            gridLines.push(-1, y, 1, y);
+        }
+        // Axes (brighter)
+        gridLines.push(-1, 0, 1, 0); // X axis
+        gridLines.push(0, -1, 0, 1); // Y axis
+        
+        var gridData = new Float32Array(gridLines);
+        var gridBuffer = device.createBuffer({
+            size: gridData.byteLength,
+            usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+        });
+        device.queue.writeBuffer(gridBuffer, 0, gridData);
+        
+        var params = new Float32Array(4);
+        
+        function render() {
+            device.queue.writeBuffer(uniformBuffer, 0, params);
+            
+            var textureView = context.getCurrentTexture().createView();
+            var encoder = device.createCommandEncoder();
+            var pass = encoder.beginRenderPass({
+                colorAttachments: [{
+                    view: textureView,
+                    clearValue: { r: 0.05, g: 0.05, b: 0.08, a: 1.0 },
+                    loadOp: "clear", storeOp: "store"
+                }]
+            });
+            
+            // Draw grid
+            pass.setPipeline(gridPipeline);
+            pass.setVertexBuffer(0, gridBuffer);
+            pass.draw(gridData.length / 2);
+            
+            // Draw triangle
+            pass.setPipeline(pipeline);
+            pass.setVertexBuffer(0, vertexBuffer);
+            pass.setBindGroup(0, bindGroup);
+            pass.draw(3);
+            
+            pass.end();
+            device.queue.submit([encoder.finish()]);
+        }
+        
+        function update() {
+            var ox = parseInt(document.getElementById("oxSlider").value) / 100;
+            var oy = parseInt(document.getElementById("oySlider").value) / 100;
+            var sc = parseInt(document.getElementById("scSlider").value) / 100;
+            params[0] = ox;
+            params[1] = oy;
+            params[2] = sc;
+            params[3] = 0;
+            document.getElementById("oxVal").textContent = ox.toFixed(2);
+            document.getElementById("oyVal").textContent = oy.toFixed(2);
+            document.getElementById("scVal").textContent = sc.toFixed(2);
+            infoEl.textContent = "着色器: pos × " + sc.toFixed(2) + " + (" + ox.toFixed(2) + ", " + oy.toFixed(2) + ")";
+            render();
+        }
+        
+        document.getElementById("oxSlider").addEventListener("input", update);
+        document.getElementById("oySlider").addEventListener("input", update);
+        document.getElementById("scSlider").addEventListener("input", update);
+        
+        update();
+    } catch (err) {
+        infoEl.textContent = "❌ 出错: " + err.message;
+        infoEl.className = "demo-output demo-error";
+    }
+})();
+</script>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>window.addEventListener("scroll", function() { document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none"; });</script>
+
+</body>
+</html>

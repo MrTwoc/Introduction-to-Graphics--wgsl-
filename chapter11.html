@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第11章：构建体素世界的数据地基——区块（Chunk）结构 — 体素世界的光影之旅</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.9; font-size: 17px; }
+  .container { max-width: 920px; margin: 0 auto; padding: 40px 24px 100px; }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+  .color-swatch { display: inline-block; width: 18px; height: 18px; border-radius: 3px; vertical-align: middle; margin-right: 6px; border: 1px solid #30363d; }
+  .chunk-3d-box { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 16px; margin: 16px 0; font-family: monospace; font-size: 14px; line-height: 1.4; color: #7ee787; white-space: pre; overflow-x: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0; font-size: 15px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>第11章：构建体素世界的数据地基——区块（Chunk）结构</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第10章中，我们完成了<strong>纹理图集（Texture Atlas）</strong>的构建——把草方块的顶面、侧面、底面三张纹理拼成一张 48×16 的图集，用 UV 偏移让同一个方块在不同面上显示不同纹理。我们学会了 <code>@location</code> 传递 UV 坐标、图集 UV 计算公式 <code>u_local / 3.0 + faceOffset</code>，还用 <code>textureSample</code> 从图集中"抠图"。到目前为止，我们的"世界"还只有一个孤零零的方块——就像《我的世界》里只放了一块草方块在虚空中。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章，我们要为体素世界搭建<strong>数据地基</strong>——学习"区块（Chunk）"的概念和实现。就像盖房子先打地基，渲染体素世界之前，我们得先想清楚：<strong>方块数据怎么存？怎么从三维坐标找到对应的方块？CPU 端怎么生成地形？</strong></p>
+<p>具体来说，本章将完成以下任务：</p>
+<ol>
+<li>理解<strong>一维门牌号公式</strong>：<code>index = x + z×16 + y×256</code>——用加法和乘法把三维坐标"拍扁"成一维编号</li>
+<li>用 <strong>struct</strong> 定义方块类型（空气=0、草=1、土=2、石=3）——给每个方块一个"身份证号"</li>
+<li>用<strong>一维数组</strong>存储 16×16×16 的区块数据——"拍扁"的仓库货架</li>
+<li>在 CPU 端<strong>生成平坦草地世界</strong>——地面高度=8，上面是草，下面是土和石</li>
+<li>学习<strong>稀疏存储优化</strong>——用 HashMap 只存储非空气方块，节省 90% 以上内存</li>
+<li>通过互动演示<strong>可视化区块的方块分布</strong></li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>区块（Chunk）</strong>——世界的一个"小切块"，通常是 16×16×16 个方块组成的立方体，是渲染和存储的最小单位</li>
+<li><strong>一维索引（Index）</strong>——把三维坐标 (x, y, z) "拍扁"成一个数字，用来在一维数组中找到对应的方块</li>
+<li><strong>struct（结构体）</strong>——自定义的数据"模板"，像一张表格，定义了"这个数据有哪些字段"</li>
+<li><strong>方块类型（BlockType）</strong>——用整数表示不同方块：0=空气、1=草、2=土、3=石</li>
+<li><strong>稀疏存储（Sparse Storage）</strong>——只存储"有东西"的位置，跳过"空气"——就像只记下书架上有书的格子</li>
+<li><strong>HashMap（哈希映射）</strong>——一种"键→值"的查找表，像一本通讯录——给一个名字（键），立刻找到电话号码（值）</li>
+<li><strong>平坦世界（Flat World）</strong>——最简单的地形：低于某高度是实心方块，高于某高度是空气</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>B1：三维坐标的"门牌号"——一维索引公式</h3>
+
+<p>想象你管理一个<strong>三层楼的仓库</strong>，每层楼有 <strong>16×16 = 256 个格子</strong>。你要给每一个格子编一个<strong>唯一的门牌号</strong>，这样快递员一看到门牌号就能找到对应的格子。</p>
+
+<p>这就是我们面临的核心数学问题：<strong>怎么把三维坐标 (x, y, z) 转换成一个数字（门牌号）？</strong></p>
+
+<h4>最直观的方法：先铺满一层，再铺第二层</h4>
+
+<p>想象仓库的编号方式：</p>
+<ol>
+<li><strong>第0层（y=0）</strong>：从 (0,0,0) 开始，逐行逐列编号 → 0, 1, 2, ..., 255</li>
+<li><strong>第1层（y=1）</strong>：接着第0层的编号 → 256, 257, 258, ..., 511</li>
+<li><strong>第2层（y=2）</strong>：接着第1层的编号 → 512, 513, 514, ..., 767</li>
+</ol>
+
+<p>在每一层内部，编号方式是"先走 x 方向，再走 z 方向"：</p>
+
+<div class="chunk-3d-box">
+第0层 (y=0) 的编号布局：
+z\x   0   1   2   3  ...  15
+ 0    0   1   2   3  ...  15
+ 1   16  17  18  19  ...  31
+ 2   32  33  34  35  ...  47
+ ...
+15  240 241 242 243  ... 255
+
+→ 一层共 16×16 = 256 个格子
+→ index_within_layer = x + z × 16
+</div>
+
+<p>有了"层内编号"，再加上"楼层偏移"，就得到了<strong>最终的门牌号</strong>：</p>
+
+<pre><code>// ===== 一维索引公式 =====
+//
+// 最终门牌号 = 层内编号 + 楼层偏移
+//            = (x + z × 16) + y × 256
+//            = x + z × 16 + y × 256
+//
+// 举例：坐标 (3, 2, 5) 的门牌号是多少？
+//
+// 第1步：计算层内编号
+//   x + z × 16 = 3 + 5 × 16 = 3 + 80 = 83
+//
+// 第2步：计算楼层偏移
+//   y × 256 = 2 × 256 = 512
+//
+// 第3步：相加
+//   83 + 512 = 595
+//
+// 所以坐标 (3, 2, 5) 对应一维数组的第 595 号位置
+//
+// 反过来，从门牌号还原坐标：
+//   x = index % 16           （除以16的余数就是x）
+//   z = (index / 16) % 16    （先除16去掉x，再对16取余就是z）
+//   y = index / 256          （除以256就是楼层号y）
+//
+// 验证：595
+//   x = 595 % 16 = 3         ✅
+//   z = (595 / 16) % 16 = (37) % 16 = 5   ✅
+//   y = 595 / 256 = 2        ✅（整数除法）</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：三层楼的16×16方格仓库</strong></p>
+<p>想象一个仓库有<strong>3层楼</strong>，每层楼有 <strong>16行×16列 = 256 个格子</strong>。编号方式是：</p>
+<ul>
+<li>第0层：格子编号 0~255（从左上角开始，一行一行往右数，数完一行换下一行）</li>
+<li>第1层：格子编号 256~511（接在第0层后面继续数）</li>
+<li>第2层：格子编号 512~767（接在第1层后面继续数）</li>
+</ul>
+<p>快递员看到门牌号 <strong>595</strong>，他这样算：595 ÷ 256 = 2 余 83 → 第2层，层内第83号。83 ÷ 16 = 5 余 3 → 第5行第3列。<strong>到第2层的第5行第3列取货！</strong></p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的箱子仓库</strong></p>
+<p>在《我的世界》里，你可能建了一个<strong>大型仓库</strong>：地上放了16排箱子，每排16个箱子，仓库有3层楼。你给每个箱子贴了编号标签——一楼的箱子从0号编到255号，二楼从256号编到511号，三楼从512号编到767号。当你想找"第595号箱子"时，你先算出它在<strong>二楼</strong>（595÷256=2），然后在二楼的<strong>第5排第3个位置</strong>（83÷16=5余3）找到它。</p>
+</div>
+
+<h4>公式为什么是 x + z×16 + y×256？</h4>
+
+<p>这个公式的本质是<strong>"分层编号"</strong>：</p>
+
+<pre><code>// ===== 公式拆解 =====
+//
+// index = x + z × 16 + y × 256
+//         ↑    ↑          ↑
+//         |    |          └── 第3步：加上楼层偏移（每层256个格子）
+//         |    └───────────── 第2步：加上行内偏移（每行16个格子）
+//         └────────────────── 第1步：从行首往右数几个
+//
+// 也可以写成：
+// index = x + (z + y × 16) × 16
+//
+// 或者最直观的理解：
+// index = 层内编号 + 层数 × 每层大小
+//       = (x + z × 16) + y × 256
+//
+// 三个乘法因子：
+//   x 的系数 = 1     （每往右移1格，门牌号+1）
+//   z 的系数 = 16    （每往下移1行，门牌号+16）
+//   y 的系数 = 256   （每上一层楼，门牌号+256=16×16）</code></pre>
+
+<div class="tip-box">
+<p><strong>记忆口诀：</strong>"x是步长1，z是步长16，y是步长256"——每个维度的步长 = 前面所有维度大小的乘积。x前面没有维度所以步长=1，z前面有x(16)所以步长=16，y前面有x和z(16×16=256)所以步长=256。</p>
+</div>
+
+<h3>B2：为什么选 16×16×16？</h3>
+
+<p>你可能会问："为什么区块大小是 16×16×16，而不是 8×8×8 或 32×32×32？"</p>
+
+<table>
+<tr><th>区块大小</th><th>方块总数</th><th>总字节数(u8)</th><th>优点</th><th>缺点</th></tr>
+<tr><td>8×8×8</td><td>512</td><td>512B</td><td>小而快</td><td>区块数量太多，管理开销大</td></tr>
+<tr><td><strong>16×16×16</strong></td><td><strong>4,096</strong></td><td><strong>4KB</strong></td><td><strong>平衡之选</strong></td><td><strong>——</strong></td></tr>
+<tr><td>32×32×32</td><td>32,768</td><td>32KB</td><td>区块数量少</td><td>单个区块太大，修改一个方块要重新上传大量数据</td></tr>
+<tr><td>64×64×64</td><td>262,144</td><td>256KB</td><td>——</td><td>太大了！改一个方块要重新传256KB</td></tr>
+</table>
+
+<div class="analogy-box">
+<p><strong>类比1：快递包裹的大小</strong></p>
+<p>寄快递时，包裹太大运费贵、处理慢；包裹太小数量多、管理麻烦。<strong>16×16×16 就像一个"标准快递箱"</strong>——大小刚好，既能装够多的东西，又不会太重搬不动。《我的世界》也是用 16×16×16（实际上竖直方向是 16 的倍数）的区块来管理世界的。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的"区块加载"</strong></p>
+<p>在《我的世界》中，你走过世界时，游戏会<strong>动态加载和卸载区块</strong>——只处理你附近的区块，远处的区块不加载。如果区块太大（比如 64×64×64），加载一个区块就要处理 26 万个方块，游戏会卡死。如果区块太小（比如 4×4×4），你走一步就要加载几百个区块，管理开销巨大。<strong>16×16×16 是经过验证的"甜点"大小。</strong></p>
+</div>
+
+<h3>B3：方块类型的"身份证号"——枚举与 struct</h3>
+
+<p>在体素世界中，每个方块需要一个"身份证号"来表示它的类型。最简单的方式是用<strong>整数</strong>：</p>
+
+<pre><code>// ===== 方块类型编号 =====
+//
+// 空气 = 0  （什么都没有，不可见，不需要渲染）
+// 草地 = 1  （顶部绿色、侧面有纹理的方块）
+// 泥土 = 2  （棕色的土方块）
+// 石头 = 3  （灰色的石方块）
+//
+// 为什么空气=0？
+// 因为数组初始化时所有元素默认为0，
+// 而新世界默认全是空气——所以把空气设为0最方便！
+//
+// 这就像《我的世界》里的方块ID：
+//   0 = 空气 (Air)
+//   1 = 石头 (Stone)
+//   2 = 草方块 (Grass)
+//   3 = 泥土 (Dirt)
+//   ...
+// 我们的编号只是简化版而已
+
+// 在 C/C++/Rust 中，我们用 struct 来定义方块：
+struct Block {
+    uint8_t type;   // 方块类型（0~255，1个字节就够了）
+    // 未来可以扩展：
+    // uint8_t light;  // 光照等级
+    // uint8_t state;  // 方块状态（朝向等）
+};</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：图书馆的书目卡片</strong></p>
+<p>图书馆里每本书都有一张<strong>卡片</strong>，上面写着：书名、作者、分类号、书架位置。struct 就像这张卡片——它定义了"一个方块有哪些信息"。每个方块的"卡片"上写着 <code>type: 1</code>（草方块）或 <code>type: 0</code>（空气）。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的物品栏</strong></p>
+<p>在《我的世界》的物品栏里，每个格子存着一个"物品信息"：物品ID（数字）、数量、附魔等。struct 就像物品栏的一个格子——它定义了"这个格子能存哪些信息"。我们的方块 struct 只有一个字段 <code>type</code>，就像一个只记录"物品ID"的简化版物品栏。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：用 struct 定义方块和区块</h3>
+
+<p>在 C/C++ 中，我们用 <code>struct</code> 来定义自定义数据类型。下面的代码定义了<strong>方块类型</strong>和<strong>整个区块</strong>的结构：</p>
+
+<pre><code>// ===== 方块类型枚举 =====
+// 用 enum 给每种方块一个"名字"，方便代码阅读
+enum BlockType {
+    AIR   = 0,  // 空气：什么都没有，不渲染
+    GRASS = 1,  // 草方块：顶部绿色，侧面有纹理
+    DIRT  = 2,  // 泥土：全棕色
+    STONE = 3   // 石头：全灰色
+};
+// 使用 enum 的好处：代码里写 GRASS 比写 1 更易读
+// 比如 if (block == GRASS) 比 if (block == 1) 清晰得多
+
+// ===== 区块大小常量 =====
+const int CHUNK_SIZE = 16;           // 区块边长（16个方块）
+const int CHUNK_VOLUME = 16 * 16 * 16;  // 区块体积 = 4096 个方块
+
+// ===== 区块结构体 =====
+struct Chunk {
+    uint8_t blocks[CHUNK_VOLUME];
+    // blocks 是一个一维数组，存储 4096 个方块的类型
+    // 每个方块用 1 个字节（uint8_t，范围 0~255）表示
+    // 总内存 = 4096 × 1 字节 = 4KB
+    //
+    // 为什么用一维数组而不是三维数组？
+    // 因为 GPU 缓冲区（Buffer）只接受一维数据！
+    // 我们用 index = x + z*16 + y*256 来把三维坐标"拍扁"
+};</code></pre>
+
+<div class="warn-box">
+<p><strong>为什么不用 <code>uint8_t blocks[16][16][16]</code> 三维数组？</strong></p>
+<p>虽然 C 语言支持三维数组，但有两个问题：</p>
+<ol>
+<li><strong>GPU 不认三维数组</strong>——WebGPU 的 <code>createBuffer()</code> 只接受一维数据（<code>ArrayBuffer</code>）。最终必须"拍扁"成一维才能传给 GPU。</li>
+<li><strong>缓存不友好</strong>——编译器可能按不同顺序存储三维数组的元素（行优先 vs 列优先），导致内存布局不确定。用一维数组 + 手动计算索引，我们能完全控制内存布局。</li>
+</ol>
+</div>
+
+<h3>C2：一维索引的代码实现</h3>
+
+<p>现在让我们把"门牌号公式"写成代码。这是整个体素引擎中最基础、最常用的函数——它会被调用<strong>数百万次</strong>：</p>
+
+<pre><code>// ===== 核心函数：三维坐标 → 一维索引 =====
+//
+// 参数：
+//   x, y, z —— 方块在区块内的局部坐标（范围 0~15）
+// 返回值：
+//   对应的一维数组索引（范围 0~4095）
+//
+inline int blockIndex(int x, int y, int z) {
+    // 门牌号公式：x + z×16 + y×256
+    // 只用了加法和乘法——没有除法，没有取模——非常快！
+    return x + z * CHUNK_SIZE + y * CHUNK_SIZE * CHUNK_SIZE;
+    //       ↑    ↑                ↑
+    //       |    |                └── 楼层偏移：每层256个格子
+    //       |    └─────────────────── 行内偏移：每行16个格子
+    //       └──────────────────────── 列内偏移：每格1个
+}
+
+// ===== 反向函数：一维索引 → 三维坐标 =====
+//
+// 参数：
+//   index —— 一维数组索引（范围 0~4095）
+// 输出：
+//   x, y, z —— 通过指针返回三维坐标
+//
+inline void indexToXYZ(int index, int* x, int* y, int* z) {
+    // x = index % 16          （余数就是x）
+    *x = index % CHUNK_SIZE;
+    // z = (index / 16) % 16   （先去掉x，再取余就是z）
+    *z = (index / CHUNK_SIZE) % CHUNK_SIZE;
+    // y = index / 256         （去掉x和z，剩下就是y）
+    *y = index / (CHUNK_SIZE * CHUNK_SIZE);
+}
+
+// ===== 使用示例 =====
+void demo() {
+    // 把坐标 (3, 2, 5) 转成索引
+    int idx = blockIndex(3, 2, 5);
+    // 计算过程：3 + 5×16 + 2×256 = 3 + 80 + 512 = 595
+    printf("坐标(3,2,5) → 索引 %d\n", idx);  // 输出 595
+
+    // 把索引 595 转回坐标
+    int x, y, z;
+    indexToXYZ(595, &x, &y, &z);
+    printf("索引595 → 坐标(%d,%d,%d)\n", x, y, z);  // 输出 (3,2,5)
+}</code></pre>
+
+<div class="tip-box">
+<p><strong>inline 关键字的作用：</strong><code>inline</code> 建议编译器把函数代码直接"嵌入"调用处，而不是真的去调用函数。因为 <code>blockIndex</code> 会被调用数百万次，省掉函数调用的开销（压栈、跳转、返回）可以显著提升性能。</p>
+</div>
+
+<h3>C3：CPU 端生成平坦草地世界</h3>
+
+<p>现在我们来实现最简单的世界生成——<strong>平坦世界</strong>：低于某高度全是实心方块，高于某高度全是空气。</p>
+
+<pre><code>// ===== 平坦世界生成器 =====
+//
+// 规则：
+//   y < 6  → 石头 (STONE)
+//   y < 8  → 泥土 (DIRT)
+//   y == 8 → 草方块 (GRASS)   ← 地面表面
+//   y > 8  → 空气 (AIR)
+//
+// 就像《我的世界》的"超平坦"世界预设！
+
+const int GROUND_HEIGHT = 8;  // 地面高度
+
+void generateFlatChunk(Chunk* chunk) {
+    // 遍历区块中的每一个方块
+    for (int y = 0; y < CHUNK_SIZE; y++) {         // 从底到顶
+        for (int z = 0; z < CHUNK_SIZE; z++) {     // 每一层的行
+            for (int x = 0; x < CHUNK_SIZE; x++) { // 每一行的列
+
+                // 计算一维索引
+                int idx = blockIndex(x, y, z);
+                // idx = x + z×16 + y×256
+
+                // 根据高度决定方块类型
+                if (y < 6) {
+                    // y < 6：最底层——石头
+                    // 就像《我的世界》的基岩层上面是石头层
+                    chunk->blocks[idx] = STONE;
+                }
+                else if (y < 8) {
+                    // 6 <= y < 8：中间层——泥土
+                    // 就像草方块下面的那几层土
+                    chunk->blocks[idx] = DIRT;
+                }
+                else if (y == 8) {
+                    // y == 8：地面表面——草方块
+                    // 就像《我的世界》地面上看到的绿色方块
+                    chunk->blocks[idx] = GRASS;
+                }
+                else {
+                    // y > 8：地面以上——空气
+                    // 空气 = 0，不需要渲染
+                    chunk->blocks[idx] = AIR;
+                }
+
+            }
+        }
+    }
+    // 完成！一个 16×16×16 的区块生成好了
+    // 地面在 y=8 的位置，上面是空气，下面是土和石头
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：《我的世界》的超平坦世界</strong></p>
+<p>在《我的世界》中创建新世界时，你可以选择"超平坦"预设——世界从下到上依次是：基岩→石头→泥土→草方块→空气。我们的 <code>generateFlatChunk</code> 做的就是同样的事情：最下面是石头，中间是泥土，表面是草方块，上面是空气。只是我们没有基岩层（那只是装饰）。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：做千层蛋糕</strong></p>
+<p>想象你在做一块千层蛋糕：最底层是巧克力（石头），中间几层是奶油（泥土），最上面一层是水果（草方块）。我们用三个 <code>for</code> 循环"一层一层地铺"——先铺最底层（y=0），再铺上面一层（y=1），直到铺到最顶层（y=15）。每一层的每个位置，根据"层数"决定放什么材料。</p>
+</div>
+
+<h3>C4：完整的区块代码（JavaScript 版）</h3>
+
+<p>在 C/C++ 中我们用 <code>uint8_t</code> 数组，在浏览器中对应的是 <strong><code>Uint8Array</code></strong>——同样每个元素 1 字节，自动初始化为 0（空气）。下面是<strong>完整的、可直接运行的</strong> JavaScript 区块系统：</p>
+
+<p>由于我们的体素渲染器运行在浏览器中，下面是 <strong>JavaScript 版本</strong>的区块代码：</p>
+
+<pre><code>// ===== 常量 =====
+const CHUNK_SIZE = 16;                    // 区块边长
+const CHUNK_VOLUME = 16 * 16 * 16;        // 4096
+const GROUND_HEIGHT = 8;                  // 地面高度
+const AIR = 0, GRASS = 1, DIRT = 2, STONE = 3; // 方块类型
+
+// ===== 创建区块（Uint8Array 自动初始化为0=空气）=====
+function createChunk() {
+    return new Uint8Array(CHUNK_VOLUME);   // 内存：4096 × 1字节 = 4KB
+}
+
+// ===== 一维索引：门牌号公式 =====
+function blockIndex(x, y, z) {
+    return x + z * CHUNK_SIZE + y * CHUNK_SIZE * CHUNK_SIZE;
+    // x步长1，z步长16，y步长256
+}
+
+// ===== 获取方块（带边界检查）=====
+function getBlock(chunk, x, y, z) {
+    if (x &lt; 0 || x &gt;= CHUNK_SIZE) return AIR;  // 越界=空气
+    if (y &lt; 0 || y &gt;= CHUNK_SIZE) return AIR;
+    if (z &lt; 0 || z &gt;= CHUNK_SIZE) return AIR;
+    return chunk[blockIndex(x, y, z)];           // 查表返回
+}
+
+// ===== 设置方块 =====
+function setBlock(chunk, x, y, z, type) {
+    if (x &lt; 0 || x &gt;= CHUNK_SIZE) return;       // 越界忽略
+    if (y &lt; 0 || y &gt;= CHUNK_SIZE) return;
+    if (z &lt; 0 || z &gt;= CHUNK_SIZE) return;
+    chunk[blockIndex(x, y, z)] = type;
+}
+
+// ===== 生成平坦草地世界 =====
+function generateFlatChunk() {
+    const chunk = createChunk();                  // 全空气
+    for (let y = 0; y &lt; GROUND_HEIGHT; y++) {
+        for (let z = 0; z &lt; CHUNK_SIZE; z++) {
+            for (let x = 0; x &lt; CHUNK_SIZE; x++) {
+                // y&lt;6 石头 → y&lt;7 泥土 → y&lt;8 草方块
+                let type = y &lt; 6 ? STONE : y &lt; 7 ? DIRT : GRASS;
+                setBlock(chunk, x, y, z, type);
+            }
+        }
+    }
+    return chunk;
+}
+
+// ===== 打印统计 =====
+function printChunkStats(chunk) {
+    const counts = [0, 0, 0, 0];
+    const names = ["空气", "草方块", "泥土", "石头"];
+    for (let i = 0; i &lt; CHUNK_VOLUME; i++) counts[chunk[i]]++;
+    console.log("=== 区块统计 ===");
+    for (let i = 0; i &lt; 4; i++) console.log(`  ${names[i]}: ${counts[i]} 个`);
+    console.log(`  总计: ${CHUNK_VOLUME} 个方块`);
+    console.log(`  内存: ${chunk.byteLength} 字节 (${(chunk.byteLength/1024).toFixed(1)} KB)`);
+}
+
+// ===== 使用 =====
+const myChunk = generateFlatChunk();
+printChunkStats(myChunk);
+console.log(`坐标(5,0,5) = ${getBlock(myChunk,5,0,5)} (石头=3)`);
+console.log(`坐标(5,7,5) = ${getBlock(myChunk,5,7,5)} (草方块=1)`);
+console.log(`坐标(5,10,5) = ${getBlock(myChunk,5,10,5)} (空气=0)`);</code></pre>
+
+<h3>C5：将区块数据上传到 GPU</h3>
+
+<p>区块数据生成好后，用 <code>GPUBuffer</code> 上传到 GPU：</p>
+
+<pre><code>// ===== 将区块数据上传到 GPU =====
+const chunk = generateFlatChunk();  // Uint8Array，4096字节
+
+// 创建 GPU 存储缓冲区
+const chunkBuffer = device.createBuffer({
+    size: chunk.byteLength,                     // 4096 字节
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+});
+
+// 上传数据：参数 = (目标缓冲区, 偏移, 数据源)
+device.queue.writeBuffer(chunkBuffer, 0, chunk);
+
+// WGSL 着色器中访问：
+// @group(0) @binding(0) var&lt;storage, read&gt; chunkData: array&lt;u32&gt;;
+// fn getBlockAt(x: i32, y: i32, z: i32) -&gt; u32 {
+//     let index = u32(x + z * 16 + y * 256);
+//     return chunkData[index];
+// }</code></pre>
+
+<hr>
+
+<!-- ========== 互动演示 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示：可视化区块的方块分布</h3>
+<p>下方展示一个 16×16×16 区块的<strong>各层切片</strong>。拖动滑块选择 Y 层（0~15），观察每层的方块分布！</p>
+
+<canvas id="chunkCanvas" width="520" height="520"></canvas>
+
+<div style="margin-top:16px; text-align:left; max-width:480px; margin-left:auto; margin-right:auto;">
+  <label style="color:#ffa657;">Y 层高度: <span id="yLayerVal">8</span></label><br>
+  <input type="range" id="yLayerSlider" min="0" max="15" value="8" style="width:100%;">
+  <div class="legend" style="margin-top:12px;">
+    <div class="legend-item"><span class="color-swatch" style="background:#2d1b00;"></span>石头(STONE)</div>
+    <div class="legend-item"><span class="color-swatch" style="background:#8B5E3C;"></span>泥土(DIRT)</div>
+    <div class="legend-item"><span class="color-swatch" style="background:#4CAF50;"></span>草方块(GRASS)</div>
+    <div class="legend-item"><span class="color-swatch" style="background:#0d1117;"></span>空气(AIR)</div>
+  </div>
+</div>
+<div class="demo-output" id="chunkInfo">Y=8: 全层都是草方块（地面表面）</div>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：修改地面高度，生成"高原世界"</h3>
+
+<p>找到代码中的地面高度常量：</p>
+<pre><code>const GROUND_HEIGHT = 8;  // 地面高度</code></pre>
+
+<p>把 <code>8</code> 改成 <strong>12</strong>：</p>
+<pre><code>const GROUND_HEIGHT = 12;  // 地面高度——高原世界！</code></pre>
+
+<p><strong>预期效果：</strong>地面升高到 y=12 的位置。在互动演示中，你会发现从 y=0 到 y=11 都是实心方块，只有 y=12~15 是空气。世界变得更"拥挤"了——玩家的活动空间只剩下 4 格高。</p>
+
+<p><strong>思考：</strong>如果把 <code>GROUND_HEIGHT</code> 改成 <code>16</code> 会发生什么？（提示：整个区块都是实心的，没有空气——玩家被困在石头里！）</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：添加"沙子"方块类型，创建"海滩世界"</h3>
+
+<p>在方块类型枚举中添加沙子：</p>
+<pre><code>enum BlockType {
+    AIR   = 0,  // 空气
+    GRASS = 1,  // 草方块
+    DIRT  = 2,  // 泥土
+    STONE = 3,  // 石头
+    SAND  = 4   // 沙子 ← 新增！
+};</code></pre>
+
+<p>然后修改生成函数，让 z &gt; 12 的区域生成沙子而不是草方块（模拟海滩）：</p>
+<pre><code>// 在 generateFlatChunk 的最内层循环中修改：
+if (y == GROUND_HEIGHT - 1) {
+    // 地面表面
+    if (z &gt; 12) {
+        setBlock(chunk, x, y, z, SAND);    // 海滩区域用沙子
+    } else {
+        setBlock(chunk, x, y, z, GRASS);   // 其他区域用草方块
+    }
+}</code></pre>
+
+<p><strong>预期效果：</strong>区块的 z=13~15 区域（远处）变成沙子，z=0~12 区域（近处）还是草方块——就像从草地走向海滩！</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3：生成"棋盘格世界"——交替放置方块</h3>
+
+<p>替换生成函数中的高度判断，改用"棋盘格"模式：</p>
+<pre><code>void generateCheckerboardChunk(Chunk* chunk) {
+    for (int y = 0; y &lt; CHUNK_SIZE; y++) {
+        for (int z = 0; z &lt; CHUNK_SIZE; z++) {
+            for (int x = 0; x &lt; CHUNK_SIZE; x++) {
+                // 棋盘格公式：(x + z) % 2
+                // 当 (x+z) 是偶数时 → 草方块
+                // 当 (x+z) 是奇数时 → 石头
+                if ((x + z) % 2 == 0) {
+                    setBlock(chunk, x, y, z, GRASS);
+                } else {
+                    setBlock(chunk, x, y, z, STONE);
+                }
+            }
+        }
+    }
+}</code></pre>
+
+<p><strong>预期效果：</strong>整个区块变成一个巨大的"棋盘"——草方块和石头交替排列。在互动演示中，每一层都显示相同的棋盘图案。</p>
+
+<p><strong>进阶挑战：</strong>试着改成"3D 棋盘格"——用 <code>(x + y + z) % 2</code> 来判断。这样每一层的图案都会<strong>反转</strong>！</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>E1：稀疏存储——只记"有东西"的格子</h3>
+
+<p>在平坦世界中，<strong>有一半方块是空气</strong>（y=8~15 共 8 层，占总体积的 50%）。如果我们用更大的世界，空气占比会更高——比如地面高度 64、区块高度 256 的世界，空气占比高达 <strong>75%</strong>！</p>
+
+<p>存储大量"什么都没有"的空气方块，是一种<strong>内存浪费</strong>。稀疏存储的核心思想是：<strong>只存储非空气方块，跳过所有空气</strong>。</p>
+
+<pre><code>// ===== 稀疏存储：用 HashMap 只存非空气方块 =====
+
+// 普通存储（密集数组）：
+// blocks[0] = AIR     ← 浪费！
+// blocks[1] = AIR     ← 浪费！
+// blocks[2] = STONE   ← 有用
+// blocks[3] = AIR     ← 浪费！
+// ...
+// blocks[4095] = AIR  ← 浪费！
+// 总内存：4096 字节
+
+// 稀疏存储（HashMap）：
+// {
+//   2  → STONE,   ← 只存"有东西"的位置
+//   18 → DIRT,
+//   34 → GRASS,
+//   ...（只有约2048个条目）
+// }
+// 总内存：约 2048 × (4+1) 字节 = 10KB（比密集存储大？）
+//
+// 但如果是稀疏世界（只有10%的方块非空气）：
+// 稀疏：约 410 × 5 字节 = 2KB  vs  密集：4096 字节 = 4KB
+// 稀疏更省！</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：只记录有书的书架格子</strong></p>
+<p>想象一个图书馆有1000个书架格子，但只有200个格子放了书。你有两种记录方式：</p>
+<ul>
+<li><strong>密集存储</strong>：写一张1000行的清单，每一行写"有书"或"没书"——大部分都是"没书"，浪费纸张。</li>
+<li><strong>稀疏存储</strong>：只写"第3号格子有《小王子》、第17号格子有《三体》……"——只记录有书的格子，清单只有200行。</li>
+</ul>
+<p><strong>稀疏存储在"有东西"的比例低时更省空间。</strong></p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的区块加载</strong></p>
+<p>《我的世界》在存储世界时，实际上就是用稀疏存储的思路——一个区块如果全是空气（比如高空区域），它根本<strong>不会被保存到磁盘</strong>。只有包含非空气方块的区块才占用存储空间。这就是为什么一个《我的世界》存档不会无限增长——空区域不占空间。</p>
+</div>
+
+<pre><code>// ===== JavaScript 稀疏存储实现 =====
+
+// 创建稀疏区块：用 Map，键=索引，值=类型，空气不存
+function createSparseChunk() { return new Map(); }
+
+// 获取方块（稀疏）：Map 中没有就返回 AIR
+function getSparseBlock(chunk, x, y, z) {
+    if (x &lt; 0 || x &gt;= CHUNK_SIZE || y &lt; 0 || y &gt;= CHUNK_SIZE || z &lt; 0 || z &gt;= CHUNK_SIZE) return AIR;
+    return chunk.get(blockIndex(x, y, z)) || AIR;  // undefined → AIR
+}
+
+// 设置方块（稀疏）：空气则删除，否则存入
+function setSparseBlock(chunk, x, y, z, type) {
+    if (x &lt; 0 || x &gt;= CHUNK_SIZE || y &lt; 0 || y &gt;= CHUNK_SIZE || z &lt; 0 || z &gt;= CHUNK_SIZE) return;
+    const index = blockIndex(x, y, z);
+    type === AIR ? chunk.delete(index) : chunk.set(index, type);
+}
+
+// 生成平坦世界（稀疏版）——空气方块完全不存储！
+function generateFlatSparseChunk() {
+    const chunk = createSparseChunk();
+    for (let y = 0; y &lt; GROUND_HEIGHT; y++)
+        for (let z = 0; z &lt; CHUNK_SIZE; z++)
+            for (let x = 0; x &lt; CHUNK_SIZE; x++)
+                setSparseBlock(chunk, x, y, z, y &lt; 6 ? STONE : y &lt; 7 ? DIRT : GRASS);
+    return chunk;
+}
+
+// 对比内存使用
+function compareMemory() {
+    const denseChunk = generateFlatChunk();
+    const sparseChunk = generateFlatSparseChunk();
+    console.log("=== 内存对比 ===");
+    console.log(`密集存储: ${denseChunk.byteLength} 字节 (Uint8Array)`);
+    console.log(`稀疏存储: ${sparseChunk.size} 个条目, 约 ${sparseChunk.size * 12} 字节 (Map)`);
+    console.log(`空气方块: ${CHUNK_VOLUME - sparseChunk.size} 个（不占空间！）`);
+    console.log(`节省: ${((1 - sparseChunk.size * 12 / denseChunk.byteLength) * 100).toFixed(1)}%`);
+}
+compareMemory();</code></pre>
+
+<h3>E2：稀疏存储的取舍——什么时候用？</h3>
+
+<p><strong>用密集存储</strong>的场景：平坦世界（空气不多）、需要 GPU 渲染（Buffer 只接受连续内存）、频繁修改方块（数组 O(1) 无哈希开销）。</p>
+
+<p><strong>用稀疏存储</strong>的场景：高空/海洋世界（空气占比 90%+）、需要持久化到磁盘（只存有内容的部分更省空间）。</p>
+
+<div class="tip-box">
+<p><strong>实用策略：</strong>CPU 端用稀疏存储（省内存、便于持久化），GPU 端用密集存储（着色器访问方便）。渲染前把稀疏数据"解压"成密集数组上传。</p>
+</div>
+
+<hr>
+
+<!-- ========== 性能验证 Console 代码 ========== -->
+<h3>E3：性能验证——在 Console 中测试</h3>
+
+<p>打开浏览器开发者工具（F12），在 Console 中粘贴以下代码，验证本章的核心概念：</p>
+
+<pre><code>// ===== 1. 测试一维索引公式 =====
+function blockIndex(x, y, z) { return x + z * 16 + y * 256; }
+console.log("=== 一维索引测试 ===");
+[[0,0,0,0], [15,0,0,15], [0,0,15,240], [0,15,0,3840], [15,15,15,4095], [3,2,5,595]].forEach(([x,y,z,exp]) => {
+    const got = blockIndex(x,y,z);
+    console.log(`(${x},${y},${z}) → ${got} ${got===exp ? "✅" : "❌ 期望"+exp}`);
+});
+
+// ===== 2. 测试反向转换 =====
+function indexToXYZ(i) {
+    return { x: i%16, z: Math.floor(i/16)%16, y: Math.floor(i/256) };
+}
+console.log("\n=== 反向转换测试 ===");
+[0, 15, 240, 3840, 4095, 595].forEach(i => {
+    const {x, y, z} = indexToXYZ(i);
+    console.log(`索引${i} → (${x},${y},${z}) 验证:${blockIndex(x,y,z)===i?"✅":"❌"}`);
+});
+
+// ===== 3. 密集 vs 稀疏内存对比 =====
+console.log("\n=== 内存对比 ===");
+const dense = new Uint8Array(4096);
+let nonAir = 0;
+for (let y=0;y<16;y++) for(let z=0;z<16;z++) for(let x=0;x<16;x++)
+    if (y < 8) { dense[blockIndex(x,y,z)] = 1; nonAir++; }
+const sparse = new Map();
+for (let i=0;i<4096;i++) if(dense[i]) sparse.set(i, dense[i]);
+console.log(`密集: ${dense.byteLength}B | 稀疏: ${sparse.size}条目 ≈${sparse.size*12}B`);
+console.log(`非空气:${nonAir}/4096 (${(nonAir/4096*100).toFixed(0)}%) | 空气:${4096-nonAir}个不存`);
+
+// ===== 4. 索引计算速度 =====
+const t0 = performance.now();
+let sum = 0;
+for (let y=0;y<16;y++) for(let z=0;z<16;z++) for(let x=0;x<16;x++) sum += blockIndex(x,y,z);
+console.log(`\n4096次索引计算: ${(performance.now()-t0).toFixed(3)}ms | 总和:${sum}`);</code></pre>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："为什么索引公式是 x + z×16 + y×256，而不是 x + y×16 + z×256？"</h3>
+
+<p>两种公式都是合法的！区别在于<strong>你选择"先遍历哪个维度"</strong>：</p>
+<ul>
+<li><code>x + z×16 + y×256</code>：先铺满 x 方向（一行16个），再铺 z 方向（16行一层），最后 y 方向（16层一栋）。内存中"同一层的方块"是连续的。</li>
+<li><code>x + y×16 + z×256</code>：先铺满 x 方向，再铺 y 方向，最后 z 方向。内存中"同一列的方块"是连续的。</li>
+</ul>
+<p><strong>选择哪个？</strong>取决于你的渲染需求。在体素引擎中，我们通常<strong>按层（y最外层）遍历</strong>，因为水平切面是渲染和碰撞检测的基本单位。所以 <code>x + z×16 + y×256</code> 更常用——它让同一层的方块在内存中连续存放，访问更快（缓存友好）。</p>
+<div class="analogy-box">
+<p><strong>类比：读书的顺序</strong></p>
+<p>一本 16 页的书，每页有 16 行，每行 16 个字。你可以"先读完一页再翻下一页"（x + z×16 + y×256），也可以"先读每页的第一行，再读每页的第二行"（x + y×16 + z×256）。前者的内存布局是"一页一页连续的"，后者是"跨页跳跃的"。通常我们一页一页读更快——因为翻页比跳跃少。</p>
+</div>
+
+<h3>卡壳点 2："为什么用 uint8_t 而不用 int？"</h3>
+
+<p>方块类型只需 0~255，<code>uint8_t</code>（1字节）够用：<strong>4096×1=4KB</strong>。用 <code>int</code>（4字节）则要 <strong>4096×4=16KB</strong>，浪费 4 倍！1000 个区块就是 12MB 差距。</p>
+<div class="analogy-box">
+<p><strong>类比：</strong>装 4096 颗弹珠，用 1 字节的小盒子只要 4KB，用 4 字节的大箱子要 16KB——75% 空间浪费了。</p>
+</div>
+
+<h3>卡壳点 3："blockIndex 函数会被调用几百万次，真的快吗？"</h3>
+
+<p>快！<code>blockIndex</code> 只有<strong>两次乘法和两次加法</strong>，没有任何除法、取模。现代 CPU 执行一次乘法只需 1 个时钟周期——总共约 <strong>1 纳秒</strong>。即使调用 100 万次也只需 <strong>1 毫秒</strong>，完全可以忽略。</p>
+
+<div class="tip-box">
+<p><strong>优化提示：</strong>避免在循环中重复计算常量——把 <code>16 * 16</code> 提前存为 <code>const LAYER_SIZE = 256</code>。现代编译器通常会自动优化，但养成好习惯没错。</p>
+</div>
+
+<h3>卡壳点 4："边界检查会不会拖慢性能？"</h3>
+
+<p>会有一点影响，但通常可以接受。CPU 的<strong>分支预测</strong>能很好地处理——绝大多数调用都是"在范围内"的，命中率很高。</p>
+
+<p>如果确认坐标一定合法（遍历区块内部时），可以跳过检查：</p>
+
+<pre><code>// 内部遍历——坐标一定合法，直接访问
+for (let y = 0; y &lt; CHUNK_SIZE; y++)
+    for (let z = 0; z &lt; CHUNK_SIZE; z++)
+        for (let x = 0; x &lt; CHUNK_SIZE; x++)
+            chunk[blockIndex(x, y, z)] = STONE;  // 无需边界检查
+
+// 跨区块访问——必须检查！
+function getBlockSafe(chunk, x, y, z) {
+    if (x &lt; 0 || x &gt;= CHUNK_SIZE) return AIR;   // 不能省！
+    // ...
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：安检 vs 自家门</strong></p>
+<p>边界检查像<strong>进大楼要过安检</strong>——安全但慢。在大楼里面（遍历内部）不需要每进一个房间都安检。只有从外面进来的人（跨区块访问）才需要。</p>
+</div>
+
+<h3>卡壳点 5："稀疏存储和密集数组到底该选哪个？"</h3>
+
+<p>核心取舍：</p>
+
+<table>
+<tr><th></th><th>密集数组（Uint8Array）</th><th>稀疏存储（Map）</th></tr>
+<tr><td><strong>读写速度</strong></td><td>✅ O(1)，直接索引</td><td>⚠️ O(1) 均摊，有哈希开销</td></tr>
+<tr><td><strong>内存（世界密集）</strong></td><td>✅ 固定 4KB</td><td>❌ 每条目约 12~16 字节</td></tr>
+<tr><td><strong>内存（世界稀疏）</strong></td><td>❌ 大部分浪费</td><td>✅ 只存非空气</td></tr>
+<tr><td><strong>GPU 上传</strong></td><td>✅ 直接上传</td><td>❌ 需先"解压"成数组</td></tr>
+</table>
+
+<p><strong>经验法则：</strong>世界大部分实心用密集数组，大部分空气用稀疏存储。实际引擎通常 <strong>CPU 端用稀疏存储，渲染前解压成密集数组上传 GPU</strong>。</p>
+
+<h3>卡壳点 6（额外）："为什么不直接用三维坐标？"</h3>
+
+<p>因为 <strong>GPU 不支持三维数组</strong>。WebGPU 的 <code>createBuffer()</code> 创建的是一个一维字节流——所有多维结构必须由我们自己"拍扁"成一维再"还原"。就像把<strong>立体书拆开压平</strong>寄快递——快递公司只接受平的包裹。</p>
+
+<hr>
+
+<!-- ========== 模块G：下一章预告 ========== -->
+<div class="nav-box">
+<h2>🔮 下一章预告</h2>
+<p>在这一章，我们搭建了体素世界的<strong>数据地基</strong>——学会了用一维数组存储 16×16×16 的区块数据，用公式 <code>x + z×16 + y×256</code> 在三维坐标和一维索引之间转换，还实现了 CPU 端的平坦世界生成和稀疏存储优化。</p>
+<p>但你可能有一个疑问：<strong>"这些方块数据在 CPU 端生成了，怎么在 GPU 端高效地渲染出来？"</strong></p>
+<p>在<strong>第12章</strong>中，我们将进入激动人心的<strong>计算着色器（Compute Shader）实战</strong>：</p>
+<ul>
+<li>学习<strong>计算着色器</strong>的基本概念——GPU 不仅能画图，还能做通用计算！</li>
+<li>用计算着色器<strong>在 GPU 端生成网格</strong>——从区块数据中提取可见方块的面，生成顶点数据</li>
+<li>理解<strong>工作组（Workgroup）</strong>和<strong>线程（Thread）</strong>的调度模型——GPU 是怎么并行处理成千上万个任务的</li>
+<li>对比 CPU 生成 vs GPU 生成的<strong>性能差异</strong>——感受计算着色器的威力</li>
+</ul>
+<p>第12章是整个体素引擎的<strong>核心加速器</strong>——掌握了计算着色器，你的体素世界才能从"能跑"变成"流畅"。准备好了吗？</p>
+</div>
+
+</div><!-- .container -->
+
+<!-- ============================================================ -->
+<script>
+// =====================================================
+// 互动演示：可视化区块的方块分布
+// =====================================================
+(function() {
+    var canvas = document.getElementById("chunkCanvas");
+    var ctx = canvas.getContext("2d");
+    var infoEl = document.getElementById("chunkInfo");
+    var slider = document.getElementById("yLayerSlider");
+    var layerLabel = document.getElementById("yLayerVal");
+
+    // 常量
+    var SIZE = 16;
+    var GROUND_HEIGHT = 8;
+    var CELL = 30;  // 每个格子的像素大小
+    var PAD = 20;   // 边距
+
+    // 方块颜色
+    var COLORS = {
+        0: "#0d1117",   // AIR - 背景色
+        1: "#4CAF50",   // GRASS - 绿色
+        2: "#8B5E3C",   // DIRT - 棕色
+        3: "#6B6B6B"    // STONE - 灰色
+    };
+
+    var BORDER_COLOR = "#30363d";
+    var GRID_COLOR = "#1a2030";
+
+    // 获取方块类型（平坦世界）
+    function getBlockType(x, y, z) {
+        if (y < 6) return 3;       // STONE
+        if (y < 7) return 2;       // DIRT
+        if (y < GROUND_HEIGHT) return 1;  // GRASS
+        return 0;                  // AIR
+    }
+
+    // 绘制指定Y层
+    function drawLayer(yLayer) {
+        var W = canvas.width;
+        var H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        // 绘制网格背景线
+        ctx.strokeStyle = GRID_COLOR;
+        ctx.lineWidth = 0.5;
+        for (var i = 0; i <= SIZE; i++) {
+            // 垂直线
+            ctx.beginPath();
+            ctx.moveTo(PAD + i * CELL, PAD);
+            ctx.lineTo(PAD + i * CELL, PAD + SIZE * CELL);
+            ctx.stroke();
+            // 水平线
+            ctx.beginPath();
+            ctx.moveTo(PAD, PAD + i * CELL);
+            ctx.lineTo(PAD + SIZE * CELL, PAD + i * CELL);
+            ctx.stroke();
+        }
+
+        // 绘制方块
+        for (var z = 0; z < SIZE; z++) {
+            for (var x = 0; x < SIZE; x++) {
+                var type = getBlockType(x, yLayer, z);
+                var px = PAD + x * CELL;
+                var py = PAD + z * CELL;
+
+                // 填充颜色
+                ctx.fillStyle = COLORS[type];
+                ctx.fillRect(px + 1, py + 1, CELL - 2, CELL - 2);
+
+                // 如果是空气，画一个淡淡的叉
+                if (type === 0) {
+                    ctx.strokeStyle = "#1a2030";
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(px + 6, py + 6);
+                    ctx.lineTo(px + CELL - 6, py + CELL - 6);
+                    ctx.moveTo(px + CELL - 6, py + 6);
+                    ctx.lineTo(px + 6, py + CELL - 6);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // 绘制坐标标签
+        ctx.fillStyle = "#8b949e";
+        ctx.font = "11px monospace";
+        ctx.textAlign = "center";
+        for (var i = 0; i < SIZE; i += 4) {
+            // X轴标签（底部）
+            ctx.fillText(i.toString(), PAD + i * CELL + CELL/2, PAD + SIZE * CELL + 16);
+            // Z轴标签（左侧）
+            ctx.fillText(i.toString(), PAD - 12, PAD + i * CELL + CELL/2 + 4);
+        }
+        // 轴名称
+        ctx.fillStyle = "#58a6ff";
+        ctx.font = "bold 13px monospace";
+        ctx.fillText("X →", PAD + SIZE * CELL / 2, PAD + SIZE * CELL + 32);
+        ctx.save();
+        ctx.translate(PAD - 30, PAD + SIZE * CELL / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("Z →", 0, 0);
+        ctx.restore();
+
+        // 统计当前层的方块
+        var counts = [0, 0, 0, 0];
+        var names = ["空气", "草方块", "泥土", "石头"];
+        for (var z = 0; z < SIZE; z++) {
+            for (var x = 0; x < SIZE; x++) {
+                counts[getBlockType(x, yLayer, z)]++;
+            }
+        }
+
+        // 更新信息
+        var info = "Y=" + yLayer + ": ";
+        var parts = [];
+        for (var i = 0; i < 4; i++) {
+            if (counts[i] > 0) parts.push(names[i] + "×" + counts[i]);
+        }
+        info += parts.join(", ");
+
+        if (yLayer < 6) info += " （全是石头——地下岩层）";
+        else if (yLayer < 7) info += " （全是泥土——草方块下面）";
+        else if (yLayer < GROUND_HEIGHT) info += " （地面表面——草方块）";
+        else info += " （天空——全是空气）";
+
+        infoEl.textContent = info;
+    }
+
+    // 滑块事件
+    slider.addEventListener("input", function() {
+        var y = parseInt(slider.value);
+        layerLabel.textContent = y;
+        drawLayer(y);
+    });
+
+    // 初始绘制
+    drawLayer(parseInt(slider.value));
+})();
+
+// =====================================================
+// 返回顶部按钮
+// =====================================================
+window.addEventListener("scroll", function() {
+    document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none";
+});
+</script>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+</body>
+</html>

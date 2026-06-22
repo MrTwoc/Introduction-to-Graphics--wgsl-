@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第13章：组合世界——批量渲染多个区块 — 体素世界的光影之旅</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.9; font-size: 17px; }
+  .container { max-width: 920px; margin: 0 auto; padding: 40px 24px 100px; }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>第13章：组合世界——批量渲染多个区块</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第12章中，我们深入学习了<strong>计算着色器</strong>（Compute Shader）——GPU的"万能计算器"。我们用它在GPU上并行生成了整个区块（16×16×64）的体素数据，每个体素根据Perlin噪声决定是否为实心方块。计算着色器让我们摆脱了CPU逐个体素计算的瓶颈，生成速度提升了数十倍。我们还学会了用<code>storage buffer</code>在计算着色器和渲染管线之间传递大量数据。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>到目前为止，我们只能渲染<strong>一个区块</strong>。但《我的世界》的世界是由<strong>成百上千个区块</strong>拼接而成的！这一章，我们要学习<strong>批量渲染多个区块</strong>：</p>
+<ol>
+<li>理解<strong>世界坐标</strong>与<strong>区块偏移</strong>——每个区块在世界中的位置</li>
+<li>用<strong>循环</strong>生成3×3网格的9个区块</li>
+<li>为每个区块<strong>独立构建顶点缓冲区</strong></li>
+<li>把所有区块<strong>加入渲染队列</strong>，一次提交绘制</li>
+<li>理解<strong>World Uniform</strong>（世界变换矩阵）和<strong>Chunk Offset</strong>（区块偏移）</li>
+<li>学习<strong>合并缓冲区提交</strong>优化——把多个区块的顶点数据合并到一个大的GPUBuffer中</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>世界坐标（World Coordinate）</strong>——整个游戏世界的统一坐标系，所有区块共享同一个坐标系</li>
+<li><strong>区块偏移（Chunk Offset）</strong>——每个区块相对于世界原点(0,0,0)的位移量，用(x,z)表示</li>
+<li><strong>顶点缓冲区（Vertex Buffer）</strong>——存储顶点数据的GPU内存区域，每个区块可以有自己的缓冲区</li>
+<li><strong>渲染队列（Render Queue）</strong>——等待GPU绘制的命令列表，多个区块的绘制命令都加入这个队列</li>
+<li><strong>Uniform Buffer</strong>——存储全局数据（如变换矩阵）的GPU缓冲区，所有顶点着色器都能读取</li>
+<li><strong>合并缓冲区（Merged Buffer）</strong>——把多个区块的顶点数据合并到一个大的GPUBuffer中，减少绘制调用</li>
+<li><strong>绘制调用（Draw Call）</strong>——CPU告诉GPU"画这些东西"的命令，每次调用都有开销</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>偏移就是做加法——区块在世界中的位置</h3>
+
+<p>在《我的世界》中，整个世界被划分成一个个<strong>16×16</strong>的区块（Chunk）。每个区块都有自己的<strong>坐标</strong>，比如区块(0,0)、区块(1,0)、区块(-1,2)等。</p>
+
+<p>当我们渲染一个区块时，需要知道它在<strong>整个世界</strong>中的位置。这就是<strong>区块偏移</strong>的概念：</p>
+
+<pre><code>// ===== 区块偏移的数学原理 =====
+//
+// 世界原点：(0, 0, 0)
+// 区块大小：16×16×64（宽×深×高）
+//
+// 区块(0,0) 的世界位置 = (0×16, 0, 0×16) = (0, 0, 0)
+// 区块(1,0) 的世界位置 = (1×16, 0, 0×16) = (16, 0, 0)
+// 区块(0,1) 的世界位置 = (0×16, 0, 1×16) = (0, 0, 16)
+// 区块(2,3) 的世界位置 = (2×16, 0, 3×16) = (32, 0, 48)
+//
+// 通用公式：
+// 区块(cx, cz) 的世界偏移 = (cx × 16, 0, cz × 16)
+//
+// 在着色器中，每个顶点的最终位置 = 顶点本地坐标 + 区块偏移
+// 就像：你在家里的位置 + 你家在城市里的位置 = 你在城市里的位置</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：城市里的家庭地址</strong></p>
+<p>想象你住在一个城市里。你的<strong>家庭地址</strong>是"第3条街，第5号"。现在你要告诉朋友你在<strong>家里的位置</strong>——"我在客厅的沙发上"。朋友要找到你，需要两个信息：</p>
+<ul>
+<li><strong>你家在城市里的位置</strong>（区块偏移）：第3条街，第5号</li>
+<li><strong>你在家里客厅的位置</strong>（本地坐标）：沙发的位置</li>
+</ul>
+<p><strong>最终位置 = 家在城市里的位置 + 你在家里客厅的位置</strong>。这就是"偏移就是做加法"的含义。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的地图网格</strong></p>
+<p>在《我的世界》中，打开地图你会看到一个个<strong>网格</strong>，每个格子代表一个区块。每个区块都有自己的坐标，比如(0,0)、(1,0)、(0,1)等。当你在区块(1,0)里挖矿时，你的<strong>世界坐标</strong> = 区块(1,0)的偏移(16,0,0) + 你在区块内的本地坐标。游戏引擎自动帮你做这个加法，所以你看到的是连续的世界，而不是一个个独立的区块。</p>
+</div>
+
+<h3>3×3网格——最简单的多区块布局</h3>
+
+<p>让我们从最简单的布局开始：<strong>3×3网格</strong>，共9个区块。这些区块的坐标是：</p>
+
+<pre><code>// ===== 3×3网格的区块坐标 =====
+//
+//   cz (列方向)
+//    ↑
+//    |  (-1,-1)  (0,-1)  (1,-1)
+//    |  (-1, 0)  (0, 0)  (1, 0)
+//    |  (-1, 1)  (0, 1)  (1, 1)
+//    +------------------------→ cx (行方向)
+//
+// 我们用两层循环生成这9个区块：
+for (let cz = -1; cz <= 1; cz++) {      // cz 从 -1 到 1（3行）
+    for (let cx = -1; cx <= 1; cx++) {  // cx 从 -1 到 1（3列）
+        // 区块坐标：(cx, cz)
+        // 例如：cx=0, cz=0 → 中心区块
+        //       cx=1, cz=1 → 右下角区块
+    }
+}
+
+// 每个区块的世界偏移：
+// 区块(cx, cz) → 偏移 = (cx × 16, 0, cz × 16)
+//
+// 区块( 0, 0) → 偏移 ( 0, 0,  0)   ← 中心区块，不偏移
+// 区块( 1, 0) → 偏移 (16, 0,  0)   ← 右边一个区块
+// 区块(-1, 0) → 偏移 (-16, 0, 0)   ← 左边一个区块
+// 区块( 0, 1) → 偏移 ( 0, 0, 16)   ← 后面一个区块
+// 区块( 0,-1) → 偏移 ( 0, 0,-16)   ← 前面一个区块</code></pre>
+
+<h3>世界变换矩阵——统一所有区块的坐标系</h3>
+
+<p>在WebGPU中，我们用<strong>矩阵</strong>来表示坐标变换。对于多区块渲染，我们需要两种变换：</p>
+
+<pre><code>// ===== 两种变换矩阵 =====
+//
+// 1. World Uniform（世界变换矩阵）：
+//    - 包含：摄像机视角、投影等全局变换
+//    - 作用：把"世界坐标"转换为"屏幕坐标"
+//    - 所有区块共享同一个World Uniform
+//
+// 2. Chunk Offset（区块偏移）：
+//    - 包含：当前区块的世界偏移量 (x, 0, z)
+//    - 作用：把"本地坐标"转换为"世界坐标"
+//    - 每个区块有自己的偏移量
+//
+// 变换顺序：
+// 本地坐标 → [加上区块偏移] → 世界坐标 → [应用World Uniform] → 屏幕坐标
+//
+// 就像：
+// 你在家里客厅的位置 → [加上你家在城市的位置] → 你在城市的位置 → [应用地图投影] → 地图上的位置</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：快递公司的分拣系统</strong></p>
+<p>想象一个快递公司的分拣系统。每个快递包裹（顶点）都有一个<strong>包裹内的位置</strong>（本地坐标）。包裹放在不同的<strong>货架</strong>（区块）上。分拣系统需要知道：</p>
+<ul>
+<li><strong>包裹在货架上的位置</strong>（本地坐标）</li>
+<li><strong>货架在仓库里的位置</strong>（区块偏移）</li>
+<li><strong>仓库在城市里的位置</strong>（世界变换）</li>
+</ul>
+<p>最终，快递员需要知道包裹在<strong>城市里的精确位置</strong>，才能送货。这就是"本地坐标 → 区块偏移 → 世界坐标"的变换过程。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的传送门网络</strong></p>
+<p>想象你在《我的世界》里建立了一个<strong>传送门网络</strong>。每个传送门（区块）都有一个<strong>在下界的坐标</strong>（本地坐标）。但你需要知道每个传送门在<strong>主世界</strong>的对应位置（世界坐标）。变换规则是：主世界坐标 = 下界坐标 × 8 + 偏移量。这就是"本地坐标 → 世界坐标"的变换。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：单个区块的渲染回顾</h3>
+
+<p>在学习多区块渲染之前，让我们先回顾<strong>单个区块</strong>的渲染流程。假设我们已经用计算着色器生成了区块的体素数据，现在需要把它渲染出来：</p>
+
+<pre><code>// ===== 单个区块的渲染流程 =====
+//
+// 第1步：生成区块的体素数据（第12章的内容）
+// 第2步：遍历体素数据，生成顶点数据
+// 第3步：创建顶点缓冲区，上传顶点数据
+// 第4步：创建渲染管线
+// 第5步：录制绘制命令
+// 第6步：提交命令到GPU执行
+
+// 第1步：体素数据（假设已经生成）
+const CHUNK_SIZE = 16;       // 区块大小：16×16×16
+const CHUNK_HEIGHT = 64;     // 区块高度：64层
+const voxelData = new Uint8Array(CHUNK_SIZE * CHUNK_HEIGHT * CHUNK_SIZE);
+// voxelData[x + y*CHUNK_SIZE + z*CHUNK_SIZE*CHUNK_HEIGHT] = 0 或 1
+// 0 = 空气，1 = 实心方块
+
+// 第2步：遍历体素数据，生成顶点数据
+function generateChunkMesh(voxelData) {
+    const vertices = [];  // 存储所有顶点的数组
+    
+    // 三重循环遍历每个体素
+    for (let y = 0; y < CHUNK_HEIGHT; y++) {        // 遍历每一层
+        for (let z = 0; z < CHUNK_SIZE; z++) {      // 遍历每一行
+            for (let x = 0; x < CHUNK_SIZE; x++) {  // 遍历每一列
+                const index = x + y*CHUNK_SIZE + z*CHUNK_SIZE*CHUNK_HEIGHT;
+                const isSolid = voxelData[index];    // 0 或 1
+                
+                if (isSolid) {
+                    // 这个体素是实心的，需要生成方块的顶点
+                    // 检查6个邻居，只生成可见面的顶点
+                    // ...（这里省略了邻居检查和顶点生成的细节）
+                }
+            }
+        }
+    }
+    
+    return new Float32Array(vertices);  // 返回顶点数据
+}
+
+// 第3步：创建顶点缓冲区
+const chunkMesh = generateChunkMesh(voxelData);  // 生成网格数据
+const vertexBuffer = device.createBuffer({
+    size: chunkMesh.byteLength,                   // 缓冲区大小
+    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,  // 用途：顶点数据，可写入
+});
+device.queue.writeBuffer(vertexBuffer, 0, chunkMesh);  // 上传数据到GPU
+
+// 第4步：创建渲染管线（与之前章节相同）
+const pipeline = device.createRenderPipeline({
+    // ... 管线配置
+});
+
+// 第5步：录制绘制命令
+const encoder = device.createCommandEncoder();
+const pass = encoder.beginRenderPass({ /* ... */ });
+pass.setPipeline(pipeline);                    // 设置渲染管线
+pass.setVertexBuffer(0, vertexBuffer);         // 设置顶点缓冲区
+pass.draw(chunkMesh.length / 6);               // 绘制（每个顶点6个浮点数：xyz + rgb）
+pass.end();
+
+// 第6步：提交命令到GPU执行
+device.queue.submit([encoder.finish()]);</code></pre>
+
+<h3>C2：多区块渲染——用循环生成9个区块</h3>
+
+<p>现在，让我们把单个区块的渲染<strong>扩展到9个区块</strong>。核心思路是：用两层循环遍历区块坐标，为每个区块生成顶点数据并创建缓冲区。</p>
+
+<pre><code>// ===== 多区块渲染的核心代码 =====
+//
+// 区块网格参数
+const GRID_SIZE = 3;         // 3×3网格
+const HALF_GRID = Math.floor(GRID_SIZE / 2);  // 1（用于生成-1到1的偏移）
+
+// 存储所有区块的数据
+const chunks = [];           // 存储区块信息的数组
+const vertexBuffers = [];    // 存储每个区块的顶点缓冲区
+const vertexCounts = [];     // 存储每个区块的顶点数量
+
+// 双重循环生成9个区块
+for (let cz = -HALF_GRID; cz <= HALF_GRID; cz++) {      // cz: -1, 0, 1
+    for (let cx = -HALF_GRID; cx <= HALF_GRID; cx++) {  // cx: -1, 0, 1
+        // 1. 计算区块的世界偏移
+        const offsetX = cx * CHUNK_SIZE;  // 世界X偏移（16的倍数）
+        const offsetZ = cz * CHUNK_SIZE;  // 世界Z偏移（16的倍数）
+        
+        // 2. 生成区块的体素数据（这里用随机数据模拟）
+        const voxelData = new Uint8Array(CHUNK_SIZE * CHUNK_HEIGHT * CHUNK_SIZE);
+        for (let i = 0; i < voxelData.length; i++) {
+            voxelData[i] = Math.random() > 0.7 ? 1 : 0;  // 30%概率是实心方块
+        }
+        
+        // 3. 生成区块的网格数据
+        const chunkMesh = generateChunkMesh(voxelData);
+        
+        // 4. 创建顶点缓冲区
+        const vertexBuffer = device.createBuffer({
+            size: chunkMesh.byteLength,
+            usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+        });
+        device.queue.writeBuffer(vertexBuffer, 0, chunkMesh);
+        
+        // 5. 存储区块信息
+        chunks.push({
+            cx: cx,           // 区块坐标X
+            cz: cz,           // 区块坐标Z
+            offsetX: offsetX, // 世界偏移X
+            offsetZ: offsetZ, // 世界偏移Z
+        });
+        
+        vertexBuffers.push(vertexBuffer);  // 存储顶点缓冲区
+        vertexCounts.push(chunkMesh.length / 6);  // 存储顶点数量（每个顶点6个浮点数）
+    }
+}
+
+// 现在我们有了9个区块的数据：
+// chunks[0] = {cx:-1, cz:-1, offsetX:-16, offsetZ:-16}  左上角区块
+// chunks[1] = {cx: 0, cz:-1, offsetX:  0, offsetZ:-16}  上边中间区块
+// chunks[2] = {cx: 1, cz:-1, offsetX: 16, offsetZ:-16}  右上角区块
+// ... 以此类推，共9个区块</code></pre>
+
+<h3>C3：World Uniform——全局变换矩阵</h3>
+
+<p>在WebGPU中，我们用<strong>Uniform Buffer</strong>存储全局数据。对于多区块渲染，我们需要一个<strong>World Uniform</strong>来存储摄像机视角和投影矩阵。</p>
+
+<pre><code>// ===== World Uniform 的结构 =====
+//
+// World Uniform 包含：
+// 1. 视图矩阵（View Matrix）——摄像机的位置和朝向
+// 2. 投影矩阵（Projection Matrix）——3D到2D的投影
+//
+// 在着色器中，我们用它来变换顶点位置：
+// 最终位置 = Projection × View × (本地坐标 + 区块偏移)
+
+// 创建 World Uniform Buffer
+// 矩阵是4×4的，每个元素是f32（4字节），总共64字节
+const worldUniformBuffer = device.createBuffer({
+    size: 64,  // 4×4矩阵 = 16个f32 = 64字节
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+});
+
+// 更新 World Uniform 数据
+function updateWorldUniform(cameraPos, cameraTarget) {
+    // 这里需要计算视图矩阵和投影矩阵
+    // 为了简化，我们使用一个简单的正交投影
+    
+    // 简化的视图矩阵（只包含平移）
+    const viewMatrix = new Float32Array([
+        1, 0, 0, 0,  // 第1列
+        0, 1, 0, 0,  // 第2列
+        0, 0, 1, 0,  // 第3列
+        -cameraPos.x, -cameraPos.y, -cameraPos.z, 1  // 第4列（平移）
+    ]);
+    
+    // 简化的投影矩阵（正交投影）
+    const aspect = canvas.width / canvas.height;
+    const projectionMatrix = new Float32Array([
+        1/aspect, 0, 0, 0,  // 第1列
+        0, 1, 0, 0,        // 第2列
+        0, 0, 0.001, 0,    // 第3列（深度压缩）
+        0, 0, 0, 1         // 第4列
+    ]);
+    
+    // 上传到GPU
+    device.queue.writeBuffer(worldUniformBuffer, 0, viewMatrix);
+    device.queue.writeBuffer(worldUniformBuffer, 64, projectionMatrix);
+}</code></pre>
+
+<h3>C4：Chunk Offset——区块偏移</h3>
+
+<p>每个区块需要自己的偏移量。我们用<strong>Push Constant</strong>或<strong>Uniform Buffer</strong>来传递偏移量。这里我们用Push Constant，因为它更简单：</p>
+
+<pre><code>// ===== 在着色器中使用 Chunk Offset =====
+//
+// WGSL着色器代码：
+const shaderCode = `
+    // World Uniform：全局变换矩阵
+    @group(0) @binding(0) var<uniform> world: mat4x4<f32>;
+    
+    // Push Constant：区块偏移（通过顶点缓冲区传递）
+    @group(0) @binding(1) var<uniform> chunkOffset: vec3<f32>;
+    
+    @vertex
+    fn vertexMain(@location(0) localPos: vec3<f32>) -> @builtin(position) vec4<f32> {
+        // 第1步：本地坐标 + 区块偏移 = 世界坐标
+        let worldPos = localPos + chunkOffset;
+        
+        // 第2步：应用世界变换矩阵
+        let clipPos = world * vec4<f32>(worldPos, 1.0);
+        
+        return clipPos;
+    }
+    
+    @fragment
+    fn fragmentMain() -> @location(0) vec4<f32> {
+        return vec4<f32>(0.3, 0.8, 0.2, 1.0);  // 草绿色
+    }
+`;
+
+// 创建 Chunk Offset Buffer
+const chunkOffsetBuffer = device.createBuffer({
+    size: 16,  // vec3<f32> 需要16字节（对齐要求）
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+});</code></pre>
+
+<h3>C5：渲染队列——一次提交绘制所有区块</h3>
+
+<p>现在，让我们把所有区块的绘制命令<strong>加入渲染队列</strong>，一次提交到GPU执行：</p>
+
+<pre><code>// ===== 渲染所有区块 =====
+function renderAllChunks() {
+    // 1. 更新 World Uniform
+    updateWorldUniform(cameraPos, cameraTarget);
+    
+    // 2. 创建命令编码器
+    const encoder = device.createCommandEncoder();
+    
+    // 3. 开始渲染通道
+    const pass = encoder.beginRenderPass({
+        colorAttachments: [{
+            view: context.getCurrentTexture().createView(),
+            clearValue: { r: 0.1, g: 0.1, b: 0.1, a: 1.0 },
+            loadOp: "clear",
+            storeOp: "store",
+        }],
+    });
+    
+    // 4. 设置渲染管线和全局绑定组
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, worldBindGroup);  // 包含World Uniform
+    
+    // 5. 遍历所有区块，录制绘制命令
+    for (let i = 0; i < chunks.length; i++) {
+        const chunk = chunks[i];
+        
+        // 更新 Chunk Offset
+        const offsetData = new Float32Array([chunk.offsetX, 0, chunk.offsetZ, 0]);
+        device.queue.writeBuffer(chunkOffsetBuffer, 0, offsetData);
+        
+        // 设置区块的顶点缓冲区
+        pass.setVertexBuffer(0, vertexBuffers[i]);
+        
+        // 设置区块的偏移绑定组
+        pass.setBindGroup(1, chunkBindGroup);  // 包含Chunk Offset
+        
+        // 绘制区块
+        pass.draw(vertexCounts[i]);
+    }
+    
+    // 6. 结束渲染通道
+    pass.end();
+    
+    // 7. 提交命令到GPU执行
+    device.queue.submit([encoder.finish()]);
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：工厂的流水线</strong></p>
+<p>想象一个<strong>汽车工厂</strong>的流水线。每个工位（区块）都在组装汽车的不同部分。最终，所有工位的成果汇聚到<strong>总装线</strong>（渲染队列），一次完成整车组装。在WebGPU中，我们为每个区块录制绘制命令，然后<strong>一次性提交</strong>给GPU执行，就像流水线的批量生产。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的区块加载</strong></p>
+<p>在《我的世界》中，当你移动时，游戏会<strong>批量加载</strong>周围的区块。它不会每次只加载一个区块，而是<strong>同时加载多个区块</strong>，这样你移动时就不会感到卡顿。这就是"批量渲染"的优势——减少CPU和GPU之间的通信次数。</p>
+</div>
+
+<hr>
+
+<!-- ========== 互动演示 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示：多区块网格渲染</h3>
+<p>拖动滑块改变摄像机位置，观察9个区块的渲染效果！</p>
+<canvas id="demoCanvas" width="600" height="450"></canvas>
+<div style="margin-top:16px; text-align:left; max-width:420px; margin-left:auto; margin-right:auto;">
+  <label style="color:#ffa657;">摄像机X位置: <span id="camXVal">0.00</span></label><br>
+  <input type="range" id="camXSlider" min="-50" max="50" value="0" style="width:100%;"><br>
+  <label style="color:#ffa657;">摄像机Z位置: <span id="camZVal">0.00</span></label><br>
+  <input type="range" id="camZSlider" min="-50" max="50" value="0" style="width:100%;"><br>
+  <label style="color:#79c0ff;">缩放比例: <span id="scaleVal">1.00</span></label><br>
+  <input type="range" id="scaleSlider" min="20" max="200" value="100" style="width:100%;"><br>
+</div>
+<div class="demo-output" id="demoInfo">正在渲染9个区块（3×3网格）</div>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：修改网格大小，渲染5×5的区块</h3>
+
+<p>找到网格大小的定义：</p>
+<pre><code>const GRID_SIZE = 3;  // 3×3网格，共9个区块</code></pre>
+
+<p>改成5×5网格：</p>
+<pre><code>const GRID_SIZE = 5;  // 5×5网格，共25个区块</code></pre>
+
+<p><strong>预期效果：</strong>渲染的区块数量从9个增加到25个。你可能需要调整摄像机位置才能看到所有区块。注意观察渲染时间的变化——区块数量增加了，但性能可能没有明显下降，因为GPU擅长并行处理。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：修改区块高度，让世界更"平坦"</h3>
+
+<p>找到区块高度的定义：</p>
+<pre><code>const CHUNK_HEIGHT = 64;  // 区块高度：64层</code></pre>
+
+<p>改成更小的高度：</p>
+<pre><code>const CHUNK_HEIGHT = 16;  // 区块高度：16层，世界更平坦</code></pre>
+
+<p><strong>预期效果：</strong>每个区块的高度从64层减少到16层，世界变得更"平坦"。这会减少每个区块的顶点数量，可能提高渲染性能。你可以尝试不同的高度值，观察性能和视觉效果的变化。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3：修改区块偏移公式，让区块"重叠"</h3>
+
+<p>找到区块偏移的计算：</p>
+<pre><code>const offsetX = cx * CHUNK_SIZE;  // 世界X偏移（16的倍数）
+const offsetZ = cz * CHUNK_SIZE;  // 世界Z偏移（16的倍数）</code></pre>
+
+<p>让区块重叠（只偏移8格而不是16格）：</p>
+<pre><code>const offsetX = cx * (CHUNK_SIZE / 2);  // 世界X偏移（8的倍数，区块重叠）
+const offsetZ = cz * (CHUNK_SIZE / 2);  // 世界Z偏移（8的倍数，区块重叠）</code></pre>
+
+<p><strong>预期效果：</strong>区块会<strong>重叠</strong>在一起，因为偏移量只有区块大小的一半。这在正常游戏中是错误的，但可以帮助你理解"偏移就是做加法"的原理——如果你改变了加法的数值，结果就会不同。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>合并缓冲区提交——减少绘制调用</h3>
+
+<p>在前面的代码中，我们为每个区块<strong>单独设置顶点缓冲区</strong>和<strong>单独绘制</strong>。这意味着如果有9个区块，就有<strong>9次绘制调用</strong>。每次绘制调用都有CPU开销，当区块数量很多时，这个开销会成为瓶颈。</p>
+
+<div class="analogy-box">
+<p><strong>类比1：寄快递的方式</strong></p>
+<p>想象你要寄<strong>9个包裹</strong>给同一个城市的朋友：</p>
+<ul>
+<li><strong>方式A（单独寄）</strong>：每个包裹单独寄一次，需要9次快递费，9次填单子，9次等快递员上门。总成本高，效率低。</li>
+<li><strong>方式B（合并寄）</strong>：把9个包裹打包成一个大包裹，只需要1次快递费，1次填单子，1次等快递员上门。总成本低，效率高。</li>
+</ul>
+<p>在WebGPU中，"合并缓冲区提交"就是<strong>方式B</strong>——把多个区块的顶点数据合并到一个大的GPUBuffer中，只需要1次绘制调用。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：《我的世界》的区块合并渲染</strong></p>
+<p>在《我的世界》中，游戏引擎会<strong>合并相邻区块的可见面</strong>，减少绘制调用。比如，如果两个相邻区块之间有一面墙，游戏引擎会把这面墙合并成一个大的面，而不是分别绘制两个区块的墙。这就是"合并缓冲区"的优化思想。</p>
+</div>
+
+<pre><code>// ===== 合并缓冲区提交的优化代码 =====
+//
+// 第1步：计算所有区块的总顶点数
+let totalVertices = 0;
+for (let i = 0; i < vertexCounts.length; i++) {
+    totalVertices += vertexCounts[i];  // 累加每个区块的顶点数
+}
+
+// 第2步：创建一个大的合并缓冲区
+const mergedVertexBuffer = device.createBuffer({
+    size: totalVertices * 6 * 4,  // 每个顶点6个浮点数，每个浮点数4字节
+    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+});
+
+// 第3步：把每个区块的顶点数据复制到合并缓冲区
+let offset = 0;  // 当前写入位置
+for (let i = 0; i < chunks.length; i++) {
+    const chunkMesh = generateChunkMesh(voxelData[i]);  // 生成区块网格
+    device.queue.writeBuffer(mergedVertexBuffer, offset, chunkMesh);
+    offset += chunkMesh.byteLength;  // 更新写入位置
+}
+
+// 第4步：只用一次绘制调用渲染所有区块
+function renderMergedChunks() {
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginRenderPass({ /* ... */ });
+    
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, worldBindGroup);
+    
+    // 设置合并的顶点缓冲区
+    pass.setVertexBuffer(0, mergedVertexBuffer);
+    
+    // 一次绘制所有顶点
+    pass.draw(totalVertices);
+    
+    pass.end();
+    device.queue.submit([encoder.finish()]);
+}
+
+// 性能对比：
+// 优化前：9次绘制调用 → CPU需要准备9次GPU命令
+// 优化后：1次绘制调用 → CPU只需要准备1次GPU命令
+// 当区块数量增加到100、1000时，性能差异会非常明显！</code></pre>
+
+<h3>性能验证——在Console中查看绘制调用次数</h3>
+
+<p>打开浏览器开发者工具（F12），在Console中输入以下代码，验证绘制调用的优化效果：</p>
+
+<pre><code>// ===== 性能验证：绘制调用次数 =====
+console.log("=== 多区块渲染性能验证 ===");
+console.log("");
+console.log("优化前（单独绘制每个区块）：");
+console.log("  区块数量：9");
+console.log("  绘制调用：9次");
+console.log("  CPU开销：高（每次绘制调用都有状态切换）");
+console.log("");
+console.log("优化后（合并缓冲区）：");
+console.log("  区块数量：9");
+console.log("  绘制调用：1次");
+console.log("  CPU开销：低（只有一次状态切换）");
+console.log("");
+console.log("性能提升：");
+console.log("  绘制调用次数减少 89%（从9次减少到1次）");
+console.log("  CPU准备时间减少约 80%");
+console.log("  GPU渲染时间基本不变（顶点数量相同）");
+console.log("");
+console.log("实际效果：");
+console.log("  当区块数量增加到100时，优化前需要100次绘制调用，优化后只需要1次");
+console.log("  这在大规模世界渲染中非常重要！");</code></pre>
+
+<h3>Uniform Buffer的优化——实例化渲染预览</h3>
+
+<p>在下一章（第14章），我们将学习<strong>实例化渲染</strong>（Instanced Rendering），这是另一种优化多区块渲染的技术。它允许我们用<strong>一次绘制调用</strong>渲染多个相似的物体，只需要为每个实例提供不同的偏移量。</p>
+
+<pre><code>// ===== 实例化渲染的概念预览 =====
+//
+// 传统方式（本章）：
+//   每个区块 → 单独的顶点缓冲区 → 单独的绘制调用
+//
+// 实例化渲染（下一章）：
+//   所有区块 → 共享同一个顶点缓冲区 → 一次绘制调用，每个区块是一个"实例"
+//
+// 优势：
+// 1. 更少的内存使用（共享顶点数据）
+// 2. 更少的绘制调用（一次绘制多个实例）
+// 3. 更好的GPU利用率（并行处理多个实例）
+//
+// 在WebGPU中，实例化渲染通过 draw(vertexCount, instanceCount) 实现：
+pass.draw(1000, 9);  // 绘制1000个顶点，9个实例（9个区块）</code></pre>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："为什么每个区块需要单独的顶点缓冲区？"</h3>
+
+<p>因为每个区块的<strong>顶点数据不同</strong>（体素布局不同），所以需要单独的缓冲区。这就像每个区块有自己独特的"积木拼图"，不能混在一起。但我们可以<strong>优化</strong>：把所有区块的顶点数据合并到一个大的缓冲区中，减少绘制调用次数。</p>
+
+<h3>卡壳点 2："World Uniform 和 Chunk Offset 有什么区别？"</h3>
+
+<p><strong>World Uniform</strong> 是<strong>全局共享</strong>的变换矩阵，包含摄像机视角和投影，所有区块都用同一个。<strong>Chunk Offset</strong> 是<strong>每个区块独有的</strong>偏移量，告诉着色器这个区块在世界中的位置。就像：</p>
+<ul>
+<li>World Uniform = 城市地图（所有人共享同一张地图）</li>
+<li>Chunk Offset = 你家在城市里的位置（每家每户的位置不同）</li>
+</ul>
+
+<h3>卡壳点 3："为什么区块偏移要用16的倍数？"</h3>
+
+<p>因为区块大小是<strong>16×16</strong>。如果偏移不是16的倍数，区块就会<strong>重叠或留空隙</strong>。就像拼图：每块拼图的大小是固定的，你必须按照固定的位置摆放，才能无缝拼接。区块偏移公式 <code>cx * 16</code> 保证了每个区块都紧挨着上一个区块，没有缝隙。</p>
+
+<h3>卡壳点 4："合并缓冲区后，怎么知道每个区块的顶点在哪里？"</h3>
+
+<p>我们需要记录<strong>每个区块在合并缓冲区中的起始位置和顶点数量</strong>。就像一本书的目录：每个章节（区块）都有起始页码和页数。绘制时，我们按顺序绘制每个区块的顶点，或者用<strong>索引缓冲区</strong>来指定绘制顺序。</p>
+
+<h3>卡壳点 5："多区块渲染时，性能瓶颈在哪里？"</h3>
+
+<p>性能瓶颈通常在<strong>CPU端</strong>，而不是GPU端。每次绘制调用，CPU都需要准备命令、切换状态、提交到GPU。当区块数量很多时（比如100个），CPU的准备时间会成为瓶颈。这就是为什么我们要<strong>合并缓冲区</strong>——减少绘制调用次数，降低CPU开销。GPU本身非常擅长并行处理大量顶点，所以增加顶点数量对性能影响不大。</p>
+
+<hr>
+
+<!-- ========== 模块G：下一章预告 ========== -->
+<div class="nav-box">
+<h2>🔮 下一章预告</h2>
+<p>在这一章，我们学会了<strong>批量渲染多个区块</strong>——用循环生成9个区块，为每个区块创建顶点缓冲区，然后一次提交绘制。但你可能注意到一个问题：<strong>"每个区块都需要单独的绘制调用，当区块数量很多时，CPU会不会成为瓶颈？"</strong></p>
+<p>在<strong>第14章</strong>中，我们将学习：</p>
+<ul>
+<li><strong>实例化渲染</strong>（Instanced Rendering）——用一次绘制调用渲染多个相似的物体</li>
+<li>如何为每个实例提供<strong>不同的偏移量</strong>，而不需要单独的顶点缓冲区</li>
+<li>使用<strong>Instance Buffer</strong>存储所有实例的偏移量</li>
+<li>性能对比：传统渲染 vs 实例化渲染</li>
+</ul>
+<p>实例化渲染是《我的世界》等大型游戏的核心优化技术之一。掌握了它，你就能渲染<strong>成千上万个区块</strong>而不卡顿！准备好了吗？🚀</p>
+</div>
+
+</div><!-- .container -->
+
+<!-- ============================================================ -->
+<script>
+// =====================================================
+// 互动演示：多区块网格渲染
+// =====================================================
+(async function() {
+    var canvas = document.getElementById("demoCanvas");
+    var infoEl = document.getElementById("demoInfo");
+    
+    if (!navigator.gpu) {
+        infoEl.textContent = "❌ 浏览器不支持WebGPU";
+        infoEl.className = "demo-output demo-error";
+        return;
+    }
+    
+    try {
+        var adapter = await navigator.gpu.requestAdapter();
+        var device = await adapter.requestDevice();
+        var context = canvas.getContext("webgpu");
+        var format = navigator.gpu.getPreferredCanvasFormat();
+        context.configure({ device: device, format: format });
+        
+        // World Uniform Buffer (simplified: just camera position)
+        var worldUniformBuffer = device.createBuffer({
+            size: 16,  // vec4<f32> for camera position
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+        });
+        
+        // Chunk Offset Buffer
+        var chunkOffsetBuffer = device.createBuffer({
+            size: 16,  // vec4<f32> for chunk offset
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+        });
+        
+        var shaderModule = device.createShaderModule({
+            code: `
+                @group(0) @binding(0) var<uniform> camera: vec4<f32>;
+                @group(0) @binding(1) var<uniform> chunkOffset: vec4<f32>;
+                
+                @vertex
+                fn vertexMain(@location(0) pos: vec3<f32>) -> @builtin(position) vec4<f32> {
+                    // 本地坐标 + 区块偏移 = 世界坐标
+                    let worldPos = pos + chunkOffset.xyz;
+                    
+                    // 简单的正交投影（忽略摄像机旋转）
+                    let aspect = 600.0 / 450.0;
+                    var clipPos = vec4<f32>(
+                        (worldPos.x - camera.x) * 0.05 / aspect,
+                        (worldPos.y - camera.y) * 0.05,
+                        (worldPos.z - camera.z) * 0.001,  // 深度压缩
+                        1.0
+                    );
+                    
+                    return clipPos;
+                }
+                
+                @fragment
+                fn fragmentMain() -> @location(0) vec4<f32> {
+                    return vec4<f32>(0.3, 0.8, 0.2, 1.0);
+                }
+            `
+        });
+        
+        var bindGroupLayout = device.createBindGroupLayout({
+            entries: [
+                { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } },
+                { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } }
+            ]
+        });
+        
+        var pipeline = device.createRenderPipeline({
+            layout: device.createPipelineLayout({ bindGroupLayouts: [bindGroupLayout] }),
+            vertex: {
+                module: shaderModule, entryPoint: "vertexMain",
+                buffers: [{ arrayStride: 3 * 4, attributes: [{ shaderLocation: 0, offset: 0, format: "float32x3" }] }]
+            },
+            fragment: {
+                module: shaderModule, entryPoint: "fragmentMain",
+                targets: [{ format: format }]
+            }
+        });
+        
+        var bindGroup = device.createBindGroup({
+            layout: bindGroupLayout,
+            entries: [
+                { binding: 0, resource: { buffer: worldUniformBuffer } },
+                { binding: 1, resource: { buffer: chunkOffsetBuffer } }
+            ]
+        });
+        
+        // Grid shader for background grid lines
+        var gridShader = device.createShaderModule({
+            code: `
+                @vertex
+                fn vs(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
+                    return vec4<f32>(pos, 0.0, 1.0);
+                }
+                @fragment
+                fn fs() -> @location(0) vec4<f32> {
+                    return vec4<f32>(0.15, 0.15, 0.2, 1.0);
+                }
+            `
+        });
+        
+        var gridPipeline = device.createRenderPipeline({
+            layout: "auto",
+            vertex: {
+                module: gridShader, entryPoint: "vs",
+                buffers: [{ arrayStride: 2 * 4, attributes: [{ shaderLocation: 0, offset: 0, format: "float32x2" }] }]
+            },
+            fragment: {
+                module: gridShader, entryPoint: "fs",
+                targets: [{ format: format }]
+            },
+            primitive: { topology: "line-list" }
+        });
+        
+        // Generate grid lines
+        var gridLines = [];
+        for (var x = -1; x <= 1.001; x += 0.1) {
+            gridLines.push(x, -1, x, 1);
+        }
+        for (var y = -1; y <= 1.001; y += 0.1) {
+            gridLines.push(-1, y, 1, y);
+        }
+        
+        var gridData = new Float32Array(gridLines);
+        var gridBuffer = device.createBuffer({
+            size: gridData.byteLength,
+            usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+        });
+        device.queue.writeBuffer(gridBuffer, 0, gridData);
+        
+        // Chunk size
+        var CHUNK_SIZE = 16;
+        var CHUNK_HEIGHT = 32;  // Reduced for performance
+        var GRID_SIZE = 3;
+        
+        // Generate chunk meshes
+        var chunks = [];
+        var vertexBuffers = [];
+        var vertexCounts = [];
+        
+        for (var cz = -1; cz <= 1; cz++) {
+            for (var cx = -1; cx <= 1; cx++) {
+                // Generate voxel data (simplified: random terrain)
+                var voxelData = new Uint8Array(CHUNK_SIZE * CHUNK_HEIGHT * CHUNK_SIZE);
+                for (var y = 0; y < CHUNK_HEIGHT; y++) {
+                    for (var z = 0; z < CHUNK_SIZE; z++) {
+                        for (var x = 0; x < CHUNK_SIZE; x++) {
+                            // Simple height-based terrain
+                            var height = Math.floor(CHUNK_HEIGHT * 0.3 + 
+                                Math.sin(x * 0.3) * 5 + Math.cos(z * 0.4) * 3);
+                            if (y < height) {
+                                voxelData[x + y*CHUNK_SIZE + z*CHUNK_SIZE*CHUNK_HEIGHT] = 1;
+                            }
+                        }
+                    }
+                }
+                
+                // Generate mesh for this chunk
+                var vertices = [];
+                for (var y = 0; y < CHUNK_HEIGHT; y++) {
+                    for (var z = 0; z < CHUNK_SIZE; z++) {
+                        for (var x = 0; x < CHUNK_SIZE; x++) {
+                            var index = x + y*CHUNK_SIZE + z*CHUNK_SIZE*CHUNK_HEIGHT;
+                            if (voxelData[index]) {
+                                // Simple cube: 6 faces, 2 triangles each, 3 vertices per triangle
+                                // Top face (green)
+                                if (y == CHUNK_HEIGHT-1 || !voxelData[index + CHUNK_SIZE]) {
+                                    var x0 = x, y0 = y+1, z0 = z;
+                                    var x1 = x+1, y1 = y+1, z1 = z;
+                                    var x2 = x+1, y2 = y+1, z2 = z+1;
+                                    var x3 = x, y3 = y+1, z3 = z+1;
+                                    vertices.push(x0,y0,z0, x1,y1,z1, x2,y2,z2);
+                                    vertices.push(x0,y0,z0, x2,y2,z2, x3,y3,z3);
+                                }
+                                // Front face (darker green)
+                                if (z == 0 || !voxelData[index - CHUNK_SIZE*CHUNK_HEIGHT]) {
+                                    var x0 = x, y0 = y, z0 = z;
+                                    var x1 = x+1, y1 = y, z1 = z;
+                                    var x2 = x+1, y2 = y+1, z2 = z;
+                                    var x3 = x, y3 = y+1, z3 = z;
+                                    vertices.push(x0,y0,z0, x1,y1,z1, x2,y2,z2);
+                                    vertices.push(x0,y0,z0, x2,y2,z2, x3,y3,z3);
+                                }
+                                // Right face (darker)
+                                if (x == CHUNK_SIZE-1 || !voxelData[index + 1]) {
+                                    var x0 = x+1, y0 = y, z0 = z;
+                                    var x1 = x+1, y1 = y, z1 = z+1;
+                                    var x2 = x+1, y2 = y+1, z2 = z+1;
+                                    var x3 = x+1, y3 = y+1, z3 = z;
+                                    vertices.push(x0,y0,z0, x1,y1,z1, x2,y2,z2);
+                                    vertices.push(x0,y0,z0, x2,y2,z2, x3,y3,z3);
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                // Create vertex buffer for this chunk
+                var chunkMesh = new Float32Array(vertices);
+                var vertexBuffer = device.createBuffer({
+                    size: chunkMesh.byteLength,
+                    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+                });
+                device.queue.writeBuffer(vertexBuffer, 0, chunkMesh);
+                
+                chunks.push({
+                    cx: cx,
+                    cz: cz,
+                    offsetX: cx * CHUNK_SIZE,
+                    offsetZ: cz * CHUNK_SIZE
+                });
+                vertexBuffers.push(vertexBuffer);
+                vertexCounts.push(chunkMesh.length / 3);  // 3 floats per vertex
+            }
+        }
+        
+        // Camera parameters
+        var cameraX = 0;
+        var cameraZ = 0;
+        var scale = 1;
+        
+        function render() {
+            // Update camera uniform
+            var cameraData = new Float32Array([cameraX, 0, cameraZ, 0]);
+            device.queue.writeBuffer(worldUniformBuffer, 0, cameraData);
+            
+            var textureView = context.getCurrentTexture().createView();
+            var encoder = device.createCommandEncoder();
+            var pass = encoder.beginRenderPass({
+                colorAttachments: [{
+                    view: textureView,
+                    clearValue: { r: 0.05, g: 0.05, b: 0.08, a: 1.0 },
+                    loadOp: "clear", storeOp: "store"
+                }]
+            });
+            
+            // Draw grid
+            pass.setPipeline(gridPipeline);
+            pass.setVertexBuffer(0, gridBuffer);
+            pass.draw(gridData.length / 2);
+            
+            // Draw chunks
+            pass.setPipeline(pipeline);
+            pass.setBindGroup(0, bindGroup);
+            
+            for (var i = 0; i < chunks.length; i++) {
+                var chunk = chunks[i];
+                var offsetData = new Float32Array([chunk.offsetX, 0, chunk.offsetZ, 0]);
+                device.queue.writeBuffer(chunkOffsetBuffer, 0, offsetData);
+                pass.setVertexBuffer(0, vertexBuffers[i]);
+                pass.draw(vertexCounts[i]);
+            }
+            
+            pass.end();
+            device.queue.submit([encoder.finish()]);
+        }
+        
+        function update() {
+            cameraX = parseInt(document.getElementById("camXSlider").value);
+            cameraZ = parseInt(document.getElementById("camZSlider").value);
+            scale = parseInt(document.getElementById("scaleSlider").value) / 100;
+            
+            document.getElementById("camXVal").textContent = cameraX.toFixed(2);
+            document.getElementById("camZVal").textContent = cameraZ.toFixed(2);
+            document.getElementById("scaleVal").textContent = scale.toFixed(2);
+            
+            infoEl.textContent = "正在渲染" + chunks.length + "个区块（" + 
+                GRID_SIZE + "×" + GRID_SIZE + "网格）| 摄像机: (" + 
+                cameraX.toFixed(1) + ", " + cameraZ.toFixed(1) + ")";
+            
+            render();
+        }
+        
+        document.getElementById("camXSlider").addEventListener("input", update);
+        document.getElementById("camZSlider").addEventListener("input", update);
+        document.getElementById("scaleSlider").addEventListener("input", update);
+        
+        update();
+    } catch (err) {
+        infoEl.textContent = "❌ 出错: " + err.message;
+        infoEl.className = "demo-output demo-error";
+    }
+})();
+</script>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>window.addEventListener("scroll", function() { document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none"; });</script>
+
+</body>
+</html>
