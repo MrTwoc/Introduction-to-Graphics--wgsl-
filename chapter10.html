@@ -633,20 +633,19 @@ console.log("每种纹理大小: " + tileSize + "×" + tileSize + " = " + (tileS
         ];
         document.getElementById("btnGrass").onclick=function(){
             highlightBtn("btnGrass");
-            statusEl="✅ 草地(ID=0) — UV偏移(0.0,0.0) — 用于立方体顶面";
-            document.getElementById("demoStatus").textContent=statusEl;
+            document.getElementById("demoStatus").textContent="✅ 草地(ID=0) — UV偏移(0.0,0.0) — 用于顶面 + 侧面顶部1/4";
         };
         document.getElementById("btnStone").onclick=function(){
             highlightBtn("btnStone");
-            document.getElementById("demoStatus").textContent="✅ 石头(ID=1) — UV偏移(0.5,0.0) — 用于立方体底面";
+            document.getElementById("demoStatus").textContent="✅ 石头(ID=1) — UV偏移(0.5,0.0) — 用于底面";
         };
         document.getElementById("btnDirt").onclick=function(){
             highlightBtn("btnDirt");
-            document.getElementById("demoStatus").textContent="✅ 泥土(ID=2) — UV偏移(0.0,0.5) — 用于立方体前/后/左/右面";
+            document.getElementById("demoStatus").textContent="✅ 泥土(ID=2) — UV偏移(0.0,0.5) — 用于侧面下半部分3/4";
         };
         document.getElementById("btnWood").onclick=function(){
             highlightBtn("btnWood");
-            document.getElementById("demoStatus").textContent="✅ 木板(ID=3) — UV偏移(0.5,0.5) — 图集备用位置";
+            document.getElementById("demoStatus").textContent="✅ 木板(ID=3) — UV偏移(0.5,0.5) — 图集备用位置（暂未使用）";
         };
         
         function mul(a,b) { var o=new Float32Array(16); for(var i=0;i<4;i++) for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++) o[j*4+i]+=a[k*4+i]*b[j*4+k];} return o; }
