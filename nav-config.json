@@ -1,0 +1,162 @@
+{
+  "courseTitle": "体素世界的光影之旅",
+  "courseSubtitle": "从零开始学 WGSL 与 WESL 着色器",
+  "stages": [
+    {
+      "id": "intro",
+      "label": "📖 开篇",
+      "chapters": [
+        {
+          "id": "preface",
+          "num": "前",
+          "title": "前言：课程导览",
+          "file": "preface.html"
+        }
+      ]
+    },
+    {
+      "id": "basics",
+      "label": "🟢 基础入门",
+      "chapters": [
+        {
+          "id": "ch01",
+          "num": "1",
+          "title": "认识屏幕画布与坐标",
+          "file": "chapter01.html"
+        },
+        {
+          "id": "ch02",
+          "num": "2",
+          "title": "初识WGSL——绘制第一个彩色三角形",
+          "file": "chapter02.html"
+        },
+        {
+          "id": "ch03",
+          "num": "3",
+          "title": "WGSL基础语法——变量、向量与常量",
+          "file": "chapter03.html"
+        },
+        {
+          "id": "ch04",
+          "num": "4",
+          "title": "着色器家族三兄弟",
+          "file": "chapter04.html"
+        }
+      ]
+    },
+    {
+      "id": "3d",
+      "label": "🔵 3D 基础",
+      "chapters": [
+        {
+          "id": "ch05",
+          "num": "5",
+          "title": "从三角形到立方体",
+          "file": "chapter05.html"
+        },
+        {
+          "id": "ch06",
+          "num": "6",
+          "title": "摄像机与观察矩阵",
+          "file": "chapter06.html"
+        },
+        {
+          "id": "ch07",
+          "num": "7",
+          "title": "阶段巩固——彩色旋转立方体",
+          "file": "chapter07.html"
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "label": "🟣 进阶工具",
+      "chapters": [
+        {
+          "id": "ch08",
+          "num": "8",
+          "title": "WGSL的超集——WESL登场",
+          "file": "chapter08.html"
+        },
+        {
+          "id": "ch09",
+          "num": "9",
+          "title": "给方块穿衣服——纹理采样",
+          "file": "chapter09.html"
+        },
+        {
+          "id": "ch10",
+          "num": "10",
+          "title": "优化纹理切换——纹理图集",
+          "file": "chapter10.html"
+        }
+      ]
+    },
+    {
+      "id": "voxel",
+      "label": "🟠 体素世界",
+      "chapters": [
+        {
+          "id": "ch11",
+          "num": "11",
+          "title": "构建体素世界的数据地基",
+          "file": "chapter11.html"
+        },
+        {
+          "id": "ch12",
+          "num": "12",
+          "title": "并行生成世界——计算着色器",
+          "file": "chapter12.html"
+        },
+        {
+          "id": "ch13",
+          "num": "13",
+          "title": "组合世界——批量渲染",
+          "file": "chapter13.html"
+        },
+        {
+          "id": "ch14",
+          "num": "14",
+          "title": "极速绘制——实例化渲染",
+          "file": "chapter14.html"
+        }
+      ]
+    },
+    {
+      "id": "lighting",
+      "label": "🔴 光照与优化",
+      "chapters": [
+        {
+          "id": "ch15",
+          "num": "15",
+          "title": "光与影的数学——法线与光照",
+          "file": "chapter15.html"
+        },
+        {
+          "id": "ch16",
+          "num": "16",
+          "title": "优化渲染成本（上）——Early-Z",
+          "file": "chapter16.html"
+        },
+        {
+          "id": "ch17",
+          "num": "17",
+          "title": "优化渲染成本（下）——Hi-Z",
+          "file": "chapter17.html"
+        }
+      ]
+    },
+    {
+      "id": "final",
+      "label": "⚪ 终极实战",
+      "chapters": [
+        {
+          "id": "ch18",
+          "num": "18",
+          "title": "终极实战——康威生命游戏",
+          "file": "chapter18.html"
+        }
+      ]
+    }
+  ]
+}
