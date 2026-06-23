@@ -73,7 +73,8 @@
         "id": "final",
         "label": "⚪ 终极实战",
         "chapters": [
-          { "id": "ch18", "num": "18", "title": "终极实战——康威生命游戏", "file": "chapter18.html" }
+          { "id": "ch18", "num": "18", "title": "终极实战——康威生命游戏", "file": "chapter18.html" },
+          { "id": "ch19", "num": "19", "title": "终极实战——门格海绵", "file": "chapter19.html" }
         ]
       }
     ]
@@ -226,12 +227,146 @@
   }
 
   /**
+   * 初始化章节目录导航（TOC）
+   */
+  function initTableOfContents() {
+    // 只在章节页面显示TOC（排除index.html等非章节页面）
+    const container = document.querySelector('.container');
+    if (!container) return;
+
+    // 收集所有标题（H2、H3、H4）
+    const headings = container.querySelectorAll('h2, h3, h4');
+    if (headings.length < 2) return; // 标题太少不显示TOC
+
+    // 创建TOC容器
+    const toc = document.createElement('nav');
+    toc.className = 'toc-nav';
+    toc.id = 'tocNav';
+
+    // TOC头部
+    toc.innerHTML = `
+      <div class="toc-header">
+        <span class="toc-title">📑 本章目录</span>
+        <button class="toc-toggle" id="tocToggle" aria-label="收起目录">−</button>
+      </div>
+      <div class="toc-body" id="tocBody"></div>
+    `;
+
+    // 生成TOC项
+    const tocBody = toc.querySelector('.toc-body');
+    let currentH2List = null;
+    let currentH3List = null;
+
+    headings.forEach((heading, index) => {
+      // 为标题添加ID（如果没有）
+      if (!heading.id) {
+        heading.id = 'heading-' + index;
+      }
+
+      const level = parseInt(heading.tagName.charAt(1));
+      const text = heading.textContent.trim();
+      
+      // 跳过过长的标题
+      if (text.length > 50) return;
+
+      const item = document.createElement('a');
+      item.className = 'toc-item toc-level-' + level;
+      item.href = '#' + heading.id;
+      item.textContent = text;
+      item.dataset.targetId = heading.id;
+
+      // 点击平滑滚动
+      item.addEventListener('click', function(e) {
+        e.preventDefault();
+        const target = document.getElementById(heading.id);
+        if (target) {
+          const offset = 20; // 顶部偏移
+          const top = target.getBoundingClientRect().top + window.scrollY - offset;
+          window.scrollTo({ top: top, behavior: 'smooth' });
+        }
+      });
+
+      // 根据层级组织结构
+      if (level === 2) {
+        tocBody.appendChild(item);
+        currentH2List = null;
+        currentH3List = null;
+      } else if (level === 3) {
+        if (!currentH2List) {
+          currentH2List = document.createElement('div');
+          currentH2List.className = 'toc-sub-list';
+          tocBody.appendChild(currentH2List);
+        }
+        currentH2List.appendChild(item);
+        currentH3List = null;
+      } else if (level === 4) {
+        if (!currentH3List) {
+          currentH3List = document.createElement('div');
+          currentH3List.className = 'toc-sub-list toc-sub-sub-list';
+          if (currentH2List) {
+            currentH2List.appendChild(currentH3List);
+          } else {
+            tocBody.appendChild(currentH3List);
+          }
+        }
+        currentH3List.appendChild(item);
+      }
+    });
+
+    // 插入到页面
+    document.body.appendChild(toc);
+
+    // 折叠/展开功能
+    const tocToggle = document.getElementById('tocToggle');
+    let isCollapsed = false;
+
+    tocToggle.addEventListener('click', function() {
+      isCollapsed = !isCollapsed;
+      toc.classList.toggle('collapsed', isCollapsed);
+      tocToggle.textContent = isCollapsed ? '+' : '−';
+    });
+
+    // 使用IntersectionObserver高亮当前章节
+    const tocItems = toc.querySelectorAll('.toc-item');
+    const observerOptions = {
+      root: null,
+      rootMargin: '-80px 0px -80% 0px',
+      threshold: 0
+    };
+
+    const observer = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        const id = entry.target.id;
+        const tocItem = toc.querySelector('.toc-item[data-target-id="' + id + '"]');
+        if (tocItem) {
+          if (entry.isIntersecting) {
+            // 移除所有高亮
+            tocItems.forEach(item => item.classList.remove('active'));
+            // 高亮当前项
+            tocItem.classList.add('active');
+            // 滚动TOC使当前项可见
+            tocItem.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+        }
+      });
+    }, observerOptions);
+
+    // 观察所有标题
+    headings.forEach(heading => {
+      if (heading.id) {
+        observer.observe(heading);
+      }
+    });
+  }
+
+  /**
    * 初始化所有通用功能
    */
   function init() {
     initNavigation();
     initProgressBar();
     initBackToTop();
+    initTableOfContents();
   }
 
   // 页面加载完成后初始化

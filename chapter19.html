@@ -1,0 +1,1972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第19章：终极实战——用计算着色器构建门格海绵 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<style>
+  /* ===== 页面特有样式 ===== */
+  
+  /* 可折叠代码库样式 */
+  .code-section {
+    margin: 16px 0;
+    border: 1px solid #27272a;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  
+  .code-section summary {
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #18181b 0%, #1c1c20 100%);
+    cursor: pointer;
+    font-weight: 600;
+    color: #d4d4d8;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  
+  .code-section summary:hover {
+    background: linear-gradient(135deg, #1c1c20 0%, #27272a 100%);
+    color: #fafafa;
+  }
+  
+  .code-section summary::marker {
+    content: '';
+  }
+  
+  .code-section summary::before {
+    content: '▶';
+    font-size: 12px;
+    transition: transform 0.2s;
+    color: #3b82f6;
+  }
+  
+  .code-section[open] summary::before {
+    transform: rotate(90deg);
+  }
+  
+  .code-section summary .file-icon {
+    font-size: 16px;
+  }
+  
+  .code-section summary .file-name {
+    flex: 1;
+  }
+  
+  .code-section summary .file-size {
+    font-size: 12px;
+    color: #71717a;
+    font-weight: 400;
+  }
+  
+  .code-section .code-content {
+    padding: 0;
+    border-top: 1px solid #27272a;
+  }
+  
+  .code-section .code-content pre {
+    margin: 0;
+    border-radius: 0;
+    border: none;
+  }
+  
+  /* 复制按钮 */
+  .copy-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 6px 12px;
+    background: #27272a;
+    color: #d4d4d8;
+    border: 1px solid #3f3f46;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s;
+    z-index: 10;
+  }
+  
+  .copy-btn:hover {
+    background: #3f3f46;
+    color: #fafafa;
+  }
+  
+  .copy-btn.copied {
+    background: #22c55e;
+    color: #fff;
+    border-color: #22c55e;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<!-- ============================================================ -->
+<!-- 第19章正文开始                                                  -->
+<!-- ============================================================ -->
+
+<!-- 章节 Hero 头部 -->
+<div class="chapter-hero">
+  <div class="chapter-meta">
+    <span class="chapter-num">19</span>
+    <span>第 19 章 · 终极实战</span>
+    <span>·</span>
+    <span>📖 约 45 分钟</span>
+  </div>
+  <h1>终极实战——用计算着色器构建门格海绵</h1>
+  <p class="chapter-subtitle">使用计算着色器在 GPU 上并行生成门格海绵分形，然后用实例化渲染将其可视化。</p>
+  <div class="chapter-tags">
+    <span class="chapter-tag">计算着色器</span>
+    <span class="chapter-tag green">分形几何</span>
+    <span class="chapter-tag purple">实例化渲染</span>
+  </div>
+</div>
+
+<!-- ========== 章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在上一章，我们用计算着色器实现了《康威生命游戏》。这一章，我们将挑战一个更酷的数学对象——<strong>门格海绵</strong>，一个看起来像"有无限多孔洞的海绵"的三维分形。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<ol>
+<li><strong>理解门格海绵</strong>——什么是分形？门格海绵是怎么"长"出来的？</li>
+<li><strong>学会递归算法</strong>——如何用简单的规则描述复杂的结构？</li>
+<li><strong>用计算着色器生成</strong>——在 GPU 上并行判断每个方块是否属于门格海绵</li>
+<li><strong>渲染和交互</strong>——用鼠标旋转观察这个神奇的几何体</li>
+</ol>
+</div>
+
+<!-- ========== 新词卡 ========== -->
+<div class="word-card">
+<h3>📘 本章新词</h3>
+<ul>
+<li><strong>分形（Fractal）</strong>——一种"自相似"的几何图形，无论放大多少倍，都能看到相似的结构</li>
+<li><strong>递归（Recursion）</strong>——一种"自己调用自己"的算法思想，就像俄罗斯套娃</li>
+<li><strong>迭代（Iteration）</strong>——重复执行某个过程，每次重复称为一次"迭代"</li>
+<li><strong>门格海绵（Menger Sponge）</strong>——一种三维分形，由奥地利数学家卡尔·门格提出</li>
+</ul>
+</div>
+
+<hr>
+
+<!-- ========== 第一部分：什么是门格海绵 ========== -->
+<h2>🧊 什么是门格海绵？</h2>
+
+<h3>从一块奶酪说起</h3>
+
+<p>想象你面前有一块<strong>正方体形状的奶酪</strong>。现在，你要按照以下规则"挖洞"：</p>
+
+<div class="analogy-box">
+<p>把这块奶酪想象成一个 3×3×3 的魔方，里面有 27 个小方块。你要做的是：</p>
+<ol>
+<li>把<strong>最中心</strong>的那个小方块拿掉（1个）</li>
+<li>把<strong>6个面的中心</strong>小方块也拿掉（6个）</li>
+<li>一共拿掉了 7 个小方块，剩下 20 个</li>
+</ol>
+</div>
+
+<p>做完这一步，你得到了一个"有洞的奶酪"。但这还没完！</p>
+
+<p>接下来，你要对<strong>剩下的每一个小方块</strong>重复同样的操作——把它们各自再分成 27 个更小的方块，然后拿掉中心的 7 个。</p>
+
+<p>不断重复这个过程，你最终得到的就是<strong>门格海绵</strong>——一个充满了无限多孔洞、看起来像海绵一样的神奇几何体。</p>
+
+<h3>门格海绵的神奇特性</h3>
+
+<table>
+<tr><th>特性</th><th>说明</th><th>通俗解释</th></tr>
+<tr><td>体积趋近于零</td><td>迭代次数越多，体积越小</td><td>奶酪被挖得越来越多，最后几乎"消失"了</td></tr>
+<tr><td>表面积趋近于无穷</td><td>迭代次数越多，表面积越大</td><td>孔洞越多，内外表面加起来越大</td></tr>
+<tr><td>自相似性</td><td>每个小部分都和整体相似</td><td>放大任何一个角落，都能看到相似的结构</td></tr>
+</table>
+
+<hr>
+
+<!-- ========== 第二部分：递归算法详解 ========== -->
+<h2>🔄 递归算法详解</h2>
+
+<h3>门格海绵的判断规则</h3>
+
+<p>判断一个方块是否属于门格海绵，我们可以用以下规则：</p>
+
+<div class="step-card">
+<div class="step-num">1</div>
+<h4>把空间分成 3×3×3</h4>
+<p>把当前空间想象成一个 3×3×3 的网格，每个格子有自己的编号（0、1 或 2）。</p>
+</div>
+
+<div class="step-card">
+<div class="step-num">2</div>
+<h4>判断是否被"挖掉"</h4>
+<p>如果一个方块在<strong>任意两个维度上</strong>都处于中间位置（值为 1），那么它就被"挖掉"了。</p>
+</div>
+
+<div class="step-card">
+<div class="step-num">3</div>
+<h4>递归处理</h4>
+<p>对于<strong>没有被挖掉</strong>的方块，把它看作一个新的立方体，递归执行步骤 1-2。</p>
+</div>
+
+<hr>
+
+<!-- ========== 第三部分：互动演示 ========== -->
+<h2>🎮 互动演示：门格海绵生成器</h2>
+
+<div class="demo-box">
+<h3>🧊 门格海绵 - WebGPU 渲染</h3>
+<p>点击"生成"按钮，观察门格海绵如何从简单到复杂逐步形成！</p>
+
+<canvas id="demoCanvas" width="800" height="600"></canvas>
+
+<div class="demo-output" id="demoOutput">点击"开始生成"按钮...</div>
+
+<div class="fractal-controls">
+  <button class="fractal-btn" id="btnGenerate" onclick="startGeneration()">🧊 开始生成</button>
+  <button class="fractal-btn" id="btnReset" onclick="resetView()">🔄 重置视角</button>
+</div>
+</div>
+
+<!-- ========== 代码库：完整实现代码 ========== -->
+<h2>📚 代码库：门格海绵完整实现</h2>
+
+<p>以下是互动演示的完整代码实现，点击展开查看代码，你可以复制并在本地运行：</p>
+
+<div class="code-library">
+
+<details class="code-section">
+  <summary>
+    <span class="file-icon">📄</span>
+    <span class="file-name">index.html</span>
+    <span class="file-size">HTML 结构</span>
+  </summary>
+  <div class="code-content">
+    <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;门格海绵 - WebGPU&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;canvas id="demoCanvas" width="800" height="600"&gt;&lt;/canvas&gt;
+    &lt;button id="btnGenerate"&gt;开始生成&lt;/button&gt;
+    &lt;script src="main.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  </div>
+</details>
+
+<details class="code-section">
+  <summary>
+    <span class="file-icon">🔮</span>
+    <span class="file-name">compute.wgsl</span>
+    <span class="file-size">计算着色器</span>
+  </summary>
+  <div class="code-content">
+    <pre><code>// 门格海绵计算着色器
+// 功能：并行判断每个体素是否属于门格海绵
+
+@group(0) @binding(0) var&lt;storage, read_write&gt; voxelData: array&lt;u32&gt;;
+@group(0) @binding(1) var&lt;uniform&gt; params: vec4&lt;f32&gt;;
+
+// 判断一个位置是否属于门格海绵
+// 算法：递归检查每个尺度下的3×3×3网格
+// 如果在2个或更多维度上处于中间位置，则被"挖掉"
+fn isMengerSponge(x: u32, y: u32, z: u32, iterations: u32) -&gt; bool {
+    var cx = x;
+    var cy = y;
+    var cz = z;
+    
+    for (var i = 0u; i &lt; iterations; i++) {
+        // 计算在当前3×3×3网格中的位置（0、1或2）
+        let localX = cx % 3u;
+        let localY = cy % 3u;
+        let localZ = cz % 3u;
+        
+        // 统计在几个维度上处于中间位置（值为1）
+        var middleCount = 0u;
+        if (localX == 1u) { middleCount++; }
+        if (localY == 1u) { middleCount++; }
+        if (localZ == 1u) { middleCount++; }
+        
+        // 门格海绵规则：在2个或更多维度上处于中间位置的方块被挖掉
+        if (middleCount &gt;= 2u) {
+            return false;
+        }
+        
+        // 准备下一次迭代：缩小到子方块
+        cx = cx / 3u;
+        cy = cy / 3u;
+        cz = cz / 3u;
+    }
+    
+    // 所有迭代都通过，保留这个方块
+    return true;
+}
+
+// 计算着色器入口
+// 每个线程处理一个体素
+@compute @workgroup_size(4, 4, 4)
+fn computeMain(@builtin(global_invocation_id) id: vec3&lt;u32&gt;) {
+    let gridSize = u32(params.x);  // 网格大小（如27）
+    let iterations = u32(params.y); // 迭代次数（如3）
+    
+    let x = id.x;
+    let y = id.y;
+    let z = id.z;
+    
+    // 边界检查
+    if (x &gt;= gridSize || y &gt;= gridSize || z &gt;= gridSize) {
+        return;
+    }
+    
+    // 计算在数组中的索引
+    let index = x + y * gridSize + z * gridSize * gridSize;
+    
+    // 判断是否属于门格海绵
+    if (isMengerSponge(x, y, z, iterations)) {
+        voxelData[index] = 1u;  // 实心
+    } else {
+        voxelData[index] = 0u;  // 空气
+    }
+}</code></pre>
+
+  </div>
+</details>
+
+<details class="code-section">
+  <summary>
+    <span class="file-icon">✨</span>
+    <span class="file-name">render.wgsl</span>
+    <span class="file-size">渲染着色器</span>
+  </summary>
+  <div class="code-content">
+    <pre><code>// 门格海绵渲染着色器
+// 功能：使用实例化渲染显示方块
+
+@group(0) @binding(0) var&lt;uniform&gt; mvp: mat4x4&lt;f32&gt;;
+
+struct VertexOutput {
+    @builtin(position) position: vec4&lt;f32&gt;,
+    @location(0) color: vec3&lt;f32&gt;,
+    @location(1) normal: vec3&lt;f32&gt;
+};
+
+@vertex
+fn vertexMain(
+    @location(0) localPos: vec3&lt;f32&gt;,      // 立方体模板顶点
+    @location(1) normal: vec3&lt;f32&gt;,         // 立方体模板法线
+    @location(2) instanceOffset: vec3&lt;f32&gt;, // 实例位置偏移
+    @builtin(instance_index) iid: u32       // 实例编号
+) -&gt; VertexOutput {
+    // 世界坐标 = 本地坐标 + 实例偏移
+    let worldPos = localPos + instanceOffset;
+    
+    var output: VertexOutput;
+    output.position = mvp * vec4&lt;f32&gt;(worldPos, 1.0);
+    output.normal = normal;
+    
+    // 根据高度着色（从深蓝到青色渐变）
+    let y = instanceOffset.y;
+    if (y &gt; 20.0) {
+        output.color = vec3&lt;f32&gt;(0.4, 0.8, 0.9);  // 高处：青色
+    } else if (y &gt; 10.0) {
+        output.color = vec3&lt;f32&gt;(0.3, 0.7, 0.9);  // 中高：蓝色
+    } else if (y &gt; 5.0) {
+        output.color = vec3&lt;f32&gt;(0.2, 0.6, 0.8);  // 中低：深蓝
+    } else {
+        output.color = vec3&lt;f32&gt;(0.1, 0.4, 0.7);  // 低处：深蓝
+    }
+    
+    return output;
+}
+
+@fragment
+fn fragmentMain(@location(0) color: vec3&lt;f32&gt;, @location(1) normal: vec3&lt;f32&gt;) -&gt; @location(0) vec4&lt;f32&gt; {
+    // 漫反射光照
+    let lightDir = normalize(vec3&lt;f32&gt;(0.5, 1.0, 0.3));
+    let ndotl = max(dot(normalize(normal), lightDir), 0.0);
+    let ambient = 0.35;
+    let finalColor = color * (ambient + (1.0 - ambient) * ndotl);
+    return vec4&lt;f32&gt;(finalColor, 1.0);
+}</code></pre>
+  </div>
+</details>
+
+<details class="code-section">
+  <summary>
+    <span class="file-icon">📜</span>
+    <span class="file-name">main.js</span>
+    <span class="file-size">JavaScript 主程序</span>
+  </summary>
+  <div class="code-content">
+    <pre><code>// ===== 门格海绵 WebGPU 渲染完整实现 =====
+
+// 全局变量
+let device, context, format;
+let blockBuffer, computePipeline, computeBindGroup, paramsBuffer;
+let renderPipeline, uniBuf, renBG, instanceBuf, instanceCount = 0;
+let depthTex, cubeVB;
+
+const GRID_SIZE = 27;  // 网格大小（必须是3的幂次）
+
+// 立方体模板（36顶点，右手坐标系，CCW绕序）
+const s = 0.45;
+const cubeTemplate = new Float32Array([
+    // Top (y=+s, normal=(0,1,0))
+    -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,
+    -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,
+    // Bottom (y=-s, normal=(0,-1,0))
+    -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,
+    -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,
+    // Front (z=+s, normal=(0,0,1))
+    -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,
+    -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,
+    // Back (z=-s, normal=(0,0,-1))
+    s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,
+    s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,
+    // Right (x=+s, normal=(1,0,0))
+    s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,
+    s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,
+    // Left (x=-s, normal=(-1,0,0))
+    -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,
+    -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,
+]);
+
+// 初始化 WebGPU
+async function initWebGPU() {
+    const canvas = document.getElementById('demoCanvas');
+    
+    if (!navigator.gpu) {
+        console.error("浏览器不支持 WebGPU");
+        return false;
+    }
+    
+    const adapter = await navigator.gpu.requestAdapter();
+    device = await adapter.requestDevice({
+        requiredLimits: { maxComputeInvocationsPerWorkgroup: 1024 }
+    });
+    context = canvas.getContext('webgpu');
+    format = navigator.gpu.getPreferredCanvasFormat();
+    context.configure({ device, format });
+    
+    return true;
+}
+
+// 创建 WebGPU 资源
+async function createResources() {
+    // Storage buffer for voxel data
+    blockBuffer = device.createBuffer({
+        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
+        mappedAtCreation: false
+    });
+    
+    // Compute pipeline
+    const computeShaderModule = device.createShaderModule({ code: computeShaderCode });
+    const computeBGL = device.createBindGroupLayout({
+        entries: [
+            { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
+            { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "uniform" } }
+        ]
+    });
+    computePipeline = device.createComputePipeline({
+        layout: device.createPipelineLayout({ bindGroupLayouts: [computeBGL] }),
+        compute: { module: computeShaderModule, entryPoint: "computeMain" }
+    });
+    
+    // Params buffer
+    paramsBuffer = device.createBuffer({
+        size: 16,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+    
+    computeBindGroup = device.createBindGroup({
+        layout: computeBGL,
+        entries: [
+            { binding: 0, resource: { buffer: blockBuffer } },
+            { binding: 1, resource: { buffer: paramsBuffer } }
+        ]
+    });
+    
+    // Cube template buffer
+    cubeVB = device.createBuffer({ size: cubeTemplate.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(cubeVB, 0, cubeTemplate);
+    
+    // MVP buffer
+    uniBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    
+    // Render pipeline
+    const renderShaderModule = device.createShaderModule({ code: renderShaderCode });
+    const renderBGL = device.createBindGroupLayout({entries:[
+        {binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:"uniform"}}
+    ]});
+    
+    renderPipeline = device.createRenderPipeline({
+        layout: device.createPipelineLayout({bindGroupLayouts:[renderBGL]}),
+        vertex: {
+            module: renderShaderModule,
+            entryPoint: "vertexMain",
+            buffers: [
+                {arrayStride: 24, attributes:[
+                    {shaderLocation:0, offset:0, format:"float32x3"},
+                    {shaderLocation:1, offset:12, format:"float32x3"}
+                ]},
+                {arrayStride: 12, stepMode:"instance", attributes:[
+                    {shaderLocation:2, offset:0, format:"float32x3"}
+                ]}
+            ]
+        },
+        fragment: {module: renderShaderModule, entryPoint: "fragmentMain", targets:[{format}]},
+        primitive: {topology: "triangle-list", cullMode: "none"},
+        depthStencil: {format: "depth24plus", depthWriteEnabled: true, depthCompare: "less"}
+    });
+    
+    renBG = device.createBindGroup({layout: renderBGL, entries:[
+        {binding:0, resource:{buffer: uniBuf}}
+    ]});
+    
+    depthTex = device.createTexture({size:[canvas.width, canvas.height], format:"depth24plus", usage:GPUTextureUsage.RENDER_ATTACHMENT});
+}
+
+// 生成门格海绵
+async function generateMengerSponge(iterations) {
+    // 更新参数
+    device.queue.writeBuffer(paramsBuffer, 0, new Float32Array([GRID_SIZE, iterations, 0, 0]));
+    
+    // 执行计算
+    const enc = device.createCommandEncoder();
+    const pass = enc.beginComputePass();
+    pass.setPipeline(computePipeline);
+    pass.setBindGroup(0, computeBindGroup);
+    pass.dispatchWorkgroups(
+        Math.ceil(GRID_SIZE / 4),
+        Math.ceil(GRID_SIZE / 4),
+        Math.ceil(GRID_SIZE / 4)
+    );
+    pass.end();
+    device.queue.submit([enc.finish()]);
+    
+    // 等待完成
+    await device.queue.onSubmittedWorkDone();
+    
+    // 读取结果
+    const readBuf = device.createBuffer({
+        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ
+    });
+    const enc2 = device.createCommandEncoder();
+    enc2.copyBufferToBuffer(blockBuffer, 0, readBuf, 0, GRID_SIZE * GRID_SIZE * GRID_SIZE * 4);
+    device.queue.submit([enc2.finish()]);
+    
+    await device.queue.onSubmittedWorkDone();
+    await readBuf.mapAsync(GPUMapMode.READ);
+    
+    const data = new Uint32Array(readBuf.getMappedRange());
+    
+    // 收集可见方块
+    const instances = [];
+    for (let y = 0; y &lt; GRID_SIZE; y++) {
+        for (let z = 0; z &lt; GRID_SIZE; z++) {
+            for (let x = 0; x &lt; GRID_SIZE; x++) {
+                const idx = x + y * GRID_SIZE + z * GRID_SIZE * GRID_SIZE;
+                if (data[idx] === 1) {
+                    instances.push(x, y, z);
+                }
+            }
+        }
+    }
+    
+    readBuf.unmap();
+    
+    // 创建实例缓冲区
+    if (instances.length &gt; 0) {
+        const instanceData = new Float32Array(instances);
+        if (instanceBuf) instanceBuf.destroy();
+        instanceBuf = device.createBuffer({ size: instanceData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+        device.queue.writeBuffer(instanceBuf, 0, instanceData);
+        instanceCount = instances.length / 3;
+    }
+}
+
+// 矩阵工具函数
+function mat4Persp(fov, aspect, near, far) {
+    const f = 1.0 / Math.tan(fov / 2);
+    const nf = 1.0 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+
+function mat4LookAt(eye, target, up) {
+    const z = [eye[0]-target[0], eye[1]-target[1], eye[2]-target[2]];
+    const zl = Math.sqrt(z[0]*z[0] + z[1]*z[1] + z[2]*z[2]);
+    z[0]/=zl; z[1]/=zl; z[2]/=zl;
+    
+    const x = [up[1]*z[2]-up[2]*z[1], up[2]*z[0]-up[0]*z[2], up[0]*z[1]-up[1]*z[0]];
+    const xl = Math.sqrt(x[0]*x[0] + x[1]*x[1] + x[2]*x[2]);
+    x[0]/=xl; x[1]/=xl; x[2]/=xl;
+    
+    const y = [z[1]*x[2]-z[2]*x[1], z[2]*x[0]-z[0]*x[2], z[0]*x[1]-z[1]*x[0]];
+    
+    return new Float32Array([
+        x[0], y[0], z[0], 0,
+        x[1], y[1], z[1], 0,
+        x[2], y[2], z[2], 0,
+        -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]),
+        -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]),
+        -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]),
+        1
+    ]);
+}
+
+function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let i = 0; i &lt; 4; i++) {
+        for (let j = 0; j &lt; 4; j++) {
+            o[j*4+i] = 0;
+            for (let k = 0; k &lt; 4; k++) {
+                o[j*4+i] += a[k*4+i] * b[j*4+k];
+            }
+        }
+    }
+    return o;
+}
+
+// 渲染场景
+function renderScene(rotX, rotY, dist) {
+    if (!renderPipeline || instanceCount === 0) return;
+    
+    const canvas = document.getElementById('demoCanvas');
+    const asp = canvas.width / canvas.height;
+    const proj = mat4Persp(Math.PI / 4, asp, 0.1, 200);
+    
+    const targetX = GRID_SIZE / 2;
+    const targetY = GRID_SIZE / 2;
+    const targetZ = GRID_SIZE / 2;
+    
+    const cx = targetX + dist * Math.cos(rotX) * Math.sin(rotY);
+    const cy = targetY + dist * Math.sin(rotX);
+    const cz = targetZ + dist * Math.cos(rotX) * Math.cos(rotY);
+    
+    const view = mat4LookAt([cx, cy, cz], [targetX, targetY, targetZ], [0, 1, 0]);
+    const mvp = mat4Mul(proj, view);
+    device.queue.writeBuffer(uniBuf, 0, mvp);
+    
+    const enc = device.createCommandEncoder();
+    const pass = enc.beginRenderPass({
+        colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue:{r:0.05,g:0.06,b:0.1,a:1}, loadOp:"clear", storeOp:"store"}],
+        depthStencilAttachment: {view: depthTex.createView(), depthClearValue:1, depthLoadOp:"clear", depthStoreOp:"store"}
+    });
+    
+    pass.setPipeline(renderPipeline);
+    pass.setBindGroup(0, renBG);
+    pass.setVertexBuffer(0, cubeVB);
+    pass.setVertexBuffer(1, instanceBuf);
+    pass.draw(36, instanceCount);
+    
+    pass.end();
+    device.queue.submit([enc.finish()]);
+}
+
+// 主函数
+async function main() {
+    if (!await initWebGPU()) return;
+    await createResources();
+    
+    // 生成门格海绵（迭代3次）
+    await generateMengerSponge(3);
+    
+    // 渲染循环
+    let rotX = -0.5, rotY = 0.7, dist = 40;
+    
+    function animate() {
+        rotY += 0.005;  // 自动旋转
+        renderScene(rotX, rotY, dist);
+        requestAnimationFrame(animate);
+    }
+    
+    animate();
+}
+
+// 启动
+main();</code></pre>
+  </div>
+</details>
+
+<details class="code-section">
+  <summary>
+    <span class="file-icon">📖</span>
+    <span class="file-name">使用说明</span>
+    <span class="file-size">如何运行这段代码</span>
+  </summary>
+  <div class="code-content" style="padding: 20px;">
+    <ol>
+      <li>创建一个新文件夹，包含 <code>index.html</code> 和 <code>main.js</code></li>
+      <li>将上面的 HTML 代码保存为 <code>index.html</code></li>
+      <li>将 JavaScript 代码保存为 <code>main.js</code></li>
+      <li>将 WGSL 着色器代码嵌入到 JavaScript 中（作为字符串）</li>
+      <li>使用本地服务器运行（如 <code>npx serve</code>）</li>
+    </ol>
+    <p><strong>注意：</strong>需要支持 WebGPU 的浏览器（Chrome 113+ 或 Edge 113+）</p>
+  </div>
+</details>
+
+</div>
+
+<hr>
+
+<!-- ========== 第四部分：完整代码实现 ========== -->
+<h2>📝 代码实现详解</h2>
+
+<p>在这一部分，我们将<strong>从零开始</strong>，一步一步实现门格海绵的渲染。每一行代码都会有详细的解释，让你明白"为什么要写这行代码"以及"这行代码做了什么"。</p>
+
+<div class="tip-box">
+<p><strong>💡 学习建议：</strong>不要急着看完整代码。先理解每一步的思路，再看代码实现。如果你对某一行不理解，可以回顾前面的理论部分。</p>
+</div>
+
+<!-- ===== 第一步：整体思路 ===== -->
+<h3>第一步：理解整体思路</h3>
+
+<p>在写代码之前，我们需要先理清<strong>整体思路</strong>：</p>
+
+<div class="step-card">
+<div class="step-num">1</div>
+<h4>我们需要做什么？</h4>
+<p>我们要在 GPU 上创建一个<strong>27×27×27 的三维网格</strong>，然后判断每个格子是否属于门格海绵。最后，把属于门格海绵的格子用小方块渲染出来。</p>
+</div>
+
+<div class="step-card">
+<div class="step-num">2</div>
+<h4>用什么工具？</h4>
+<ul>
+<li><strong>计算着色器</strong>：让 GPU 并行判断每个格子是否属于门格海绵</li>
+<li><strong>实例化渲染</strong>：用一次绘制调用渲染所有小方块</li>
+<li><strong>MVP 矩阵</strong>：实现 3D 透视投影和相机旋转</li>
+</ul>
+</div>
+
+<div class="step-card">
+<div class="step-num">3</div>
+<h4>代码流程是什么？</h4>
+<pre><code>初始化 WebGPU
+    ↓
+创建存储缓冲区（存放体素数据）
+    ↓
+编写计算着色器（判断门格海绵）
+    ↓
+编写渲染着色器（显示方块）
+    ↓
+执行计算着色器（GPU 并行计算）
+    ↓
+读取结果（哪些格子属于门格海绵）
+    ↓
+创建实例缓冲区（方块位置）
+    ↓
+渲染显示</code></pre>
+</div>
+
+<hr>
+
+<!-- ===== 第二步：初始化 WebGPU ===== -->
+<h3>第二步：初始化 WebGPU</h3>
+
+<p>就像画画需要先准备画布和画笔一样，使用 WebGPU 也需要先初始化一些基本工具。</p>
+
+<pre><code>// ===== 初始化 WebGPU =====
+
+// 第1行：获取 HTML 中的 canvas 元素
+// 就像拿到一块"画布"
+const canvas = document.getElementById('demoCanvas');
+
+// 第2行：请求 GPU 适配器
+// 就像问电脑："你有显卡吗？"
+// await 表示"等待电脑回答"
+const adapter = await navigator.gpu.requestAdapter();
+
+// 第3行：请求 GPU 设备
+// 就像问显卡："我可以使用你吗？"
+const device = await adapter.requestDevice();
+
+// 第4行：获取 WebGPU 上下文
+// 就像告诉 canvas："我要用 WebGPU 画图"
+const context = canvas.getContext('webgpu');
+
+// 第5行：获取首选的纹理格式
+// 就像问 canvas："你喜欢用什么颜色格式？"
+const format = navigator.gpu.getPreferredCanvasFormat();
+
+// 第6行：配置上下文
+// 就像正式开始画画，把画笔和画布连接起来
+context.configure({ device, format });</code></pre>
+
+<div class="analogy-box">
+<p>想象你在开一家画室：
+- <strong>canvas</strong> = 画布
+- <strong>adapter</strong> = 画室（检查有没有画具）
+- <strong>device</strong> = 画具（正式拿到使用权）
+- <strong>context</strong> = 画家（开始作画的人）
+- <strong>format</strong> = 颜料格式（用什么颜色）</p>
+</div>
+
+<hr>
+
+<!-- ===== 第三步：理解计算着色器的思路 ===== -->
+<h3>第三步：理解计算着色器的思路</h3>
+
+<p>计算着色器是我们的"核心算法"。它的任务是：</p>
+
+<ol>
+<li>接收一个三维坐标 (x, y, z)</li>
+<li>判断这个坐标是否属于门格海绵</li>
+<li>把结果写入存储缓冲区</li>
+</ol>
+
+<div class="tip-box">
+<p><strong>🎯 核心问题：</strong>如何判断一个坐标是否属于门格海绵？</p>
+<p>答案：用<strong>递归算法</strong>！把坐标不断缩小 3 倍，检查每次缩小后是否在"中间位置"。</p>
+</div>
+
+<h4>算法图解</h4>
+
+<p>假设我们要判断坐标 (5, 5, 5) 是否属于门格海绵（迭代 2 次）：</p>
+
+<table>
+<tr><th>迭代次数</th><th>坐标</th><th>在 3×3×3 中的位置</th><th>是否在中间？</th><th>结果</th></tr>
+<tr><td>第 1 次</td><td>(5, 5, 5)</td><td>(2, 2, 2)</td><td>否（没有在两个维度上同时为 1）</td><td>继续</td></tr>
+<tr><td>第 2 次</td><td>(1, 1, 1)</td><td>(1, 1, 1)</td><td>是（三个维度都是 1）</td><td>挖掉！</td></tr>
+</table>
+
+<p>最终结果：坐标 (5, 5, 5) <strong>不属于</strong>门格海绵（被挖掉了）。</p>
+
+<hr>
+
+<!-- ===== 第四步：编写计算着色器 ===== -->
+<h3>第四步：编写计算着色器（逐行解释）</h3>
+
+<p>现在让我们来看计算着色器的完整代码。我会<strong>逐行解释</strong>每一行的作用：</p>
+
+<pre><code>// ===== 门格海绵计算着色器 =====
+// 这段代码运行在 GPU 上，由数千个线程并行执行
+
+// ----- 第1部分：声明缓冲区 -----
+// 就像声明"我要使用哪些存储空间"
+
+@group(0) @binding(0) var&lt;storage, read_write&gt; voxelData: array&lt;u32&gt;;
+// ↑ 这是一个"可读写的存储缓冲区"
+// ↑ 用来存放每个格子的状态（0 = 空气，1 = 实心）
+// ↑ 就像一个巨大的三维数组
+
+@group(0) @binding(1) var&lt;uniform&gt; params: vec4&lt;f32&gt;;
+// ↑ 这是一个"统一缓冲区"
+// ↑ 用来存放参数（网格大小、迭代次数等）
+// ↑ 就像一个"配置文件"
+
+// ----- 第2部分：核心算法函数 -----
+// 这个函数判断一个坐标是否属于门格海绵
+
+fn isMengerSponge(x: u32, y: u32, z: u32, iterations: u32) -&gt; bool {
+    // ↑ 函数签名：
+    // ↑ - x, y, z：要判断的坐标
+    // ↑ - iterations：迭代次数
+    // ↑ - 返回值：true = 属于门格海绵，false = 不属于
+
+    // 复制坐标，因为我们会在迭代中修改它们
+    var cx = x;
+    var cy = y;
+    var cz = z;
+    
+    // 循环 iterations 次（每次迭代，网格缩小 3 倍）
+    for (var i = 0u; i &lt; iterations; i++) {
+        // ↑ u 后缀表示"无符号整数"（不能是负数）
+        
+        // 计算在当前 3×3×3 网格中的位置
+        // % 是"取余数"运算
+        // 例如：5 % 3 = 2（5 除以 3，余数是 2）
+        let localX = cx % 3u;  // 可能是 0、1 或 2
+        let localY = cy % 3u;  // 可能是 0、1 或 2
+        let localZ = cz % 3u;  // 可能是 0、1 或 2
+        
+        // 统计在几个维度上处于"中间位置"（值为 1）
+        var middleCount = 0u;
+        if (localX == 1u) { middleCount++; }  // X 在中间
+        if (localY == 1u) { middleCount++; }  // Y 在中间
+        if (localZ == 1u) { middleCount++; }  // Z 在中间
+        
+        // 门格海绵规则：
+        // 如果在 2 个或更多维度上处于中间位置，就被"挖掉"
+        if (middleCount &gt;= 2u) {
+            return false;  // 不属于门格海绵
+        }
+        
+        // 准备下一次迭代：坐标缩小 3 倍
+        // / 是"整数除法"（只保留整数部分）
+        // 例如：5 / 3 = 1（丢掉余数）
+        cx = cx / 3u;
+        cy = cy / 3u;
+        cz = cz / 3u;
+    }
+    
+    // 所有迭代都通过了，这个坐标属于门格海绵
+    return true;
+}
+
+// ----- 第3部分：计算着色器入口 -----
+// 这是 GPU 线程的入口函数
+// 每个线程处理一个格子
+
+@compute @workgroup_size(4, 4, 4)
+// ↑ @compute 表示"这是一个计算着色器"
+// ↑ @workgroup_size(4, 4, 4) 表示"每个工作组有 4×4×4 = 64 个线程"
+
+fn computeMain(@builtin(global_invocation_id) id: vec3&lt;u32&gt;) {
+    // ↑ 这是入口函数
+    // ↑ id 是当前线程的全局编号（x, y, z）
+    // ↑ 就像每个工人有一个唯一的工号
+    
+    // 从参数缓冲区读取配置
+    let gridSize = u32(params.x);   // 网格大小（如 27）
+    let iterations = u32(params.y); // 迭代次数（如 3）
+    
+    // 获取当前线程要处理的坐标
+    let x = id.x;
+    let y = id.y;
+    let z = id.z;
+    
+    // 边界检查：确保坐标在网格范围内
+    if (x &gt;= gridSize || y &gt;= gridSize || z &gt;= gridSize) {
+        return;  // 超出范围，不做任何事
+    }
+    
+    // 计算在数组中的索引
+    // 三维坐标 → 一维索引的公式：
+    // index = x + y * 宽度 + z * 宽度 * 高度
+    let index = x + y * gridSize + z * gridSize * gridSize;
+    
+    // 调用门格海绵判断函数
+    if (isMengerSponge(x, y, z, iterations)) {
+        voxelData[index] = 1u;  // 实心（属于门格海绵）
+    } else {
+        voxelData[index] = 0u;  // 空气（不属于门格海绵）
+    }
+}</code></pre>
+
+<div class="analogy-box">
+<p>想象一个工厂的流水线：
+- <strong>voxelData</strong> = 仓库（存放成品）
+- <strong>params</strong> = 生产指令（告诉工人怎么做）
+- <strong>computeMain</strong> = 工人入口（每个工人从这里开始工作）
+- <strong>id</strong> = 工人编号（每个工人负责一个格子）
+- <strong>isMengerSponge</strong> = 质检员（判断产品是否合格）</p>
+</div>
+
+<hr>
+
+<!-- ===== 第五步：编写渲染着色器 ===== -->
+<h3>第五步：编写渲染着色器（逐行解释）</h3>
+
+<p>渲染着色器的任务是把"属于门格海绵的格子"显示成小方块。它包含两部分：</p>
+<ul>
+<li><strong>顶点着色器</strong>：计算每个顶点的位置</li>
+<li><strong>片元着色器</strong>：计算每个像素的颜色</li>
+</ul>
+
+<pre><code>// ===== 门格海绵渲染着色器 =====
+
+// 声明 MVP 矩阵（用于 3D 透视投影）
+@group(0) @binding(0) var&lt;uniform&gt; mvp: mat4x4&lt;f32&gt;;
+// ↑ MVP = Model-View-Projection（模型-视图-投影）
+// ↑ 它把 3D 坐标转换为 2D 屏幕坐标
+
+// 定义顶点着色器的输出结构
+struct VertexOutput {
+    @builtin(position) position: vec4&lt;f32&gt;,  // 屏幕位置
+    @location(0) color: vec3&lt;f32&gt;,            // 颜色
+    @location(1) normal: vec3&lt;f32&gt;            // 法线（用于光照）
+};
+
+// 顶点着色器：计算每个顶点的屏幕位置
+@vertex
+fn vertexMain(
+    @location(0) localPos: vec3&lt;f32&gt;,      // 方块的本地坐标
+    @location(1) normal: vec3&lt;f32&gt;,         // 方块的法线
+    @location(2) instanceOffset: vec3&lt;f32&gt;, // 实例偏移（方块在网格中的位置）
+    @builtin(instance_index) iid: u32       // 实例编号
+) -&gt; VertexOutput {
+    // 计算世界坐标 = 本地坐标 + 实例偏移
+    // 就像把小方块放到网格中的正确位置
+    let worldPos = localPos + instanceOffset;
+    
+    var output: VertexOutput;
+    
+    // 用 MVP 矩阵把 3D 坐标转换为 2D 屏幕坐标
+    output.position = mvp * vec4&lt;f32&gt;(worldPos, 1.0);
+    output.normal = normal;
+    
+    // 根据高度设置颜色（从深蓝到青色渐变）
+    let y = instanceOffset.y;
+    if (y &gt; 20.0) {
+        output.color = vec3&lt;f32&gt;(0.4, 0.8, 0.9);  // 高处：青色
+    } else if (y &gt; 10.0) {
+        output.color = vec3&lt;f32&gt;(0.3, 0.7, 0.9);  // 中高：蓝色
+    } else if (y &gt; 5.0) {
+        output.color = vec3&lt;f32&gt;(0.2, 0.6, 0.8);  // 中低：深蓝
+    } else {
+        output.color = vec3&lt;f32&gt;(0.1, 0.4, 0.7);  // 低处：深蓝
+    }
+    
+    return output;
+}
+
+// 片元着色器：计算每个像素的颜色
+@fragment
+fn fragmentMain(
+    @location(0) color: vec3&lt;f32&gt;,   // 从顶点着色器传来的颜色
+    @location(1) normal: vec3&lt;f32&gt;   // 从顶点着色器传来的法线
+) -&gt; @location(0) vec4&lt;f32&gt; {
+    // 计算漫反射光照
+    let lightDir = normalize(vec3&lt;f32&gt;(0.5, 1.0, 0.3));  // 光源方向
+    let ndotl = max(dot(normalize(normal), lightDir), 0.0);  // 法线和光线的点积
+    let ambient = 0.35;  // 环境光强度
+    
+    // 最终颜色 = 基础颜色 × (环境光 + 漫反射)
+    let finalColor = color * (ambient + (1.0 - ambient) * ndotl);
+    
+    return vec4&lt;f32&gt;(finalColor, 1.0);  // 返回颜色（alpha = 1.0 表示不透明）
+}</code></pre>
+
+<div class="analogy-box">
+<p>想象拍照的过程：
+- <strong>顶点着色器</strong> = 摆pose（确定物体在照片中的位置）
+- <strong>片元着色器</strong> = 调色（确定每个像素的颜色和亮度）
+- <strong>MVP 矩阵</strong> = 相机镜头（把 3D 世界投影到 2D 照片）
+- <strong>法线</strong> = 物体朝向（决定受光面和背光面）</p>
+</div>
+
+<hr>
+
+<!-- ===== 第六步：创建立方体模板 ===== -->
+<h3>第六步：创建立方体模板（逐行解释）</h3>
+
+<p>我们需要定义一个小方块的形状。一个立方体有 6 个面，每个面由 2 个三角形组成，每个三角形有 3 个顶点。</p>
+
+<pre><code>// ===== 立方体模板 =====
+// 一个立方体 = 6 个面 × 2 个三角形 × 3 个顶点 = 36 个顶点
+
+const s = 0.45;  // 方块的半边长（略小于 0.5，让方块之间有缝隙）
+
+const cubeTemplate = new Float32Array([
+    // 每个顶点包含 6 个数据：
+    // x, y, z, nx, ny, nz
+    // ↑ 位置      ↑ 法线
+
+    // ===== 上面（y = +s）=====
+    // 法线朝上：(0, 1, 0)
+    // 三角形1：左后 → 右后 → 右前
+    -s, s, s,   0, 1, 0,   // 顶点1：左后
+     s, s, s,   0, 1, 0,   // 顶点2：右后
+     s, s,-s,   0, 1, 0,   // 顶点3：右前
+    // 三角形2：左后 → 右前 → 左前
+    -s, s, s,   0, 1, 0,   // 顶点4：左后
+     s, s,-s,   0, 1, 0,   // 顶点5：右前
+    -s, s,-s,   0, 1, 0,   // 顶点6：左前
+
+    // ===== 下面（y = -s）=====
+    // 法线朝下：(0, -1, 0)
+    -s,-s,-s,   0,-1, 0,   // 顶点7：左前
+     s,-s,-s,   0,-1, 0,   // 顶点8：右前
+     s,-s, s,   0,-1, 0,   // 顶点9：右后
+    -s,-s,-s,   0,-1, 0,   // 顶点10：左前
+     s,-s, s,   0,-1, 0,   // 顶点11：右后
+    -s,-s, s,   0,-1, 0,   // 顶点12：左后
+
+    // ===== 前面（z = +s）=====
+    // 法线朝前：(0, 0, 1)
+    -s,-s, s,   0, 0, 1,   // 顶点13：左下
+     s,-s, s,   0, 0, 1,   // 顶点14：右下
+     s, s, s,   0, 0, 1,   // 顶点15：右上
+    -s,-s, s,   0, 0, 1,   // 顶点16：左下
+     s, s, s,   0, 0, 1,   // 顶点17：右上
+    -s, s, s,   0, 0, 1,   // 顶点18：左上
+
+    // ===== 后面（z = -s）=====
+    // 法线朝后：(0, 0, -1)
+     s,-s,-s,   0, 0,-1,   // 顶点19：右下
+    -s,-s,-s,   0, 0,-1,   // 顶点20：左下
+    -s, s,-s,   0, 0,-1,   // 顶点21：左上
+     s,-s,-s,   0, 0,-1,   // 顶点22：右下
+    -s, s,-s,   0, 0,-1,   // 顶点23：左上
+     s, s,-s,   0, 0,-1,   // 顶点24：右上
+
+    // ===== 右面（x = +s）=====
+    // 法线朝右：(1, 0, 0)
+     s,-s, s,   1, 0, 0,   // 顶点25：前下
+     s,-s,-s,   1, 0, 0,   // 顶点26：后下
+     s, s,-s,   1, 0, 0,   // 顶点27：后上
+     s,-s, s,   1, 0, 0,   // 顶点28：前下
+     s, s,-s,   1, 0, 0,   // 顶点29：后上
+     s, s, s,   1, 0, 0,   // 顶点30：前上
+
+    // ===== 左面（x = -s）=====
+    // 法线朝左：(-1, 0, 0)
+    -s,-s,-s,  -1, 0, 0,   // 顶点31：后下
+    -s,-s, s,  -1, 0, 0,   // 顶点32：前下
+    -s, s, s,  -1, 0, 0,   // 顶点33：前上
+    -s,-s,-s,  -1, 0, 0,   // 顶点34：后下
+    -s, s, s,  -1, 0, 0,   // 顶点35：前上
+    -s, s,-s,  -1, 0, 0,   // 顶点36：后上
+]);</code></pre>
+
+<div class="tip-box">
+<p><strong>💡 为什么是 36 个顶点？</strong></p>
+<p>一个立方体有 6 个面，每个面由 2 个三角形组成，每个三角形有 3 个顶点：</p>
+<p><code>6 × 2 × 3 = 36</code></p>
+<p>虽然立方体只有 8 个"角"，但我们不能复用顶点，因为每个面的法线方向不同。</p>
+</div>
+
+<hr>
+
+<!-- ===== 第七步：创建 WebGPU 资源 ===== -->
+<h3>第七步：创建 WebGPU 资源</h3>
+
+<p>现在我们需要创建各种"容器"来存放数据：</p>
+
+<pre><code>// ===== 创建 WebGPU 资源 =====
+
+// 1. 创建存储缓冲区（存放体素数据）
+blockBuffer = device.createBuffer({
+    size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,  // 27×27×27 个格子，每个 4 字节
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,  // 用途：存储 + 可复制
+    mappedAtCreation: false  // 创建时不立即映射（稍后由 GPU 写入）
+});
+
+// 2. 创建计算着色器模块
+const computeShaderModule = device.createShaderModule({ 
+    code: computeShaderCode  // 着色器代码
+});
+
+// 3. 创建绑定组布局（告诉 GPU 如何使用缓冲区）
+const computeBGL = device.createBindGroupLayout({
+    entries: [
+        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
+        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "uniform" } }
+    ]
+});
+
+// 4. 创建计算管线
+computePipeline = device.createComputePipeline({
+    layout: device.createPipelineLayout({ bindGroupLayouts: [computeBGL] }),
+    compute: { module: computeShaderModule, entryPoint: "computeMain" }
+});
+
+// 5. 创建参数缓冲区
+paramsBuffer = device.createBuffer({
+    size: 16,  // 4 个 float，每个 4 字节
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+});
+
+// 6. 创建绑定组（把缓冲区和着色器连接起来）
+computeBindGroup = device.createBindGroup({
+    layout: computeBGL,
+    entries: [
+        { binding: 0, resource: { buffer: blockBuffer } },   // 体素数据
+        { binding: 1, resource: { buffer: paramsBuffer } }   // 参数
+    ]
+});
+
+// 7. 创建立方体模板缓冲区
+cubeVB = device.createBuffer({ 
+    size: cubeTemplate.byteLength, 
+    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST 
+});
+device.queue.writeBuffer(cubeVB, 0, cubeTemplate);  // 写入数据
+
+// 8. 创建 MVP 矩阵缓冲区
+uniBuf = device.createBuffer({ 
+    size: 64,  // 4×4 矩阵 = 16 个 float = 64 字节
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST 
+});
+
+// 9. 创建渲染管线
+const renderShaderModule = device.createShaderModule({ code: renderShaderCode });
+const renderBGL = device.createBindGroupLayout({
+    entries: [
+        { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } }
+    ]
+});
+
+renderPipeline = device.createRenderPipeline({
+    layout: device.createPipelineLayout({ bindGroupLayouts: [renderBGL] }),
+    vertex: {
+        module: renderShaderModule,
+        entryPoint: "vertexMain",
+        buffers: [
+            // 缓冲区1：立方体模板（位置 + 法线）
+            { 
+                arrayStride: 24,  // 每个顶点 6 个 float = 24 字节
+                attributes: [
+                    { shaderLocation: 0, offset: 0, format: "float32x3" },  // 位置
+                    { shaderLocation: 1, offset: 12, format: "float32x3" }  // 法线
+                ]
+            },
+            // 缓冲区2：实例数据（位置偏移）
+            { 
+                arrayStride: 12,  // 每个实例 3 个 float = 12 字节
+                stepMode: "instance",  // 每个实例更新一次
+                attributes: [
+                    { shaderLocation: 2, offset: 0, format: "float32x3" }  // 偏移
+                ]
+            }
+        ]
+    },
+    fragment: { 
+        module: renderShaderModule, 
+        entryPoint: "fragmentMain", 
+        targets: [{ format }] 
+    },
+    primitive: { 
+        topology: "triangle-list",  // 三角形列表
+        cullMode: "none"  // 不剔除任何面
+    },
+    depthStencil: { 
+        format: "depth24plus",  // 深度缓冲格式
+        depthWriteEnabled: true,  // 启用深度写入
+        depthCompare: "less"  // 近处的物体遮挡远处的
+    }
+});
+
+// 10. 创建渲染绑定组
+renBG = device.createBindGroup({
+    layout: renderBGL, 
+    entries: [
+        { binding: 0, resource: { buffer: uniBuf } }
+    ]
+});
+
+// 11. 创建深度纹理
+depthTex = device.createTexture({
+    size: [canvas.width, canvas.height],
+    format: "depth24plus",
+    usage: GPUTextureUsage.RENDER_ATTACHMENT
+});</code></pre>
+
+<div class="tip-box">
+<p><strong>💡 为什么要创建这么多"缓冲区"？</strong></p>
+<p>因为 GPU 有自己的内存，和 CPU 是分开的。我们需要：
+- <strong>存储缓冲区</strong>：存放大量数据（如体素数据）
+- <strong>统一缓冲区</strong>：存放少量参数（如 MVP 矩阵）
+- <strong>顶点缓冲区</strong>：存放顶点数据（如方块形状）</p>
+</div>
+
+<hr>
+
+<!-- ===== 第八步：执行计算着色器 ===== -->
+<h3>第八步：执行计算着色器（生成门格海绵）</h3>
+
+<p>现在我们终于可以执行计算着色器，让 GPU 并行判断每个格子是否属于门格海绵：</p>
+
+<pre><code>// ===== 生成门格海绵 =====
+async function generateMengerSponge(iterations) {
+    // 1. 更新参数
+    // 把网格大小和迭代次数写入参数缓冲区
+    device.queue.writeBuffer(
+        paramsBuffer, 
+        0, 
+        new Float32Array([GRID_SIZE, iterations, 0, 0])
+    );
+    
+    // 2. 创建命令编码器
+    // 就像写一份"工作指令"
+    const enc = device.createCommandEncoder();
+    
+    // 3. 开始计算通道
+    const pass = enc.beginComputePass();
+    
+    // 4. 设置管线和绑定组
+    pass.setPipeline(computePipeline);      // 使用哪个着色器
+    pass.setBindGroup(0, computeBindGroup); // 使用哪些数据
+    
+    // 5. 启动工作组
+    // 每个工作组有 4×4×4 = 64 个线程
+    // 我们需要 ceil(27/4) = 7 个工作组来覆盖 27 个格子
+    pass.dispatchWorkgroups(
+        Math.ceil(GRID_SIZE / 4),  // X 方向：7 个工作组
+        Math.ceil(GRID_SIZE / 4),  // Y 方向：7 个工作组
+        Math.ceil(GRID_SIZE / 4)   // Z 方向：7 个工作组
+    );
+    
+    // 6. 结束计算通道
+    pass.end();
+    
+    // 7. 提交命令
+    // 就像把工作指令交给 GPU
+    device.queue.submit([enc.finish()]);
+    
+    // 8. 等待 GPU 完成
+    await device.queue.onSubmittedWorkDone();
+    
+    // 9. 读取结果
+    // 创建一个临时缓冲区来读取 GPU 的计算结果
+    const readBuf = device.createBuffer({
+        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ
+    });
+    
+    // 复制数据从 GPU 到临时缓冲区
+    const enc2 = device.createCommandEncoder();
+    enc2.copyBufferToBuffer(blockBuffer, 0, readBuf, 0, 
+        GRID_SIZE * GRID_SIZE * GRID_SIZE * 4);
+    device.queue.submit([enc2.finish()]);
+    
+    // 等待复制完成
+    await device.queue.onSubmittedWorkDone();
+    
+    // 映射缓冲区（让 CPU 可以读取）
+    await readBuf.mapAsync(GPUMapMode.READ);
+    
+    // 读取数据
+    const data = new Uint32Array(readBuf.getMappedRange());
+    
+    // 10. 收集可见方块
+    const instances = [];
+    for (let y = 0; y < GRID_SIZE; y++) {
+        for (let z = 0; z < GRID_SIZE; z++) {
+            for (let x = 0; x < GRID_SIZE; x++) {
+                const idx = x + y * GRID_SIZE + z * GRID_SIZE * GRID_SIZE;
+                if (data[idx] === 1) {
+                    instances.push(x, y, z);  // 记录方块位置
+                }
+            }
+        }
+    }
+    
+    // 解除映射
+    readBuf.unmap();
+    
+    // 11. 创建实例缓冲区
+    if (instances.length > 0) {
+        const instanceData = new Float32Array(instances);
+        instanceBuf = device.createBuffer({ 
+            size: instanceData.byteLength, 
+            usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST 
+        });
+        device.queue.writeBuffer(instanceBuf, 0, instanceData);
+        instanceCount = instances.length / 3;  // 每个方块 3 个坐标
+    }
+}</code></pre>
+
+<div class="analogy-box">
+<p>想象一个快递流程：
+- <strong>writeBuffer</strong> = 打包货物（把数据写入缓冲区）
+- <strong>createCommandEncoder</strong> = 写快递单（创建命令）
+- <strong>beginComputePass</strong> = 开始装车（开始计算）
+- <strong>dispatchWorkgroups</strong> = 发车（启动 GPU 线程）
+- <strong>onSubmittedWorkDone</strong> = 等待签收（等待 GPU 完成）
+- <strong>readBuf</strong> = 收货（读取计算结果）</p>
+</div>
+
+<hr>
+
+<!-- ===== 第九步：渲染场景 ===== -->
+<h3>第九步：渲染场景</h3>
+
+<p>最后一步是把门格海绵显示在屏幕上：</p>
+
+<pre><code>// ===== 渲染场景 =====
+function renderScene() {
+    // 1. 计算 MVP 矩阵
+    const asp = canvas.width / canvas.height;  // 屏幕宽高比
+    const proj = mat4Persp(Math.PI / 4, asp, 0.1, 200);  // 透视投影
+    
+    // 计算相机位置（球坐标）
+    const targetX = GRID_SIZE / 2;  // 目标点 X
+    const targetY = GRID_SIZE / 2;  // 目标点 Y
+    const targetZ = GRID_SIZE / 2;  // 目标点 Z
+    
+    const cx = targetX + dist * Math.cos(rotX) * Math.sin(rotY);
+    const cy = targetY + dist * Math.sin(rotX);
+    const cz = targetZ + dist * Math.cos(rotX) * Math.cos(rotY);
+    
+    // 计算视图矩阵
+    const view = mat4LookAt(
+        [cx, cy, cz],                    // 相机位置
+        [targetX, targetY, targetZ],     // 目标点
+        [0, 1, 0]                        // 上方向
+    );
+    
+    // MVP = 投影 × 视图
+    const mvp = mat4Mul(proj, view);
+    device.queue.writeBuffer(uniBuf, 0, mvp);  // 写入 GPU
+    
+    // 2. 创建渲染通道
+    const enc = device.createCommandEncoder();
+    const pass = enc.beginRenderPass({
+        colorAttachments: [{
+            view: context.getCurrentTexture().createView(),
+            clearValue: { r: 0.05, g: 0.06, b: 0.1, a: 1 },  // 背景色
+            loadOp: "clear",
+            storeOp: "store"
+        }],
+        depthStencilAttachment: {
+            view: depthTex.createView(),
+            depthClearValue: 1,
+            depthLoadOp: "clear",
+            depthStoreOp: "store"
+        }
+    });
+    
+    // 3. 绘制门格海绵
+    pass.setPipeline(renderPipeline);    // 使用渲染着色器
+    pass.setBindGroup(0, renBG);         // 绑定 MVP 矩阵
+    pass.setVertexBuffer(0, cubeVB);     // 立方体模板
+    pass.setVertexBuffer(1, instanceBuf); // 实例数据
+    pass.draw(36, instanceCount);        // 绘制！
+    
+    // 4. 结束并提交
+    pass.end();
+    device.queue.submit([enc.finish()]);
+}</code></pre>
+
+<div class="tip-box">
+<p><strong>💡 draw(36, instanceCount) 是什么意思？</strong></p>
+<p>这是<strong>实例化渲染</strong>的关键：
+- <strong>36</strong>：每个方块有 36 个顶点
+- <strong>instanceCount</strong>：要绘制多少个方块
+- GPU 会自动重复绘制同一个方块，只是位置不同</p>
+</div>
+
+<hr>
+
+<!-- ===== 总结 ===== -->
+<h3>代码实现总结</h3>
+
+<table>
+<tr><th>步骤</th><th>任务</th><th>关键函数/概念</th></tr>
+<tr><td>1</td><td>初始化 WebGPU</td><td>requestAdapter, requestDevice</td></tr>
+<tr><td>2</td><td>理解计算着色器思路</td><td>递归算法、并行计算</td></tr>
+<tr><td>3</td><td>编写计算着色器</td><td>isMengerSponge, computeMain</td></tr>
+<tr><td>4</td><td>编写渲染着色器</td><td>vertexMain, fragmentMain, MVP</td></tr>
+<tr><td>5</td><td>创建立方体模板</td><td>36 顶点、法线、CCW 绕序</td></tr>
+<tr><td>6</td><td>创建 WebGPU 资源</td><td>Buffer, Pipeline, BindGroup</td></tr>
+<tr><td>7</td><td>执行计算着色器</td><td>dispatchWorkgroups</td></tr>
+<tr><td>8</td><td>渲染场景</td><td>draw(36, instanceCount)</td></tr>
+</table>
+
+<hr>
+
+<!-- ========== 第五部分：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：修改网格大小</h3>
+
+<p>找到网格大小的定义：</p>
+<pre><code>const GRID_SIZE = 27;  // 27×27×27</code></pre>
+
+<p>改成更大的值（如 81）可以得到更精细的门格海绵。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：修改迭代次数</h3>
+
+<p>在生成函数中修改迭代次数：</p>
+<pre><code>generateMengerSponge(3);  // 改成 2 或 4</code></pre>
+
+<p><strong>注意：</strong>网格大小必须是 3 的迭代次幂（3、9、27、81……）。</p>
+</div>
+
+<hr>
+
+<!-- ========== 第六部分：本章小结 ========== -->
+<h2>📋 本章小结</h2>
+
+<table>
+<tr><th>知识点</th><th>说明</th></tr>
+<tr><td>分形</td><td>自相似的几何结构，无论放大多少倍都能看到相似的图案</td></tr>
+<tr><td>递归</td><td>自己调用自己的算法思想，用简单规则描述复杂结构</td></tr>
+<tr><td>门格海绵</td><td>一种三维分形，通过不断挖掉中心方块形成</td></tr>
+<tr><td>计算着色器</td><td>在 GPU 上并行处理每个体素，判断是否属于门格海绵</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>恭喜你完成了全部课程！</strong></p>
+<p>从第 1 章的屏幕坐标，到现在的门格海绵，你已经掌握了 WebGPU 图形编程的核心技术。继续探索，创造更多令人惊叹的 3D 作品吧！</p>
+</div>
+
+<hr>
+
+<!-- ========== 自测题 ========== -->
+<h2>📝 本章自测</h2>
+
+<div class="exercise-box">
+<h3>检验你的理解</h3>
+
+<p><strong>1. 门格海绵的判断规则中，一个方块被"挖掉"的条件是什么？</strong></p>
+<label><input type="radio" name="q1" value="a"> A. 在任意一个维度上处于中间位置</label><br>
+<label><input type="radio" name="q1" value="b"> B. 在任意两个维度上处于中间位置</label><br>
+<label><input type="radio" name="q1" value="c"> C. 在所有三个维度上都处于中间位置</label><br>
+
+<p style="margin-top: 20px;"><strong>2. 如果网格大小是 27×27×27，最多可以进行多少次迭代？</strong></p>
+<label><input type="radio" name="q2" value="a"> A. 2 次</label><br>
+<label><input type="radio" name="q2" value="b"> B. 3 次</label><br>
+<label><input type="radio" name="q2" value="c"> C. 9 次</label><br>
+
+<button onclick="checkQuiz_ch19()" style="margin-top: 20px; padding: 10px 20px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">检查答案</button>
+
+<div id="quiz-result-ch19" style="margin-top: 16px;"></div>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/common.js"></script>
+
+<script>
+// ===== 门格海绵 WebGPU 渲染 =====
+
+var canvas, outputEl;
+var device, context, format;
+var currentIteration = 0;
+var isGenerating = false;
+
+// 相机参数
+var rotX = -0.5, rotY = 0.7, dist = 40;
+var dragging = false, lastMX = 0, lastMY = 0;
+
+// WebGPU 资源
+var blockBuffer, computePipeline, computeBindGroup, paramsBuffer;
+var renderPipeline, uniBuf, renBG, instanceBuf, instanceCount = 0;
+var depthTex, cubeVB;
+
+// 网格大小
+const GRID_SIZE = 27;
+
+// 立方体模板（36顶点，右手坐标系，CCW绕序）
+const s = 0.45;
+const cubeTemplate = new Float32Array([
+    // Top (y=+s, normal=(0,1,0))
+    -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,
+    -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,
+    // Bottom (y=-s, normal=(0,-1,0))
+    -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,
+    -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,
+    // Front (z=+s, normal=(0,0,1))
+    -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,
+    -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,
+    // Back (z=-s, normal=(0,0,-1))
+    s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,
+    s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,
+    // Right (x=+s, normal=(1,0,0))
+    s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,
+    s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,
+    // Left (x=-s, normal=(-1,0,0))
+    -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,
+    -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,
+]);
+
+// 初始化 WebGPU
+async function initWebGPU() {
+    canvas = document.getElementById('demoCanvas');
+    outputEl = document.getElementById('demoOutput');
+    
+    if (!navigator.gpu) {
+        outputEl.textContent = "❌ 浏览器不支持 WebGPU";
+        return false;
+    }
+    
+    try {
+        var adapter = await navigator.gpu.requestAdapter();
+        device = await adapter.requestDevice({
+            requiredLimits: { maxComputeInvocationsPerWorkgroup: 1024 }
+        });
+        context = canvas.getContext('webgpu');
+        format = navigator.gpu.getPreferredCanvasFormat();
+        context.configure({ device: device, format: format });
+        
+        outputEl.textContent = "✅ WebGPU 初始化成功！点击「开始生成」...";
+        return true;
+    } catch (e) {
+        outputEl.textContent = "❌ 初始化失败: " + e.message;
+        return false;
+    }
+}
+
+// 计算着色器代码
+const computeShaderCode = `
+    @group(0) @binding(0) var<storage, read_write> voxelData: array<u32>;
+    @group(0) @binding(1) var<uniform> params: vec4<f32>;
+    
+    fn isMengerSponge(x: u32, y: u32, z: u32, iterations: u32) -> bool {
+        var cx = x;
+        var cy = y;
+        var cz = z;
+        
+        for (var i = 0u; i < iterations; i++) {
+            let localX = cx % 3u;
+            let localY = cy % 3u;
+            let localZ = cz % 3u;
+            
+            var middleCount = 0u;
+            if (localX == 1u) { middleCount++; }
+            if (localY == 1u) { middleCount++; }
+            if (localZ == 1u) { middleCount++; }
+            
+            if (middleCount >= 2u) {
+                return false;
+            }
+            
+            cx = cx / 3u;
+            cy = cy / 3u;
+            cz = cz / 3u;
+        }
+        
+        return true;
+    }
+    
+    @compute @workgroup_size(4, 4, 4)
+    fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {
+        let gridSize = u32(params.x);
+        let iterations = u32(params.y);
+        
+        let x = id.x;
+        let y = id.y;
+        let z = id.z;
+        
+        if (x >= gridSize || y >= gridSize || z >= gridSize) {
+            return;
+        }
+        
+        let index = x + y * gridSize + z * gridSize * gridSize;
+        
+        if (isMengerSponge(x, y, z, iterations)) {
+            voxelData[index] = 1u;
+        } else {
+            voxelData[index] = 0u;
+        }
+    }
+`;
+
+// 渲染着色器代码
+const renderShaderCode = `
+    @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
+    
+    struct VertexOutput {
+        @builtin(position) position: vec4<f32>,
+        @location(0) color: vec3<f32>,
+        @location(1) normal: vec3<f32>
+    };
+    
+    @vertex
+    fn vertexMain(
+        @location(0) localPos: vec3<f32>,
+        @location(1) normal: vec3<f32>,
+        @location(2) instanceOffset: vec3<f32>,
+        @builtin(instance_index) iid: u32
+    ) -> VertexOutput {
+        let worldPos = localPos + instanceOffset;
+        
+        var output: VertexOutput;
+        output.position = mvp * vec4<f32>(worldPos, 1.0);
+        output.normal = normal;
+        
+        // 根据高度着色
+        let y = instanceOffset.y;
+        if (y > 20.0) {
+            output.color = vec3<f32>(0.4, 0.8, 0.9);  // 高处：青色
+        } else if (y > 10.0) {
+            output.color = vec3<f32>(0.3, 0.7, 0.9);  // 中高：蓝色
+        } else if (y > 5.0) {
+            output.color = vec3<f32>(0.2, 0.6, 0.8);  // 中低：深蓝
+        } else {
+            output.color = vec3<f32>(0.1, 0.4, 0.7);  // 低处：深蓝
+        }
+        
+        return output;
+    }
+    
+    @fragment
+    fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {
+        let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
+        let ndotl = max(dot(normalize(normal), lightDir), 0.0);
+        let ambient = 0.35;
+        let finalColor = color * (ambient + (1.0 - ambient) * ndotl);
+        return vec4<f32>(finalColor, 1.0);
+    }
+`;
+
+// 创建 WebGPU 资源
+async function createResources() {
+    // Storage buffer for voxel data
+    blockBuffer = device.createBuffer({
+        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
+        mappedAtCreation: false
+    });
+    
+    // Compute pipeline
+    var computeShaderModule = device.createShaderModule({ code: computeShaderCode });
+    var computeBGL = device.createBindGroupLayout({
+        entries: [
+            { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
+            { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "uniform" } }
+        ]
+    });
+    computePipeline = device.createComputePipeline({
+        layout: device.createPipelineLayout({ bindGroupLayouts: [computeBGL] }),
+        compute: { module: computeShaderModule, entryPoint: "computeMain" }
+    });
+    
+    // Params buffer
+    paramsBuffer = device.createBuffer({
+        size: 16,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+    
+    computeBindGroup = device.createBindGroup({
+        layout: computeBGL,
+        entries: [
+            { binding: 0, resource: { buffer: blockBuffer } },
+            { binding: 1, resource: { buffer: paramsBuffer } }
+        ]
+    });
+    
+    // Cube template buffer
+    cubeVB = device.createBuffer({ size: cubeTemplate.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(cubeVB, 0, cubeTemplate);
+    
+    // MVP buffer
+    uniBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    
+    // Render pipeline
+    var renderShaderModule = device.createShaderModule({ code: renderShaderCode });
+    var renderBGL = device.createBindGroupLayout({entries:[
+        {binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:"uniform"}}
+    ]});
+    
+    renderPipeline = device.createRenderPipeline({
+        layout: device.createPipelineLayout({bindGroupLayouts:[renderBGL]}),
+        vertex: {
+            module: renderShaderModule,
+            entryPoint: "vertexMain",
+            buffers: [
+                {arrayStride: 24, attributes:[
+                    {shaderLocation:0, offset:0, format:"float32x3"},
+                    {shaderLocation:1, offset:12, format:"float32x3"}
+                ]},
+                {arrayStride: 12, stepMode:"instance", attributes:[
+                    {shaderLocation:2, offset:0, format:"float32x3"}
+                ]}
+            ]
+        },
+        fragment: {module: renderShaderModule, entryPoint: "fragmentMain", targets:[{format: format}]},
+        primitive: {topology: "triangle-list", cullMode: "none"},
+        depthStencil: {format: "depth24plus", depthWriteEnabled: true, depthCompare: "less"}
+    });
+    
+    renBG = device.createBindGroup({layout: renderBGL, entries:[
+        {binding:0, resource:{buffer: uniBuf}}
+    ]});
+    
+    depthTex = device.createTexture({size:[canvas.width, canvas.height], format:"depth24plus", usage:GPUTextureUsage.RENDER_ATTACHMENT});
+}
+
+// 生成门格海绵
+async function generateMengerSponge(iterations) {
+    outputEl.textContent = "⏳ 正在生成门格海绵（迭代 " + iterations + "）...";
+    
+    // 更新参数
+    device.queue.writeBuffer(paramsBuffer, 0, new Float32Array([GRID_SIZE, iterations, 0, 0]));
+    
+    // 执行计算
+    var enc = device.createCommandEncoder();
+    var pass = enc.beginComputePass();
+    pass.setPipeline(computePipeline);
+    pass.setBindGroup(0, computeBindGroup);
+    pass.dispatchWorkgroups(
+        Math.ceil(GRID_SIZE / 4),
+        Math.ceil(GRID_SIZE / 4),
+        Math.ceil(GRID_SIZE / 4)
+    );
+    pass.end();
+    device.queue.submit([enc.finish()]);
+    
+    // 等待完成
+    await device.queue.onSubmittedWorkDone();
+    
+    // 读取结果
+    var readBuf = device.createBuffer({
+        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ
+    });
+    var enc2 = device.createCommandEncoder();
+    enc2.copyBufferToBuffer(blockBuffer, 0, readBuf, 0, GRID_SIZE * GRID_SIZE * GRID_SIZE * 4);
+    device.queue.submit([enc2.finish()]);
+    
+    await device.queue.onSubmittedWorkDone();
+    await readBuf.mapAsync(GPUMapMode.READ);
+    
+    var data = new Uint32Array(readBuf.getMappedRange());
+    
+    // 收集可见方块
+    var instances = [];
+    for (var y = 0; y < GRID_SIZE; y++) {
+        for (var z = 0; z < GRID_SIZE; z++) {
+            for (var x = 0; x < GRID_SIZE; x++) {
+                var idx = x + y * GRID_SIZE + z * GRID_SIZE * GRID_SIZE;
+                if (data[idx] === 1) {
+                    instances.push(x, y, z);
+                }
+            }
+        }
+    }
+    
+    readBuf.unmap();
+    
+    // 创建实例缓冲区
+    if (instances.length > 0) {
+        var instanceData = new Float32Array(instances);
+        if (instanceBuf) instanceBuf.destroy();
+        instanceBuf = device.createBuffer({ size: instanceData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+        device.queue.writeBuffer(instanceBuf, 0, instanceData);
+        instanceCount = instances.length / 3;
+    } else {
+        instanceCount = 0;
+    }
+    
+    outputEl.textContent = "✅ 生成完成！迭代: " + iterations + " | 方块数: " + instanceCount + " | 拖动鼠标旋转";
+    
+    // 渲染
+    renderScene();
+}
+
+// 矩阵工具函数
+function mat4Persp(fov, aspect, near, far) {
+    var f = 1.0 / Math.tan(fov / 2);
+    var nf = 1.0 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function mat4LookAt(eye, target, up) {
+    var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];
+    var zl=Math.sqrt(z[0]*z[0]+z[1]*z[1]+z[2]*z[2]); z[0]/=zl;z[1]/=zl;z[2]/=zl;
+    var x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];
+    var xl=Math.sqrt(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]); x[0]/=xl;x[1]/=xl;x[2]/=xl;
+    var y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+        -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]), -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]), -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]), 1]);
+}
+function mat4Mul(a,b) {
+    var o=new Float32Array(16);
+    for(var i=0;i<4;i++)for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];}
+    return o;
+}
+
+// 渲染场景
+function renderScene() {
+    if (!renderPipeline || instanceCount === 0) return;
+    
+    var asp = canvas.width / canvas.height;
+    var proj = mat4Persp(Math.PI / 4, asp, 0.1, 200);
+    
+    // 目标中心
+    var targetX = GRID_SIZE / 2;
+    var targetY = GRID_SIZE / 2;
+    var targetZ = GRID_SIZE / 2;
+    
+    // 相机位置
+    var cx = targetX + dist * Math.cos(rotX) * Math.sin(rotY);
+    var cy = targetY + dist * Math.sin(rotX);
+    var cz = targetZ + dist * Math.cos(rotX) * Math.cos(rotY);
+    
+    var view = mat4LookAt([cx, cy, cz], [targetX, targetY, targetZ], [0, 1, 0]);
+    var mvp = mat4Mul(proj, view);
+    device.queue.writeBuffer(uniBuf, 0, mvp);
+    
+    if (!depthTex || depthTex.width !== canvas.width || depthTex.height !== canvas.height) {
+        if (depthTex) depthTex.destroy();
+        depthTex = device.createTexture({size:[canvas.width, canvas.height], format:"depth24plus", usage:GPUTextureUsage.RENDER_ATTACHMENT});
+    }
+    
+    var enc = device.createCommandEncoder();
+    var pass = enc.beginRenderPass({
+        colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue:{r:0.05,g:0.06,b:0.1,a:1}, loadOp:"clear", storeOp:"store"}],
+        depthStencilAttachment: {view: depthTex.createView(), depthClearValue:1, depthLoadOp:"clear", depthStoreOp:"store"}
+    });
+    
+    pass.setPipeline(renderPipeline);
+    pass.setBindGroup(0, renBG);
+    pass.setVertexBuffer(0, cubeVB);
+    pass.setVertexBuffer(1, instanceBuf);
+    pass.draw(36, instanceCount);
+    
+    pass.end();
+    device.queue.submit([enc.finish()]);
+}
+
+// 开始生成
+async function startGeneration() {
+    if (isGenerating) return;
+    isGenerating = true;
+    
+    document.getElementById('btnGenerate').disabled = true;
+    
+    // 逐步生成
+    for (var iter = 1; iter <= 3; iter++) {
+        currentIteration = iter;
+        await generateMengerSponge(iter);
+        await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    
+    isGenerating = false;
+    document.getElementById('btnGenerate').disabled = false;
+}
+
+// 重置视角
+function resetView() {
+    rotX = -0.5;
+    rotY = 0.7;
+    dist = 40;
+    renderScene();
+}
+
+// 鼠标事件
+window.addEventListener('DOMContentLoaded', async function() {
+    if (await initWebGPU()) {
+        await createResources();
+        
+        canvas.addEventListener('mousedown', function(e) { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+        window.addEventListener('mouseup', function() { dragging = false; });
+        window.addEventListener('mousemove', function(e) {
+            if (!dragging) return;
+            rotY += (e.clientX - lastMX) * 0.01;
+            rotX += (e.clientY - lastMY) * 0.01;
+            rotX = Math.max(-1.5, Math.min(1.5, rotX));
+            lastMX = e.clientX; lastMY = e.clientY;
+            renderScene();
+        });
+        canvas.addEventListener('wheel', function(e) {
+            dist += e.deltaY * 0.05;
+            dist = Math.max(10, Math.min(100, dist));
+            e.preventDefault();
+            renderScene();
+        }, { passive: false });
+    }
+});
+
+// 自测题
+function checkQuiz_ch19() {
+    var correct = 0, total = 2;
+    var ans1 = document.querySelector('input[name="q1"]:checked');
+    var ans2 = document.querySelector('input[name="q2"]:checked');
+    
+    if (ans1 && ans1.value === "b") correct++;
+    if (ans2 && ans2.value === "b") correct++;
+    
+    document.getElementById("quiz-result-ch19").innerHTML = '<span style="color:' + 
+        (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + 
+        (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
+</script>
+
+</body>
+</html>

@@ -122,11 +122,6 @@ body {
   letter-spacing: 0.08em;
 }
 
-/* ===== 响应式调整 ===== */
-@media (max-width: 1200px) {
-  .container { margin-left: 280px; margin-right: 24px; }
-}
-
 /* ===== 章节 Hero 头部 ===== */
 .chapter-hero {
   padding: 64px 0 48px;
@@ -465,3 +460,157 @@ li::marker { color: #52525b; }
 ::-webkit-scrollbar-track { background: #09090b; }
 ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+/* =====================================================
+ * 章节目录导航（TOC）样式
+ * ===================================================== */
+
+/* ===== TOC 容器 ===== */
+.toc-nav {
+  position: fixed;
+  top: 80px;
+  right: 24px;
+  width: 240px;
+  max-height: calc(100vh - 120px);
+  background: linear-gradient(180deg, #111113 0%, #0c0c0e 100%);
+  border: 1px solid #1e1e22;
+  border-radius: 12px;
+  overflow: hidden;
+  z-index: 40;
+  transition: all 0.3s ease;
+}
+
+/* ===== TOC 头部 ===== */
+.toc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid #1e1e22;
+  background: rgba(24, 24, 27, 0.8);
+}
+
+.toc-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #d4d4d8;
+}
+
+.toc-toggle {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: #27272a;
+  color: #71717a;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: all 0.2s;
+}
+
+.toc-toggle:hover {
+  background: #3f3f46;
+  color: #d4d4d8;
+}
+
+/* ===== TOC 内容区 ===== */
+.toc-body {
+  padding: 12px 8px;
+  overflow-y: auto;
+  max-height: calc(100vh - 180px);
+  transition: all 0.3s ease;
+}
+
+.toc-body::-webkit-scrollbar { width: 3px; }
+.toc-body::-webkit-scrollbar-track { background: transparent; }
+.toc-body::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
+
+/* ===== TOC 折叠状态 ===== */
+.toc-nav.collapsed {
+  width: 48px;
+}
+
+.toc-nav.collapsed .toc-header {
+  padding: 14px 12px;
+  justify-content: center;
+}
+
+.toc-nav.collapsed .toc-title {
+  display: none;
+}
+
+.toc-nav.collapsed .toc-body {
+  display: none;
+}
+
+/* ===== TOC 项目 ===== */
+.toc-item {
+  display: block;
+  padding: 6px 12px;
+  color: #71717a;
+  text-decoration: none;
+  font-size: 12.5px;
+  line-height: 1.5;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toc-item:hover {
+  background: rgba(59, 130, 246, 0.08);
+  color: #d4d4d8;
+}
+
+.toc-item.active {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(139, 92, 246, 0.1) 100%);
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.toc-item.active::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+  border-radius: 2px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+/* ===== TOC 层级缩进 ===== */
+.toc-level-2 {
+  font-weight: 600;
+  color: #a1a1aa;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.toc-level-3 {
+  padding-left: 24px;
+  font-size: 12px;
+}
+
+.toc-level-4 {
+  padding-left: 40px;
+  font-size: 11.5px;
+  color: #52525b;
+}
+
+.toc-sub-list {
+  margin-left: 4px;
+  border-left: 1px solid #1e1e22;
+  padding-left: 8px;
+}
+
+.toc-sub-sub-list {
+  margin-left: 4px;
+  border-left: 1px solid #1e1e22;
+  padding-left: 8px;
+}
+

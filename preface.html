@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>前言 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
 <style>
   /* ===== 页面整体样式 ===== */
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -565,6 +566,7 @@
   <div class="nav-section">⚪ 终极实战</div>
   <ul class="nav-list">
     <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
+    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
   </ul>
 </nav>
 
@@ -927,16 +929,7 @@
 
 </div><!-- .container -->
 
-<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
-<script>
-window.addEventListener("scroll", function() {
-    document.getElementById("backTop").style.display = window.scrollY > 400 ? "flex" : "none";
-    var scrollTop = window.scrollY;
-    var docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    var progress = docHeight > 0 ? (scrollTop / docHeight * 100) : 0;
-    document.getElementById("progressBar").style.width = progress + "%";
-});
-</script>
+<script src="js/common.js"></script>
 
 </body>
 </html>
