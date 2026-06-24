@@ -161,6 +161,12 @@
           "num": "19",
           "title": "终极实战——门格海绵",
           "file": "chapter19.html"
+        },
+        {
+          "id": "ch19pro",
+          "num": "19-pro",
+          "title": "SVO与门格海绵——稀疏体素八叉树实战",
+          "file": "chapter19-pro.html"
         }
       ]
     }

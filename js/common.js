@@ -74,7 +74,8 @@
         "label": "⚪ 终极实战",
         "chapters": [
           { "id": "ch18", "num": "18", "title": "终极实战——康威生命游戏", "file": "chapter18.html" },
-          { "id": "ch19", "num": "19", "title": "终极实战——门格海绵", "file": "chapter19.html" }
+          { "id": "ch19", "num": "19", "title": "终极实战——门格海绵", "file": "chapter19.html" },
+          { "id": "ch19pro", "num": "19-pro", "title": "SVO与门格海绵——稀疏体素八叉树实战", "file": "chapter19-pro.html" }
         ]
       }
     ]

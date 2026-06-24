@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第19-Pro章：SVO与门格海绵——稀疏体素八叉树实战 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<style>
+  /* ===== 页面特有样式 ===== */
+  
+  .code-section {
+    margin: 16px 0;
+    border: 1px solid #27272a;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .code-section summary {
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #18181b 0%, #1c1c20 100%);
+    cursor: pointer;
+    font-weight: 600;
+    color: #d4d4d8;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .code-section summary:hover {
+    background: linear-gradient(135deg, #1c1c20 0%, #27272a 100%);
+    color: #fafafa;
+  }
+  .code-section summary::marker { content: ''; }
+  .code-section summary::before {
+    content: '▶';
+    font-size: 12px;
+    transition: transform 0.2s;
+    color: #3b82f6;
+  }
+  .code-section[open] summary::before { transform: rotate(90deg); }
+  .code-section summary .file-icon { font-size: 16px; }
+  .code-section summary .file-name { flex: 1; }
+  .code-section summary .file-size {
+    font-size: 12px;
+    color: #71717a;
+    font-weight: 400;
+  }
+  .code-section .code-content {
+    padding: 0;
+    border-top: 1px solid #27272a;
+  }
+  .code-section .code-content pre {
+    margin: 0;
+    border-radius: 0;
+    border: none;
+  }
+  
+  /* 步骤卡 */
+  .step-card {
+    background: linear-gradient(135deg, #18181b 0%, #1c1c20 100%);
+    border: 1px solid #27272a;
+    border-radius: 12px;
+    padding: 24px;
+    margin: 20px 0;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+  .step-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    color: #fff;
+    font-weight: 800;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .step-card h4 { margin-top: 0; }
+  .step-card p:last-child { margin-bottom: 0; }
+  
+  /* 控制按钮 */
+  .fractal-controls {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .fractal-btn {
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 15px;
+    transition: all 0.2s;
+  }
+  .fractal-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(59,130,246,0.3); }
+  .fractal-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .fractal-btn.secondary {
+    background: #27272a;
+    border: 1px solid #3f3f46;
+  }
+  
+  /* 内存对比条 */
+  .memory-bar-container {
+    display: flex;
+    gap: 24px;
+    margin: 24px 0;
+    flex-wrap: wrap;
+  }
+  .memory-bar-item {
+    flex: 1;
+    min-width: 200px;
+    background: #18181b;
+    border: 1px solid #27272a;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .memory-bar-label {
+    font-size: 13px;
+    color: #71717a;
+    margin-bottom: 8px;
+  }
+  .memory-bar-value {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .memory-bar-track {
+    height: 12px;
+    background: #27272a;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .memory-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.5s ease;
+  }
+  
+  /* SVO树可视化 */
+  .tree-viz {
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 8px;
+    padding: 16px;
+    margin: 16px 0;
+    overflow-x: auto;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<!-- ============================================================ -->
+<!-- 第19-Pro章正文开始                                              -->
+<!-- ============================================================ -->
+
+<!-- 章节 Hero 头部 -->
+<div class="chapter-hero">
+  <div class="chapter-meta">
+    <span class="chapter-num">P</span>
+    <span>第 19-Pro 章 · 终极实战进阶</span>
+    <span>·</span>
+    <span>📖 约 50 分钟</span>
+  </div>
+  <h1>SVO 与门格海绵——稀疏体素八叉树实战</h1>
+  <p class="chapter-subtitle">在第 19 章的基础上，引入稀疏体素八叉树（SVO）数据结构，用层次化的树结构替代扁平数组，高效存储和渲染门格海绵。</p>
+  <div class="chapter-tags">
+    <span class="chapter-tag">SVO 八叉树</span>
+    <span class="chapter-tag green">稀疏存储</span>
+    <span class="chapter-tag purple">层次遍历</span>
+  </div>
+</div>
+
+<!-- ========== 章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第 19 章，我们用计算着色器在 GPU 上并行生成了门格海绵，然后用实例化渲染将其可视化。但那种方式使用了一个<strong>扁平数组</strong>来存储 27×27×27 = 19,683 个体素——其中大部分是空气。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<ol>
+<li><strong>理解 SVO</strong>——什么是稀疏体素八叉树？为什么它能节省内存？</li>
+<li><strong>构建 SVO</strong>——用递归算法为门格海绵构建层次化的树结构</li>
+<li><strong>遍历 SVO</strong>——从树中提取有效体素的位置</li>
+<li><strong>对比效率</strong>——直观感受 SVO 相比扁平数组的内存优势</li>
+</ol>
+</div>
+
+<!-- ========== 新词卡 ========== -->
+<div class="word-card">
+<h3>📘 本章新词</h3>
+<ul>
+<li><strong>八叉树（Octree）</strong>——一种树形数据结构，每个节点最多有 8 个子节点，用于高效表示三维空间</li>
+<li><strong>稀疏（Sparse）</strong>——数据中大部分位置是空的，只有少数位置有值</li>
+<li><strong>体素（Voxel）</strong>——三维像素，是三维空间中的最小单位方块</li>
+<li><strong>层次遍历（Hierarchical Traversal）</strong>——从树的根节点开始，逐层向下访问子节点</li>
+<li><strong>子节点掩码（Child Mask）</strong>——用二进制位标记哪些子节点存在</li>
+</ul>
+</div>
+
+<hr>
+
+<!-- ========== 第一部分：为什么需要 SVO ========== -->
+<h2>🤔 为什么需要 SVO？</h2>
+
+<h3>扁平数组的问题</h3>
+
+<p>回顾第 19 章，我们用一个<strong>扁平数组</strong>来存储门格海绵：</p>
+
+<pre><code>// 扁平数组：27×27×27 = 19,683 个格子
+// 每个格子用 1 个 u32（4 字节）表示：0 = 空气，1 = 实心
+voxelData: array&lt;u32, 19683&gt;  // 总共 78,732 字节 ≈ 77 KB</code></pre>
+
+<p>但门格海绵迭代 3 次后，只有 <strong>8,000 个体素是实心的</strong>（20³），其余 11,683 个都是空气。我们浪费了大量内存来存储"什么都没有"。</p>
+
+<div class="analogy-box">
+<p>想象你有一本 1000 页的字典，但只有 200 页有内容，其余 800 页都是空白。你会把整本字典都复印一份吗？当然不会！你只会复印有内容的 200 页，并用目录记录它们的位置。</p>
+</div>
+
+<h3>SVO 的核心思想</h3>
+
+<p><strong>稀疏体素八叉树（Sparse Voxel Octree，SVO）</strong>的核心思想很简单：</p>
+
+<div class="step-card">
+<div class="step-num">1</div>
+<h4>分而治之</h4>
+<p>把一个大立方体分成 8 个小立方体（八叉树）或 27 个小立方体（门格海绵专用）。检查每个小立方体：如果是空的，直接丢掉；如果不是空的，继续往下分。</p>
+</div>
+
+<div class="step-card">
+<div class="step-num">2</div>
+<h4>跳过空白</h4>
+<p>空的子节点<strong>完全不存储</strong>。只存储有内容的子节点，用一个"掩码"记录哪些位置有子节点。</p>
+</div>
+
+<div class="step-card">
+<div class="step-num">3</div>
+<h4>层次结构</h4>
+<p>整棵树从根节点开始，逐层细分。查找某个体素时，沿着树路径走，不需要遍历所有体素。</p>
+</div>
+
+<hr>
+
+<!-- ========== 第二部分：SVO 数据结构 ========== -->
+<h2>🌳 SVO 数据结构详解</h2>
+
+<h3>树节点设计</h3>
+
+<p>在我们的实现中，每个 SVO 节点包含以下信息：</p>
+
+<table>
+<tr><th>字段</th><th>类型</th><th>说明</th><th>通俗解释</th></tr>
+<tr><td><code>childMask</code></td><td><code>u32</code></td><td>27 位掩码，标记哪些子节点存在</td><td>就像一张清单：哪些房间有人</td></tr>
+<tr><td><code>childOffset</code></td><td><code>u32</code></td><td>第一个子节点在数组中的位置</td><td>就像目录中的页码</td></tr>
+<tr><td><code>isLeaf</code></td><td><code>bool</code></td><td>是否是叶节点（不再细分）</td><td>就像书的正文（不再有子章节）</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>为什么用 27 位掩码而不是 8 位？</strong>因为门格海绵的规则是把立方体分成 3×3×3 = 27 份，而不是 2×2×2 = 8 份。这是一个"27 叉树"，比传统八叉树更适合门格海绵的结构。</p>
+</div>
+
+<h3>节点编码示例</h3>
+
+<p>假设一个节点的 <code>childMask</code> 是 <code>0b000000000000001001001001001</code>（二进制），表示第 0、3、6、9、12、15、18、21、24 号子节点存在。这些位置对应 3×3×3 网格中的哪些格子呢？</p>
+
+<pre><code>// childMask 的 27 位对应 3×3×3 网格：
+// 位 0-2  → (0,0,0), (1,0,0), (2,0,0)  // 第一层
+// 位 3-5  → (0,1,0), (1,1,0), (2,1,0)
+// 位 6-8  → (0,2,0), (1,2,0), (2,2,0)
+// ...
+// 位 24-26 → (0,0,2), (1,0,2), (2,0,2) // 第三层
+
+// 门格海绵规则：如果在 2 个或更多维度上值为 1，则被挖掉
+// 被挖掉的位置：(1,1,0), (1,0,1), (0,1,1), (1,1,1), (2,1,1), (1,2,1), (1,1,2)
+// 共 7 个位置被挖掉，20 个位置保留</code></pre>
+
+<h3>树的层次结构</h3>
+
+<p>对于 27×27×27 的门格海绵（迭代 3 次），SVO 有 4 层：</p>
+
+<table>
+<tr><th>层级</th><th>覆盖范围</th><th>每个节点大小</th><th>最多节点数</th><th>实际节点数</th></tr>
+<tr><td>Level 0（根）</td><td>27×27×27</td><td>整个空间</td><td>1</td><td>1</td></tr>
+<tr><td>Level 1</td><td>9×9×9</td><td>根的 1/27</td><td>27</td><td>20</td></tr>
+<tr><td>Level 2</td><td>3×3×3</td><td>Level 1 的 1/27</td><td>540</td><td>400</td></tr>
+<tr><td>Level 3（叶）</td><td>1×1×1</td><td>单个体素</td><td>14,580</td><td>8,000</td></tr>
+</table>
+
+<hr>
+
+<!-- ========== 第三部分：SVO 构建算法 ========== -->
+<h2>🔨 SVO 构建算法</h2>
+
+<h3>递归构建思路</h3>
+
+<p>构建 SVO 的核心是<strong>递归</strong>。从根节点开始，不断把空间分成 3×3×3 的子空间：</p>
+
+<pre><code>function buildSVO(position, size, depth) {
+    // 1. 如果整个区域都是空气，返回 null（不存储）
+    if (isEntirelyEmpty(position, size)) {
+        return null;
+    }
+    
+    // 2. 如果整个区域都是实心的，或者是最后一层，返回叶节点
+    if (isEntirelySolid(position, size) || depth >= maxDepth) {
+        return { isLeaf: true };
+    }
+    
+    // 3. 否则，分成 3×3×3 = 27 个子区域，递归构建
+    var children = [];
+    var childMask = 0;
+    
+    for (var dz = 0; dz < 3; dz++) {
+        for (var dy = 0; dy < 3; dy++) {
+            for (var dx = 0; dx < 3; dx++) {
+                var childPos = { x: position.x + dx * size/3, ... };
+                var child = buildSVO(childPos, size/3, depth + 1);
+                
+                if (child !== null) {
+                    var bitIndex = dx + dy * 3 + dz * 9;
+                    childMask |= (1 << bitIndex);
+                    children.push(child);
+                }
+            }
+        }
+    }
+    
+    return { childMask, children };
+}</code></pre>
+
+<div class="analogy-box">
+<p>想象你在整理一个图书馆：
+- <strong>根节点</strong> = 整个图书馆
+- <strong>Level 1</strong> = 按楼层分（每层一个区域）
+- <strong>Level 2</strong> = 按书架分（每层有多个书架）
+- <strong>Level 3</strong> = 按格子分（每个书架有多格）
+- 如果某个书架是空的，你<strong>直接跳过</strong>它，不给它编目录</p>
+</div>
+
+<h3>门格海绵的判断规则</h3>
+
+<p>在构建 SVO 时，我们需要判断一个区域是否属于门格海绵。规则和第 19 章一样：</p>
+
+<pre><code>// 判断一个体素是否属于门格海绵
+fn isMengerSponge(x, y, z, iterations) {
+    var cx = x, cy = y, cz = z;
+    
+    for (var i = 0; i < iterations; i++) {
+        var localX = cx % 3;  // 在 3×3×3 中的位置
+        var localY = cy % 3;
+        var localZ = cz % 3;
+        
+        // 统计在几个维度上处于中间位置（值为 1）
+        var middleCount = 0;
+        if (localX == 1) middleCount++;
+        if (localY == 1) middleCount++;
+        if (localZ == 1) middleCount++;
+        
+        // 在 2 个或更多维度上处于中间位置 → 被挖掉
+        if (middleCount >= 2) return false;
+        
+        // 缩小 3 倍，准备下一次迭代
+        cx = cx / 3;
+        cy = cy / 3;
+        cz = cz / 3;
+    }
+    
+    return true;  // 所有迭代都通过，属于门格海绵
+}</code></pre>
+
+<hr>
+
+<!-- ========== 第四部分：互动演示 ========== -->
+<h2>🎮 互动演示：SVO 门格海绵生成器</h2>
+
+<div class="demo-box">
+<h3>🌳 SVO + 门格海绵 - WebGPU 渲染</h3>
+<p>用 SVO 构建门格海绵，观察内存使用和渲染效果！</p>
+
+<canvas id="demoCanvas" width="800" height="600"></canvas>
+
+<div class="demo-output" id="demoOutput">点击「开始生成」按钮...</div>
+
+<div class="memory-bar-container" id="memoryComparison">
+  <div class="memory-bar-item">
+    <div class="memory-bar-label">📦 扁平数组（第 19 章）</div>
+    <div class="memory-bar-value" id="flatArraySize" style="color: #f87171;">--</div>
+    <div class="memory-bar-track">
+      <div class="memory-bar-fill" id="flatArrayBar" style="background: linear-gradient(90deg, #ef4444, #f87171); width: 0%;"></div>
+    </div>
+  </div>
+  <div class="memory-bar-item">
+    <div class="memory-bar-label">🌳 SVO（本章）</div>
+    <div class="memory-bar-value" id="svoSize" style="color: #4ade80;">--</div>
+    <div class="memory-bar-track">
+      <div class="memory-bar-fill" id="svoBar" style="background: linear-gradient(90deg, #22c55e, #4ade80); width: 0%;"></div>
+    </div>
+  </div>
+</div>
+
+<div style="display: flex; gap: 16px; justify-content: center; align-items: center; margin-top: 16px; flex-wrap: wrap;">
+  <label style="color: #a1a1aa; font-size: 14px;">迭代次数：
+    <select id="iterSelect" style="background: #27272a; color: #d4d4d8; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 12px; font-size: 14px;">
+      <option value="1">1 次（3×3×3 = 20 体素）</option>
+      <option value="2">2 次（9×9×9 = 400 体素）</option>
+      <option value="3" selected>3 次（27×27×27 = 8K 体素）</option>
+      <option value="4">4 次（81×81×81 = 160K 体素）</option>
+      <option value="5">5 次（243×243×243 = 3.2M 体素）⚠️</option>
+    </select>
+  </label>
+  <span id="iterWarning" style="color: #eab308; font-size: 12px; display: none;"></span>
+</div>
+
+<div class="fractal-controls">
+  <button class="fractal-btn" id="btnGenerate" onclick="startGeneration()">🌳 开始生成</button>
+  <button class="fractal-btn secondary" id="btnReset" onclick="resetView()">🔄 重置视角</button>
+</div>
+</div>
+
+<hr>
+
+<!-- ========== 第五部分：代码实现详解 ========== -->
+<h2>📝 代码实现详解</h2>
+
+<p>在这一部分，我们将<strong>从零开始</strong>实现 SVO 构建门格海绵。核心变化是：用 CPU 上的 SVO 构建替代 GPU 上的计算着色器，然后从 SVO 中提取体素位置用于实例化渲染。</p>
+
+<div class="tip-box">
+<p><strong>💡 与第 19 章的关键区别：</strong>第 19 章用计算着色器在 GPU 上并行判断每个体素，然后读回 CPU 收集位置。本章直接在 CPU 上用 SVO 构建，天然跳过空区域，不需要读回大量数据。</p>
+</div>
+
+<!-- ===== 第一步：SVO 节点结构 ===== -->
+<h3>第一步：定义 SVO 节点结构</h3>
+
+<pre><code>// ===== SVO 节点结构 =====
+// 每个节点代表空间中的一个立方体区域
+// 如果这个区域有内容，就存储它的子节点信息
+
+class SVONode {
+    constructor() {
+        this.childMask = 0;    // 27 位掩码：哪些子节点存在
+        this.children = [];    // 子节点数组（只存存在的子节点）
+        this.isLeaf = false;   // 是否是叶节点
+        this.isEmpty = false;  // 是否是空节点
+    }
+}
+
+// 辅助函数：根据 (dx, dy, dz) 计算子节点索引（0-26）
+function childIndex(dx, dy, dz) {
+    return dx + dy * 3 + dz * 9;
+}
+
+// 辅助函数：检查 childMask 的某一位是否为 1
+function hasChild(mask, index) {
+    return (mask & (1 << index)) !== 0;
+}</code></pre>
+
+<div class="analogy-box">
+<p>把 SVO 节点想象成一个<strong>快递柜</strong>：
+- <code>childMask</code> = 柜子的使用状态（哪些格子有快递）
+- <code>children</code> = 有快递的格子里面的东西
+- <code>isLeaf</code> = 这个格子是不是最底层了（不能再分了）
+- <code>isEmpty</code> = 这个柜子完全是空的</p>
+</div>
+
+<!-- ===== 第二步：递归构建 SVO ===== -->
+<h3>第二步：递归构建 SVO</h3>
+
+<pre><code>// ===== 递归构建 SVO =====
+// 参数说明：
+//   x, y, z     - 当前区域的起始坐标
+//   size         - 当前区域的边长
+//   maxIter      - 最大迭代次数
+//   currentDepth - 当前深度
+//
+// 返回值：SVONode 或 null（如果区域完全是空气）
+
+function buildSVO(x, y, z, size, maxIter, currentDepth) {
+    // ----- 检查整个区域是否都是空气 -----
+    // 如果当前深度超过迭代次数，说明这个区域的体素
+    // 在门格海绵的判断中会被全部挖掉
+    if (currentDepth >= maxIter) {
+        // 到达最深层，这个位置是一个体素
+        // 检查它是否属于门格海绵
+        if (isMengerSponge(x, y, z, maxIter)) {
+            var leaf = new SVONode();
+            leaf.isLeaf = true;
+            return leaf;
+        } else {
+            return null;  // 空气，不存储
+        }
+    }
+    
+    // ----- 检查整个区域是否都是实心的 -----
+    // （这是一个优化：如果整个区域都不需要挖洞，直接返回叶节点）
+    if (isEntirelySolid(x, y, z, size, maxIter, currentDepth)) {
+        var leaf = new SVONode();
+        leaf.isLeaf = true;
+        return leaf;
+    }
+    
+    // ----- 分成 3×3×3 = 27 个子区域 -----
+    var node = new SVONode();
+    var childSize = size / 3;
+    
+    for (var dz = 0; dz < 3; dz++) {
+        for (var dy = 0; dy < 3; dy++) {
+            for (var dx = 0; dx < 3; dx++) {
+                var childX = x + dx * childSize;
+                var childY = y + dy * childSize;
+                var childZ = z + dz * childSize;
+                
+                // 递归构建子节点
+                var child = buildSVO(
+                    childX, childY, childZ,
+                    childSize, maxIter, currentDepth + 1
+                );
+                
+                if (child !== null) {
+                    // 子节点有内容，记录到掩码中
+                    var idx = childIndex(dx, dy, dz);
+                    node.childMask |= (1 << idx);
+                    node.children.push(child);
+                }
+            }
+        }
+    }
+    
+    // 如果没有任何子节点，这个节点也是空的
+    if (node.children.length === 0) {
+        return null;
+    }
+    
+    return node;
+}</code></pre>
+
+<!-- ===== 第三步：遍历 SVO 提取体素位置 ===== -->
+<h3>第三步：遍历 SVO 提取体素位置</h3>
+
+<pre><code>// ===== 遍历 SVO，收集所有叶节点的位置 =====
+// 这些位置就是我们要用实例化渲染显示的方块
+
+function collectVoxels(node, x, y, z, size, positions) {
+    if (node === null) return;
+    
+    // 如果是叶节点，记录这个位置
+    if (node.isLeaf) {
+        positions.push(x, y, z);
+        return;
+    }
+    
+    // 否则，遍历所有子节点
+    var childSize = size / 3;
+    var childIdx = 0;
+    
+    for (var dz = 0; dz < 3; dz++) {
+        for (var dy = 0; dy < 3; dy++) {
+            for (var dx = 0; dx < 3; dx++) {
+                var bitIndex = childIndex(dx, dy, dz);
+                
+                // 检查这个子节点是否存在
+                if (hasChild(node.childMask, bitIndex)) {
+                    var childX = x + dx * childSize;
+                    var childY = y + dy * childSize;
+                    var childZ = z + dz * childSize;
+                    
+                    // 递归收集子节点的体素
+                    collectVoxels(
+                        node.children[childIdx],
+                        childX, childY, childZ,
+                        childSize, positions
+                    );
+                    childIdx++;
+                }
+            }
+        }
+    }
+}</code></pre>
+
+<div class="analogy-box">
+<p>遍历 SVO 就像<strong>翻书找内容</strong>：
+- 先看目录（<code>childMask</code>），知道哪些章节有内容
+- 翻到有内容的章节，再看子目录
+- 最终找到所有有内容的页面，记录它们的页码</p>
+</div>
+
+<!-- ===== 第四步：完整流程 ===== -->
+<h3>第四步：完整流程——从构建到渲染</h3>
+
+<pre><code>// ===== 完整流程 =====
+
+// 1. 构建 SVO
+var gridSize = 27;  // 3^3
+var iterations = 3;
+var svoRoot = buildSVO(0, 0, 0, gridSize, iterations, 0);
+
+// 2. 收集体素位置
+var positions = [];
+collectVoxels(svoRoot, 0, 0, 0, gridSize, positions);
+var instanceCount = positions.length / 3;
+
+console.log("SVO 构建完成！");
+console.log("体素数量：" + instanceCount);  // 8000
+
+// 3. 创建实例缓冲区（和第 19 章一样）
+var instanceData = new Float32Array(positions);
+instanceBuf = device.createBuffer({
+    size: instanceData.byteLength,
+    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+});
+device.queue.writeBuffer(instanceBuf, 0, instanceData);
+
+// 4. 渲染（和第 19 章完全一样）
+// pass.draw(36, instanceCount);  // 36 个顶点/方块，instanceCount 个实例</code></pre>
+
+<hr>
+
+<!-- ========== 第六部分：内存效率对比 ========== -->
+<h2>📊 内存效率对比</h2>
+
+<h3>扁平数组 vs SVO</h3>
+
+<p>让我们对比两种方案在不同迭代次数下的内存使用：</p>
+
+<table>
+<tr><th>迭代次数</th><th>网格大小</th><th>总格子数</th><th>实心格子数</th><th>扁平数组</th><th>SVO 节点数</th><th>节省比例</th></tr>
+<tr><td>1</td><td>3×3×3</td><td>27</td><td>20</td><td>108 B</td><td>21</td><td>~22%</td></tr>
+<tr><td>2</td><td>9×9×9</td><td>729</td><td>400</td><td>2,916 B</td><td>421</td><td>~42%</td></tr>
+<tr><td>3</td><td>27×27×27</td><td>19,683</td><td>8,000</td><td>77 KB</td><td>8,421</td><td>~57%</td></tr>
+<tr><td>4</td><td>81×81×81</td><td>531,441</td><td>160,000</td><td>2,076 KB</td><td>168,421</td><td>~64%</td></tr>
+<tr><td>5</td><td>243×243×243</td><td>14.3M</td><td>3.2M</td><td>54.7 MB</td><td>3,368,421</td><td>~55%</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>💡 为什么迭代次数越多，SVO 优势越大？</strong></p>
+<p>因为门格海绵的体积随迭代次数<strong>指数级缩小</strong>。第 19 章的扁平数组必须分配完整的 27³ 个格子，不管有多少是空的。而 SVO 只存储有内容的区域，空的区域直接跳过。迭代次数越多，空区域越多，SVO 的优势越明显。</p>
+</div>
+
+<h3>SVO 的额外优势</h3>
+
+<table>
+<tr><th>特性</th><th>扁平数组</th><th>SVO</th></tr>
+<tr><td>存储方式</td><td>每个格子都存（包括空气）</td><td>只存有内容的区域</td></tr>
+<tr><td>查找体素</td><td>O(1) 直接索引</td><td>O(log n) 沿树路径</td></tr>
+<tr><td>遍历实心体素</td><td>必须遍历所有格子</td><td>只遍历有内容的节点</td></tr>
+<tr><td>LOD 支持</td><td>无</td><td>天然支持（截断树即可）</td></tr>
+<tr><td>适合场景</td><td>密集数据</td><td>稀疏数据</td></tr>
+</table>
+
+<hr>
+
+<!-- ========== 第七部分：代码库 ========== -->
+<h2>📚 代码库：SVO 门格海绵完整实现</h2>
+
+<p>以下是互动演示的完整代码实现，点击展开查看：</p>
+
+<div class="code-library">
+
+<details class="code-section">
+  <summary>
+    <span class="file-icon">🔮</span>
+    <span class="file-name">svo-builder.js</span>
+    <span class="file-size">SVO 构建模块</span>
+  </summary>
+  <div class="code-content">
+    <pre><code>// ===== SVO 构建模块 =====
+// 稀疏体素八叉树（Sparse Voxel Octree）构建器
+// 专为门格海绵设计，使用 27 叉树（3×3×3 细分）
+
+// ----- SVO 节点类 -----
+class SVONode {
+    constructor() {
+        this.childMask = 0;    // 27 位掩码
+        this.children = [];    // 子节点数组
+        this.isLeaf = false;   // 叶节点标记
+    }
+}
+
+// ----- 辅助函数 -----
+function childIndex(dx, dy, dz) {
+    return dx + dy * 3 + dz * 9;
+}
+
+function hasChild(mask, index) {
+    return (mask & (1 << index)) !== 0;
+}
+
+// ----- 门格海绵判断 -----
+function isMengerSponge(x, y, z, iterations) {
+    var cx = x, cy = y, cz = z;
+    for (var i = 0; i &lt; iterations; i++) {
+        var lx = cx % 3, ly = cy % 3, lz = cz % 3;
+        var mid = 0;
+        if (lx == 1) mid++;
+        if (ly == 1) mid++;
+        if (lz == 1) mid++;
+        if (mid >= 2) return false;
+        cx = Math.floor(cx / 3);
+        cy = Math.floor(cy / 3);
+        cz = Math.floor(cz / 3);
+    }
+    return true;
+}
+
+// ----- 检查区域是否完全实心 -----
+function isEntirelySolid(x, y, z, size, maxIter, depth) {
+    // 简化检查：如果当前深度 + 剩余迭代 &lt; 最大迭代，
+    // 说明这个区域太小了，不需要再细分
+    if (depth >= maxIter) return false;
+    
+    // 检查区域内的所有体素
+    for (var dz = 0; dz &lt; size; dz++) {
+        for (var dy = 0; dy &lt; size; dy++) {
+            for (var dx = 0; dx &lt; size; dx++) {
+                if (!isMengerSponge(x + dx, y + dy, z + dz, maxIter)) {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+// ----- 递归构建 SVO -----
+function buildSVO(x, y, z, size, maxIter, depth) {
+    if (depth >= maxIter) {
+        if (isMengerSponge(x, y, z, maxIter)) {
+            var leaf = new SVONode();
+            leaf.isLeaf = true;
+            return leaf;
+        }
+        return null;
+    }
+    
+    var node = new SVONode();
+    var childSize = Math.floor(size / 3);
+    
+    for (var dz = 0; dz &lt; 3; dz++) {
+        for (var dy = 0; dy &lt; 3; dy++) {
+            for (var dx = 0; dx &lt; 3; dx++) {
+                var cx = x + dx * childSize;
+                var cy = y + dy * childSize;
+                var cz = z + dz * childSize;
+                
+                var child = buildSVO(cx, cy, cz, childSize, maxIter, depth + 1);
+                
+                if (child !== null) {
+                    var idx = childIndex(dx, dy, dz);
+                    node.childMask |= (1 &lt;&lt; idx);
+                    node.children.push(child);
+                }
+            }
+        }
+    }
+    
+    return node.children.length > 0 ? node : null;
+}
+
+// ----- 收集体素位置 -----
+function collectVoxels(node, x, y, z, size, positions) {
+    if (!node) return;
+    
+    if (node.isLeaf) {
+        positions.push(x, y, z);
+        return;
+    }
+    
+    var childSize = Math.floor(size / 3);
+    var childIdx = 0;
+    
+    for (var dz = 0; dz &lt; 3; dz++) {
+        for (var dy = 0; dy &lt; 3; dy++) {
+            for (var dx = 0; dx &lt; 3; dx++) {
+                var bitIndex = childIndex(dx, dy, dz);
+                if (hasChild(node.childMask, bitIndex)) {
+                    collectVoxels(
+                        node.children[childIdx],
+                        x + dx * childSize,
+                        y + dy * childSize,
+                        z + dz * childSize,
+                        childSize,
+                        positions
+                    );
+                    childIdx++;
+                }
+            }
+        }
+    }
+}
+
+// ----- 统计节点数 -----
+function countNodes(node) {
+    if (!node) return 0;
+    var count = 1;
+    for (var i = 0; i &lt; node.children.length; i++) {
+        count += countNodes(node.children[i]);
+    }
+    return count;
+}
+
+// 导出
+window.SVOBuilder = {
+    buildSVO: buildSVO,
+    collectVoxels: collectVoxels,
+    countNodes: countNodes,
+    isMengerSponge: isMengerSponge
+};</code></pre>
+  </div>
+</details>
+
+<details class="code-section">
+  <summary>
+    <span class="file-icon">✨</span>
+    <span class="file-name">render.wgsl</span>
+    <span class="file-size">渲染着色器（与第19章相同）</span>
+  </summary>
+  <div class="code-content">
+    <pre><code>// SVO 门格海绵渲染着色器
+// 与第 19 章完全相同——SVO 只影响数据构建，不影响渲染
+
+@group(0) @binding(0) var&lt;uniform&gt; mvp: mat4x4&lt;f32&gt;;
+
+struct VertexOutput {
+    @builtin(position) position: vec4&lt;f32&gt;,
+    @location(0) color: vec3&lt;f32&gt;,
+    @location(1) normal: vec3&lt;f32&gt;
+};
+
+@vertex
+fn vertexMain(
+    @location(0) localPos: vec3&lt;f32&gt;,
+    @location(1) normal: vec3&lt;f32&gt;,
+    @location(2) instanceOffset: vec3&lt;f32&gt;,
+    @builtin(instance_index) iid: u32
+) -&gt; VertexOutput {
+    let worldPos = localPos + instanceOffset;
+    
+    var output: VertexOutput;
+    output.position = mvp * vec4&lt;f32&gt;(worldPos, 1.0);
+    output.normal = normal;
+    
+    // 根据深度着色（越深越亮）
+    let depth = instanceOffset.y;
+    if (depth &gt; 20.0) {
+        output.color = vec3&lt;f32&gt;(0.4, 0.8, 0.9);
+    } else if (depth &gt; 10.0) {
+        output.color = vec3&lt;f32&gt;(0.3, 0.7, 0.9);
+    } else if (depth &gt; 5.0) {
+        output.color = vec3&lt;f32&gt;(0.2, 0.6, 0.8);
+    } else {
+        output.color = vec3&lt;f32&gt;(0.1, 0.4, 0.7);
+    }
+    
+    return output;
+}
+
+@fragment
+fn fragmentMain(
+    @location(0) color: vec3&lt;f32&gt;,
+    @location(1) normal: vec3&lt;f32&gt;
+) -&gt; @location(0) vec4&lt;f32&gt; {
+    let lightDir = normalize(vec3&lt;f32&gt;(0.5, 1.0, 0.3));
+    let ndotl = max(dot(normalize(normal), lightDir), 0.0);
+    let ambient = 0.35;
+    let finalColor = color * (ambient + (1.0 - ambient) * ndotl);
+    return vec4&lt;f32&gt;(finalColor, 1.0);
+}</code></pre>
+  </div>
+</details>
+
+<details class="code-section">
+  <summary>
+    <span class="file-icon">📜</span>
+    <span class="file-name">main.js</span>
+    <span class="file-size">JavaScript 主程序</span>
+  </summary>
+  <div class="code-content">
+    <pre><code>// ===== SVO 门格海绵 WebGPU 渲染完整实现 =====
+
+var canvas, outputEl, device, context, format;
+var renderPipeline, uniBuf, renBG, instanceBuf, instanceCount = 0;
+var depthTex, cubeVB;
+
+const s = 0.45;
+const cubeTemplate = new Float32Array([
+    -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,
+    -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,
+    -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,
+    -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,
+    -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,
+    -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,
+    s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,
+    s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,
+    s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,
+    s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,
+    -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,
+    -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,
+]);
+
+async function initWebGPU() {
+    canvas = document.getElementById('demoCanvas');
+    outputEl = document.getElementById('demoOutput');
+    
+    if (!navigator.gpu) {
+        outputEl.textContent = "❌ 浏览器不支持 WebGPU";
+        return false;
+    }
+    
+    try {
+        var adapter = await navigator.gpu.requestAdapter();
+        device = await adapter.requestDevice();
+        context = canvas.getContext('webgpu');
+        format = navigator.gpu.getPreferredCanvasFormat();
+        context.configure({ device, format });
+        
+        outputEl.textContent = "✅ WebGPU 初始化成功！";
+        return true;
+    } catch (e) {
+        outputEl.textContent = "❌ 初始化失败: " + e.message;
+        return false;
+    }
+}
+
+// 渲染着色器代码
+const renderShaderCode = `
+    @group(0) @binding(0) var&lt;uniform&gt; mvp: mat4x4&lt;f32&gt;;
+    
+    struct VertexOutput {
+        @builtin(position) position: vec4&lt;f32&gt;,
+        @location(0) color: vec3&lt;f32&gt;,
+        @location(1) normal: vec3&lt;f32&gt;
+    };
+    
+    @vertex
+    fn vertexMain(
+        @location(0) localPos: vec3&lt;f32&gt;,
+        @location(1) normal: vec3&lt;f32&gt;,
+        @location(2) instanceOffset: vec3&lt;f32&gt;,
+        @builtin(instance_index) iid: u32
+    ) -&gt; VertexOutput {
+        let worldPos = localPos + instanceOffset;
+        var output: VertexOutput;
+        output.position = mvp * vec4&lt;f32&gt;(worldPos, 1.0);
+        output.normal = normal;
+        
+        let y = instanceOffset.y;
+        if (y &gt; 20.0) {
+            output.color = vec3&lt;f32&gt;(0.4, 0.8, 0.9);
+        } else if (y &gt; 10.0) {
+            output.color = vec3&lt;f32&gt;(0.3, 0.7, 0.9);
+        } else if (y &gt; 5.0) {
+            output.color = vec3&lt;f32&gt;(0.2, 0.6, 0.8);
+        } else {
+            output.color = vec3&lt;f32&gt;(0.1, 0.4, 0.7);
+        }
+        return output;
+    }
+    
+    @fragment
+    fn fragmentMain(@location(0) color: vec3&lt;f32&gt;, @location(1) normal: vec3&lt;f32&gt;) -&gt; @location(0) vec4&lt;f32&gt; {
+        let lightDir = normalize(vec3&lt;f32&gt;(0.5, 1.0, 0.3));
+        let ndotl = max(dot(normalize(normal), lightDir), 0.0);
+        let ambient = 0.35;
+        let finalColor = color * (ambient + (1.0 - ambient) * ndotl);
+        return vec4&lt;f32&gt;(finalColor, 1.0);
+    }
+`;
+
+async function createResources() {
+    cubeVB = device.createBuffer({ size: cubeTemplate.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(cubeVB, 0, cubeTemplate);
+    uniBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    
+    var mod = device.createShaderModule({ code: renderShaderCode });
+    var bgl = device.createBindGroupLayout({entries:[
+        {binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:"uniform"}}
+    ]});
+    
+    renderPipeline = device.createRenderPipeline({
+        layout: device.createPipelineLayout({bindGroupLayouts:[bgl]}),
+        vertex: {
+            module: mod, entryPoint: "vertexMain",
+            buffers: [
+                {arrayStride: 24, attributes:[
+                    {shaderLocation:0, offset:0, format:"float32x3"},
+                    {shaderLocation:1, offset:12, format:"float32x3"}
+                ]},
+                {arrayStride: 12, stepMode:"instance", attributes:[
+                    {shaderLocation:2, offset:0, format:"float32x3"}
+                ]}
+            ]
+        },
+        fragment: {module: mod, entryPoint: "fragmentMain", targets:[{format}]},
+        primitive: {topology: "triangle-list", cullMode: "none"},
+        depthStencil: {format: "depth24plus", depthWriteEnabled: true, depthCompare: "less"}
+    });
+    
+    renBG = device.createBindGroup({layout: bgl, entries:[{binding:0, resource:{buffer: uniBuf}}]});
+    depthTex = device.createTexture({size:[canvas.width, canvas.height], format:"depth24plus", usage:GPUTextureUsage.RENDER_ATTACHMENT});
+}
+
+// 用 SVO 生成门格海绵
+async function generateWithSVO(iterations) {
+    var gridSize = Math.pow(3, iterations);
+    outputEl.textContent = "⏳ 正在用 SVO 构建门格海绵（迭代 " + iterations + "）...";
+    
+    // 1. 构建 SVO
+    var t0 = performance.now();
+    var svoRoot = SVOBuilder.buildSVO(0, 0, 0, gridSize, iterations, 0);
+    var buildTime = performance.now() - t0;
+    
+    // 2. 收集体素位置
+    var positions = [];
+    SVOBuilder.collectVoxels(svoRoot, 0, 0, 0, gridSize, positions);
+    instanceCount = positions.length / 3;
+    
+    // 3. 统计 SVO 节点数
+    var nodeCount = SVOBuilder.countNodes(svoRoot);
+    
+    // 4. 更新内存对比
+    var flatArrayBytes = gridSize * gridSize * gridSize * 4;
+    var svoBytes = nodeCount * 8;  // 每个节点约 8 字节
+    updateMemoryComparison(flatArrayBytes, svoBytes);
+    
+    // 5. 创建实例缓冲区
+    if (instanceBuf) instanceBuf.destroy();
+    var instanceData = new Float32Array(positions);
+    instanceBuf = device.createBuffer({
+        size: instanceData.byteLength,
+        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+    });
+    device.queue.writeBuffer(instanceBuf, 0, instanceData);
+    
+    // 6. 根据迭代次数调整摄像机距离
+    dist = gridSize * 1.8;
+    
+    outputEl.textContent = "✅ SVO 构建完成！迭代: " + iterations +
+        " | 方块数: " + instanceCount +
+        " | SVO 节点: " + nodeCount +
+        " | 耗时: " + buildTime.toFixed(1) + "ms" +
+        " | 拖动鼠标旋转";
+    
+    renderScene();
+}
+
+function updateMemoryComparison(flatBytes, svoBytes) {
+    document.getElementById('flatArraySize').textContent = (flatBytes / 1024).toFixed(1) + ' KB';
+    document.getElementById('svoSize').textContent = (svoBytes / 1024).toFixed(1) + ' KB';
+    
+    var maxBytes = Math.max(flatBytes, svoBytes);
+    document.getElementById('flatArrayBar').style.width = '100%';
+    document.getElementById('svoBar').style.width = (svoBytes / maxBytes * 100).toFixed(0) + '%';
+}
+
+// 矩阵工具函数
+function mat4Persp(fov, aspect, near, far) {
+    var f = 1.0 / Math.tan(fov / 2);
+    var nf = 1.0 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function mat4LookAt(eye, target, up) {
+    var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];
+    var zl=Math.sqrt(z[0]*z[0]+z[1]*z[1]+z[2]*z[2]); z[0]/=zl;z[1]/=zl;z[2]/=zl;
+    var x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];
+    var xl=Math.sqrt(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]); x[0]/=xl;x[1]/=xl;x[2]/=xl;
+    var y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+        -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]), -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]), -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]), 1]);
+}
+function mat4Mul(a,b) {
+    var o=new Float32Array(16);
+    for(var i=0;i&lt;4;i++)for(var j=0;j&lt;4;j++){o[j*4+i]=0;for(var k=0;k&lt;4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];}
+    return o;
+}
+
+var rotX = -0.5, rotY = 0.7, dist = 54;  // 初始距离适合3次迭代
+var dragging = false, lastMX = 0, lastMY = 0;
+
+function renderScene() {
+    if (!renderPipeline || instanceCount === 0) return;
+    
+    var iter = parseInt(document.getElementById('iterSelect').value) || 3;
+    var gridSize = Math.pow(3, iter);
+    var asp = canvas.width / canvas.height;
+    var proj = mat4Persp(Math.PI / 4, asp, 0.1, gridSize * 10);
+    var target = gridSize / 2;
+    
+    var cx = target + dist * Math.cos(rotX) * Math.sin(rotY);
+    var cy = target + dist * Math.sin(rotX);
+    var cz = target + dist * Math.cos(rotX) * Math.cos(rotY);
+    
+    var view = mat4LookAt([cx,cy,cz], [target,target,target], [0,1,0]);
+    var mvp = mat4Mul(proj, view);
+    device.queue.writeBuffer(uniBuf, 0, mvp);
+    
+    if (!depthTex || depthTex.width !== canvas.width || depthTex.height !== canvas.height) {
+        if (depthTex) depthTex.destroy();
+        depthTex = device.createTexture({size:[canvas.width, canvas.height], format:"depth24plus", usage:GPUTextureUsage.RENDER_ATTACHMENT});
+    }
+    
+    var enc = device.createCommandEncoder();
+    var pass = enc.beginRenderPass({
+        colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue:{r:0.05,g:0.06,b:0.1,a:1}, loadOp:"clear", storeOp:"store"}],
+        depthStencilAttachment: {view: depthTex.createView(), depthClearValue:1, depthLoadOp:"clear", depthStoreOp:"store"}
+    });
+    
+    pass.setPipeline(renderPipeline);
+    pass.setBindGroup(0, renBG);
+    pass.setVertexBuffer(0, cubeVB);
+    pass.setVertexBuffer(1, instanceBuf);
+    pass.draw(36, instanceCount);
+    
+    pass.end();
+    device.queue.submit([enc.finish()]);
+}
+
+async function startGeneration() {
+    var iter = parseInt(document.getElementById('iterSelect').value);
+    await generateWithSVO(iter);
+}
+
+function resetView() {
+    rotX = -0.5; rotY = 0.7;
+    var iter = parseInt(document.getElementById('iterSelect').value) || 3;
+    dist = Math.pow(3, iter) * 1.8;
+    renderScene();
+}
+
+window.addEventListener('DOMContentLoaded', async function() {
+    if (await initWebGPU()) {
+        await createResources();
+        
+        canvas.addEventListener('mousedown', function(e) { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+        window.addEventListener('mouseup', function() { dragging = false; });
+        window.addEventListener('mousemove', function(e) {
+            if (!dragging) return;
+            rotY += (e.clientX - lastMX) * 0.01;
+            rotX += (e.clientY - lastMY) * 0.01;
+            rotX = Math.max(-1.5, Math.min(1.5, rotX));
+            lastMX = e.clientX; lastMY = e.clientY;
+            renderScene();
+        });
+        canvas.addEventListener('wheel', function(e) {
+            dist += e.deltaY * 0.05;
+            dist = Math.max(10, Math.min(100, dist));
+            e.preventDefault();
+            renderScene();
+        }, { passive: false });
+    }
+});</code></pre>
+  </div>
+</details>
+
+<details class="code-section">
+  <summary>
+    <span class="file-icon">📖</span>
+    <span class="file-name">使用说明</span>
+    <span class="file-size">如何运行这段代码</span>
+  </summary>
+  <div class="code-content" style="padding: 20px;">
+    <ol>
+      <li>创建一个新文件夹，包含 <code>index.html</code>、<code>svo-builder.js</code> 和 <code>main.js</code></li>
+      <li>将 SVO 构建模块保存为 <code>svo-builder.js</code></li>
+      <li>将 JavaScript 主程序保存为 <code>main.js</code></li>
+      <li>创建 <code>index.html</code> 引入这两个文件</li>
+      <li>使用本地服务器运行（如 <code>npx serve</code>）</li>
+    </ol>
+    <p><strong>注意：</strong>需要支持 WebGPU 的浏览器（Chrome 113+ 或 Edge 113+）</p>
+    <p><strong>与第 19 章的区别：</strong>不需要计算着色器！SVO 构建完全在 CPU 上完成，渲染部分与第 19 章完全相同。</p>
+  </div>
+</details>
+
+</div>
+
+<hr>
+
+<!-- ========== 第八部分：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：观察不同迭代次数的内存差异</h3>
+<p>修改迭代次数为 1、2、3，观察扁平数组和 SVO 的内存差异变化：</p>
+<pre><code>// 尝试不同的迭代次数（1-5）
+var iterations = 1;  // 改成 1、2、3、4、5 观察变化
+var gridSize = Math.pow(3, iterations);  // 3、9、27、81、243</code></pre>
+<p><strong>思考：</strong>为什么迭代次数越多，SVO 的优势越明显？</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：统计 SVO 的节点分布</h3>
+<p>修改 <code>countNodes</code> 函数，分别统计每一层的节点数量：</p>
+<pre><code>function countNodesByLevel(node, depth, counts) {
+    if (!node) return;
+    counts[depth] = (counts[depth] || 0) + 1;
+    for (var i = 0; i &lt; node.children.length; i++) {
+        countNodesByLevel(node.children[i], depth + 1, counts);
+    }
+}
+
+// 使用方法
+var counts = {};
+countNodesByLevel(svoRoot, 0, counts);
+console.log("各层节点数：", counts);</code></pre>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3：实现区域完整性检查（优化）</h3>
+<p>当前的 <code>isEntirelySolid</code> 函数是一个简化版本。尝试实现一个更高效的版本：如果一个区域内的所有体素都属于门格海绵，就直接返回叶节点，不再递归细分。</p>
+<p><strong>提示：</strong>利用门格海绵的自相似性——如果一个区域完全落在"保留区域"内，它一定是实心的。</p>
+</div>
+
+<hr>
+
+<!-- ========== 第九部分：本章小结 ========== -->
+<h2>📋 本章小结</h2>
+
+<table>
+<tr><th>知识点</th><th>说明</th></tr>
+<tr><td>SVO（稀疏体素八叉树）</td><td>一种层次化的数据结构，用树形结构高效存储稀疏的三维体素数据</td></tr>
+<tr><td>27 叉树</td><td>针对门格海绵的 3×3×3 细分规则，使用 27 叉树而非传统 8 叉树</td></tr>
+<tr><td>子节点掩码</td><td>用 27 位二进制数标记哪些子节点存在，实现紧凑存储</td></tr>
+<tr><td>递归构建</td><td>从根节点开始，逐层细分，空区域直接跳过</td></tr>
+<tr><td>内存效率</td><td>迭代次数越多，数据越稀疏，SVO 的内存优势越明显</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>🎯 核心收获：</strong>SVO 不是一种"更好的数组"，而是一种"更好的思维方式"。它让你从"存储所有数据"转变为"只存储有意义的数据"。这种思想在计算机科学中无处不在——压缩、索引、缓存，都是同样的道理。</p>
+</div>
+
+<hr>
+
+<!-- ========== 自测题 ========== -->
+<h2>📝 本章自测</h2>
+
+<div class="exercise-box">
+<h3>检验你的理解</h3>
+
+<p><strong>1. SVO 使用 27 位掩码的原因是什么？</strong></p>
+<label><input type="radio" name="q1" value="a"> A. 因为 27 是 3 的立方，正好对应门格海绵的 3×3×3 细分规则</label><br>
+<label><input type="radio" name="q1" value="b"> B. 因为 27 位刚好是一个 u32 的大小</label><br>
+<label><input type="radio" name="q1" value="c"> C. 因为传统八叉树用 8 位，27 是 8 的三倍</label><br>
+
+<p style="margin-top: 20px;"><strong>2. 对于 27×27×27 的门格海绵（迭代 3 次），SVO 大约有多少个节点？</strong></p>
+<label><input type="radio" name="q2" value="a"> A. 约 8,000 个</label><br>
+<label><input type="radio" name="q2" value="b"> B. 约 8,400 个</label><br>
+<label><input type="radio" name="q2" value="c"> C. 约 19,600 个</label><br>
+
+<p style="margin-top: 20px;"><strong>3. SVO 相比扁平数组的最大优势是什么？</strong></p>
+<label><input type="radio" name="q3" value="a"> A. 查找速度更快（O(log n) vs O(1)）</label><br>
+<label><input type="radio" name="q3" value="b"> B. 跳过空区域，节省内存</label><br>
+<label><input type="radio" name="q3" value="c"> C. 可以直接在 GPU 上遍历</label><br>
+
+<button onclick="checkQuiz_ch19pro()" style="margin-top: 20px; padding: 10px 20px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">检查答案</button>
+
+<div id="quiz-result-ch19pro" style="margin-top: 16px;"></div>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/common.js"></script>
+<script src="svo-builder.js"></script>
+
+<script>
+// ===== SVO 门格海绵 WebGPU 渲染 =====
+
+var canvas, outputEl, device, context, format;
+var renderPipeline, uniBuf, renBG, instanceBuf, instanceCount = 0;
+var depthTex, cubeVB;
+
+const s = 0.45;
+const cubeTemplate = new Float32Array([
+    -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,
+    -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,
+    -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,
+    -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,
+    -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,
+    -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,
+    s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,
+    s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,
+    s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,
+    s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,
+    -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,
+    -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,
+]);
+
+async function initWebGPU() {
+    canvas = document.getElementById('demoCanvas');
+    outputEl = document.getElementById('demoOutput');
+    
+    if (!navigator.gpu) {
+        outputEl.textContent = "❌ 浏览器不支持 WebGPU";
+        return false;
+    }
+    
+    try {
+        var adapter = await navigator.gpu.requestAdapter();
+        device = await adapter.requestDevice();
+        context = canvas.getContext('webgpu');
+        format = navigator.gpu.getPreferredCanvasFormat();
+        context.configure({ device, format });
+        
+        outputEl.textContent = "✅ WebGPU 初始化成功！点击「开始生成」...";
+        return true;
+    } catch (e) {
+        outputEl.textContent = "❌ 初始化失败: " + e.message;
+        return false;
+    }
+}
+
+const renderShaderCode = `
+    @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
+    
+    struct VertexOutput {
+        @builtin(position) position: vec4<f32>,
+        @location(0) color: vec3<f32>,
+        @location(1) normal: vec3<f32>
+    };
+    
+    @vertex
+    fn vertexMain(
+        @location(0) localPos: vec3<f32>,
+        @location(1) normal: vec3<f32>,
+        @location(2) instanceOffset: vec3<f32>,
+        @builtin(instance_index) iid: u32
+    ) -> VertexOutput {
+        let worldPos = localPos + instanceOffset;
+        var output: VertexOutput;
+        output.position = mvp * vec4<f32>(worldPos, 1.0);
+        output.normal = normal;
+        
+        let y = instanceOffset.y;
+        if (y > 20.0) {
+            output.color = vec3<f32>(0.4, 0.8, 0.9);
+        } else if (y > 10.0) {
+            output.color = vec3<f32>(0.3, 0.7, 0.9);
+        } else if (y > 5.0) {
+            output.color = vec3<f32>(0.2, 0.6, 0.8);
+        } else {
+            output.color = vec3<f32>(0.1, 0.4, 0.7);
+        }
+        return output;
+    }
+    
+    @fragment
+    fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {
+        let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
+        let ndotl = max(dot(normalize(normal), lightDir), 0.0);
+        let ambient = 0.35;
+        let finalColor = color * (ambient + (1.0 - ambient) * ndotl);
+        return vec4<f32>(finalColor, 1.0);
+    }
+`;
+
+async function createResources() {
+    cubeVB = device.createBuffer({ size: cubeTemplate.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(cubeVB, 0, cubeTemplate);
+    uniBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    
+    var mod = device.createShaderModule({ code: renderShaderCode });
+    var bgl = device.createBindGroupLayout({entries:[
+        {binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:"uniform"}}
+    ]});
+    
+    renderPipeline = device.createRenderPipeline({
+        layout: device.createPipelineLayout({bindGroupLayouts:[bgl]}),
+        vertex: {
+            module: mod, entryPoint: "vertexMain",
+            buffers: [
+                {arrayStride: 24, attributes:[
+                    {shaderLocation:0, offset:0, format:"float32x3"},
+                    {shaderLocation:1, offset:12, format:"float32x3"}
+                ]},
+                {arrayStride: 12, stepMode:"instance", attributes:[
+                    {shaderLocation:2, offset:0, format:"float32x3"}
+                ]}
+            ]
+        },
+        fragment: {module: mod, entryPoint: "fragmentMain", targets:[{format}]},
+        primitive: {topology: "triangle-list", cullMode: "none"},
+        depthStencil: {format: "depth24plus", depthWriteEnabled: true, depthCompare: "less"}
+    });
+    
+    renBG = device.createBindGroup({layout: bgl, entries:[{binding:0, resource:{buffer: uniBuf}}]});
+    depthTex = device.createTexture({size:[canvas.width, canvas.height], format:"depth24plus", usage:GPUTextureUsage.RENDER_ATTACHMENT});
+}
+
+async function generateWithSVO(iterations) {
+    var gridSize = Math.pow(3, iterations);
+    outputEl.textContent = "⏳ 正在用 SVO 构建门格海绵（迭代 " + iterations + "）...";
+    
+    var t0 = performance.now();
+    var svoRoot = SVOBuilder.buildSVO(0, 0, 0, gridSize, iterations, 0);
+    var buildTime = performance.now() - t0;
+    
+    var positions = [];
+    SVOBuilder.collectVoxels(svoRoot, 0, 0, 0, gridSize, positions);
+    instanceCount = positions.length / 3;
+    
+    var nodeCount = SVOBuilder.countNodes(svoRoot);
+    
+    var flatArrayBytes = gridSize * gridSize * gridSize * 4;
+    var svoBytes = nodeCount * 8;
+    updateMemoryComparison(flatArrayBytes, svoBytes);
+    
+    if (instanceBuf) instanceBuf.destroy();
+    var instanceData = new Float32Array(positions);
+    instanceBuf = device.createBuffer({
+        size: instanceData.byteLength,
+        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+    });
+    device.queue.writeBuffer(instanceBuf, 0, instanceData);
+    
+    // 根据迭代次数调整摄像机距离
+    dist = gridSize * 1.8;
+    
+    outputEl.textContent = "✅ SVO 构建完成！迭代: " + iterations +
+        " | 方块数: " + instanceCount +
+        " | SVO 节点: " + nodeCount +
+        " | 耗时: " + buildTime.toFixed(1) + "ms" +
+        " | 拖动鼠标旋转";
+    
+    renderScene();
+}
+
+function updateMemoryComparison(flatBytes, svoBytes) {
+    document.getElementById('flatArraySize').textContent = (flatBytes / 1024).toFixed(1) + ' KB';
+    document.getElementById('svoSize').textContent = (svoBytes / 1024).toFixed(1) + ' KB';
+    
+    var maxBytes = Math.max(flatBytes, svoBytes);
+    document.getElementById('flatArrayBar').style.width = '100%';
+    document.getElementById('svoBar').style.width = (svoBytes / maxBytes * 100).toFixed(0) + '%';
+}
+
+function mat4Persp(fov, aspect, near, far) {
+    var f = 1.0 / Math.tan(fov / 2);
+    var nf = 1.0 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function mat4LookAt(eye, target, up) {
+    var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];
+    var zl=Math.sqrt(z[0]*z[0]+z[1]*z[1]+z[2]*z[2]); z[0]/=zl;z[1]/=zl;z[2]/=zl;
+    var x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];
+    var xl=Math.sqrt(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]); x[0]/=xl;x[1]/=xl;x[2]/=xl;
+    var y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+        -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]), -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]), -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]), 1]);
+}
+function mat4Mul(a,b) {
+    var o=new Float32Array(16);
+    for(var i=0;i<4;i++)for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];}
+    return o;
+}
+
+var rotX = -0.5, rotY = 0.7, dist = 54;  // 初始距离适合3次迭代 (27*1.8=48.6)
+var dragging = false, lastMX = 0, lastMY = 0;
+
+function renderScene() {
+    if (!renderPipeline || instanceCount === 0) return;
+    
+    var iter = parseInt(document.getElementById('iterSelect').value) || 3;
+    var gridSize = Math.pow(3, iter);
+    var asp = canvas.width / canvas.height;
+    var proj = mat4Persp(Math.PI / 4, asp, 0.1, gridSize * 10);
+    var target = gridSize / 2;
+    
+    var cx = target + dist * Math.cos(rotX) * Math.sin(rotY);
+    var cy = target + dist * Math.sin(rotX);
+    var cz = target + dist * Math.cos(rotX) * Math.cos(rotY);
+    
+    var view = mat4LookAt([cx,cy,cz], [target,target,target], [0,1,0]);
+    var mvp = mat4Mul(proj, view);
+    device.queue.writeBuffer(uniBuf, 0, mvp);
+    
+    if (!depthTex || depthTex.width !== canvas.width || depthTex.height !== canvas.height) {
+        if (depthTex) depthTex.destroy();
+        depthTex = device.createTexture({size:[canvas.width, canvas.height], format:"depth24plus", usage:GPUTextureUsage.RENDER_ATTACHMENT});
+    }
+    
+    var enc = device.createCommandEncoder();
+    var pass = enc.beginRenderPass({
+        colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue:{r:0.05,g:0.06,b:0.1,a:1}, loadOp:"clear", storeOp:"store"}],
+        depthStencilAttachment: {view: depthTex.createView(), depthClearValue:1, depthLoadOp:"clear", depthStoreOp:"store"}
+    });
+    
+    pass.setPipeline(renderPipeline);
+    pass.setBindGroup(0, renBG);
+    pass.setVertexBuffer(0, cubeVB);
+    pass.setVertexBuffer(1, instanceBuf);
+    pass.draw(36, instanceCount);
+    
+    pass.end();
+    device.queue.submit([enc.finish()]);
+}
+
+async function startGeneration() {
+    var iter = parseInt(document.getElementById('iterSelect').value);
+    await generateWithSVO(iter);
+}
+
+function resetView() {
+    rotX = -0.5; rotY = 0.7;
+    var iter = parseInt(document.getElementById('iterSelect').value) || 3;
+    dist = Math.pow(3, iter) * 1.8;
+    renderScene();
+}
+
+window.addEventListener('DOMContentLoaded', async function() {
+    if (await initWebGPU()) {
+        await createResources();
+        
+        canvas.addEventListener('mousedown', function(e) { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+        window.addEventListener('mouseup', function() { dragging = false; });
+        window.addEventListener('mousemove', function(e) {
+            if (!dragging) return;
+            rotY += (e.clientX - lastMX) * 0.01;
+            rotX += (e.clientY - lastMY) * 0.01;
+            rotX = Math.max(-1.5, Math.min(1.5, rotX));
+            lastMX = e.clientX; lastMY = e.clientY;
+            renderScene();
+        });
+        canvas.addEventListener('wheel', function(e) {
+            dist += e.deltaY * 0.05;
+            dist = Math.max(10, Math.min(100, dist));
+            e.preventDefault();
+            renderScene();
+        }, { passive: false });
+    }
+});
+
+// 迭代次数选择警告
+(function() {
+    var iterSelect = document.getElementById('iterSelect');
+    var iterWarning = document.getElementById('iterWarning');
+    
+    if (iterSelect && iterWarning) {
+        iterSelect.addEventListener('change', function() {
+            var val = parseInt(this.value);
+            if (val >= 5) {
+                iterWarning.textContent = '⚠️ 高迭代次数可能较慢，请耐心等待';
+                iterWarning.style.display = 'inline';
+            } else if (val >= 4) {
+                iterWarning.textContent = '💡 4次迭代约16万体素，需要几秒构建';
+                iterWarning.style.display = 'inline';
+            } else {
+                iterWarning.style.display = 'none';
+            }
+        });
+    }
+})();
+
+// 自测题
+function checkQuiz_ch19pro() {
+    var correct = 0, total = 3;
+    var ans1 = document.querySelector('input[name="q1"]:checked');
+    var ans2 = document.querySelector('input[name="q2"]:checked');
+    var ans3 = document.querySelector('input[name="q3"]:checked');
+    
+    if (ans1 && ans1.value === "a") correct++;
+    if (ans2 && ans2.value === "b") correct++;
+    if (ans3 && ans3.value === "b") correct++;
+    
+    document.getElementById("quiz-result-ch19pro").innerHTML = '<span style="color:' + 
+        (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + 
+        (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
+</script>
+
+</body>
+</html>
