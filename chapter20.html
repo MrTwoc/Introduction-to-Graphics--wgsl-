@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第20章：WGSL类型系统与语法进阶 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<style>
+  /* ===== 页面整体样式 ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #09090b;
+    color: #d4d4d8;
+    line-height: 1.85;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
+
+  /* ===== 左侧固定导航栏 ===== */
+  .sidebar-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 100vh;
+    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
+    border-right: 1px solid #1e1e22;
+    overflow-y: auto;
+    z-index: 50;
+    padding: 24px 0;
+  }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
+
+  .nav-header {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid #1e1e22;
+    margin-bottom: 16px;
+  }
+  .nav-header h2 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fafafa;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0 0 4px 0;
+    border: none;
+    padding: 0;
+  }
+  .nav-header p {
+    font-size: 12px;
+    color: #52525b;
+    margin: 0;
+  }
+
+  .nav-list {
+    list-style: none;
+    padding: 0 8px;
+  }
+  .nav-item {
+    margin-bottom: 2px;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #71717a;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    line-height: 1.4;
+  }
+  .nav-link:hover {
+    background: rgba(59,130,246,0.08);
+    color: #d4d4d8;
+  }
+  .nav-link.active {
+    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
+    color: #93c5fd;
+    font-weight: 600;
+  }
+  .nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+    border-radius: 0 2px 2px 0;
+  }
+  .nav-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #1e1e22;
+    color: #52525b;
+    flex-shrink: 0;
+  }
+  .nav-link.active .nav-num {
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    color: #fff;
+  }
+  .nav-section {
+    padding: 16px 20px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #3f3f46;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ===== 响应式调整 ===== */
+  @media (max-width: 1200px) {
+    .container { margin-left: 280px; margin-right: 24px; }
+  }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav">
+  <div class="nav-header">
+    <h2>📚 课程目录</h2>
+    <p>体素世界的光影之旅</p>
+  </div>
+  <div class="nav-section">📖 开篇</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
+  </ul>
+  <div class="nav-section">🟢 基础入门</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
+    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
+    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
+    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
+  </ul>
+  <div class="nav-section">🔵 3D 基础</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
+    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
+    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
+  </ul>
+  <div class="nav-section">🟣 进阶工具</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
+    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
+    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
+  </ul>
+  <div class="nav-section">🟡 WGSL着色器深入</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter20.html" class="nav-link active"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
+    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
+    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
+    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
+    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
+    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
+  </ul>
+  <div class="nav-section">🟠 体素世界</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
+    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
+    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
+    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
+  </ul>
+  <div class="nav-section">🔴 光照与优化</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
+    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
+    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
+  </ul>
+  <div class="nav-section">⚪ 终极实战</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
+    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
+    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
+  </ul>
+</nav>
+
+<div class="container">
+
+<h1>第20章：WGSL类型系统与语法进阶</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在前19章中，我们从最基础的"屏幕画布与坐标"开始，一步步学习了WGSL的基础语法、着色器的基本概念、3D渲染、纹理采样、计算着色器等内容。现在，我们要回到WGSL本身，<strong>深入理解它的类型系统和高级语法</strong>——这些知识将帮助你写出更高效、更易维护的着色器代码。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章是<strong>WGSL类型系统与语法进阶</strong>——我们要掌握WGSL的完整类型系统，包括：</p>
+<ol>
+<li>标量类型（f32, i32, u32, bool）——最基本的数据类型</li>
+<li>向量类型（vec2, vec3, vec4）——多个数字打包在一起</li>
+<li>矩阵类型（mat4x4）——数字排成方阵，用于坐标变换</li>
+<li>数组类型（array）——一排相同类型的数字</li>
+<li>结构体（struct）——自定义的数据包裹</li>
+<li>函数定义（fn）——可复用的代码块</li>
+<li>控制流（if/for/switch）——程序执行的顺序</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>标量类型（Scalar Type）</strong>——最基本的数字类型，就像单独的一个数字</li>
+<li><strong>向量类型（Vector Type）</strong>——2-4个数字打包在一起，就像坐标</li>
+<li><strong>矩阵类型（Matrix Type）</strong>——数字排成方阵，就像旋转打包盒</li>
+<li><strong>数组类型（Array Type）</strong>——一排相同类型的数字，就像一排箱子</li>
+<li><strong>结构体（Struct）</strong>——自定义的数据包裹，把相关数据打包在一起</li>
+<li><strong>类型别名（Alias）</strong>——给复杂类型起简短名字，就像外号</li>
+<li><strong>函数（Function）</strong>——可复用的代码块，就像食谱</li>
+<li><strong>控制流（Control Flow）</strong>——程序执行的顺序，就像岔路口</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>B1：标量类型——最基本的数字</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：数字的"家族"</strong></p>
+<p>想象你在《我的世界》里统计方块数量。你可能需要：</p>
+<ul>
+<li><strong>整数</strong>（1, 2, 3）→ <code>i32</code> 或 <code>u32</code></li>
+<li><strong>小数</strong>（0.5, 1.2）→ <code>f32</code></li>
+<li><strong>是/否</strong>（true, false）→ <code>bool</code></li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：不同类型就像不同的尺子</strong></p>
+<ul>
+<li><code>f32</code> = 带刻度的尺子（可以测量1.5米、2.3米）</li>
+<li><code>i32</code> = 只有整数刻度的尺子（只能测量1米、2米、3米）</li>
+<li><code>u32</code> = 只有正数刻度的尺子（不能测量负数）</li>
+<li><code>bool</code> = 开关（只有开/关两种状态）</li>
+</ul>
+</div>
+
+<pre><code>// 标量类型就像单独的数字
+let 整数: i32 = 42;           // 有符号整数，可以是负数
+let 正整数: u32 = 42u;        // 无符号整数，只能是0或正数
+let 小数: f32 = 3.14;         // 浮点数，可以有小数
+let 布尔: bool = true;        // 布尔值，只有true或false
+
+// 注意：u32类型的数字后面要加'u'，表示"unsigned"（无符号）
+// f32类型的数字可以有小数点
+// bool类型只有两个值：true（真）和false（假）</code></pre>
+
+<h3>B2：向量类型——多个数字打包在一起</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：向量就像"坐标"</strong></p>
+<ul>
+<li><code>vec2&lt;f32&gt;</code> = (x, y) 平面上的一个点</li>
+<li><code>vec3&lt;f32&gt;</code> = (x, y, z) 空间中的一个点</li>
+<li><code>vec4&lt;f32&gt;</code> = (x, y, z, w) 齐次坐标（后面会讲）</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：向量就像"快递包裹"</strong></p>
+<p>想象你要寄一个包裹，里面装了：</p>
+<ul>
+<li><code>vec2</code> = 包裹里有2件东西（比如：苹果和橘子）</li>
+<li><code>vec3</code> = 包裹里有3件东西（比如：苹果、橘子和香蕉）</li>
+<li><code>vec4</code> = 包裹里有4件东西（比如：苹果、橘子、香蕉和葡萄）</li>
+</ul>
+</div>
+
+<pre><code>// 向量就像坐标
+let 二维点: vec2&lt;f32&gt; = vec2&lt;f32&gt;(1.0, 2.0);  // (x, y)
+let 三维点: vec3&lt;f32&gt; = vec3&lt;f32&gt;(1.0, 2.0, 3.0);  // (x, y, z)
+let 四维点: vec4&lt;f32&gt; = vec4&lt;f32&gt;(1.0, 2.0, 3.0, 1.0);  // (x, y, z, w)
+
+// 访问向量的分量
+let x = 三维点.x;  // 1.0
+let y = 三维点.y;  // 2.0
+let z = 三维点.z;  // 3.0
+
+// 也可以用 swizzle（重新排列分量）
+let xy = 三维点.xy;  // vec2&lt;f32&gt;(1.0, 2.0)
+let yzx = 三维点.yzx;  // vec3&lt;f32&gt;(2.0, 3.0, 1.0)
+let xxx = 三维点.xxx;  // vec3&lt;f32&gt;(1.0, 1.0, 1.0)</code></pre>
+
+<h3>B3：矩阵类型——数字排成方阵</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：矩阵就像"旋转打包盒"</strong></p>
+<p><code>mat4x4&lt;f32&gt;</code> 是一个 4×4 的数字方阵，GPU用它来批量计算坐标变换。你不需要手动计算，只需要把坐标"塞进去"，新坐标就"吐出来"了。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：矩阵就像"多功能变形器"</strong></p>
+<p>想象你在《我的世界》里有一个神奇的箱子：</p>
+<ul>
+<li>你把一个方块放进去（输入坐标）</li>
+<li>箱子自动旋转、缩放、移动方块</li>
+<li>你从箱子里取出变形后的方块（输出新坐标）</li>
+</ul>
+<p>矩阵就是这个"神奇箱子"——它包含了旋转、缩放、移动的所有信息。</p>
+</div>
+
+<pre><code>// 矩阵就像旋转打包盒
+let 旋转矩阵: mat4x4&lt;f32&gt; = mat4x4&lt;f32&gt;(
+    1.0, 0.0, 0.0, 0.0,  // 第一列
+    0.0, 1.0, 0.0, 0.0,  // 第二列
+    0.0, 0.0, 1.0, 0.0,  // 第三列
+    0.0, 0.0, 0.0, 1.0   // 第四列
+);
+
+// 使用矩阵变换坐标
+let 原始坐标 = vec4&lt;f32&gt;(1.0, 2.0, 3.0, 1.0);
+let 新坐标 = 旋转矩阵 * 原始坐标;  // GPU自动计算
+
+// 注意：矩阵的列是竖着排列的，不是横着
+// 第一列：1.0, 0.0, 0.0, 0.0
+// 第二列：0.0, 1.0, 0.0, 0.0
+// 第三列：0.0, 0.0, 1.0, 0.0
+// 第四列：0.0, 0.0, 0.0, 1.0</code></pre>
+
+<h3>B4：数组类型——一排相同类型的数字</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：数组就像"一排箱子"</strong></p>
+<p>想象你在《我的世界》里摆了一排箱子，每个箱子编号从0开始：</p>
+<pre><code>箱子:  [箱子0] [箱子1] [箱子2] [箱子3] [箱子4]
+内容:   草方块  石头    木头    水      空气</code></pre>
+<p>在WGSL中，这就是 <code>array&lt;u32, 5&gt;</code> —— 5个u32数字组成的数组。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：数组就像"班级点名册"</strong></p>
+<ul>
+<li>每个学生（元素）有一个学号（索引）</li>
+<li>学号从0开始，不是从1开始</li>
+<li>你可以通过学号找到对应的学生</li>
+</ul>
+</div>
+
+<pre><code>// 固定长度数组
+let 方块数组: array&lt;u32, 16&gt; = array&lt;u32, 16&gt;(
+    0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u,
+    8u, 9u, 10u, 11u, 12u, 13u, 14u, 15u
+);
+
+// 访问数组元素
+let 第一个方块 = 方块数组[0];  // 0u
+let 第五个方块 = 方块数组[4];  // 4u
+
+// 注意：索引从0开始，不是从1开始！
+// 方块数组[0] 是第一个元素
+// 方块数组[4] 是第五个元素
+
+// 运行时长度数组（需要绑定到缓冲区）
+@group(0) @binding(0)
+var&lt;storage, read_write&gt; 动态数组: array&lt;u32&gt;;
+
+// 动态数组的长度在运行时确定，不是编译时</code></pre>
+
+<h3>B5：结构体——自定义的数据包裹</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：结构体就像"快递包裹"</strong></p>
+<p>你要寄一个包裹，里面装了：</p>
+<ul>
+<li>一个苹果（重量：0.2kg）</li>
+<li>一本书（页数：300）</li>
+<li>一支笔（颜色：蓝色）</li>
+</ul>
+<p>在WGSL中，你可以定义一个结构体把这些数据打包在一起。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：结构体就像"游戏角色属性"</strong></p>
+<p>想象你在《我的世界》里创建一个角色：</p>
+<pre><code>struct 角色 {
+    名字: string,        // 角色名字
+    生命值: u32,         // 生命值
+    位置: vec3&lt;f32&gt;,     // 位置坐标
+    颜色: vec4&lt;f32&gt;,     // 皮肤颜色
+}</code></pre>
+</div>
+
+<pre><code>// 定义结构体
+struct 方块数据 {
+    类型: u32,        // 方块类型（0=空气, 1=草, 2=土...）
+    坐标: vec3&lt;f32&gt;,  // 方块位置
+    颜色: vec4&lt;f32&gt;,  // 方块颜色
+}
+
+// 使用结构体
+var 我的方块: 方块数据;
+我的方块.类型 = 1u;
+我的方块.坐标 = vec3&lt;f32&gt;(0.0, 64.0, 0.0);
+我的方块.颜色 = vec4&lt;f32&gt;(0.2, 0.8, 0.3, 1.0);
+
+// 访问结构体字段
+let 方块类型 = 我的方块.类型;  // 1u
+let 方块位置 = 我的方块.坐标;  // vec3&lt;f32&gt;(0.0, 64.0, 0.0)
+
+// 结构体可以嵌套
+struct 区块 {
+    位置: vec3&lt;f32&gt;,           // 区块位置
+    方块: array&lt;方块数据, 4096&gt;, // 区块内的所有方块
+}</code></pre>
+
+<h3>B6：类型别名——给复杂类型起简短名字</h3>
+
+<div class="analogy-box">
+<p><strong>类比：类型别名就像"外号"</strong></p>
+<p>就像你可以给朋友起外号一样，你也可以给复杂类型起简短的名字：</p>
+<pre><code>// 原始类型（很长）
+var 位置: vec3&lt;f32&gt;;
+
+// 起个外号（简短）
+alias 位置类型 = vec3&lt;f32&gt;;
+var 位置: 位置类型;</code></pre>
+</div>
+
+<pre><code>// 类型别名
+alias 位置类型 = vec3&lt;f32&gt;;
+alias 颜色类型 = vec4&lt;f32&gt;;
+alias 矩阵类型 = mat4x4&lt;f32&gt;;
+
+// 使用类型别名
+var 位置: 位置类型 = vec3&lt;f32&gt;(0.0, 0.0, 0.0);
+var 颜色: 颜色类型 = vec4&lt;f32&gt;(1.0, 0.0, 0.0, 1.0);
+var 矩阵: 矩阵类型 = mat4x4&lt;f32&gt;(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+
+// 类型别名的好处：
+// 1. 代码更简洁
+// 2. 更容易修改（只需要改一处）
+// 3. 更容易理解（名字可以表达含义）</code></pre>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：函数定义——可复用的代码块</h3>
+
+<div class="analogy-box">
+<p><strong>类比：函数就像"食谱"</strong></p>
+<p>想象你在《我的世界》里有一个食谱：</p>
+<ul>
+<li><strong>输入</strong>：面粉、鸡蛋、糖</li>
+<li><strong>步骤</strong>：混合、搅拌、烘烤</li>
+<li><strong>输出</strong>：蛋糕</li>
+</ul>
+<p>函数也是一样：它接收输入（参数），执行一些操作，然后返回输出（返回值）。</p>
+</div>
+
+<pre><code>// 函数定义
+fn 计算光照(
+    法线方向: vec3&lt;f32&gt;,    // 参数1
+    光线方向: vec3&lt;f32&gt;     // 参数2
+) -> f32 {                  // 返回类型
+    // 计算光照强度
+    let 点积结果 = dot(法线方向, 光线方向);
+    let 光照强度 = max(点积结果, 0.0);
+    return 光照强度;         // 返回结果
+}
+
+// 调用函数
+let 光照 = 计算光照(
+    vec3&lt;f32&gt;(0.0, 1.0, 0.0),  // 向上的法线
+    vec3&lt;f32&gt;(0.5, 0.5, 0.5)   // 斜上方的光线
+);
+// 光照 现在是一个 f32 类型的值
+
+// 函数可以没有返回值
+fn 打印信息(信息: string) {
+    // 只是执行操作，不返回任何东西
+}
+
+// 函数可以有多个参数
+fn 混合颜色(
+    颜色1: vec4&lt;f32&gt;,
+    颜色2: vec4&lt;f32&gt;,
+    混合比例: f32
+) -> vec4&lt;f32&gt; {
+    return mix(颜色1, 颜色2, 混合比例);
+}</code></pre>
+
+<h3>C2：控制流——程序执行的顺序</h3>
+
+<div class="analogy-box">
+<p><strong>类比：控制流就像"岔路口"</strong></p>
+<p>想象你在《我的世界》里走路：</p>
+<ul>
+<li><strong>if/else</strong>：遇到岔路口，根据条件选择走哪条路</li>
+<li><strong>for循环</strong>：绕着一个区域走很多圈</li>
+<li><strong>switch</strong>：遇到多个岔路口，根据条件选择走哪条</li>
+</ul>
+</div>
+
+<pre><code>// if/else 条件语句
+if (方块类型 == 1u) {
+    // 是草方块
+    颜色 = vec4&lt;f32&gt;(0.2, 0.8, 0.3, 1.0);
+} else if (方块类型 == 2u) {
+    // 是土方块
+    颜色 = vec4&lt;f32&gt;(0.6, 0.4, 0.2, 1.0);
+} else {
+    // 其他方块
+    颜色 = vec4&lt;f32&gt;(0.5, 0.5, 0.5, 1.0);
+}
+
+// for 循环
+for (var i = 0; i &lt; 16; i++) {
+    // 处理每个方块
+    处理方块(i);
+}
+
+// for 循环的另一种写法（更清晰）
+for (var i: u32 = 0u; i &lt; 16u; i++) {
+    // i 的类型是 u32
+    处理方块(i);
+}
+
+// switch 语句
+switch (方块类型) {
+    case 0u: {
+        // 空气
+        颜色 = vec4&lt;f32&gt;(0.0, 0.0, 0.0, 0.0);
+    }
+    case 1u: {
+        // 草
+        颜色 = vec4&lt;f32&gt;(0.2, 0.8, 0.3, 1.0);
+    }
+    case 2u: {
+        // 土
+        颜色 = vec4&lt;f32&gt;(0.6, 0.4, 0.2, 1.0);
+    }
+    default: {
+        // 其他
+        颜色 = vec4&lt;f32&gt;(0.5, 0.5, 0.5, 1.0);
+    }
+}
+
+// break 和 continue
+for (var i = 0; i &lt; 16; i++) {
+    if (i == 5) {
+        continue;  // 跳过这一次循环，继续下一次
+    }
+    if (i == 10) {
+        break;     // 跳出整个循环
+    }
+    处理方块(i);
+}</code></pre>
+
+<h3>C3：存储类——变量的存储位置</h3>
+
+<div class="analogy-box">
+<p><strong>类比：存储类就像"不同的储物柜"</strong></p>
+<ul>
+<li><strong>private</strong>：你自己的储物柜，只有你能看到</li>
+<li><strong>workgroup</strong>：工作组的公共储物柜，组内所有人都能看到</li>
+<li><strong>uniform</strong>：公告板，所有人都能看到，但只能读不能写</li>
+<li><strong>storage</strong>：仓库，所有人都能看到，可以读也可以写</li>
+</ul>
+</div>
+
+<pre><code>// 存储类
+var&lt;private&gt; 私有变量: f32;           // 每个线程私有
+var&lt;workgroup&gt; 共享变量: f32;         // 工作组内共享
+var&lt;storage, read_write&gt; 全局变量: f32; // 全局可读写
+var&lt;uniform&gt; 统一变量: f32;           // 全局只读
+
+// 不同存储类的特点：
+// 1. private：速度最快，但只能当前线程访问
+// 2. workgroup：速度很快，工作组内所有线程都能访问
+// 3. storage：速度较慢，但可以存储大量数据
+// 4. uniform：速度较快，但只能读取，不能写入
+
+// 使用示例
+@group(0) @binding(0)
+var&lt;uniform&gt; 变换矩阵: mat4x4&lt;f32&gt;;  // 所有顶点都读取同一个矩阵
+
+@group(0) @binding(1)
+var&lt;storage, read_write&gt; 粒子位置: array&lt;vec3&lt;f32&gt;&gt;;  // 粒子位置数组
+
+var&lt;workgroup&gt; 临时数据: array&lt;f32, 256&gt;;  // 工作组内共享的临时数据</code></pre>
+
+<h3>C4：WGSL内置函数</h3>
+
+<div class="analogy-box">
+<p><strong>类比：内置函数就像"工具箱里的工具"</strong></p>
+<p>WGSL提供了很多内置函数，就像工具箱里的工具一样，每个都有特定的用途：</p>
+<ul>
+<li><strong>数学函数</strong>：abs, sin, cos, sqrt, pow 等</li>
+<li><strong>向量函数</strong>：dot, cross, normalize, length 等</li>
+<li><strong>矩阵函数</strong>：transpose, inverse 等</li>
+<li><strong>纹理函数</strong>：textureSample, textureLoad 等</li>
+</ul>
+</div>
+
+<pre><code>// 数学函数
+let 绝对值 = abs(-5.0);  // 5.0
+let 正弦值 = sin(3.14);  // 约等于0
+let 余弦值 = cos(0.0);   // 1.0
+let 平方根 = sqrt(4.0);  // 2.0
+let 幂运算 = pow(2.0, 3.0);  // 8.0
+
+// 向量函数
+let 点积 = dot(
+    vec3&lt;f32&gt;(1.0, 0.0, 0.0),  // 向量1
+    vec3&lt;f32&gt;(0.0, 1.0, 0.0)   // 向量2
+);  // 0.0（垂直向量的点积为0）
+
+let 叉积 = cross(
+    vec3&lt;f32&gt;(1.0, 0.0, 0.0),  // 向量1
+    vec3&lt;f32&gt;(0.0, 1.0, 0.0)   // 向量2
+);  // vec3&lt;f32&gt;(0.0, 0.0, 1.0)（垂直于两个向量的新向量）
+
+let 归一化 = normalize(vec3&lt;f32&gt;(3.0, 4.0, 0.0));  // 长度为1的向量
+let 长度 = length(vec3&lt;f32&gt;(3.0, 4.0, 0.0));  // 5.0
+
+// 矩阵函数
+let 转置 = transpose(mat4x4&lt;f32&gt;(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0));
+// 行列互换
+
+// 混合函数
+let 混合结果 = mix(
+    vec4&lt;f32&gt;(1.0, 0.0, 0.0, 1.0),  // 红色
+    vec4&lt;f32&gt;(0.0, 0.0, 1.0, 1.0),  // 蓝色
+    0.5  // 混合比例（0.5表示各取一半）
+);  // vec4&lt;f32&gt;(0.5, 0.0, 0.5, 1.0)（紫色）</code></pre>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>练习1：创建一个包含玩家信息的结构体</h3>
+<p><strong>任务：</strong>创建一个结构体，包含玩家的名字、位置、生命值和颜色。</p>
+<pre><code>// 你的代码：
+struct 玩家信息 {
+    // 在这里添加字段
+    // 1. 名字：string类型
+    // 2. 位置：vec3&lt;f32&gt;类型
+    // 3. 生命值：u32类型
+    // 4. 颜色：vec4&lt;f32&gt;类型
+}
+
+// 创建一个玩家实例
+var 我的玩家: 玩家信息;
+
+// 设置玩家属性
+// 我的玩家.名字 = "Steve";
+// 我的玩家.位置 = vec3&lt;f32&gt;(0.0, 64.0, 0.0);
+// 我的玩家.生命值 = 20u;
+// 我的玩家.颜色 = vec4&lt;f32&gt;(0.2, 0.8, 0.3, 1.0);</code></pre>
+<p><strong>预期结果：</strong>能够创建一个玩家信息结构体，并设置所有属性。</p>
+</div>
+
+<div class="exercise-box">
+<h3>练习2：修改结构体字段的顺序</h3>
+<p><strong>任务：</strong>创建两个结构体，字段相同但顺序不同，观察内存占用变化。</p>
+<pre><code>// 结构体1：大字段在前
+struct 结构体1 {
+    位置: vec3&lt;f32&gt;,    // 12字节
+    颜色: vec4&lt;f32&gt;,    // 16字节
+    类型: u32,          // 4字节
+}
+
+// 结构体2：小字段在前
+struct 结构体2 {
+    类型: u32,          // 4字节
+    位置: vec3&lt;f32&gt;,    // 12字节
+    颜色: vec4&lt;f32&gt;,    // 16字节
+}
+
+// 思考：哪个结构体更省内存？为什么？</code></pre>
+<p><strong>预期结果：</strong>理解内存对齐规则，学会优化结构体字段顺序。</p>
+</div>
+
+<div class="exercise-box">
+<h3>练习3：创建一个数组存储10个方块类型</h3>
+<p><strong>任务：</strong>创建一个数组，存储10个方块类型，然后用循环遍历它。</p>
+<pre><code>// 你的代码：
+// 1. 创建一个数组，存储10个方块类型
+let 方块类型数组: array&lt;u32, 10&gt; = array&lt;u32, 10&gt;(
+    // 在这里填入10个方块类型（0=空气, 1=草, 2=土, 3=石）
+);
+
+// 2. 用for循环遍历数组
+for (var i: u32 = 0u; i &lt; 10u; i++) {
+    // 读取每个方块类型
+    let 类型 = 方块类型数组[i];
+    
+    // 根据类型输出不同的信息
+    if (类型 == 0u) {
+        // 空气
+    } else if (类型 == 1u) {
+        // 草
+    } else if (类型 == 2u) {
+        // 土
+    } else if (类型 == 3u) {
+        // 石
+    }
+}</code></pre>
+<p><strong>预期结果：</strong>能够创建数组并用循环遍历它。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>常量表达式（const_expr）</h3>
+
+<div class="analogy-box">
+<p><strong>类比：常量表达式就像"提前算好的答案"</strong></p>
+<p>想象你在《我的世界》里要计算一个复杂公式：</p>
+<ul>
+<li><strong>不好的做法</strong>：每次需要答案时都重新计算</li>
+<li><strong>好的做法</strong>：提前算好答案，需要时直接使用</li>
+</ul>
+</div>
+
+<pre><code>// 不好的写法：运行时计算
+let 方块数量 = 16 * 16 * 16;  // 每次运行都要计算
+let 纹理大小 = 1024 * 1024;   // 每次运行都要计算
+
+// 好的写法：编译时计算
+const 方块数量 = 16 * 16 * 16;  // 编译时就算好了，运行时直接使用
+const 纹理大小 = 1024 * 1024;   // 编译时就算好了，运行时直接使用
+
+// 常量表达式的好处：
+// 1. 性能更好（不需要运行时计算）
+// 2. 代码更清晰（一眼就能看出值是多少）
+// 3. 更容易修改（只需要改一处）
+
+// 常量表达式可以用于：
+// 1. 数组大小
+const 数组大小 = 256;
+let 数组: array&lt;f32, 数组大小&gt;;
+
+// 2. 循环次数
+for (var i = 0; i &lt; 数组大小; i++) {
+    // ...
+}
+
+// 3. 条件判断
+const 最大生命值 = 20;
+if (生命值 > 最大生命值) {
+    生命值 = 最大生命值;
+}</code></pre>
+
+<div class="tip-box">
+<p><strong>性能验证：</strong>在浏览器开发者工具（F12）的 Console 中，使用 <code>performance.now()</code> 测量代码执行时间，对比使用常量表达式前后的性能差异。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："结构体字段的顺序会影响内存占用吗？"</h3>
+
+<p><strong>会！</strong>GPU会按照字段顺序存储数据，但可能会插入"填充字节"来对齐。建议把大字段放在前面。</p>
+
+<pre><code>// 不好的写法：小字段在前
+struct 不好的结构体 {
+    类型: u32,        // 4字节
+    填充1: u32,       // 4字节（自动填充）
+    填充2: u32,       // 4字节（自动填充）
+    填充3: u32,       // 4字节（自动填充）
+    位置: vec3&lt;f32&gt;,  // 12字节
+    填充4: u32,       // 4字节（自动填充）
+    颜色: vec4&lt;f32&gt;,  // 16字节
+}
+// 总计：4 + 12 + 12 + 16 = 44字节（有12字节浪费）
+
+// 好的写法：大字段在前
+struct 好的结构体 {
+    颜色: vec4&lt;f32&gt;,  // 16字节
+    位置: vec3&lt;f32&gt;,  // 12字节
+    类型: u32,        // 4字节
+}
+// 总计：16 + 12 + 4 = 32字节（没有浪费）</code></pre>
+
+<h3>卡壳点 2："如何选择f32、i32还是u32？"</h3>
+
+<table>
+<tr><th>类型</th><th>用途</th><th>示例</th></tr>
+<tr><td><code>f32</code></td><td>需要小数时使用</td><td>位置、颜色、UV坐标</td></tr>
+<tr><td><code>i32</code></td><td>需要负数时使用</td><td>相对坐标、偏移量</td></tr>
+<tr><td><code>u32</code></td><td>不需要负数时使用</td><td>索引、计数、方块类型</td></tr>
+<tr><td><code>bool</code></td><td>只有两种状态时使用</td><td>开关、标志</td></tr>
+</table>
+
+<h3>卡壳点 3："为什么向量用`.xyz`而不是`[0][1][2]`？"</h3>
+
+<p>WGSL提供了两种访问方式：</p>
+<ul>
+<li><code>.xyz</code> 更直观，就像坐标轴</li>
+<li><code>[0][1][2]</code> 更灵活，可以用变量索引</li>
+</ul>
+
+<pre><code>// 两种访问方式
+let 位置 = vec3&lt;f32&gt;(1.0, 2.0, 3.0);
+
+// 方式1：使用.swizzle
+let x = 位置.x;  // 1.0
+let y = 位置.y;  // 2.0
+let z = 位置.z;  // 3.0
+let xy = 位置.xy;  // vec2&lt;f32&gt;(1.0, 2.0)
+
+// 方式2：使用索引
+let x = 位置[0];  // 1.0
+let y = 位置[1];  // 2.0
+let z = 位置[2];  // 3.0
+
+// 方式2的好处：可以用变量索引
+let 索引 = 1;
+let 值 = 位置[索引];  // 2.0</code></pre>
+
+<h3>卡壳点 4："数组索引从0开始还是从1开始？"</h3>
+
+<p><strong>从0开始！</strong>这是编程的通用规则，WGSL也不例外。</p>
+
+<pre><code>// 数组索引从0开始
+let 数组: array&lt;u32, 5&gt; = array&lt;u32, 5&gt;(10, 20, 30, 40, 50);
+
+// 访问数组元素
+let 第一个 = 数组[0];  // 10
+let 第二个 = 数组[1];  // 20
+let 第三个 = 数组[2];  // 30
+let 第四个 = 数组[3];  // 40
+let 第五个 = 数组[4];  // 50
+
+// 注意：数组[5] 会出错！因为索引最大是4（5-1）</code></pre>
+
+<h3>卡壳点 5："函数可以没有返回值吗？"</h3>
+
+<p><strong>可以！</strong>如果函数只是执行操作，不需要返回结果，可以省略返回类型。</p>
+
+<pre><code>// 有返回值的函数
+fn 计算和(a: f32, b: f32) -> f32 {
+    return a + b;
+}
+
+// 没有返回值的函数
+fn 打印信息(信息: string) {
+    // 只是执行操作，不返回任何东西
+}
+
+// 调用没有返回值的函数
+打印信息("Hello, World!");</code></pre>
+
+<hr>
+
+<!-- 相关章节链接 -->
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong></p>
+<ul>
+<li>第3章：WGSL基础语法——变量、向量与常量（基础知识）</li>
+<li>第4章：着色器家族三兄弟（着色器概念）</li>
+<li>第21章：顶点着色器深入——属性与插值（下一章）</li>
+</ul>
+</div>
+
+<!-- 本章总结 -->
+<div class="nav-box" style="border-color: #3fb950;">
+<h3 style="color: #3fb950; margin-top: 0;">📝 本章总结</h3>
+<p>这一章我们深入学习了WGSL的类型系统和语法进阶：</p>
+<ul>
+<li><strong>标量类型</strong>：f32（小数）、i32（整数）、u32（正整数）、bool（布尔）</li>
+<li><strong>向量类型</strong>：vec2、vec3、vec4（多个数字打包）</li>
+<li><strong>矩阵类型</strong>：mat4x4（4×4方阵，用于坐标变换）</li>
+<li><strong>数组类型</strong>：array（一排相同类型的数字）</li>
+<li><strong>结构体</strong>：struct（自定义的数据包裹）</li>
+<li><strong>类型别名</strong>：alias（给复杂类型起简短名字）</li>
+<li><strong>函数</strong>：fn（可复用的代码块）</li>
+<li><strong>控制流</strong>：if/else、for、switch（程序执行的顺序）</li>
+<li><strong>存储类</strong>：private、workgroup、uniform、storage</li>
+<li><strong>内置函数</strong>：数学、向量、矩阵、纹理等函数</li>
+</ul>
+<p>这些知识将帮助你写出更高效、更易维护的着色器代码。下一章我们将深入学习<strong>顶点着色器</strong>的高级特性！</p>
+</div>
+
+</div>
+
+<!-- 回到顶部按钮 -->
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>
+window.addEventListener("scroll", function() {
+  document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none";
+});
+</script>
+
+<script src="js/common.js"></script>
+</body>
+</html>

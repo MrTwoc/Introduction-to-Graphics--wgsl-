@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第21章：顶点着色器深入——属性与插值 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<style>
+  /* ===== 页面整体样式 ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #09090b;
+    color: #d4d4d8;
+    line-height: 1.85;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
+
+  /* ===== 左侧固定导航栏 ===== */
+  .sidebar-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 100vh;
+    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
+    border-right: 1px solid #1e1e22;
+    overflow-y: auto;
+    z-index: 50;
+    padding: 24px 0;
+  }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
+
+  .nav-header {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid #1e1e22;
+    margin-bottom: 16px;
+  }
+  .nav-header h2 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fafafa;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0 0 4px 0;
+    border: none;
+    padding: 0;
+  }
+  .nav-header p {
+    font-size: 12px;
+    color: #52525b;
+    margin: 0;
+  }
+
+  .nav-list {
+    list-style: none;
+    padding: 0 8px;
+  }
+  .nav-item {
+    margin-bottom: 2px;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #71717a;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    line-height: 1.4;
+  }
+  .nav-link:hover {
+    background: rgba(59,130,246,0.08);
+    color: #d4d4d8;
+  }
+  .nav-link.active {
+    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
+    color: #93c5fd;
+    font-weight: 600;
+  }
+  .nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+    border-radius: 0 2px 2px 0;
+  }
+  .nav-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #1e1e22;
+    color: #52525b;
+    flex-shrink: 0;
+  }
+  .nav-link.active .nav-num {
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    color: #fff;
+  }
+  .nav-section {
+    padding: 16px 20px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #3f3f46;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ===== 响应式调整 ===== */
+  @media (max-width: 1200px) {
+    .container { margin-left: 280px; margin-right: 24px; }
+  }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav">
+  <div class="nav-header">
+    <h2>📚 课程目录</h2>
+    <p>体素世界的光影之旅</p>
+  </div>
+  <div class="nav-section">📖 开篇</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
+  </ul>
+  <div class="nav-section">🟢 基础入门</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
+    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
+    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
+    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
+  </ul>
+  <div class="nav-section">🔵 3D 基础</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
+    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
+    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
+  </ul>
+  <div class="nav-section">🟣 进阶工具</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
+    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
+    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
+  </ul>
+  <div class="nav-section">🟡 WGSL着色器深入</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
+    <li class="nav-item"><a href="chapter21.html" class="nav-link active"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
+    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
+    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
+    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
+    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
+  </ul>
+  <div class="nav-section">🟠 体素世界</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
+    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
+    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
+    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
+  </ul>
+  <div class="nav-section">🔴 光照与优化</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
+    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
+    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
+  </ul>
+  <div class="nav-section">⚪ 终极实战</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
+    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
+    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
+  </ul>
+</nav>
+
+<div class="container">
+
+<h1>第21章：顶点着色器深入——属性与插值</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第20章中，我们深入学习了WGSL的类型系统和语法进阶——标量、向量、矩阵、数组、结构体、函数和控制流。这些基础知识将帮助我们更好地理解着色器的工作原理。现在，我们要深入<strong>顶点着色器</strong>的高级特性。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章是<strong>顶点着色器深入</strong>——我们要掌握顶点着色器的完整工作流程，包括：</p>
+<ol>
+<li>顶点属性详解——每个顶点携带的数据</li>
+<li>插值机制——GPU如何自动计算三角形内部的颜色</li>
+<li>实例化渲染进阶——如何高效绘制多个相同物体</li>
+<li>透视校正——让近大远小效果更真实</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>顶点属性（Vertex Attribute）</strong>——每个顶点携带的数据，就像每个人的身份证信息</li>
+<li><strong>插值（Interpolation）</strong>——GPU自动计算三角形内部像素的属性值，就像自动填色</li>
+<li><strong>重心坐标（Barycentric Coordinates）</strong>——三角形内部的位置描述方式</li>
+<li><strong>实例化渲染（Instancing）</strong>——用一个DrawCall绘制多个相同物体，就像复制粘贴</li>
+<li><strong>透视校正（Perspective Correction）</strong>——让近大远小效果更真实</li>
+<li><strong>平坦插值（Flat Interpolation）</strong>——不插值，直接使用顶点的值</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>B1：插值原理——自动调色机</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：自动调色机</strong></p>
+<p>想象你在《我的世界》里画一个三角形。三个顶点分别是红色、绿色、蓝色。GPU会自动在三角形内部"混合"这三种颜色，就像一台智能调色机：</p>
+<ul>
+<li>靠近红色顶点的地方，颜色偏红</li>
+<li>靠近绿色顶点的地方，颜色偏绿</li>
+<li>中间的颜色是三种颜色的混合</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：重心坐标就像"距离权重"</strong></p>
+<p>三角形内部的任何一点，都可以用三个顶点的"权重"来描述：</p>
+<ul>
+<li>权重1：靠近顶点A</li>
+<li>权重2：靠近顶点B</li>
+<li>权重3：靠近顶点C</li>
+<li>三个权重加起来等于1</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比3：透视校正就像"近大远小"</strong></p>
+<p>站在近处的物体看起来大，站在远处的物体看起来小。GPU会自动调整插值，让这种效果更真实。</p>
+</div>
+
+<h3>B2：实例化渲染——批量种植</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：批量种植</strong></p>
+<p>想象你在《我的世界》里种树。一棵树有100个顶点，你要种1000棵树：</p>
+<ul>
+<li><strong>普通方式</strong>：发送1000次"画树"命令，每次100个顶点 → 100万次顶点处理</li>
+<li><strong>实例化方式</strong>：发送1次"画1000棵树"命令，100个顶点 + 1000个位置 → 100万次顶点处理，但只需要1次命令</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：印章与印泥</strong></p>
+<ul>
+<li>顶点数据 = 印章的图案</li>
+<li>实例化数据 = 每次盖章的位置</li>
+<li>一个印章可以盖很多次，每次位置不同</li>
+</ul>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：顶点属性详解</h3>
+
+<pre><code>// 顶点属性就像每个人的身份证信息
+struct 顶点输入 {
+    @location(0) 位置: vec3&lt;f32&gt;,    // 顶点位置（必须）
+    @location(1) 颜色: vec3&lt;f32&gt;,    // 顶点颜色（可选）
+    @location(2) 法线: vec3&lt;f32&gt;,    // 顶点法线（可选）
+    @location(3) UV: vec2&lt;f32&gt;,      // 纹理坐标（可选）
+}
+
+// 顶点属性的特点：
+// 1. 每个顶点都有自己的一套属性
+// 2. 属性通过 @location 装饰符指定位置
+// 3. 属性可以是任意类型（标量、向量、矩阵等）
+// 4. 属性顺序必须与缓冲区布局匹配</code></pre>
+
+<h3>C2：顶点着色器输入输出</h3>
+
+<pre><code>// 顶点着色器的完整结构
+struct 顶点输出 {
+    @builtin(position) 位置: vec4&lt;f32&gt;,  // 必须：屏幕位置
+    @location(0) 颜色: vec3&lt;f32&gt;,        // 可选：传递给片元着色器
+    @location(1) UV: vec2&lt;f32&gt;,          // 可选：纹理坐标
+}
+
+@vertex
+fn vertexMain(
+    输入: 顶点输入,                          // 顶点属性
+    @builtin(vertex_index) 顶点索引: u32,    // 顶点编号
+    @builtin(instance_index) 实例索引: u32   // 实例编号（实例化渲染）
+) -> 顶点输出 {
+    var 输出: 顶点输出;
+    
+    // 计算最终位置
+    输出.位置 = 投影矩阵 * 视图矩阵 * 模型矩阵 * vec4&lt;f32&gt;(输入.位置, 1.0);
+    
+    // 传递颜色给片元着色器（会自动插值）
+    输出.颜色 = 输入.颜色;
+    
+    // 传递UV坐标（会自动插值）
+    输出.UV = 输入.UV;
+    
+    return 输出;
+}
+
+// 顶点着色器的职责：
+// 1. 接收顶点属性
+// 2. 计算最终屏幕位置
+// 3. 传递数据给片元着色器</code></pre>
+
+<h3>C3：插值机制详解</h3>
+
+<pre><code>// 片元着色器接收插值后的数据
+@fragment
+fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
+    // 输入.颜色 已经是插值后的颜色了
+    // 如果三个顶点分别是红、绿、蓝
+    // 三角形内部的颜色会自动混合
+    
+    return vec4&lt;f32&gt;(输入.颜色, 1.0);
+}
+
+// 插值的工作原理：
+// 1. GPU计算每个像素在三角形内的位置
+// 2. 根据位置计算三个顶点的权重
+// 3. 用权重混合三个顶点的属性值
+// 4. 将混合后的值传递给片元着色器
+
+// 插值的类型：
+// 1. 平滑插值（默认）：颜色平滑过渡
+// 2. 平坦插值：不插值，直接使用某个顶点的值
+// 3. 透视校正插值：考虑透视效果的插值</code></pre>
+
+<h3>C4：插值方式控制</h3>
+
+<pre><code>// 控制插值方式
+struct 顶点输出 {
+    @builtin(position) 位置: vec4&lt;f32&gt;,
+    @location(0) 颜色: vec3&lt;f32&gt;,           // 默认：平滑插值
+    @location(1) @interpolate(flat) 类型: u32,  // 平坦插值（不插值）
+    @location(2) UV: vec2&lt;f32&gt;,              // 默认：透视校正插值
+}
+
+// 插值方式的选择：
+// 1. 平滑插值：颜色、法线、UV坐标等需要平滑过渡的数据
+// 2. 平坦插值：方块类型、纹理索引等不能插值成小数的数据
+// 3. 透视校正插值：需要考虑透视效果的数据
+
+// 平坦插值的使用场景：
+// - 方块类型（不能插值成小数）
+// - 纹理索引（不能插值成小数）
+// - 布尔标志（不能插值成小数）</code></pre>
+
+<h3>C5：实例化渲染详解</h3>
+
+<pre><code>// 实例化数据
+struct 实例输入 {
+    @location(10) 偏移: vec3&lt;f32&gt;,    // 每个实例的位置偏移
+    @location(11) 缩放: f32,          // 每个实例的缩放
+    @location(12) 颜色: vec3&lt;f32&gt;,    // 每个实例的颜色
+}
+
+// 顶点着色器使用实例化数据
+@vertex
+fn vertexMain(
+    顶点: 顶点输入,
+    实例: 实例输入,
+    @builtin(instance_index) 实例索引: u32
+) -> 顶点输出 {
+    // 应用实例变换
+    var 位置 = 顶点.位置;
+    位置 *= 实例.缩放;
+    位置 += 实例.偏移;
+    
+    // 计算最终位置
+    var 输出: 顶点输出;
+    输出.位置 = 投影矩阵 * 视图矩阵 * vec4&lt;f32&gt;(位置, 1.0);
+    输出.颜色 = 实例.颜色;
+    
+    return 输出;
+}
+
+// 实例化渲染的好处：
+// 1. 减少CPU到GPU的通信开销
+// 2. 减少Draw Call数量
+// 3. 提高渲染效率</code></pre>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>练习1：修改顶点属性的插值方式</h3>
+<p><strong>任务：</strong>修改顶点着色器的输出，让颜色使用平坦插值而不是平滑插值。</p>
+<pre><code>// 你的代码：
+struct 顶点输出 {
+    @builtin(position) 位置: vec4&lt;f32&gt;,
+    @location(0) 颜色: vec3&lt;f32&gt;,           // 修改这里，添加 @interpolate(flat)
+    @location(1) UV: vec2&lt;f32&gt;,
+}
+
+// 提示：在 @location(0) 后面添加 @interpolate(flat)
+// 然后观察颜色渐变效果的变化</code></pre>
+<p><strong>预期结果：</strong>三角形的颜色不再平滑过渡，而是显示为某个顶点的颜色。</p>
+</div>
+
+<div class="exercise-box">
+<h3>练习2：实现简单的实例化渲染</h3>
+<p><strong>任务：</strong>创建一个实例化渲染，绘制100个彩色方块。</p>
+<pre><code>// 你的代码：
+// 1. 创建实例化缓冲区
+// 2. 在顶点着色器中接收实例化数据
+// 3. 使用 @builtin(instance_index) 区分不同实例
+
+// 提示：
+// - 实例化数据应该放在单独的缓冲区中
+// - 使用 @location(10)、@location(11) 等指定实例化属性
+// - 使用 @builtin(instance_index) 获取当前实例的索引</code></pre>
+<p><strong>预期结果：</strong>能够用一次DrawCall绘制多个不同位置、颜色的方块。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>顶点属性压缩</h3>
+
+<div class="analogy-box">
+<p><strong>类比：压缩就像"打包行李"</strong></p>
+<p>想象你要去旅行，需要打包行李：</p>
+<ul>
+<li><strong>不好的做法</strong>：每个物品都用大箱子装，浪费空间</li>
+<li><strong>好的做法</strong>：把小物品放在大物品的空隙里，节省空间</li>
+</ul>
+</div>
+
+<pre><code>// 不好的写法：使用f32存储法线
+struct 顶点 {
+    位置: vec3&lt;f32&gt;,    // 12字节
+    法线: vec3&lt;f32&gt;,    // 12字节
+    颜色: vec3&lt;f32&gt;,    // 12字节
+    UV: vec2&lt;f32&gt;,      // 8字节
+}
+// 总计：44字节/顶点
+
+// 好的写法：压缩数据
+struct 顶点压缩 {
+    位置: vec3&lt;f32&gt;,    // 12字节
+    法线: vec2&lt;f16&gt;,    // 4字节（法线只有2个自由度）
+    颜色: vec4&lt;u8&gt;,     // 4字节（每个通道0-255）
+    UV: vec2&lt;f16&gt;,      // 4字节
+}
+// 总计：24字节/顶点（节省45%内存）
+
+// 压缩的好处：
+// 1. 减少内存占用
+// 2. 减少内存带宽
+// 3. 提高缓存命中率</code></pre>
+
+<div class="tip-box">
+<p><strong>性能验证：</strong>在浏览器开发者工具（F12）的 Console 中，使用 <code>console.log(顶点缓冲区大小)</code> 查看顶点数据的内存占用，对比压缩前后的差异。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："为什么我的颜色插值不正确？"</h3>
+
+<p>检查以下几点：</p>
+<ol>
+<li>顶点着色器和片元着色器的输出/输入类型是否匹配</li>
+<li>是否使用了正确的插值方式（smooth/flat/perspective）</li>
+<li>顶点数据是否正确传递</li>
+</ol>
+
+<pre><code>// 常见错误：类型不匹配
+// 顶点着色器输出
+struct 顶点输出 {
+    @location(0) 颜色: vec3&lt;f32&gt;,  // vec3
+}
+
+// 片元着色器输入（错误）
+@fragment
+fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
+    // 错误：输入.颜色是vec3，但需要vec4
+    return vec4&lt;f32&gt;(输入.颜色, 1.0);  // 需要添加第4个分量
+}
+
+// 片元着色器输入（正确）
+@fragment
+fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
+    // 正确：添加第4个分量（透明度）
+    return vec4&lt;f32&gt;(输入.颜色, 1.0);
+}</code></pre>
+
+<h3>卡壳点 2："实例化渲染和普通渲染有什么区别？"</h3>
+
+<table>
+<tr><th>特性</th><th>普通渲染</th><th>实例化渲染</th></tr>
+<tr><td>Draw Call</td><td>每个物体一次</td><td>所有物体一次</td></tr>
+<tr><td>CPU开销</td><td>高（多次命令）</td><td>低（一次命令）</td></tr>
+<tr><td>GPU开销</td><td>相同</td><td>相同</td></tr>
+<tr><td>适用场景</td><td>少量不同物体</td><td>大量相同物体</td></tr>
+</table>
+
+<h3>卡壳点 3："什么时候使用@interpolate(flat)？"</h3>
+
+<p>当你不想让GPU自动插值时使用，比如：</p>
+<ul>
+<li>方块类型（不能插值成小数）</li>
+<li>纹理索引（不能插值成小数）</li>
+<li>布尔标志（不能插值成小数）</li>
+</ul>
+
+<pre><code>// 使用平坦插值的示例
+struct 顶点输出 {
+    @builtin(position) 位置: vec4&lt;f32&gt;,
+    @location(0) @interpolate(flat) 方块类型: u32,  // 平坦插值
+    @location(1) UV: vec2&lt;f32&gt;,                      // 默认插值
+}
+
+// 片元着色器
+@fragment
+fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
+    // 输入.方块类型 是某个顶点的值，不是插值后的值
+    if (输入.方块类型 == 1u) {
+        return vec4&lt;f32&gt;(0.2, 0.8, 0.3, 1.0);  // 草方块
+    } else {
+        return vec4&lt;f32&gt;(0.5, 0.5, 0.5, 1.0);  // 其他方块
+    }
+}</code></pre>
+
+<hr>
+
+<!-- 相关章节链接 -->
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong></p>
+<ul>
+<li>第2章：初识WGSL——绘制第一个彩色三角形（顶点着色器基础）</li>
+<li>第4章：着色器家族三兄弟（着色器概念）</li>
+<li>第20章：WGSL类型系统与语法进阶（上一章）</li>
+<li>第22章：片元着色器深入——采样与混合（下一章）</li>
+</ul>
+</div>
+
+<!-- 本章总结 -->
+<div class="nav-box" style="border-color: #3fb950;">
+<h3 style="color: #3fb950; margin-top: 0;">📝 本章总结</h3>
+<p>这一章我们深入学习了顶点着色器的高级特性：</p>
+<ul>
+<li><strong>顶点属性</strong>：每个顶点携带的数据（位置、颜色、法线、UV等）</li>
+<li><strong>插值机制</strong>：GPU自动计算三角形内部的颜色（平滑、平坦、透视校正）</li>
+<li><strong>实例化渲染</strong>：用一个DrawCall绘制多个相同物体</li>
+<li><strong>顶点属性压缩</strong>：减少内存占用，提高性能</li>
+</ul>
+<p>这些知识将帮助你写出更高效的顶点着色器。下一章我们将深入学习<strong>片元着色器</strong>的高级特性！</p>
+</div>
+
+</div>
+
+<!-- 回到顶部按钮 -->
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>
+window.addEventListener("scroll", function() {
+  document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none";
+});
+</script>
+
+<script src="js/common.js"></script>
+</body>
+</html>

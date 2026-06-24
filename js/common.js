@@ -51,6 +51,18 @@
         ]
       },
       {
+        "id": "shaders",
+        "label": "🟡 WGSL着色器深入",
+        "chapters": [
+          { "id": "ch20", "num": "20", "title": "WGSL类型系统与语法进阶", "file": "chapter20.html" },
+          { "id": "ch21", "num": "21", "title": "顶点着色器深入——属性与插值", "file": "chapter21.html" },
+          { "id": "ch22", "num": "22", "title": "片元着色器深入——采样与混合", "file": "chapter22.html" },
+          { "id": "ch23", "num": "23", "title": "计算着色器进阶——工作组与共享内存", "file": "chapter23.html" },
+          { "id": "ch24", "num": "24", "title": "缓冲区类型详解——uniform/storage/vertex", "file": "chapter24.html" },
+          { "id": "ch25", "num": "25", "title": "着色器调试与性能分析", "file": "chapter25.html" }
+        ]
+      },
+      {
         "id": "voxel",
         "label": "🟠 体素世界",
         "chapters": [

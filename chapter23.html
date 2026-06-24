@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第23章：计算着色器进阶——工作组与共享内存 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<style>
+  /* ===== 页面整体样式 ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #09090b;
+    color: #d4d4d8;
+    line-height: 1.85;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
+
+  /* ===== 左侧固定导航栏 ===== */
+  .sidebar-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 100vh;
+    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
+    border-right: 1px solid #1e1e22;
+    overflow-y: auto;
+    z-index: 50;
+    padding: 24px 0;
+  }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
+
+  .nav-header {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid #1e1e22;
+    margin-bottom: 16px;
+  }
+  .nav-header h2 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fafafa;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0 0 4px 0;
+    border: none;
+    padding: 0;
+  }
+  .nav-header p {
+    font-size: 12px;
+    color: #52525b;
+    margin: 0;
+  }
+
+  .nav-list {
+    list-style: none;
+    padding: 0 8px;
+  }
+  .nav-item {
+    margin-bottom: 2px;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #71717a;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    line-height: 1.4;
+  }
+  .nav-link:hover {
+    background: rgba(59,130,246,0.08);
+    color: #d4d4d8;
+  }
+  .nav-link.active {
+    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
+    color: #93c5fd;
+    font-weight: 600;
+  }
+  .nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+    border-radius: 0 2px 2px 0;
+  }
+  .nav-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #1e1e22;
+    color: #52525b;
+    flex-shrink: 0;
+  }
+  .nav-link.active .nav-num {
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    color: #fff;
+  }
+  .nav-section {
+    padding: 16px 20px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #3f3f46;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ===== 响应式调整 ===== */
+  @media (max-width: 1200px) {
+    .container { margin-left: 280px; margin-right: 24px; }
+  }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav">
+  <div class="nav-header">
+    <h2>📚 课程目录</h2>
+    <p>体素世界的光影之旅</p>
+  </div>
+  <div class="nav-section">📖 开篇</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
+  </ul>
+  <div class="nav-section">🟢 基础入门</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
+    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
+    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
+    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
+  </ul>
+  <div class="nav-section">🔵 3D 基础</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
+    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
+    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
+  </ul>
+  <div class="nav-section">🟣 进阶工具</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
+    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
+    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
+  </ul>
+  <div class="nav-section">🟡 WGSL着色器深入</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
+    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
+    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
+    <li class="nav-item"><a href="chapter23.html" class="nav-link active"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
+    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
+    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
+  </ul>
+  <div class="nav-section">🟠 体素世界</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
+    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
+    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
+    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
+  </ul>
+  <div class="nav-section">🔴 光照与优化</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
+    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
+    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
+  </ul>
+  <div class="nav-section">⚪ 终极实战</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
+    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
+    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
+  </ul>
+</nav>
+
+<div class="container">
+
+<h1>第23章：计算着色器进阶——工作组与共享内存</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第22章中，我们深入学习了片元着色器的高级特性——纹理采样、颜色混合、多渲染目标等。现在，我们要深入<strong>计算着色器</strong>的高级特性。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章是<strong>计算着色器进阶</strong>——我们要掌握计算着色器的高级功能，包括：</p>
+<ol>
+<li>工作组同步屏障——确保所有线程到达同一点后再继续</li>
+<li>共享内存优化——工作组内线程共享的高速内存</li>
+<li>原子操作——线程安全的读写操作</li>
+<li>子组投票——工作组内线程的集体决策</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>工作组（Workgroup）</strong>——GPU把线程分成小组，就像施工队</li>
+<li><strong>共享内存（Shared Memory）</strong>——工作组内线程共享的高速内存，就像共享黑板</li>
+<li><strong>同步屏障（Barrier）</strong>——确保所有线程到达同一点后再继续，就像集合哨</li>
+<li><strong>原子操作（Atomic Operation）</strong>——线程安全的读写操作，就像独木桥</li>
+<li><strong>工作组投票（Vote）</strong>——工作组内线程的集体决策，就像投票表决</li>
+<li><strong>子组（Subgroup）</strong>——更小的线程组，硬件级别优化</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>B1：工作组索引——施工队的组织结构</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：施工队的组织结构</strong></p>
+<p>想象你在《我的世界》里组织一个大型建筑工地：</p>
+<ul>
+<li><strong>全局ID</strong>：每个工人的唯一编号（0-4095）</li>
+<li><strong>工作组ID</strong>：施工队的编号（0-7）</li>
+<li><strong>本地ID</strong>：工人在施工队内的编号（0-511）</li>
+<li><strong>公式</strong>：全局ID = 工作组ID × 工作组大小 + 本地ID</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：地址系统</strong></p>
+<pre><code>// 全局地址
+let 全局地址 = vec3&lt;u32&gt;(
+    workgroup_id.x * workgroup_size.x + local_invocation_id.x,
+    workgroup_id.y * workgroup_size.y + local_invocation_id.y,
+    workgroup_id.z * workgroup_size.z + local_invocation_id.z
+);</code></pre>
+</div>
+
+<h3>B2：共享内存访问模式——共享黑板的使用规则</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：共享黑板的使用规则</strong></p>
+<ul>
+<li>所有工人（线程）都可以在黑板上写字</li>
+<li>但是同一时间只能有一个人写</li>
+<li>写完后要吹哨（同步屏障），确保所有人都看到了</li>
+<li>然后才能继续下一步工作</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：内存访问模式</strong></p>
+<pre><code>// 合作加载数据到共享内存
+fn 合作加载(
+    全局数据: array&lt;f32&gt;,
+    共享数据: array&lt;f32, 256&gt;,
+    线程索引: u32
+) {
+    // 每个线程加载一部分数据
+    共享数据[线程索引] = 全局数据[全局索引];
+    
+    // 等待所有线程加载完成
+    workgroupBarrier();
+    
+    // 现在所有线程都可以安全访问共享数据
+}</code></pre>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：工作组同步详解</h3>
+
+<pre><code>// 同步屏障
+workgroupBarrier();
+
+// 存储类
+var&lt;private&gt; 私有变量: f32;           // 每个线程私有
+var&lt;workgroup&gt; 共享变量: f32;         // 工作组内共享
+var&lt;storage, read_write&gt; 全局变量: f32; // 全局可读写
+var&lt;uniform&gt; 统一变量: f32;           // 全局只读
+
+// 内存可见性
+// 使用 storageClass 修饰符确保其他线程能看到修改
+
+// 同步屏障的作用：
+// 1. 确保所有线程都到达同一点
+// 2. 确保所有内存写入都可见
+// 3. 防止指令重排序</code></pre>
+
+<h3>C2：共享内存详解</h3>
+
+<pre><code>// 声明共享内存
+var&lt;workgroup&gt; 共享数据: array&lt;f32, 256&gt;;
+
+// 使用共享内存优化矩阵乘法
+@compute @workgroup_size(16, 16)
+fn matrixMultiply(
+    @builtin(global_invocation_id) global_id: vec3&lt;u32&gt;,
+    @builtin(local_invocation_id) local_id: vec3&lt;u32&gt;
+) {
+    // 1. 合作加载数据到共享内存
+    let 线程索引 = local_id.x + local_id.y * 16;
+    共享数据[线程索引] = 全局数据[全局索引];
+    
+    // 2. 同步，确保所有数据加载完成
+    workgroupBarrier();
+    
+    // 3. 使用共享内存进行计算（比全局内存快100倍）
+    let 结果 = 计算(共享数据);
+    
+    // 4. 写回全局内存
+    全局输出[全局索引] = 结果;
+}
+
+// 共享内存的好处：
+// 1. 速度极快（比全局内存快100倍）
+// 2. 带宽极高
+// 3. 工作组内所有线程都能访问
+
+// 共享内存的限制：
+// 1. 容量有限（通常16-64KB）
+// 2. 只能在工作组内共享
+// 3. 需要同步屏障确保数据一致性</code></pre>
+
+<h3>C3：原子操作详解</h3>
+
+<pre><code>// 原子变量
+var&lt;workgroup&gt; 原子计数器: atomic&lt;u32&gt;;
+
+// 原子操作
+let 旧值 = atomicLoad(&原子计数器);
+atomicStore(&原子计数器, 新值);
+let 新值 = atomicAdd(&原子计数器, 1);
+let 新值 = atomicMax(&原子计数器, 比较值);
+let 新值 = atomicMin(&原子计数器, 比较值);
+
+// 原子比较交换
+let 成功 = atomicCompareExchangeWeak(&原子计数器, 期望值, 新值);
+
+// 原子操作的特点：
+// 1. 线程安全：多个线程可以同时操作
+// 2. 不可分割：操作要么完全成功，要么完全失败
+// 3. 性能开销：比普通操作慢
+
+// 原子操作的使用场景：
+// 1. 计数器
+// 2. 最大值/最小值
+// 3. 标志位</code></pre>
+
+<h3>C4：工作组投票详解</h3>
+
+<pre><code>// 子组操作（需要WebGPU支持）
+let 所有线程都满足 = subgroupAll(条件);
+let 任意线程满足 = subgroupAny(条件);
+let 满足条件的数量 = subgroupBallot(条件);
+
+// 工作组投票（通过共享内存实现）
+var&lt;workgroup&gt; 投票结果: array&lt;bool, 256&gt;;
+投票结果[线程索引] = 条件;
+workgroupBarrier();
+// 统计投票结果
+
+// 工作组投票的使用场景：
+// 1. 条件判断：所有线程是否都满足某个条件
+// 2. 负载均衡：根据投票结果分配任务
+// 3. 优化：跳过不必要的计算</code></pre>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>练习1：实现直方图计算（使用原子操作）</h3>
+<p><strong>任务：</strong>使用原子操作实现直方图计算。</p>
+<pre><code>// 你的代码：
+// 1. 声明原子变量数组
+// 2. 每个线程处理一个像素
+// 3. 使用原子操作更新直方图
+
+// 提示：
+// - 使用 atomicAdd 更新计数器
+// - 使用 workgroupBarrier 同步线程</code></pre>
+<p><strong>预期结果：</strong>能够统计图像中每个亮度值的出现次数。</p>
+</div>
+
+<div class="exercise-box">
+<h3>练习2：优化矩阵乘法（使用共享内存）</h3>
+<p><strong>任务：</strong>使用共享内存优化矩阵乘法。</p>
+<pre><code>// 你的代码：
+// 1. 声明共享内存
+// 2. 合作加载数据到共享内存
+// 3. 使用共享内存进行计算
+
+// 提示：
+// - 使用 workgroupBarrier 同步线程
+// - 共享内存比全局内存快100倍</code></pre>
+<p><strong>预期结果：</strong>矩阵乘法的性能显著提升。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>共享内存优化</h3>
+
+<div class="analogy-box">
+<p><strong>类比：共享内存就像"快递中转站"</strong></p>
+<p>想象你在《我的世界》里送快递：</p>
+<ul>
+<li><strong>不好的做法</strong>：每个快递员都直接去仓库取货（慢）</li>
+<li><strong>好的做法</strong>：先把货集中到中转站，然后快递员从中转站取货（快）</li>
+</ul>
+</div>
+
+<pre><code>// 不好的写法：每个线程都访问全局内存
+for (var i = 0; i &lt; 1000; i++) {
+    结果 += 全局数据[i];  // 每次都访问慢速的全局内存
+}
+
+// 好的写法：先加载到共享内存
+var&lt;workgroup&gt; 共享数据: array&lt;f32, 256&gt;;
+共享数据[线程索引] = 全局数据[全局索引];
+workgroupBarrier();
+for (var i = 0; i &lt; 256; i++) {
+    结果 += 共享数据[i];  // 访问快速的共享内存
+}
+
+// 优化的好处：
+// 1. 减少全局内存访问
+// 2. 提高缓存命中率
+// 3. 提高内存带宽利用率</code></pre>
+
+<div class="tip-box">
+<p><strong>性能验证：</strong>在浏览器开发者工具（F12）的 Console 中，使用 <code>performance.now()</code> 测量代码执行时间，对比使用共享内存前后的性能差异。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："什么时候需要同步屏障？"</h3>
+
+<p>当你需要确保所有线程都完成了某个操作后才继续时，比如：</p>
+<ul>
+<li>加载数据到共享内存后</li>
+<li>修改共享数据后</li>
+<li>准备读取其他线程写入的数据前</li>
+</ul>
+
+<pre><code>// 示例：合作加载数据
+var&lt;workgroup&gt; 共享数据: array&lt;f32, 256&gt;;
+
+@compute @workgroup_size(256)
+fn computeMain(
+    @builtin(local_invocation_id) local_id: vec3&lt;u32&gt;
+) {
+    // 1. 每个线程加载一个数据
+    共享数据[local_id.x] = 全局数据[local_id.x];
+    
+    // 2. 同步，确保所有数据加载完成
+    workgroupBarrier();
+    
+    // 3. 现在可以安全访问共享数据
+    let 值 = 共享数据[255 - local_id.x];  // 访问其他线程加载的数据
+}</code></pre>
+
+<h3>卡壳点 2："共享内存和全局内存有什么区别？"</h3>
+
+<table>
+<tr><th>特性</th><th>共享内存</th><th>全局内存</th></tr>
+<tr><td>速度</td><td>极快（100倍）</td><td>慢</td></tr>
+<tr><td>容量</td><td>小（16-64KB）</td><td>大（GB级别）</td></tr>
+<tr><td>可见性</td><td>工作组内共享</td><td>全局可见</td></tr>
+<tr><td>同步</td><td>需要同步屏障</td><td>自动同步</td></tr>
+</table>
+
+<h3>卡壳点 3："原子操作为什么慢？"</h3>
+
+<p>原子操作需要确保线程安全，可能会导致：</p>
+<ul>
+<li>内存访问序列化</li>
+<li>缓存一致性开销</li>
+<li>等待其他线程</li>
+</ul>
+
+<pre><code>// 原子操作的性能影响
+// 1. 每个原子操作都需要锁
+// 2. 多个线程竞争同一个原子变量会严重影响性能
+// 3. 尽量减少原子操作的使用
+
+// 优化建议：
+// 1. 使用局部原子变量（减少竞争）
+// 2. 批量处理（减少原子操作次数）
+// 3. 使用更高效的算法（避免原子操作）</code></pre>
+
+<hr>
+
+<!-- 相关章节链接 -->
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong></p>
+<ul>
+<li>第12章：并行生成世界——计算着色器实战（计算着色器基础）</li>
+<li>第18章：终极实战——康威生命游戏（计算着色器应用）</li>
+<li>第22章：片元着色器深入——采样与混合（上一章）</li>
+<li>第24章：缓冲区类型详解——uniform/storage/vertex（下一章）</li>
+</ul>
+</div>
+
+<!-- 本章总结 -->
+<div class="nav-box" style="border-color: #3fb950;">
+<h3 style="color: #3fb950; margin-top: 0;">📝 本章总结</h3>
+<p>这一章我们深入学习了计算着色器的高级特性：</p>
+<ul>
+<li><strong>工作组同步</strong>：确保所有线程到达同一点后再继续</li>
+<li><strong>共享内存</strong>：工作组内线程共享的高速内存</li>
+<li><strong>原子操作</strong>：线程安全的读写操作</li>
+<li><strong>工作组投票</strong>：工作组内线程的集体决策</li>
+<li><strong>性能优化</strong>：使用共享内存减少全局内存访问</li>
+</ul>
+<p>这些知识将帮助你写出更高效的计算着色器。下一章我们将深入学习<strong>缓冲区类型</strong>的详细内容！</p>
+</div>
+
+</div>
+
+<!-- 回到顶部按钮 -->
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>
+window.addEventListener("scroll", function() {
+  document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none";
+});
+</script>
+
+<script src="js/common.js"></script>
+</body>
+</html>

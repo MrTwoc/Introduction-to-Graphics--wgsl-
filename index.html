@@ -221,7 +221,7 @@
     <span class="badge wgsl">WGSL</span>
     <span class="badge gpu">WebGPU</span>
     <span class="badge mc">《我的世界》类比</span>
-    <span class="badge">18 章 · 810 KB</span>
+    <span class="badge">24 章 · 810 KB</span>
     <span class="badge">互动演示</span>
   </div>
 </div>
@@ -395,8 +395,67 @@
   </li>
 </ul>
 
-<!-- 第四阶段：体素世界 -->
-<h3 style="color:#ffa657;">第四阶段：体素世界（第 11-14 章）</h3>
+<!-- 第四阶段：WGSL着色器深入 -->
+<h3 style="color:#e3b341;">第四阶段：WGSL着色器深入（第 20-25 章）</h3>
+<ul class="chapter-list">
+  <li>
+    <span class="ch-num">20</span>
+    <div class="ch-info">
+      <div class="ch-title">WGSL类型系统与语法进阶</div>
+      <div class="ch-desc">标量/向量/矩阵类型 · 结构体与数组 · 函数定义 · 控制流（if/for/switch）</div>
+      <div class="ch-tags"><span class="ch-tag new">类型系统</span><span class="ch-tag">struct</span><span class="ch-tag">array</span></div>
+    </div>
+    <a class="ch-link" href="chapter20.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">21</span>
+    <div class="ch-info">
+      <div class="ch-title">顶点着色器深入——属性与插值</div>
+      <div class="ch-desc">顶点属性详解 · 插值机制（重心坐标）· 实例化渲染进阶 · 透视校正</div>
+      <div class="ch-tags"><span class="ch-tag">@vertex</span><span class="ch-tag">插值</span><span class="ch-tag">Instancing</span></div>
+    </div>
+    <a class="ch-link" href="chapter21.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">22</span>
+    <div class="ch-info">
+      <div class="ch-title">片元着色器深入——采样与混合</div>
+      <div class="ch-desc">纹理采样进阶 · 纹理过滤模式 · 颜色混合公式 · 多渲染目标（MRT）</div>
+      <div class="ch-tags"><span class="ch-tag">@fragment</span><span class="ch-tag">采样器</span><span class="ch-tag">混合</span></div>
+    </div>
+    <a class="ch-link" href="chapter22.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">23</span>
+    <div class="ch-info">
+      <div class="ch-title">计算着色器进阶——工作组与共享内存</div>
+      <div class="ch-desc">工作组同步屏障 · 共享内存优化 · 原子操作 · 子组投票</div>
+      <div class="ch-tags"><span class="ch-tag">@compute</span><span class="ch-tag">共享内存</span><span class="ch-tag">原子操作</span></div>
+    </div>
+    <a class="ch-link" href="chapter23.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">24</span>
+    <div class="ch-info">
+      <div class="ch-title">缓冲区类型详解——uniform/storage/vertex</div>
+      <div class="ch-desc">缓冲区类型全景图 · 绑定组与绑定布局 · 动态偏移 · 缓冲区合并优化</div>
+      <div class="ch-tags"><span class="ch-tag">Uniform</span><span class="ch-tag">Storage</span><span class="ch-tag">Bind Group</span></div>
+    </div>
+    <a class="ch-link" href="chapter24.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">25</span>
+    <div class="ch-info">
+      <div class="ch-title">着色器调试与性能分析</div>
+      <div class="ch-desc">WGSL常见错误 · 浏览器调试工具 · GPU性能分析 · 优化策略</div>
+      <div class="ch-tags"><span class="ch-tag">调试</span><span class="ch-tag">性能</span><span class="ch-tag">优化</span></div>
+    </div>
+    <a class="ch-link" href="chapter25.html">打开 →</a>
+  </li>
+</ul>
+
+<!-- 第五阶段：体素世界 -->
+<h3 style="color:#ffa657;">第五阶段：体素世界（第 11-14 章）</h3>
 <ul class="chapter-list">
   <li>
     <span class="ch-num">11</span>
@@ -496,9 +555,10 @@
   <tr><td>🟢 基础入门</td><td>第 1-4 章</td><td>坐标、WGSL 语法、着色器概念</td><td>2-3 小时</td></tr>
   <tr><td>🔵 3D 基础</td><td>第 5-7 章</td><td>立方体、矩阵旋转、颜色</td><td>2-3 小时</td></tr>
   <tr><td>🟣 进阶工具</td><td>第 8-10 章</td><td>WESL、纹理采样、纹理图集</td><td>2-3 小时</td></tr>
+  <tr><td>🟡 WGSL着色器深入</td><td>第 20-25 章</td><td>类型系统、顶点/片元/计算着色器深入、缓冲区、调试优化</td><td>4-5 小时</td></tr>
   <tr><td>🟠 体素世界</td><td>第 11-14 章</td><td>区块、计算着色器、批量渲染、实例化</td><td>3-4 小时</td></tr>
   <tr><td>🔴 光照与优化</td><td>第 15-17 章</td><td>法线光照、Early-Z、Hi-Z</td><td>2-3 小时</td></tr>
-  <tr><td>⚪ 终极实战</td><td>第 18 章</td><td>计算着色器完整项目、生命游戏</td><td>1-2 小时</td></tr>
+  <tr><td>⚪ 终极实战</td><td>第 18-19 章</td><td>计算着色器完整项目、生命游戏、门格海绵</td><td>2-3 小时</td></tr>
 </table>
 
 <!-- ===== 课程涵盖的技术 ===== -->
@@ -506,7 +566,7 @@
 
 <table>
   <tr><th>技术</th><th>角色</th><th>出现章节</th></tr>
-  <tr><td><strong>WGSL</strong>（WebGPU Shading Language）</td><td>GPU 着色器语言（全书主线）</td><td>第 2-18 章</td></tr>
+  <tr><td><strong>WGSL</strong>（WebGPU Shading Language）</td><td>GPU 着色器语言（全书主线）</td><td>第 2-25 章</td></tr>
   <tr><td><strong>JavaScript</strong></td><td>CPU 端控制与数据准备</td><td>第 1-18 章</td></tr>
   <tr><td><strong>WebGPU API</strong></td><td>浏览器 GPU 接口</td><td>第 2-18 章</td></tr>
   <tr><td><strong>WESL</strong>（WGSL 超集）</td><td>调试宏、条件编译、模块导入</td><td>第 8 章</td></tr>
@@ -668,7 +728,7 @@
 <hr>
 
 <div style="text-align:center; color:#8b949e; margin-top:48px;">
-  <p>⛏️ 《体素世界的光影之旅》 · 全书 18 章 · 810 KB · 双击 HTML 即可学习</p>
+  <p>⛏️ 《体素世界的光影之旅》 · 全书 24 章 · 810 KB · 双击 HTML 即可学习</p>
   <p style="font-size:14px;">技术栈：WebGPU + WGSL + JavaScript · 类比锚点：《我的世界》</p>
 </div>
 

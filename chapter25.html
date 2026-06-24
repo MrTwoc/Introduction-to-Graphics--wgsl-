@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第25章：着色器调试与性能分析 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<style>
+  /* ===== 页面整体样式 ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #09090b;
+    color: #d4d4d8;
+    line-height: 1.85;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
+
+  /* ===== 左侧固定导航栏 ===== */
+  .sidebar-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 100vh;
+    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
+    border-right: 1px solid #1e1e22;
+    overflow-y: auto;
+    z-index: 50;
+    padding: 24px 0;
+  }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
+
+  .nav-header {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid #1e1e22;
+    margin-bottom: 16px;
+  }
+  .nav-header h2 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fafafa;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0 0 4px 0;
+    border: none;
+    padding: 0;
+  }
+  .nav-header p {
+    font-size: 12px;
+    color: #52525b;
+    margin: 0;
+  }
+
+  .nav-list {
+    list-style: none;
+    padding: 0 8px;
+  }
+  .nav-item {
+    margin-bottom: 2px;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #71717a;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    line-height: 1.4;
+  }
+  .nav-link:hover {
+    background: rgba(59,130,246,0.08);
+    color: #d4d4d8;
+  }
+  .nav-link.active {
+    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
+    color: #93c5fd;
+    font-weight: 600;
+  }
+  .nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+    border-radius: 0 2px 2px 0;
+  }
+  .nav-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #1e1e22;
+    color: #52525b;
+    flex-shrink: 0;
+  }
+  .nav-link.active .nav-num {
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    color: #fff;
+  }
+  .nav-section {
+    padding: 16px 20px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #3f3f46;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ===== 响应式调整 ===== */
+  @media (max-width: 1200px) {
+    .container { margin-left: 280px; margin-right: 24px; }
+  }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav">
+  <div class="nav-header">
+    <h2>📚 课程目录</h2>
+    <p>体素世界的光影之旅</p>
+  </div>
+  <div class="nav-section">📖 开篇</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
+  </ul>
+  <div class="nav-section">🟢 基础入门</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
+    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
+    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
+    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
+  </ul>
+  <div class="nav-section">🔵 3D 基础</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
+    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
+    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
+  </ul>
+  <div class="nav-section">🟣 进阶工具</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
+    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
+    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
+  </ul>
+  <div class="nav-section">🟡 WGSL着色器深入</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
+    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
+    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
+    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
+    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
+    <li class="nav-item"><a href="chapter25.html" class="nav-link active"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
+  </ul>
+  <div class="nav-section">🟠 体素世界</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
+    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
+    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
+    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
+  </ul>
+  <div class="nav-section">🔴 光照与优化</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
+    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
+    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
+  </ul>
+  <div class="nav-section">⚪ 终极实战</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
+    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
+    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
+  </ul>
+</nav>
+
+<div class="container">
+
+<h1>第25章：着色器调试与性能分析</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第24章中，我们系统性地学习了缓冲区类型——Uniform、Storage、顶点、索引缓冲区，以及绑定组和动态偏移。现在，我们要学习如何<strong>调试和优化</strong>着色器。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章是<strong>着色器调试与性能分析</strong>——我们要掌握WGSL着色器的调试技巧和性能分析方法，包括：</p>
+<ol>
+<li>WGSL常见错误——类型不匹配、未初始化、缓冲区越界等</li>
+<li>调试技巧——使用输出颜色调试、浏览器开发者工具</li>
+<li>性能分析——测量帧率、Draw Call、GPU时间</li>
+<li>优化策略——减少Draw Call、减少顶点、减少片元着色器开销</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>着色器调试</strong>——查找和修复着色器代码中的错误</li>
+<li><strong>性能分析</strong>——测量和优化着色器的执行效率</li>
+<li><strong>GPU调试工具</strong>——浏览器提供的着色器调试功能</li>
+<li><strong>帧率（FPS）</strong>——每秒渲染的帧数，衡量流畅度</li>
+<li><strong>Draw Call</strong>——CPU发送给GPU的绘制命令</li>
+<li><strong>GPU时间</strong>——GPU执行着色器所花费的时间</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>B1：性能指标——汽车的速度表</h3>
+
+<div class="analogy-box">
+<p><strong>类比：汽车的速度表</strong></p>
+<p>想象你在《我的世界》里开车：</p>
+<ul>
+<li><strong>帧率（FPS）</strong>：汽车的速度，60FPS是高速公路，30FPS是城市道路</li>
+<li><strong>Draw Call</strong>：红绿灯的数量，越多越慢</li>
+<li><strong>GPU时间</strong>：发动机的工作时间，越长越耗油</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比：性能公式</strong></p>
+<pre><code>// 性能公式
+渲染时间 = Draw Call数量 × 每个Draw Call的时间 + 其他开销
+帧率 = 1000 / 渲染时间（毫秒）
+
+// 举例：
+// - 60FPS = 1000 / 16.67毫秒
+// - 30FPS = 1000 / 33.33毫秒
+// - 15FPS = 1000 / 66.67毫秒</code></pre>
+</div>
+
+<h3>B2：性能分析工具——医生的诊断工具</h3>
+
+<div class="analogy-box">
+<p><strong>类比：医生的诊断工具</strong></p>
+<ul>
+<li><strong>听诊器</strong>：Console.log，听基本的声音</li>
+<li><strong>X光机</strong>：浏览器开发者工具，看内部结构</li>
+<li><strong>CT扫描</strong>：GPU性能分析工具，看详细情况</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比：浏览器开发者工具</strong></p>
+<pre><code>// Chrome DevTools
+// 1. Performance面板：录制性能分析
+// 2. Memory面板：查看内存使用
+// 3. Console面板：查看日志和错误</code></pre>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：WGSL常见错误</h3>
+
+<pre><code>// 错误1：类型不匹配
+let a: f32 = 1;        // 错误：1是整数，不是浮点数
+let a: f32 = 1.0;      // 正确：1.0是浮点数
+
+// 错误2：未初始化的变量
+var a: f32;            // 错误：变量未初始化
+var a: f32 = 0.0;      // 正确：初始化为0.0
+
+// 错误3：缓冲区越界
+let value = 数据[索引]; // 如果索引 >= 数组长度，会越界
+
+// 错误4：除以零
+let result = a / b;    // 如果b是0，会出错
+
+// 错误5：类型转换错误
+let a: i32 = 1.0;      // 错误：不能直接将f32赋值给i32
+let a: i32 = i32(1.0); // 正确：使用类型转换
+
+// 错误6：函数参数类型不匹配
+fn 计算(a: f32, b: f32) -> f32 { return a + b; }
+let 结果 = 计算(1, 2);  // 错误：1和2是整数，不是f32
+let 结果 = 计算(1.0, 2.0);  // 正确：1.0和2.0是f32</code></pre>
+
+<h3>C2：调试技巧</h3>
+
+<pre><code>// 技巧1：使用输出颜色调试
+@fragment
+fn fragmentMain() -> @location(0) vec4&lt;f32&gt; {
+    // 调试：把变量值映射到颜色
+    let debugColor = vec4&lt;f32&gt;(
+        f32(变量1) / 255.0,  // 红色通道
+        f32(变量2) / 255.0,  // 绿色通道
+        f32(变量3) / 255.0,  // 蓝色通道
+        1.0
+    );
+    return debugColor;
+}
+
+// 技巧2：使用深度测试调试
+let depth = 输入.位置.z / 输入.位置.w;
+return vec4&lt;f32&gt;(depth, depth, depth, 1.0);
+
+// 技巧3：使用法线调试
+return vec4&lt;f32&gt;(输入.法线 * 0.5 + 0.5, 1.0);
+
+// 技巧4：使用UV坐标调试
+return vec4&lt;f32&gt;(输入.UV, 0.0, 1.0);
+
+// 技巧5：使用光照调试
+let 光照 = dot(输入.法线, vec3&lt;f32&gt;(0.0, 1.0, 0.0));
+return vec4&lt;f32&gt;(光照, 光照, 光照, 1.0);</code></pre>
+
+<h3>C3：浏览器开发者工具</h3>
+
+<pre><code>// 1. 打开Chrome DevTools（F12）
+// 2. 使用Console面板查看错误
+console.log("着色器编译错误:", error);
+
+// 3. 使用Performance面板录制性能
+performance.mark("开始渲染");
+// ... 渲染代码 ...
+performance.mark("结束渲染");
+performance.measure("渲染时间", "开始渲染", "结束渲染");
+
+// 4. 使用Memory面板查看内存使用
+console.log("缓冲区内存:", buffer.size);
+
+// 5. 使用Console查看WebGPU错误
+device.addEventListener("uncapturederror", (event) => {
+    console.error("WebGPU错误:", event.error);
+});
+
+// 6. 使用Console查看着色器编译信息
+const compilationInfo = await shaderModule.getCompilationInfo();
+for (const message of compilationInfo.messages) {
+    console.log(`${message.type}: ${message.message}`);
+}</code></pre>
+
+<h3>C4：性能分析</h3>
+
+<pre><code>// 测量帧率
+let frameCount = 0;
+let lastTime = performance.now();
+
+function measureFPS() {
+    frameCount++;
+    const currentTime = performance.now();
+    if (currentTime - lastTime >= 1000) {
+        console.log("FPS:", frameCount);
+        frameCount = 0;
+        lastTime = currentTime;
+    }
+    requestAnimationFrame(measureFPS);
+}
+
+// 测量Draw Call
+console.log("Draw Call数量:", drawCallCount);
+
+// 测量GPU时间
+const start = performance.now();
+// ... 渲染代码 ...
+const end = performance.now();
+console.log("渲染时间:", end - start, "毫秒");
+
+// 测量缓冲区内存
+console.log("缓冲区内存:", buffer.size, "字节");
+
+// 测量纹理内存
+console.log("纹理内存:", texture.width * texture.height * 4, "字节");</code></pre>
+
+<h3>C5：优化策略</h3>
+
+<pre><code>// 策略1：减少Draw Call
+// 使用实例化渲染
+// 合并小物体
+// 使用纹理图集
+
+// 策略2：减少顶点数量
+// 使用LOD（细节层次）
+// 使用索引缓冲区
+// 压缩顶点数据
+
+// 策略3：减少片元着色器开销
+// 使用Early-Z
+// 简化光照计算
+// 使用纹理代替计算
+
+// 策略4：减少内存带宽
+// 使用纹理压缩
+// 使用Mipmap
+// 减少缓冲区切换
+
+// 策略5：使用计算着色器
+// 将计算任务从CPU移到GPU
+// 使用并行计算
+// 使用共享内存优化</code></pre>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>练习1：修复一个有错误的着色器</h3>
+<p><strong>任务：</strong>修复以下着色器代码中的错误。</p>
+<pre><code>// 你的代码：
+// 找出并修复以下代码中的错误
+
+struct 顶点输入 {
+    @location(0) 位置: vec3&lt;f32&gt;,
+    @location(1) 颜色: vec3&lt;f32&gt;,
+}
+
+struct 顶点输出 {
+    @builtin(position) 位置: vec4&lt;f32&gt;,
+    @location(0) 颜色: vec3&lt;f32&gt;,
+}
+
+@vertex
+fn vertexMain(输入: 顶点输入) -> 顶点输出 {
+    var 输出: 顶点输出;
+    输出.位置 = vec4&lt;f32&gt;(输入.位置, 1.0);
+    输出.颜色 = 输入.颜色;
+    return 输出;
+}
+
+@fragment
+fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
+    // 错误：这里有问题
+    return vec4&lt;f32&gt;(输入.颜色, 1.0);
+}
+
+// 提示：
+// 1. 检查类型是否匹配
+// 2. 检查变量是否初始化
+// 3. 检查函数参数是否正确</code></pre>
+<p><strong>预期结果：</strong>能够找出并修复着色器代码中的错误。</p>
+</div>
+
+<div class="exercise-box">
+<h3>练习2：优化一个性能较差的着色器</h3>
+<p><strong>任务：</strong>优化以下着色器代码，提高性能。</p>
+<pre><code>// 你的代码：
+// 优化以下着色器代码
+
+@fragment
+fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
+    // 性能较差的代码
+    var 颜色 = vec4&lt;f32&gt;(0.0, 0.0, 0.0, 1.0);
+    
+    for (var i = 0; i &lt; 1000; i++) {
+        颜色 += vec4&lt;f32&gt;(0.001, 0.001, 0.001, 0.0);
+    }
+    
+    return 颜色;
+}
+
+// 提示：
+// 1. 减少循环次数
+// 2. 使用更简单的计算
+// 3. 使用纹理代替计算</code></pre>
+<p><strong>预期结果：</strong>能够优化着色器代码，提高性能。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>着色器预编译</h3>
+
+<div class="analogy-box">
+<p><strong>类比：预编译就像"提前准备"</strong></p>
+<p>想象你在《我的世界》里做饭：</p>
+<ul>
+<li><strong>不好的做法</strong>：每次做饭都重新准备食材（慢）</li>
+<li><strong>好的做法</strong>：提前准备好食材，做饭时直接使用（快）</li>
+</ul>
+</div>
+
+<pre><code>// 预编译着色器
+const shaderModule = device.createShaderModule({
+    code: shaderCode
+});
+
+// 缓存编译结果
+const compiledShader = await shaderModule.getCompilationInfo();
+
+// 重用编译结果
+const pipeline = device.createRenderPipeline({
+    vertex: { module: shaderModule },
+    fragment: { module: shaderModule }
+});
+
+// 预编译的好处：
+// 1. 减少运行时编译开销
+// 2. 提高启动速度
+// 3. 减少卡顿
+
+// 预编译的注意事项：
+// 1. 需要提前知道着色器代码
+// 2. 需要足够的内存
+// 3. 需要处理编译错误</code></pre>
+
+<div class="tip-box">
+<p><strong>性能验证：</strong>在浏览器开发者工具（F12）的 Console 中，使用 <code>performance.now()</code> 测量着色器编译时间，对比预编译前后的差异。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："如何查看着色器的编译错误？"</h3>
+
+<p>有几种方法：</p>
+<ol>
+<li>打开Chrome DevTools（F12），查看Console面板的错误信息</li>
+<li>使用<code>shaderModule.getCompilationInfo()</code>获取详细错误</li>
+<li>使用WebGPU Inspector扩展查看着色器状态</li>
+</ol>
+
+<pre><code>// 方法1：查看Console错误
+// 在Chrome DevTools中查看红色错误信息
+
+// 方法2：获取编译信息
+const compilationInfo = await shaderModule.getCompilationInfo();
+for (const message of compilationInfo.messages) {
+    console.log(`${message.type}: ${message.message}`);
+    console.log(`行号: ${message.lineNum}`);
+    console.log(`列号: ${message.linePos}`);
+}
+
+// 方法3：使用WebGPU Inspector
+// 安装Chrome扩展：WebGPU Inspector
+// 在扩展中查看着色器的编译状态和错误信息</code></pre>
+
+<h3>卡壳点 2："如何测量着色器的性能？"</h3>
+
+<p>有几种方法：</p>
+<ol>
+<li>使用<code>performance.now()</code>测量CPU时间</li>
+<li>使用浏览器开发者工具的Performance面板</li>
+<li>使用GPU性能分析工具（如RenderDoc）</li>
+</ol>
+
+<pre><code>// 方法1：测量CPU时间
+const start = performance.now();
+// ... 渲染代码 ...
+const end = performance.now();
+console.log("渲染时间:", end - start, "毫秒");
+
+// 方法2：使用Performance面板
+// 1. 打开Chrome DevTools
+// 2. 切换到Performance面板
+// 3. 点击录制按钮
+// 4. 执行渲染操作
+// 5. 停止录制
+// 6. 查看性能分析结果
+
+// 方法3：使用RenderDoc
+// 1. 下载并安装RenderDoc
+// 2. 捕获GPU帧
+// 3. 分析着色器性能
+// 4. 查看GPU时间</code></pre>
+
+<h3>卡壳点 3："为什么我的着色器很慢？"</h3>
+
+<p>可能的原因：</p>
+<ol>
+<li>Draw Call太多（使用实例化渲染）</li>
+<li>顶点太多（使用LOD）</li>
+<li>片元着色器太复杂（简化计算）</li>
+<li>内存带宽不足（使用纹理压缩）</li>
+</ol>
+
+<pre><code>// 诊断步骤：
+// 1. 测量Draw Call数量
+console.log("Draw Call数量:", drawCallCount);
+
+// 2. 测量顶点数量
+console.log("顶点数量:", vertexCount);
+
+// 3. 测量片元着色器复杂度
+// 检查循环次数、纹理采样次数、数学运算次数
+
+// 4. 测量内存带宽
+console.log("缓冲区内存:", buffer.size);
+console.log("纹理内存:", texture.width * texture.height * 4);
+
+// 优化建议：
+// 1. 使用实例化渲染减少Draw Call
+// 2. 使用LOD减少顶点数量
+// 3. 简化片元着色器计算
+// 4. 使用纹理压缩减少内存带宽</code></pre>
+
+<hr>
+
+<!-- 相关章节链接 -->
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong></p>
+<ul>
+<li>第2章：初识WGSL——绘制第一个彩色三角形（着色器基础）</li>
+<li>第4章：着色器家族三兄弟（着色器概念）</li>
+<li>第24章：缓冲区类型详解——uniform/storage/vertex（上一章）</li>
+</ul>
+</div>
+
+<!-- 本章总结 -->
+<div class="nav-box" style="border-color: #3fb950;">
+<h3 style="color: #3fb950; margin-top: 0;">📝 本章总结</h3>
+<p>这一章我们学习了着色器调试与性能分析：</p>
+<ul>
+<li><strong>WGSL常见错误</strong>：类型不匹配、未初始化、缓冲区越界等</li>
+<li><strong>调试技巧</strong>：使用输出颜色调试、浏览器开发者工具</li>
+<li><strong>性能分析</strong>：测量帧率、Draw Call、GPU时间</li>
+<li><strong>优化策略</strong>：减少Draw Call、减少顶点、减少片元着色器开销</li>
+<li><strong>着色器预编译</strong>：减少运行时编译开销</li>
+</ul>
+<p>这些知识将帮助你调试和优化着色器，提高渲染性能。恭喜你完成了<strong>WGSL着色器深入</strong>阶段的所有章节！</p>
+</div>
+
+<!-- 阶段完成提示 -->
+<div class="nav-box" style="border-color: #58a6ff;">
+<h3 style="color: #58a6ff; margin-top: 0;">🎉 恭喜完成WGSL着色器深入阶段！</h3>
+<p>你已经完成了<strong>🟡 WGSL着色器深入</strong>阶段的所有6个章节：</p>
+<ul>
+<li>第20章：WGSL类型系统与语法进阶</li>
+<li>第21章：顶点着色器深入——属性与插值</li>
+<li>第22章：片元着色器深入——采样与混合</li>
+<li>第23章：计算着色器进阶——工作组与共享内存</li>
+<li>第24章：缓冲区类型详解——uniform/storage/vertex</li>
+<li>第25章：着色器调试与性能分析</li>
+</ul>
+<p>现在你已经掌握了WGSL着色器的完整知识体系，可以继续学习<strong>🟠 体素世界</strong>阶段，将这些知识应用到实际项目中！</p>
+</div>
+
+</div>
+
+<!-- 回到顶部按钮 -->
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>
+window.addEventListener("scroll", function() {
+  document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none";
+});
+</script>
+
+<script src="js/common.js"></script>
+</body>
+</html>

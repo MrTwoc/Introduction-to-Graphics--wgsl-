@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第24章：缓冲区类型详解——uniform/storage/vertex — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<style>
+  /* ===== 页面整体样式 ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #09090b;
+    color: #d4d4d8;
+    line-height: 1.85;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
+
+  /* ===== 左侧固定导航栏 ===== */
+  .sidebar-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 100vh;
+    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
+    border-right: 1px solid #1e1e22;
+    overflow-y: auto;
+    z-index: 50;
+    padding: 24px 0;
+  }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
+
+  .nav-header {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid #1e1e22;
+    margin-bottom: 16px;
+  }
+  .nav-header h2 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fafafa;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0 0 4px 0;
+    border: none;
+    padding: 0;
+  }
+  .nav-header p {
+    font-size: 12px;
+    color: #52525b;
+    margin: 0;
+  }
+
+  .nav-list {
+    list-style: none;
+    padding: 0 8px;
+  }
+  .nav-item {
+    margin-bottom: 2px;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #71717a;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    line-height: 1.4;
+  }
+  .nav-link:hover {
+    background: rgba(59,130,246,0.08);
+    color: #d4d4d8;
+  }
+  .nav-link.active {
+    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
+    color: #93c5fd;
+    font-weight: 600;
+  }
+  .nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+    border-radius: 0 2px 2px 0;
+  }
+  .nav-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #1e1e22;
+    color: #52525b;
+    flex-shrink: 0;
+  }
+  .nav-link.active .nav-num {
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    color: #fff;
+  }
+  .nav-section {
+    padding: 16px 20px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #3f3f46;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ===== 响应式调整 ===== */
+  @media (max-width: 1200px) {
+    .container { margin-left: 280px; margin-right: 24px; }
+  }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav">
+  <div class="nav-header">
+    <h2>📚 课程目录</h2>
+    <p>体素世界的光影之旅</p>
+  </div>
+  <div class="nav-section">📖 开篇</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
+  </ul>
+  <div class="nav-section">🟢 基础入门</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
+    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
+    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
+    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
+  </ul>
+  <div class="nav-section">🔵 3D 基础</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
+    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
+    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
+  </ul>
+  <div class="nav-section">🟣 进阶工具</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
+    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
+    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
+  </ul>
+  <div class="nav-section">🟡 WGSL着色器深入</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
+    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
+    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
+    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
+    <li class="nav-item"><a href="chapter24.html" class="nav-link active"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
+    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
+  </ul>
+  <div class="nav-section">🟠 体素世界</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
+    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
+    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
+    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
+  </ul>
+  <div class="nav-section">🔴 光照与优化</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
+    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
+    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
+  </ul>
+  <div class="nav-section">⚪ 终极实战</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
+    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
+    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
+  </ul>
+</nav>
+
+<div class="container">
+
+<h1>第24章：缓冲区类型详解——uniform/storage/vertex</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第23章中，我们深入学习了计算着色器的高级特性——工作组同步、共享内存、原子操作等。现在，我们要系统性地学习<strong>缓冲区类型</strong>。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章是<strong>缓冲区类型详解</strong>——我们要掌握WebGPU中所有缓冲区类型的特点、用途和最佳实践，包括：</p>
+<ol>
+<li>缓冲区类型全景图——uniform、storage、vertex、index</li>
+<li>绑定组与绑定布局——如何组织缓冲区</li>
+<li>动态偏移——在运行时改变缓冲区的起始位置</li>
+<li>缓冲区合并优化——减少绑定组切换</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>Uniform缓冲区</strong>——存储全局只读数据，就像公告板</li>
+<li><strong>Storage缓冲区</strong>——存储大量可读写数据，就像仓库</li>
+<li><strong>顶点缓冲区</strong>——存储顶点数据，就像建筑图纸</li>
+<li><strong>索引缓冲区</strong>——存储顶点索引，就像连接说明书</li>
+<li><strong>绑定组（Bind Group）</strong>——把多个缓冲区打包在一起</li>
+<li><strong>绑定布局（Bind Group Layout）</strong>——描述缓冲区的格式</li>
+<li><strong>动态偏移（Dynamic Offset）</strong>——在运行时改变缓冲区的起始位置</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>B1：缓冲区内存布局——快递包裹的打包方式</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：快递包裹的打包方式</strong></p>
+<p>想象你在《我的世界》里寄快递：</p>
+<ul>
+<li><strong>Uniform缓冲区</strong>：小包裹，装重要文件（变换矩阵、光照参数）</li>
+<li><strong>Storage缓冲区</strong>：大箱子，装大量货物（粒子系统、地形数据）</li>
+<li><strong>顶点缓冲区</strong>：图纸卷，装建筑图纸（顶点位置、颜色）</li>
+<li><strong>索引缓冲区</strong>：连接件，装连接说明（三角形索引）</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：数据对齐就像"停车位"</strong></p>
+<pre><code>// 数据对齐规则
+struct 数据 {
+    a: f32,    // 4字节，对齐到4字节边界
+    b: vec3&lt;f32&gt;,  // 12字节，对齐到16字节边界（因为vec3是16字节对齐）
+    c: f32,    // 4字节
+}
+// 实际内存布局：a(4) + 填充(12) + b(16) + c(4) = 36字节</code></pre>
+</div>
+
+<h3>B2：绑定组概念——工具箱的组织</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：工具箱的组织</strong></p>
+<p>想象你在《我的世界》里组织工具箱：</p>
+<ul>
+<li><strong>绑定组</strong>：一个工具箱，里面放了多种工具</li>
+<li><strong>绑定布局</strong>：工具箱的说明书，描述每个工具的位置</li>
+<li><strong>绑定</strong>：把工具放进工具箱的操作</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：缓冲区绑定示例</strong></p>
+<pre><code>// 绑定组布局
+let 绑定组布局 = device.createBindGroupLayout({
+    entries: [
+        { binding: 0, visibility: VERTEX | FRAGMENT, buffer: { type: "uniform" } },
+        { binding: 1, visibility: FRAGMENT, texture: {} },
+        { binding: 2, visibility: FRAGMENT, sampler: {} },
+    ]
+});
+
+// 绑定组
+let 绑定组 = device.createBindGroup({
+    layout: 绑定组布局,
+    entries: [
+        { binding: 0, resource: { buffer: uniformBuffer } },
+        { binding: 1, resource: textureView },
+        { binding: 2, resource: sampler },
+    ]
+});</code></pre>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：缓冲区类型全景图</h3>
+
+<pre><code>// 缓冲区类型对比
+let 对比表 = `
+| 类型 | 大小限制 | 读写权限 | 用途 |
+|------|----------|----------|------|
+| uniform | 64KB | 只读 | 变换矩阵、光照参数 |
+| storage | 无限 | 可读写 | 粒子系统、地形数据 |
+| vertex | 无限 | 只读 | 顶点位置、颜色 |
+| index | 无限 | 只读 | 三角形索引 |
+`;</code></pre>
+
+<h3>C2：Uniform缓冲区详解</h3>
+
+<pre><code>// 创建Uniform缓冲区
+let uniformBuffer = device.createBuffer({
+    size: 256,  // 256字节
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+});
+
+// 在着色器中使用
+@group(0) @binding(0)
+var&lt;uniform&gt; 变换矩阵: mat4x4&lt;f32&gt;;
+
+@group(0) @binding(1)
+var&lt;uniform&gt; 光照参数: vec4&lt;f32&gt;;
+
+// 动态偏移
+let 动态偏移 = 256;  // 偏移256字节
+renderPass.setBindGroup(0, 绑定组, [动态偏移]);
+
+// Uniform缓冲区的特点：
+// 1. 大小限制：64KB
+// 2. 只读：不能写入
+// 3. 高速：访问速度快
+// 4. 全局：所有着色器都能访问</code></pre>
+
+<h3>C3：Storage缓冲区详解</h3>
+
+<pre><code>// 创建Storage缓冲区
+let storageBuffer = device.createBuffer({
+    size: 1024 * 1024,  // 1MB
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+});
+
+// 在着色器中使用
+@group(0) @binding(0)
+var&lt;storage, read&gt; 只读数据: array&lt;f32&gt;;
+
+@group(0) @binding(1)
+var&lt;storage, read_write&gt; 可读写数据: array&lt;f32&gt;;
+
+// 结构化数据
+struct 粒子 {
+    位置: vec3&lt;f32&gt;,
+    速度: vec3&lt;f32&gt;,
+    颜色: vec4&lt;f32&gt;,
+}
+
+@group(0) @binding(2)
+var&lt;storage, read_write&gt; 粒子系统: array&lt;粒子&gt;;
+
+// Storage缓冲区的特点：
+// 1. 大小限制：无限制
+// 2. 可读写：可以读取和写入
+// 3. 大容量：可以存储大量数据
+// 4. 速度：比Uniform慢</code></pre>
+
+<h3>C4：顶点与索引缓冲区详解</h3>
+
+<pre><code>// 顶点缓冲区布局
+let 顶点布局 = {
+    arrayStride: 32,  // 每个顶点32字节
+    attributes: [
+        { shaderLocation: 0, offset: 0, format: "float32x3" },   // 位置
+        { shaderLocation: 1, offset: 12, format: "float32x3" },  // 法线
+        { shaderLocation: 2, offset: 24, format: "float32x2" },  // UV
+    ]
+};
+
+// 索引缓冲区
+let indexBuffer = device.createBuffer({
+    size: 1024 * 2,  // 1024个索引，每个2字节
+    usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
+});
+
+// 使用索引缓冲区
+renderPass.setIndexBuffer(indexBuffer, "uint16");
+renderPass.drawIndexed(1024);  // 绘制1024个索引
+
+// 顶点缓冲区的特点：
+// 1. 存储顶点数据
+// 2. 只读
+// 3. 高速访问
+
+// 索引缓冲区的特点：
+// 1. 存储顶点索引
+// 2. 只读
+// 3. 减少重复数据</code></pre>
+
+<h3>C5：绑定组最佳实践</h3>
+
+<pre><code>// 1. 按更新频率分组
+// 组0：每帧更新（变换矩阵）
+// 组1：每个材质更新（纹理、采样器）
+// 组2：每个物体更新（物体特定数据）
+
+// 2. 使用动态偏移减少绑定组数量
+let 动态Uniform缓冲区 = device.createBuffer({
+    size: 256 * 100,  // 100个物体的变换矩阵
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+});
+
+// 3. 合并小缓冲区
+let 合并缓冲区 = device.createBuffer({
+    size: 256 + 64 + 32,  // 多个小缓冲区合并
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+});
+
+// 最佳实践的好处：
+// 1. 减少绑定组切换
+// 2. 提高缓存命中率
+// 3. 提高渲染性能</code></pre>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>练习1：创建一个包含多种缓冲区类型的绑定组</h3>
+<p><strong>任务：</strong>创建一个绑定组，包含Uniform、Storage和纹理缓冲区。</p>
+<pre><code>// 你的代码：
+// 1. 创建绑定组布局
+// 2. 创建各种缓冲区
+// 3. 创建绑定组
+
+// 提示：
+// - 使用不同的binding编号
+// - 指定正确的visibility
+// - 使用正确的缓冲区类型</code></pre>
+<p><strong>预期结果：</strong>能够创建一个包含多种缓冲区类型的绑定组。</p>
+</div>
+
+<div class="exercise-box">
+<h3>练习2：实现动态Uniform缓冲区</h3>
+<p><strong>任务：</strong>使用动态偏移实现多个物体的变换矩阵。</p>
+<pre><code>// 你的代码：
+// 1. 创建一个大的Uniform缓冲区
+// 2. 使用动态偏移访问不同物体的数据
+// 3. 在渲染时设置动态偏移
+
+// 提示：
+// - 缓冲区大小 = 每个物体的大小 × 物体数量
+// - 动态偏移 = 物体索引 × 每个物体的大小</code></pre>
+<p><strong>预期结果：</strong>能够用一个绑定组渲染多个不同变换的物体。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>缓冲区合并</h3>
+
+<div class="analogy-box">
+<p><strong>类比：合并就像"打包行李"</strong></p>
+<p>想象你要去旅行，需要打包行李：</p>
+<ul>
+<li><strong>不好的做法</strong>：每个物品都用单独的箱子装，浪费空间</li>
+<li><strong>好的做法</strong>：把小物品放在大物品的空隙里，节省空间</li>
+</ul>
+</div>
+
+<pre><code>// 不好的写法：多个小缓冲区
+let buffer1 = device.createBuffer({ size: 64 });
+let buffer2 = device.createBuffer({ size: 64 });
+let buffer3 = device.createBuffer({ size: 64 });
+// 需要3次绑定组切换
+
+// 好的写法：合并缓冲区
+let 合并缓冲区 = device.createBuffer({ size: 192 });
+// 只需要1次绑定组切换，使用动态偏移访问不同部分
+
+// 合并的好处：
+// 1. 减少绑定组切换
+// 2. 提高缓存命中率
+// 3. 提高渲染性能
+
+// 合并的注意事项：
+// 1. 缓冲区大小不能超过限制
+// 2. 需要正确计算偏移量
+// 3. 需要确保数据对齐</code></pre>
+
+<div class="tip-box">
+<p><strong>性能验证：</strong>在浏览器开发者工具（F12）的 Console 中，使用 <code>console.log(绑定组切换次数)</code> 查看绑定组切换的次数，对比合并前后的差异。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："Uniform和Storage缓冲区有什么区别？"</h3>
+
+<table>
+<tr><th>特性</th><th>Uniform</th><th>Storage</th></tr>
+<tr><td>大小限制</td><td>64KB</td><td>无限制</td></tr>
+<tr><td>读写权限</td><td>只读</td><td>可读写</td></tr>
+<tr><td>速度</td><td>快</td><td>慢</td></tr>
+<tr><td>用途</td><td>全局参数</td><td>大量数据</td></tr>
+</table>
+
+<h3>卡壳点 2："什么时候使用索引缓冲区？"</h3>
+
+<p>当多个三角形共享顶点时，使用索引缓冲区可以减少重复数据。比如一个立方体有8个顶点，但需要36个索引（12个三角形 × 3个顶点）。</p>
+
+<pre><code>// 没有索引缓冲区：36个顶点
+let 顶点数据 = [
+    // 三角形1
+    vec3&lt;f32&gt;(0.0, 0.0, 0.0),
+    vec3&lt;f32&gt;(1.0, 0.0, 0.0),
+    vec3&lt;f32&gt;(1.0, 1.0, 0.0),
+    // 三角形2
+    vec3&lt;f32&gt;(0.0, 0.0, 0.0),  // 重复
+    vec3&lt;f32&gt;(1.0, 1.0, 0.0),  // 重复
+    vec3&lt;f32&gt;(0.0, 1.0, 0.0),
+    // ... 其他三角形
+];
+
+// 有索引缓冲区：8个顶点 + 36个索引
+let 顶点数据 = [
+    vec3&lt;f32&gt;(0.0, 0.0, 0.0),  // 0
+    vec3&lt;f32&gt;(1.0, 0.0, 0.0),  // 1
+    vec3&lt;f32&gt;(1.0, 1.0, 0.0),  // 2
+    vec3&lt;f32&gt;(0.0, 1.0, 0.0),  // 3
+    vec3&lt;f32&gt;(0.0, 0.0, 1.0),  // 4
+    vec3&lt;f32&gt;(1.0, 0.0, 1.0),  // 5
+    vec3&lt;f32&gt;(1.0, 1.0, 1.0),  // 6
+    vec3&lt;f32&gt;(0.0, 1.0, 1.0),  // 7
+];
+
+let 索引数据 = [
+    0, 1, 2, 0, 2, 3,  // 前面
+    4, 6, 5, 4, 7, 6,  // 后面
+    // ... 其他面
+];</code></pre>
+
+<h3>卡壳点 3："什么是动态偏移？"</h3>
+
+<p>动态偏移允许你在运行时改变缓冲区的起始位置，这样可以用一个绑定组访问多个物体的数据。</p>
+
+<pre><code>// 动态偏移示例
+let 缓冲区大小 = 256 * 100;  // 100个物体，每个256字节
+let uniformBuffer = device.createBuffer({
+    size: 缓冲区大小,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+});
+
+// 渲染时设置动态偏移
+for (let i = 0; i &lt; 100; i++) {
+    let 动态偏移 = i * 256;
+    renderPass.setBindGroup(0, 绑定组, [动态偏移]);
+    renderPass.drawIndexed(36);
+}
+
+// 动态偏移的好处：
+// 1. 减少绑定组数量
+// 2. 减少绑定组切换
+// 3. 提高渲染性能</code></pre>
+
+<hr>
+
+<!-- 相关章节链接 -->
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong></p>
+<ul>
+<li>第6章：摄像机与观察矩阵（Uniform缓冲区基础）</li>
+<li>第14章：极速绘制——实例化渲染（实例化缓冲区）</li>
+<li>第23章：计算着色器进阶——工作组与共享内存（上一章）</li>
+<li>第25章：着色器调试与性能分析（下一章）</li>
+</ul>
+</div>
+
+<!-- 本章总结 -->
+<div class="nav-box" style="border-color: #3fb950;">
+<h3 style="color: #3fb950; margin-top: 0;">📝 本章总结</h3>
+<p>这一章我们系统性地学习了缓冲区类型：</p>
+<ul>
+<li><strong>Uniform缓冲区</strong>：存储全局只读数据（变换矩阵、光照参数）</li>
+<li><strong>Storage缓冲区</strong>：存储大量可读写数据（粒子系统、地形数据）</li>
+<li><strong>顶点缓冲区</strong>：存储顶点数据（位置、颜色、UV）</li>
+<li><strong>索引缓冲区</strong>：存储顶点索引（减少重复数据）</li>
+<li><strong>绑定组</strong>：把多个缓冲区打包在一起</li>
+<li><strong>动态偏移</strong>：在运行时改变缓冲区的起始位置</li>
+<li><strong>缓冲区合并</strong>：减少绑定组切换，提高性能</li>
+</ul>
+<p>这些知识将帮助你更好地组织和管理缓冲区。下一章我们将学习<strong>着色器调试与性能分析</strong>！</p>
+</div>
+
+</div>
+
+<!-- 回到顶部按钮 -->
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>
+window.addEventListener("scroll", function() {
+  document.getElementById("backTop").style.display = window.scrollY > 400 ? "block" : "none";
+});
+</script>
+
+<script src="js/common.js"></script>
+</body>
+</html>
