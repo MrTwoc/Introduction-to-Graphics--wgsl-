@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第26章：LOD技术——用距离换性能 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<style>
+  /* ===== 页面整体样式 ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #09090b;
+    color: #d4d4d8;
+    line-height: 1.85;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
+
+  /* ===== 左侧固定导航栏 ===== */
+  .sidebar-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 100vh;
+    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
+    border-right: 1px solid #1e1e22;
+    overflow-y: auto;
+    z-index: 50;
+    padding: 24px 0;
+  }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
+
+  .nav-header {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid #1e1e22;
+    margin-bottom: 16px;
+  }
+  .nav-header h2 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fafafa;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0 0 4px 0;
+    border: none;
+    padding: 0;
+  }
+  .nav-header p {
+    font-size: 12px;
+    color: #52525b;
+    margin: 0;
+  }
+
+  .nav-list {
+    list-style: none;
+    padding: 0 8px;
+  }
+  .nav-item {
+    margin-bottom: 2px;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #71717a;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    line-height: 1.4;
+  }
+  .nav-link:hover {
+    background: rgba(59,130,246,0.08);
+    color: #d4d4d8;
+  }
+  .nav-link.active {
+    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
+    color: #93c5fd;
+    font-weight: 600;
+  }
+  .nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+    border-radius: 0 2px 2px 0;
+  }
+  .nav-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #1e1e22;
+    color: #52525b;
+    flex-shrink: 0;
+  }
+  .nav-link.active .nav-num {
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    color: #fff;
+  }
+  .nav-section {
+    padding: 16px 20px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #3f3f46;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ===== 进度条 ===== */
+  .reading-progress {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: #18181b;
+    z-index: 100;
+  }
+  .reading-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+    width: 0%;
+    transition: width 0.1s;
+  }
+
+  /* ===== 响应式调整 ===== */
+  @media (max-width: 1200px) {
+    .container { margin-left: 280px; margin-right: 24px; }
+  }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav">
+  <div class="nav-header">
+    <h2>📚 课程目录</h2>
+    <p>体素世界的光影之旅</p>
+  </div>
+  <div class="nav-section">📖 开篇</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
+  </ul>
+  <div class="nav-section">🟢 基础入门</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
+    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
+    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
+    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
+  </ul>
+  <div class="nav-section">🔵 3D 基础</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
+    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
+    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
+  </ul>
+  <div class="nav-section">🟣 进阶工具</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
+    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
+    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
+  </ul>
+  <div class="nav-section">🟠 体素世界</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
+    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
+    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
+    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
+  </ul>
+  <div class="nav-section">🔴 光照与优化</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
+    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
+    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
+  </ul>
+  <div class="nav-section">🟤 进阶优化技术</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter26.html" class="nav-link active"><span class="nav-num">26</span>LOD技术——用距离换性能</a></li>
+    <li class="nav-item"><a href="chapter27.html" class="nav-link"><span class="nav-num">27</span>视锥体剔除——不画看不见的东西</a></li>
+    <li class="nav-item"><a href="chapter28.html" class="nav-link"><span class="nav-num">28</span>GPU端剔除——让GPU自己决定</a></li>
+    <li class="nav-item"><a href="chapter29.html" class="nav-link"><span class="nav-num">29</span>纹理压缩与内存优化</a></li>
+  </ul>
+  <div class="nav-section">⚪ 终极实战</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
+    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
+  </ul>
+</nav>
+
+<!-- 阅读进度条 -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<div class="container">
+
+<h1>第26章：LOD技术——用距离换性能</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在前面的章节中，我们学会了<strong>Early-Z</strong>（像素级深度剔除）和<strong>Hi-Z</strong>（几何体级深度剔除）——两者都是"不画被挡住的东西"。但还有一种浪费：<strong>远处的物体根本不需要那么精细</strong>。一棵500米外的树，你用1000个三角形去画和用100个三角形去画，肉眼根本看不出区别——但GPU的工作量差了10倍。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章，我们要学习GPU的"远近有别"策略——<strong>LOD（Level of Detail，层次细节）</strong>：</p>
+<ol>
+<li>理解LOD的核心思想——"远处用低模，近处用高模"</li>
+<li>学习<strong>离散LOD</strong>——准备多个精度版本，按距离切换</li>
+<li>理解<strong>LOD选择逻辑</strong>——用距离阈值决定切换时机</li>
+<li>观察<strong>LOD过渡</strong>中的"跳变"问题，学习<strong>Dithering过渡</strong>方案</li>
+<li>理解LOD在<strong>体素世界</strong>中的特殊应用</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>LOD（Level of Detail）</strong>——根据物体离摄像机的远近，使用不同精度的模型</li>
+<li><strong>离散LOD</strong>——提前准备好多个精度版本（LOD0/LOD1/LOD2...），运行时按距离切换</li>
+<li><strong>LOD0</strong>——最高精度模型（最近处使用），LOD1次之，LOD2再次之，以此类推</li>
+<li><strong>距离阈值</strong>——切换LOD等级的距离分界线</li>
+<li><strong>Pop-in（跳变）</strong>——LOD切换时模型突然变化的视觉突变</li>
+<li><strong>Dithering（抖动过渡）</strong>——用棋盘格模式混合两个LOD等级，让过渡更平滑</li>
+<li><strong>屏幕空间误差</strong>——物体在屏幕上实际占多少像素，而非实际距离</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>距离计算——两点之间有多远？</h3>
+
+<p>LOD的第一步是计算"物体离摄像机有多远"。在3D空间中，两点之间的距离用<strong>欧几里得距离公式</strong>计算：</p>
+
+<pre><code>// ===== 3D空间中的距离计算 =====
+//
+// 假设摄像机在 (cx, cy, cz)，物体在 (ox, oy, oz)
+//
+// 距离 = √((ox-cx)² + (oy-cy)² + (oz-cz)²)
+//
+// 在JavaScript中：
+function distance(a, b) {
+    var dx = b[0] - a[0];
+    var dy = b[1] - a[1];
+    var dz = b[2] - a[2];
+    return Math.sqrt(dx*dx + dy*dy + dz*dz);
+}
+//
+// 例子：
+//   摄像机 = (0, 64, 0)
+//   方块A  = (5, 64, 3)   → 距离 = √(25+0+9) = √34 ≈ 5.8格
+//   方块B  = (50, 64, 30)  → 距离 = √(2500+0+900) = √3400 ≈ 58.3格
+//
+// 方块A很近 → 用高精度模型
+// 方块B很远 → 用低精度模型</code></pre>
+
+<div class="tip-box">
+<p><strong>性能优化：用距离的平方代替距离</strong></p>
+<p>计算 <code>Math.sqrt()</code>（平方根）在CPU上有一定开销。如果我们只关心"谁更远"，可以比较<strong>距离的平方</strong>——省掉平方根运算。只有在需要显示"距离是多少米"时才做真正的开方。</p>
+<pre><code>// 比较距离时，用平方避免开方
+var distSq = dx*dx + dy*dy + dz*dz;
+if (distSq > threshold * threshold) {  // 用阈值的平方
+    // 使用低LOD
+}
+// 这样省了一次 Math.sqrt()，在有1000个物体时效果明显</code></pre>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比：看路牌的距离</strong></p>
+<p>你在《我的世界》的高速铁路上疾驰。100格内的路牌你能看清每个字（LOD0），500格外的路牌你只能看到大致颜色和形状（LOD1），1000格外的路牌你只看到一个色块（LOD2）。GPU处理物体也是这个道理——近处精细，远处粗略。</p>
+</div>
+
+<h3>三角形简化的概念——用更少的面"画出差不多的样子"</h3>
+
+<pre><code>// ===== 一个立方体的LOD示例 =====
+//
+// LOD0（最近处，完整精度）：
+//   12个三角形 × 3个顶点 = 36个顶点
+//   每个面都是完整的矩形
+//
+// LOD1（中距离，简化）：
+//   可能用更少的顶点来近似，比如把相邻面合并
+//   假设简化为 8个三角形 = 24个顶点
+//
+// LOD2（最远处，极度简化）：
+//   可能只用2个三角形画一个"钻石形"
+//   6个顶点就够了
+//
+// 顶点数对比：
+//   LOD0: 36个顶点
+//   LOD1: 24个顶点（节省33%）
+//   LOD2:  6个顶点（节省83%）
+//
+// 当远处有1000个物体时，LOD2比LOD0少处理 30000 个顶点！</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：乐高积木的"简装版"</strong></p>
+<p>在《我的世界》里，你想造一座城堡。近看时用精致的细节——每块砖都有纹理、窗户有框架、屋顶有瓦片（LOD0）。但当你站在100格远处看，你只需要一个大致的轮廓——长方体加三角形屋顶就够了（LOD1）。再远点，连屋顶都不用——一个灰色长方体就代表了城堡（LOD2）。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：地图的缩放级别</strong></p>
+<p>高德地图放大到最精细时，你能看到每条小巷和每栋建筑（LOD0）。缩放到城市级别，小巷消失了，只有主干道和地标建筑（LOD1）。缩放到全国级别，城市变成一个圆点（LOD2）。LOD就是"3D世界里的地图缩放"。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论 ========== -->
+<h2>📖 核心理论</h2>
+
+<h3>第一幕：为什么需要LOD？——一笔性能账</h3>
+
+<pre><code>// ===== 没有LOD的世界 =====
+//
+// 场景：体素世界，5×5×5 = 125个区块
+// 每个区块 16×16×16 = 4096个方块
+// 每个方块 36个顶点
+//
+// 总顶点数 = 125 × 4096 × 36 = 18,432,000 个顶点！
+//
+// 其中：
+//   - 摄像机附近的区块（27个）：确实需要高精度 → LOD0
+//   - 中等距离的区块（54个）：可以简化50% → LOD1
+//   - 远处的区块（44个）：可以简化90% → LOD2
+//
+// 使用LOD后：
+//   近处:  27 × 4096 × 36 =   3,981,312 个顶点（LOD0）
+//   中距:  54 × 2048 × 36 =   3,981,312 个顶点（LOD1, 减半）
+//   远处:  44 ×  410 × 36 =     649,440 个顶点（LOD2, 减90%）
+//   总计:  8,612,064 个顶点
+//
+// 性能提升: 18,432,000 → 8,612,064（减少53%）！
+// 画面质量：近处完全一样，远处略有简化但看不出来</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：快递分拣的优先级</strong></p>
+<p>想象你是《我的世界》里的快递分拣员。包裹分三种：近处的（本村）、中距的（隔壁村）、远处的（远方城市）。本村包裹你要仔细检查每个细节（LOD0），隔壁村包裹粗略看看就行（LOD1），远方城市的包裹只要确认目的地名字对了（LOD2）。这样你每天能处理的包裹量翻倍！</p>
+</div>
+
+<h3>第二幕：离散LOD——准备多个精度版本</h3>
+
+<p>最简单的LOD实现方式是<strong>离散LOD（Discrete LOD）</strong>：提前为每个模型准备多个精度版本，运行时根据距离选择一个。</p>
+
+<pre><code>// ===== 离散LOD的工作流程 =====
+//
+// 第1步（离线/加载时）：为每个模型生成多个精度版本
+//
+//   原始模型（LOD0）: 3600个顶点（精细版）
+//   简化模型（LOD1）: 1800个顶点（中等版）
+//   简化模型（LOD2）:  360个顶点（粗糙版）
+//
+// 第2步（每帧运行时）：计算距离，选择LOD等级
+//
+//   if (距离 &lt; 50格)  → 使用 LOD0（精细版）
+//   else if (距离 &lt; 150格) → 使用 LOD1（中等版）
+//   else              → 使用 LOD2（粗糙版）
+//
+// 第3步（每帧运行时）：绘制选中的LOD等级
+//
+//   pass.setVertexBuffer(0, lodBuffers[selectedLOD]);
+//   pass.draw(lodVertexCounts[selectedLOD]);</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：换衣服的季节</strong></p>
+<p>在《我的世界》里，NPC根据天气换衣服——夏天穿短袖（LOD0，精细但轻量），秋天穿外套（LOD1），冬天穿棉袄（LOD2，厚重但保暖）。LOD也是这样：近处穿"精细的衣服"（多三角形），远处穿"简朴的衣服"（少三角形）。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：望远镜的倍率</strong></p>
+<p>你用望远镜看《我的世界》的远处建筑。倍率最高时（LOD0），你能看到每块砖的纹理。倍率中等时（LOD1），你只能看到颜色和大致形状。不用望远镜时（LOD2），你只看到一个轮廓。LOD就像给GPU配了不同倍率的望远镜——远处自动降低倍率，节省"观察精力"。</p>
+</div>
+
+<h3>第三幕：LOD选择逻辑——何时切换？</h3>
+
+<pre><code>// ===== LOD选择逻辑（JavaScript端）=====
+//
+// 方法1：简单距离阈值（最常用）
+//
+var LOD_THRESHOLDS = [50, 150, 300];  // 距离阈值（格）
+
+function selectLOD(distance) {
+    if (distance &lt; LOD_THRESHOLDS[0]) return 0;      // &lt; 50格  → LOD0
+    if (distance &lt; LOD_THRESHOLDS[1]) return 1;      // &lt; 150格 → LOD1
+    if (distance &lt; LOD_THRESHOLDS[2]) return 2;      // &lt; 300格 → LOD2
+    return 3;                                          // &gt; 300格 → LOD3（极简）
+}
+
+// 方法2：屏幕空间误差（更精确）
+//
+// 思路：不看"距离多远"，看"在屏幕上占多少像素"
+//   - 如果物体在屏幕上大于64像素 → LOD0
+//   - 如果物体在屏幕上大于16像素 → LOD1
+//   - 如果物体在屏幕上大于4像素  → LOD2
+//   - 如果物体在屏幕上小于4像素  → 不画！（太小了看不见）
+//
+function selectLODByScreenSize(worldSize, distance, fov, screenHeight) {
+    var screenSize = (worldSize / distance) * screenHeight / (2 * Math.tan(fov / 2));
+    if (screenSize > 64) return 0;
+    if (screenSize > 16) return 1;
+    if (screenSize > 4)  return 2;
+    return -1;  // 太小了，不画！
+}</code></pre>
+
+<div class="warn-box">
+<p><strong>距离阈值 vs 屏幕空间误差</strong></p>
+<p>简单距离阈值容易实现但不够精确——同样距离下，一个巨大的山和一个小方块应该用不同的LOD。屏幕空间误差更精确：它考虑了物体的实际大小和屏幕分辨率。在大型项目中（如《我的世界》模组），推荐使用屏幕空间误差。</p>
+</div>
+
+<h3>第四幕：LOD过渡——消除"跳变"</h3>
+
+<p>LOD的最大敌人是<strong>Pop-in（跳变）</strong>——当物体刚好在阈值距离上来回移动时，模型会不断在两个LOD之间"闪烁"切换。</p>
+
+<pre><code>// ===== Pop-in 问题 =====
+//
+// 场景：阈值 = 50格，摄像机在 49~51格 之间来回移动
+//
+//   帧1: 距离 = 49格 → LOD0（精细）
+//   帧2: 距离 = 50格 → LOD1（粗糙）  ← 突然变模糊！
+//   帧3: 距离 = 51格 → LOD1（粗糙）
+//   帧4: 距离 = 49格 → LOD0（精细）  ← 突然变清晰！
+//   帧5: 距离 = 50格 → LOD1（粗糙）  ← 又变模糊！
+//
+// 结果：物体在"清晰"和"模糊"之间快速闪烁——非常难看！</code></pre>
+
+<p>解决方案是<strong>迟滞（Hysteresis）</strong>和<strong>Dithering过渡</strong>：</p>
+
+<pre><code>// ===== 解决方案1：迟滞（Hysteresis）=====
+//
+// 思路：进入和退出使用不同的阈值
+//
+//   从LOD0切换到LOD1：距离 > 55格（略远一点才切）
+//   从LOD1切换回LOD0：距离 &lt; 45格（略近一点才切）
+//
+//   中间的 45~55格 是"缓冲区"——在这个范围内保持当前LOD不变
+//
+var LOD_ENTER = [55, 155, 305];  // 进入更高LOD的阈值（略大）
+var LOD_EXIT  = [45, 145, 295];  // 退回更低LOD的阈值（略小）
+
+function selectLODWithHysteresis(distance, currentLOD) {
+    // 检查是否需要升级到更精细的LOD
+    if (currentLOD > 0 && distance &lt; LOD_EXIT[currentLOD - 1]) {
+        return currentLOD - 1;  // 退回更精细的LOD
+    }
+    // 检查是否需要降级到更粗糙的LOD
+    if (currentLOD &lt; 3 && distance > LOD_ENTER[currentLOD]) {
+        return currentLOD + 1;  // 切换到更粗糙的LOD
+    }
+    return currentLOD;  // 保持当前LOD
+}
+
+// ===== 解决方案2：Dithering过渡 =====
+//
+// 思路：在过渡区间内，用"棋盘格"模式混合两个LOD
+//
+//   奇数帧 → 绘制LOD0
+//   偶数帧 → 绘制LOD1
+//
+//   结果：两个LOD交替出现，人眼自动"平均"成中间状态
+//   效果：过渡非常平滑，几乎感觉不到跳变</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：空调的恒温控制</strong></p>
+<p>空调设定了26°C。如果温度一到26°C就立刻开关，会不断"抖动"。所以空调有<strong>迟滞区间</strong>——降到25°C才开机，升到27°C才关机。25~27°C之间保持当前状态不变。LOD的迟滞逻辑完全一样：45格才切回精细，55格才切换粗糙，中间地带保持不变。</p>
+</div>
+
+<hr>
+
+<!-- ========== 互动演示 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示：LOD可视化</h3>
+<p>拖动滑块改变物体距离，观察不同LOD等级的模型精度差异！</p>
+<canvas id="demoCanvas" width="800" height="500"></canvas>
+<div style="margin-top:16px; text-align:left; max-width:640px; margin-left:auto; margin-right:auto;">
+  <label style="color:#ffa657;">物体距离: <span id="distVal">50</span> 格</label><br>
+  <input type="range" id="distSlider" min="5" max="200" value="50" style="width:100%;"><br>
+  <label style="color:#79c0ff;">LOD0 阈值: <span id="thresh0Val">30</span>格 | LOD1 阈值: <span id="thresh1Val">80</span>格</label><br>
+  <input type="range" id="thresh0Slider" min="10" max="100" value="30" style="width:100%;"><br>
+  <div style="margin-top:12px;">
+    <label><input type="checkbox" id="showAllLOD" checked> <span style="color:#58a6ff;">同时显示三个LOD等级</span></label><br>
+    <label><input type="checkbox" id="wireframeToggle"> <span style="color:#d2a8ff;">显示线框（观察三角形数量）</span></label>
+  </div>
+</div>
+<div class="demo-output" id="demoInfo">当前LOD: 0 | 距离: 50格 | 顶点数: 36</div>
+</div>
+
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>三个不同精度的方块模型——LOD0（精细，36顶点）、LOD1（中等，24顶点）、LOD2（粗糙，12顶点）。拖动距离滑块，观察当前选中的LOD等级和顶点数量变化。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>每帧计算物体到摄像机的距离，与阈值比较后选择对应的LOD等级。开启线框模式后，你能清楚看到三角形数量的差异。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>把距离从5慢慢拖到200，观察LOD等级的变化。调整阈值滑块，改变切换距离。开启线框模式，直观对比三个LOD的三角形数量。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：修改LOD阈值，让切换更早发生</h3>
+
+<pre><code>// ===== 原来的阈值 =====
+var LOD_THRESHOLDS = [30, 80];  // 30格切到LOD1，80格切到LOD2
+
+// ===== 修改后：更早切换 =====
+var LOD_THRESHOLDS = [15, 40];  // 15格就切到LOD1，40格就切到LOD2
+// 效果：远处物体更早使用低精度 → 性能更好，但画质略降</code></pre>
+
+<p><strong>预期效果：</strong>拖动距离滑块时，LOD等级切换得更早。在距离=20格时就已经是LOD1了。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：添加迟滞逻辑，消除闪烁</h3>
+
+<pre><code>// ===== 在LOD选择函数中加入迟滞 =====
+var currentLOD = 0;
+
+function selectLOD(distance) {
+    // 从LOD0切到LOD1：距离 > 35格（比退出阈值多5格）
+    if (currentLOD === 0 && distance > 35) { currentLOD = 1; }
+    // 从LOD1切回LOD0：距离 &lt; 25格（比进入阈值少5格）
+    if (currentLOD === 1 && distance &lt; 25) { currentLOD = 0; }
+    // 从LOD1切到LOD2：距离 > 85格
+    if (currentLOD === 1 && distance > 85) { currentLOD = 2; }
+    // 从LOD2切回LOD1：距离 &lt; 75格
+    if (currentLOD === 2 && distance &lt; 75) { currentLOD = 1; }
+    return currentLOD;
+}</code></pre>
+
+<p><strong>预期效果：</strong>快速来回拖动距离滑块时，LOD不再在边界值附近"抖动"。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3（进阶）：为体素世界生成简化模型</h3>
+
+<pre><code>// ===== 体素世界的LOD简化策略 =====
+//
+// 对于16×16×16的区块：
+//   LOD0: 原始区块（完整16³方块）
+//   LOD1: 每2×2×2合并为1个大方块 → 8³ = 512个大块
+//   LOD2: 每4×4×4合并为1个超大方块 → 4³ = 64个超大块
+//
+// 合并规则：如果2×2×2内所有方块类型相同 → 合并为1个大方块
+//           如果不全相同 → 保留原始方块（或用"多数投票"）
+
+function simplifyChunk(chunkData, factor) {
+    // factor = 2 表示每2×2×2合并
+    var newSize = 16 / factor;
+    var simplified = new Uint8Array(newSize * newSize * newSize);
+    for (var x = 0; x &lt; newSize; x++) {
+        for (var y = 0; y &lt; newSize; y++) {
+            for (var z = 0; z &lt; newSize; z++) {
+                // 统计2×2×2内最多的方块类型
+                var counts = {};
+                for (var dx = 0; dx &lt; factor; dx++)
+                    for (var dy = 0; dy &lt; factor; dy++)
+                        for (var dz = 0; dz &lt; factor; dz++) {
+                            var type = getBlock(chunkData, x*factor+dx, y*factor+dy, z*factor+dz);
+                            counts[type] = (counts[type] || 0) + 1;
+                        }
+                // 选择最多的类型
+                simplified[x + y*newSize + z*newSize*newSize] = mostCommon(counts);
+            }
+        }
+    }
+    return simplified;
+}</code></pre>
+
+<p><strong>预期效果：</strong>远处区块的方块数量大幅减少，但视觉上几乎看不出区别。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>LOD的性能收益计算</h3>
+
+<pre><code>// ===== 在Console中验证LOD的性能收益 =====
+console.log("=== LOD 性能收益分析 ===");
+
+var chunkSize = 16;
+var chunkCount = 125;  // 5×5×5 区块
+var vertsPerBlock = 36;
+
+// 每个区块的平均可见面数（假设每个方块平均2.5个面可见）
+var avgVisibleFaces = 2.5;
+var avgBlocksPerChunk = chunkSize * chunkSize * chunkSize * 0.3;  // 30%方块可见
+
+// 没有LOD
+var totalVertsNoLOD = chunkCount * avgBlocksPerChunk * avgVisibleFaces * 3;
+console.log("没有LOD: " + totalVertsNoLOD.toFixed(0) + " 个顶点");
+
+// 有LOD（近处30%区块用LOD0，中间40%用LOD1，远处30%用LOD2）
+var nearChunks = Math.floor(chunkCount * 0.3);
+var midChunks = Math.floor(chunkCount * 0.4);
+var farChunks = chunkCount - nearChunks - midChunks;
+
+var vertsLOD0 = nearChunks * avgBlocksPerChunk * avgVisibleFaces * 3;
+var vertsLOD1 = midChunks * avgBlocksPerChunk * 0.5 * avgVisibleFaces * 3;  // 顶点减半
+var vertsLOD2 = farChunks * avgBlocksPerChunk * 0.1 * avgVisibleFaces * 3;  // 顶点减90%
+var totalVertsWithLOD = vertsLOD0 + vertsLOD1 + vertsLOD2;
+
+console.log("使用LOD:  " + totalVertsWithLOD.toFixed(0) + " 个顶点");
+console.log("节省: " + ((1 - totalVertsWithLOD/totalVertsNoLOD) * 100).toFixed(1) + "%");
+console.log("");
+console.log("LOD等级分布:");
+console.log("  LOD0 (近处): " + nearChunks + "个区块, " + vertsLOD0.toFixed(0) + "顶点");
+console.log("  LOD1 (中距): " + midChunks + "个区块, " + vertsLOD1.toFixed(0) + "顶点");
+console.log("  LOD2 (远处): " + farChunks + "个区块, " + vertsLOD2.toFixed(0) + "顶点");</code></pre>
+
+<div class="tip-box">
+<p><strong>LOD + 实例化渲染的组合</strong></p>
+<p>LOD和实例化渲染可以完美配合：为每个LOD等级创建一个实例化缓冲区，同一LOD的所有物体用一次 DrawCall 绘制。比如LOD0有27个区块、LOD1有54个、LOD2有44个——总共只需要<strong>3次 DrawCall</strong>就能画完125个区块！</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："LOD0是最精细的还是最粗糙的？"</h3>
+
+<p><strong>LOD0是最精细的</strong>——数字越小越精细。这是一个行业标准约定：LOD0=最高精度，LOD1=次高，LOD2=再次。就像《我的世界》的难度等级——Easy(0)、Normal(1)、Hard(2)，数字越大越"简化"。</p>
+
+<h3>卡壳点 2："体素世界需要LOD吗？每个方块不都一样吗？"</h3>
+
+<p>虽然单个方块的模型一样，但<strong>远处的区块</strong>可以简化：把2×2×2的小方块合并为1个大方块，顶点数减少87.5%。《我的世界》就是这么做的——远处的山看起来"糊"，就是因为区块被简化了。</p>
+
+<h3>卡壳点 3："LOD切换时的'跳变'会影响游戏体验吗？"</h3>
+
+<p>会！这就是为什么大作都花大量精力优化LOD过渡。常见方案：</p>
+<ul>
+<li><strong>迟滞</strong>：进出使用不同阈值，避免边界抖动</li>
+<li><strong>Dithering</strong>：用棋盘格混合两个LOD，人眼自动"平均"</li>
+<li><strong>淡入淡出</strong>：让旧LOD逐渐变透明，新LOD逐渐出现</li>
+<li><strong>距离雾</strong>：远处加雾，遮盖LOD切换的突变</li>
+</ul>
+
+<h3>卡壳点 4："LOD模型怎么生成？手动建模吗？"</h3>
+
+<p>对于规则体素方块，LOD可以用<strong>程序化生成</strong>（如2×2×2合并）。对于复杂模型（角色、建筑），通常使用<strong>自动简化算法</strong>（如Quadric Error Metrics）。Blender的"Decimate"修改器就是做这个的。在WebGPU课程中，我们用程序化方式就够了。</p>
+
+<h3>卡壳点 5："为什么不用连续LOD（只有一个模型，动态简化）？"</h3>
+
+<p>连续LOD（如ROAM、CDLOD）在概念上更优雅，但实现复杂且在GPU上不够高效。离散LOD虽然"笨"，但<strong>简单、可预测、GPU友好</strong>——工业界99%的项目都用离散LOD。简单方案能做到极致，比复杂方案做到及格更有价值。</p>
+
+<h3>卡壳点 6："LOD和Mipmap有什么关系？"</h3>
+
+<p>两者思想完全一样——<strong>"远处用低精度"</strong>。区别在于：</p>
+<ul>
+<li><strong>Mipmap</strong>是<strong>纹理</strong>的LOD——远处用低分辨率纹理（第10章已学）</li>
+<li><strong>LOD</strong>是<strong>几何体</strong>的LOD——远处用少三角形的模型</li>
+</ul>
+<p>它们通常配合使用：远处物体同时使用低精度模型+低分辨率纹理，双重节省。</p>
+
+<hr>
+
+<!-- ========== 自测与小结 ========== -->
+<div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch26">
+<p><strong>1. LOD0代表什么？</strong></p>
+<label><input type="radio" name="q1_ch26" value="a"> 最粗糙的模型</label><br>
+<label><input type="radio" name="q1_ch26" value="b"> 最精细的模型</label><br>
+<label><input type="radio" name="q1_ch26" value="c"> 中等精度的模型</label><br>
+<p><strong>2. 为什么LOD切换需要"迟滞"？</strong></p>
+<label><input type="radio" name="q2_ch26" value="a"> 为了让GPU更忙</label><br>
+<label><input type="radio" name="q2_ch26" value="b"> 为了解决边界处LOD反复抖动的问题</label><br>
+<label><input type="radio" name="q2_ch26" value="c"> 为了增加三角形数量</label><br>
+<button onclick="checkQuiz_ch26()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch26" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>LOD核心思想</strong>——远处用低模，近处用高模，用画质换性能</li>
+<li><strong>离散LOD</strong>——提前准备多个精度版本，运行时按距离切换</li>
+<li><strong>LOD选择逻辑</strong>——简单距离阈值 vs 屏幕空间误差</li>
+<li><strong>迟滞</strong>——进出使用不同阈值，消除边界抖动</li>
+<li><strong>Dithering过渡</strong>——棋盘格混合两个LOD，平滑过渡</li>
+<li><strong>体素世界的LOD</strong>——2×2×2合并策略，程序化生成简化模型</li>
+</ul>
+</div>
+<h2>🔮 下一章预告</h2>
+<p>在这一章，我们学会了<strong>LOD</strong>——"远处用低模"。但LOD只解决了"远处物体精度太高"的问题。还有另一种浪费：<strong>你背后的东西，不管远近都不该画！</strong></p>
+<p>在<strong>第27章</strong>中，我们将学习：</p>
+<ul>
+<li><strong>视锥体（View Frustum）</strong>——摄像机能看到的"四棱锥"区域</li>
+<li><strong>AABB包围盒</strong>——用一个长方体包裹住整个物体</li>
+<li><strong>视锥体剔除</strong>——在绘制前判断物体是否在视野内</li>
+<li>在JavaScript端实现<strong>六平面测试</strong>——快速判断可见性</li>
+</ul>
+<p>视锥体剔除是最基础的空间剔除技术——"不画看不见的东西"。准备好了吗？</p>
+</div>
+
+</div><!-- .container -->
+
+<!-- ============================================================ -->
+<script>
+function checkQuiz_ch26() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch26"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch26"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch26").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
+// =====================================================
+// 互动演示：LOD可视化
+// =====================================================
+(async function() {
+    var canvas = document.getElementById("demoCanvas");
+    var infoEl = document.getElementById("demoInfo");
+    
+    if (!navigator.gpu) {
+        infoEl.textContent = "❌ 浏览器不支持WebGPU";
+        infoEl.className = "demo-output demo-error";
+        return;
+    }
+    
+    try {
+        var adapter = await navigator.gpu.requestAdapter();
+        var device = await adapter.requestDevice();
+        var ctx = canvas.getContext("webgpu");
+        var format = navigator.gpu.getPreferredCanvasFormat();
+        ctx.configure({ device: device, format: format });
+        
+        // 读取控件状态
+        var distance = 50;
+        var thresh0 = 30, thresh1 = 80;
+        var showAll = true, wireframe = false;
+        
+        document.getElementById("distSlider").addEventListener("input", function() {
+            distance = parseInt(this.value);
+            document.getElementById("distVal").textContent = distance;
+        });
+        document.getElementById("thresh0Slider").addEventListener("input", function() {
+            thresh0 = parseInt(this.value);
+            thresh1 = thresh0 * 2.5;
+            document.getElementById("thresh0Val").textContent = thresh0;
+            document.getElementById("thresh1Val").textContent = thresh1;
+        });
+        document.getElementById("showAllLOD").addEventListener("change", function() { showAll = this.checked; });
+        document.getElementById("wireframeToggle").addEventListener("change", function() { wireframe = this.checked; });
+        
+        // ===== 着色器 =====
+        var shaderCode = `
+            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
+            @group(0) @binding(1) var<uniform> color: vec4<f32>;
+            
+            struct VertexOutput {
+                @builtin(position) position: vec4<f32>,
+                @location(0) normal: vec3<f32>
+            };
+            
+            @vertex
+            fn vertexMain(
+                @location(0) localPos: vec3<f32>,
+                @location(1) normal: vec3<f32>
+            ) -> VertexOutput {
+                var output: VertexOutput;
+                output.position = mvp * vec4<f32>(localPos, 1.0);
+                output.normal = normal;
+                return output;
+            }
+            
+            @fragment
+            fn fragmentMain(@location(0) normal: vec3<f32>) -> @location(0) vec4<f32> {
+                let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
+                let ndotl = max(dot(normalize(normal), lightDir), 0.0);
+                let ambient = 0.3;
+                let lit = ambient + (1.0 - ambient) * ndotl;
+                return vec4<f32>(color.rgb * lit, color.a);
+            }
+        `;
+        
+        var shaderModule = device.createShaderModule({ code: shaderCode });
+        
+        // ===== 生成不同LOD的立方体 =====
+        // LOD0: 完整立方体（36顶点，6面）
+        var s = 1.0;
+        var cubeLOD0 = new Float32Array([
+            // Top
+            -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,
+            -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,
+            // Bottom
+            -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,
+            -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,
+            // Front
+            -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,
+            -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,
+            // Back
+            s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,
+            s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,
+            // Right
+            s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,
+            s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,
+            // Left
+            -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,
+            -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,
+        ]);
+        
+        // LOD1: 8面体（24顶点，去掉一些面的细分）
+        var cubeLOD1 = new Float32Array([
+            // Top (简化为2三角形)
+            -s,s,s, 0,1,0,   s,s,s, 0,1,0,   0,s*1.2,0, 0,1,0,
+            // Bottom
+            -s,-s,s, 0,-1,0,  s,-s,s, 0,-1,0,  0,-s*1.2,0, 0,-1,0,
+            // Front
+            -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   0,0,s*1.2, 0,0,1,
+            // Back
+            s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  0,0,-s*1.2, 0,0,-1,
+            // Right
+            s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s*1.2,0,0, 1,0,0,
+            // Left
+            -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s*1.2,0,0, -1,0,0,
+        ]);
+        
+        // LOD2: 四面体（12顶点）
+        var cubeLOD2 = new Float32Array([
+            0,s*1.4,0, 0,0.7,0.7,   -s,-s,s, -0.5,-0.5,0.5,   s,-s,s, 0.5,-0.5,0.5,
+            0,s*1.4,0, 0.7,0.7,0,    s,-s,s, 0.5,-0.5,0.5,    s,-s,-s, 0.5,-0.5,-0.5,
+            0,s*1.4,0, -0.7,0.7,0,   s,-s,-s, 0.5,-0.5,-0.5,  -s,-s,-s, -0.5,-0.5,-0.5,
+            0,s*1.4,0, 0,0.7,-0.7,  -s,-s,-s, -0.5,-0.5,-0.5, -s,-s,s, -0.5,-0.5,0.5,
+            -s,-s,s, 0,-1,0,  s,-s,s, 0,-1,0,  s,-s,-s, 0,-1,0,
+            -s,-s,s, 0,-1,0,  s,-s,-s, 0,-1,0, -s,-s,-s, 0,-1,0,
+        ]);
+        
+        var lodBuffers = [];
+        var lodVertCounts = [36, 18, 18];
+        var lodData = [cubeLOD0, cubeLOD1, cubeLOD2];
+        
+        for (var i = 0; i < 3; i++) {
+            var buf = device.createBuffer({ size: lodData[i].byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+            device.queue.writeBuffer(buf, 0, lodData[i]);
+            lodBuffers.push(buf);
+        }
+        
+        // Uniform buffers
+        var mvpBuffer = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+        var colorBuffer = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+        
+        // Bind group layout
+        var bindGroupLayout = device.createBindGroupLayout({ entries: [
+            { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } },
+            { binding: 1, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } }
+        ]});
+        
+        function createPipeline(topology) {
+            return device.createRenderPipeline({
+                layout: device.createPipelineLayout({ bindGroupLayouts: [bindGroupLayout] }),
+                vertex: {
+                    module: shaderModule, entryPoint: "vertexMain",
+                    buffers: [{ arrayStride: 24, attributes: [
+                        { shaderLocation: 0, offset: 0, format: "float32x3" },
+                        { shaderLocation: 1, offset: 12, format: "float32x3" }
+                    ]}]
+                },
+                fragment: { module: shaderModule, entryPoint: "fragmentMain", targets: [{ format }] },
+                primitive: { topology: topology, cullMode: "none" },
+                depthStencil: { format: "depth24plus", depthWriteEnabled: true, depthCompare: "less" }
+            });
+        }
+        
+        var solidPipeline = createPipeline("triangle-list");
+        var wirePipeline = createPipeline("line-list");
+        
+        var depthTex = device.createTexture({ size: [canvas.width, canvas.height], format: "depth24plus", usage: GPUTextureUsage.RENDER_ATTACHMENT });
+        
+        // ===== 矩阵工具 =====
+        function mat4Persp(fov, aspect, near, far) {
+            var f = 1.0 / Math.tan(fov / 2);
+            var nf = 1.0 / (near - far);
+            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+        }
+        function mat4LookAt(eye, target, up) {
+            var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];
+            var zl=Math.sqrt(z[0]*z[0]+z[1]*z[1]+z[2]*z[2]); z[0]/=zl;z[1]/=zl;z[2]/=zl;
+            var x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];
+            var xl=Math.sqrt(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]); x[0]/=xl;x[1]/=xl;x[2]/=xl;
+            var y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+            return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+                -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]), -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]), -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]), 1]);
+        }
+        function mat4Mul(a,b) {
+            var o=new Float32Array(16);
+            for(var i=0;i<4;i++)for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];}
+            return o;
+        }
+        function mat4Translate(tx,ty,tz) {
+            return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, tx,ty,tz,1]);
+        }
+        
+        // 相机
+        var camAngleY = 0.5, camAngleX = -0.3, camDist = 8;
+        var dragging = false, lastMX = 0, lastMY = 0;
+        canvas.addEventListener("mousedown", function(e) { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+        window.addEventListener("mouseup", function() { dragging = false; });
+        window.addEventListener("mousemove", function(e) {
+            if (!dragging) return;
+            camAngleY += (e.clientX - lastMX) * 0.01;
+            camAngleX += (e.clientY - lastMY) * 0.01;
+            camAngleX = Math.max(-1.5, Math.min(1.5, camAngleX));
+            lastMX = e.clientX; lastMY = e.clientY;
+        });
+        canvas.addEventListener("wheel", function(e) { camDist += e.deltaY * 0.05; camDist = Math.max(3, Math.min(25, camDist)); e.preventDefault(); }, { passive: false });
+        
+        var lodColors = [
+            new Float32Array([0.2, 0.8, 0.3, 1.0]),  // LOD0: 绿色
+            new Float32Array([0.8, 0.6, 0.1, 1.0]),  // LOD1: 橙色
+            new Float32Array([0.8, 0.2, 0.2, 1.0]),  // LOD2: 红色
+        ];
+        
+        function render() {
+            var asp = canvas.width / canvas.height;
+            var proj = mat4Persp(Math.PI / 4, asp, 0.1, 500);
+            
+            var cx = camDist * Math.cos(camAngleX) * Math.sin(camAngleY);
+            var cy = camDist * Math.sin(camAngleX);
+            var cz = camDist * Math.cos(camAngleX) * Math.cos(camAngleY);
+            var view = mat4LookAt([cx, cy, cz], [0, 0, 0], [0, 1, 0]);
+            var vp = mat4Mul(proj, view);
+            
+            // 选择LOD
+            var currentLOD = 0;
+            if (distance >= thresh1) currentLOD = 2;
+            else if (distance >= thresh0) currentLOD = 1;
+            
+            if (!depthTex || depthTex.width !== canvas.width || depthTex.height !== canvas.height) {
+                if (depthTex) depthTex.destroy();
+                depthTex = device.createTexture({ size: [canvas.width, canvas.height], format: "depth24plus", usage: GPUTextureUsage.RENDER_ATTACHMENT });
+            }
+            
+            var enc = device.createCommandEncoder();
+            var pass = enc.beginRenderPass({
+                colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0.05, g: 0.06, b: 0.1, a: 1 }, loadOp: "clear", storeOp: "store" }],
+                depthStencilAttachment: { view: depthTex.createView(), depthClearValue: 1, depthLoadOp: "clear", depthStoreOp: "store" }
+            });
+            
+            var pipeline = wireframe ? wirePipeline : solidPipeline;
+            pass.setPipeline(pipeline);
+            
+            if (showAll) {
+                // 显示三个LOD并排
+                for (var i = 0; i < 3; i++) {
+                    var tx = (i - 1) * 4;
+                    var model = mat4Translate(tx, 0, 0);
+                    var mvp = mat4Mul(vp, model);
+                    device.queue.writeBuffer(mvpBuffer, 0, mvp);
+                    device.queue.writeBuffer(colorBuffer, 0, i === currentLOD ? lodColors[i] : new Float32Array([0.3, 0.3, 0.3, 1.0]));
+                    
+                    var bg = device.createBindGroup({ layout: bindGroupLayout, entries: [
+                        { binding: 0, resource: { buffer: mvpBuffer } },
+                        { binding: 1, resource: { buffer: colorBuffer } }
+                    ]});
+                    pass.setBindGroup(0, bg);
+                    pass.setVertexBuffer(0, lodBuffers[i]);
+                    pass.draw(lodVertCounts[i]);
+                }
+            } else {
+                // 只显示当前LOD
+                var mvp = mat4Mul(vp, mat4Translate(0, 0, 0));
+                device.queue.writeBuffer(mvpBuffer, 0, mvp);
+                device.queue.writeBuffer(colorBuffer, 0, lodColors[currentLOD]);
+                var bg = device.createBindGroup({ layout: bindGroupLayout, entries: [
+                    { binding: 0, resource: { buffer: mvpBuffer } },
+                    { binding: 1, resource: { buffer: colorBuffer } }
+                ]});
+                pass.setBindGroup(0, bg);
+                pass.setVertexBuffer(0, lodBuffers[currentLOD]);
+                pass.draw(lodVertCounts[currentLOD]);
+            }
+            
+            pass.end();
+            device.queue.submit([enc.finish()]);
+            
+            var lodNames = ["LOD0 (精细)", "LOD1 (中等)", "LOD2 (粗糙)"];
+            infoEl.textContent = "当前LOD: " + currentLOD + " " + lodNames[currentLOD] + " | 距离: " + distance + "格 | 顶点数: " + lodVertCounts[currentLOD] + " | 阈值: [" + thresh0 + ", " + thresh1 + "]";
+            requestAnimationFrame(render);
+        }
+        
+        render();
+    } catch (err) {
+        console.error("Chapter 26 error:", err);
+        infoEl.textContent = "❌ 出错: " + err.message;
+        infoEl.className = "demo-output demo-error";
+    }
+})();
+</script>
+
+<script src="js/common.js"></script>
+</body>
+</html>

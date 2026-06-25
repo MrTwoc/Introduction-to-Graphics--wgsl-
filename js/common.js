@@ -82,6 +82,16 @@
         ]
       },
       {
+        "id": "advanced-optimization",
+        "label": "🟤 进阶优化技术",
+        "chapters": [
+          { "id": "ch26", "num": "26", "title": "LOD技术——用距离换性能", "file": "chapter26.html" },
+          { "id": "ch27", "num": "27", "title": "视锥体剔除——不画看不见的东西", "file": "chapter27.html" },
+          { "id": "ch28", "num": "28", "title": "GPU端剔除——让GPU自己决定", "file": "chapter28.html" },
+          { "id": "ch29", "num": "29", "title": "纹理压缩与内存优化", "file": "chapter29.html" }
+        ]
+      },
+      {
         "id": "final",
         "label": "⚪ 终极实战",
         "chapters": [

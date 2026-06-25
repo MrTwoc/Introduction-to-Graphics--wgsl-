@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第28章：GPU端剔除——让GPU自己决定 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<style>
+  /* ===== 页面整体样式 ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #09090b;
+    color: #d4d4d8;
+    line-height: 1.85;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
+
+  /* ===== 左侧固定导航栏 ===== */
+  .sidebar-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 100vh;
+    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
+    border-right: 1px solid #1e1e22;
+    overflow-y: auto;
+    z-index: 50;
+    padding: 24px 0;
+  }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
+
+  .nav-header {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid #1e1e22;
+    margin-bottom: 16px;
+  }
+  .nav-header h2 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fafafa;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0 0 4px 0;
+    border: none;
+    padding: 0;
+  }
+  .nav-header p {
+    font-size: 12px;
+    color: #52525b;
+    margin: 0;
+  }
+
+  .nav-list {
+    list-style: none;
+    padding: 0 8px;
+  }
+  .nav-item {
+    margin-bottom: 2px;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #71717a;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    line-height: 1.4;
+  }
+  .nav-link:hover {
+    background: rgba(59,130,246,0.08);
+    color: #d4d4d8;
+  }
+  .nav-link.active {
+    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
+    color: #93c5fd;
+    font-weight: 600;
+  }
+  .nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+    border-radius: 0 2px 2px 0;
+  }
+  .nav-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #1e1e22;
+    color: #52525b;
+    flex-shrink: 0;
+  }
+  .nav-link.active .nav-num {
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    color: #fff;
+  }
+  .nav-section {
+    padding: 16px 20px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #3f3f46;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ===== 进度条 ===== */
+  .reading-progress {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: #18181b;
+    z-index: 100;
+  }
+  .reading-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+    width: 0%;
+    transition: width 0.1s;
+  }
+
+  /* ===== 响应式调整 ===== */
+  @media (max-width: 1200px) {
+    .container { margin-left: 280px; margin-right: 24px; }
+  }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav">
+  <div class="nav-header">
+    <h2>📚 课程目录</h2>
+    <p>体素世界的光影之旅</p>
+  </div>
+  <div class="nav-section">📖 开篇</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
+  </ul>
+  <div class="nav-section">🟢 基础入门</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
+    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
+    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
+    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
+  </ul>
+  <div class="nav-section">🔵 3D 基础</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
+    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
+    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
+  </ul>
+  <div class="nav-section">🟣 进阶工具</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
+    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
+    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
+  </ul>
+  <div class="nav-section">🟠 体素世界</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
+    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
+    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
+    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
+  </ul>
+  <div class="nav-section">🔴 光照与优化</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
+    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
+    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
+  </ul>
+  <div class="nav-section">🟡 WGSL着色器深入</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>深入理解着色器类型</a></li>
+    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>函数与内存模型</a></li>
+    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>内置函数大全</a></li>
+    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>性能优化技巧</a></li>
+    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>调试与错误处理</a></li>
+    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>实战项目——粒子系统</a></li>
+  </ul>
+  <div class="nav-section">🟤 进阶优化技术</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter26.html" class="nav-link"><span class="nav-num">26</span>LOD技术——用距离换性能</a></li>
+    <li class="nav-item"><a href="chapter27.html" class="nav-link"><span class="nav-num">27</span>视锥体剔除——不画看不见的东西</a></li>
+    <li class="nav-item"><a href="chapter28.html" class="nav-link active"><span class="nav-num">28</span>GPU端剔除——让GPU自己决定</a></li>
+    <li class="nav-item"><a href="chapter29.html" class="nav-link"><span class="nav-num">29</span>纹理压缩与内存优化</a></li>
+  </ul>
+  <div class="nav-section">⚪ 终极实战</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
+    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
+  </ul>
+</nav>
+
+<!-- 阅读进度条 -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<div class="container">
+
+<h1>第28章：GPU端剔除——让GPU自己决定</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第27章中，我们在<strong>CPU端</strong>实现了视锥体剔除——每帧计算哪些物体在摄像机视野内，只把可见物体提交给GPU绘制。但这里有个巨大的瓶颈：<strong>CPU要逐一检查每个物体</strong>。当场景有10万个物体时，CPU光是做剔除判断就要花掉好几毫秒——而GPU却在一旁"闲着没事干"。能不能让<strong>GPU自己来决定</strong>画不画？答案是可以的！</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章，我们要把"谁该画谁不该画"的决策权从CPU交给GPU，学习真正的<strong>GPU端剔除</strong>技术：</p>
+<ol>
+<li>理解<strong>Indirect Draw（间接绘制）</strong>——让GPU读取自己的绘制参数</li>
+<li>学习用<strong>计算着色器</strong>在GPU上做视锥体剔除</li>
+<li>用<strong>原子计数器（Atomic Counter）</strong>构建间接绘制缓冲区</li>
+<li>理解GPU剔除如何与<strong>Hi-Z</strong>、<strong>LOD</strong>技术协同工作</li>
+<li>初步了解<strong>Nanite</strong>风格的虚拟几何体思想</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>Indirect Draw（间接绘制）</strong>——GPU从缓冲区读取绘制参数（顶点数、实例数等），而不是由CPU指定</li>
+<li><strong>drawIndirect</strong>——WebGPU中执行间接绘制的API函数</li>
+<li><strong>GPU Culling（GPU剔除）</strong>——在GPU的计算着色器中判断哪些物体可见，跳过不可见的</li>
+<li><strong>Compute Shader Culling（计算着色器剔除）</strong>——专门用计算着色器执行剔除逻辑</li>
+<li><strong>Atomic Counter（原子计数器）</strong>——GPU上多个线程可以安全地同时递增的计数器</li>
+<li><strong>Indirect Buffer（间接缓冲区）</strong>——存放绘制参数的GPU缓冲区，供drawIndirect读取</li>
+<li><strong>Nanite</strong>——虚幻引擎5的虚拟几何体系统，实现逐三角形级别的GPU剔除</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>Indirect Draw 缓冲区的布局</h3>
+
+<p>在常规绘制中，我们调用 <code>pass.draw(vertexCount, instanceCount)</code>，参数由CPU指定。而<strong>间接绘制</strong>的参数存放在GPU的一个缓冲区里，GPU自己读取。</p>
+
+<pre><code>// ===== 间接绘制缓冲区（Indirect Buffer）的布局 =====
+//
+// 这个缓冲区就是一段GPU内存，存放4个数字：
+//
+//   偏移0字节: vertexCount   — 每个实例画多少个顶点
+//   偏移4字节: instanceCount — 画多少个实例
+//   偏移8字节: firstVertex   — 从第几个顶点开始画
+//   偏移12字节: firstInstance — 从第几个实例开始
+//
+// 在WebGPU中，数据类型是这样的：
+//
+//   struct DrawIndirectArgs {
+//       vertexCount:   u32,  // 第0个数字
+//       instanceCount: u32,  // 第1个数字
+//       firstVertex:   u32,  // 第2个数字
+//       firstInstance: u32,  // 第3个数字
+//   };
+//
+// 数组形式: [vertexCount, instanceCount, firstVertex, firstInstance]
+//
+// 例子：画100个实例，每个实例36个顶点
+//   [36, 100, 0, 0]
+//
+// 但如果我们只想画30个可见的实例：
+//   [36, 30, 0, 0]   ← GPU在剔除后把30写进去</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：点餐的两种方式</strong></p>
+<p>常规绘制（<code>draw</code>）：你是老板，亲自告诉厨师"炒3盘宫保鸡丁"——CPU在代码里写死参数。间接绘制（<code>drawIndirect</code>）：你把菜单放在传菜窗口，厨师自己看菜单去做——GPU从缓冲区读取参数。GPU剔除就是：厨师在做之前先检查食材够不够，把"实际能做的数量"写回菜单，然后才开始做菜。</p>
+</div>
+
+<h3>GPU视锥体剔除的数学——和CPU版一样简单</h3>
+
+<pre><code>// ===== 在计算着色器中做视锥体剔除 =====
+//
+// 和第27章CPU版的原理完全一样：
+//   判断一个物体的包围盒是否在视锥体的6个面之内
+//
+// 视锥体有6个面，每个面用一个方程描述：
+//   面方程: Ax + By + Cz + D = 0
+//   其中 (A,B,C) 是面的法线方向，D是到原点的距离
+//
+// 判断一个点在面的哪一侧：
+//   把点坐标代入方程: result = A*x + B*y + C*z + D
+//   result > 0 → 点在面的正面（可见侧）
+//   result < 0 → 点在面的背面（不可见侧）
+//   result = 0 → 点刚好在面上
+//
+// 判断一个包围盒（AABB）是否在面的正面：
+//   找到AABB上离面最远的那个"正向点"
+//   如果这个正向点都在面的背面 → AABB完全在面外 → 不可见！
+//
+// 用通俗的话说：
+//   取AABB的8个角，找一个在面的"最正面"的那个角
+//   如果这个角都在面的背面 → 整个盒子在面后面 → 剔除！</code></pre>
+
+<div class="tip-box">
+<p><strong>为什么GPU剔除比CPU剔除快？</strong></p>
+<p>CPU剔除是<strong>串行</strong>的——一个一个检查，10万个物体就要检查10万次。GPU剔除是<strong>并行</strong>的——几千个计算着色器线程同时工作，每个线程检查一个物体。这就像：你一个人做10万道选择题 vs 1000个人每人做100道——当然是1000个人快！</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论 ========== -->
+<h2>📖 核心理论</h2>
+
+<h3>第一幕：传统绘制 vs 间接绘制——两种"点菜方式"</h3>
+
+<pre><code>// ===== 传统绘制（draw）——CPU指挥一切 =====
+//
+// 每一帧，CPU的工作流程：
+//
+//   1. 遍历场景中所有物体（比如10万个）
+//   2. 对每个物体做视锥体剔除判断
+//   3. 把可见物体收集到一个列表里
+//   4. 对每个可见物体发出一次绘制命令
+//
+// 伪代码：
+for (物体 of 全部物体) {
+    if (物体在视锥体内) {        // CPU做剔除判断
+        pass.setVertexBuffer(物体.mesh);  // 设置顶点缓冲区
+        pass.draw(物体.vertexCount);      // 发出绘制命令
+    }
+}
+//
+// 问题：
+//   - CPU要做10万次剔除判断（计算密集）
+//   - 每个可见物体一次DrawCall（如果1万个可见就1万次）
+//   - CPU和GPU之间的通信有延迟（GPU要等CPU）</code></pre>
+
+<pre><code>// ===== 间接绘制（drawIndirect）——GPU自己指挥 =====
+//
+// 每一帧的流程：
+//
+//   1. CPU只发出一次"请GPU自己判断并绘制"的命令
+//   2. GPU的计算着色器遍历所有物体，做剔除判断
+//   3. 可见物体的绘制参数写入间接缓冲区
+//   4. GPU的渲染管线从间接缓冲区读取参数，绘制
+//
+// 伪代码（实际只需要CPU端两行代码）：
+//
+//   第1步：运行计算着色器做剔除（GPU自己做）
+//   computePass.setPipeline(cullPipeline);
+//   computePass.setBindGroup(0, cullBindGroup);
+//   computePass.dispatchWorkgroups(Math.ceil(objectCount / 64));
+//
+//   第2步：用间接绘制命令绘制可见物体
+//   renderPass.setPipeline(renderPipeline);
+//   renderPass.setVertexBuffer(0, meshBuffer);
+//   renderPass.drawIndirect(indirectBuffer, 0);
+//                                ↑ 从GPU缓冲区读取参数
+//
+// 优势：
+//   - CPU零开销（不参与剔除）
+//   - 只需1次DrawCall（而不是1万次）
+//   - GPU自主决策，无CPU-GPU通信延迟</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：餐厅的两种运营模式</strong></p>
+<p><strong>传统绘制</strong>像"老板亲自盯"：老板（CPU）每来一桌客人，亲自判断"这桌该上什么菜"，然后传话给厨师（GPU）。100桌客人，老板要传话100次，忙得团团转。<strong>间接绘制</strong>像"自助点餐机"：客人自己在屏幕（计算着色器）上点菜，订单直接传到厨房（渲染管线）。老板只需要按一下"开始营业"按钮，然后就可以喝茶了。</p>
+</div>
+
+<h3>第二幕：GPU端视锥体剔除——计算着色器的舞台</h3>
+
+<p>现在我们来看GPU剔除的核心：一个<strong>计算着色器（Compute Shader）</strong>。它的工作是：检查每个物体是否在视锥体内，如果在，就把它的绘制参数写入间接缓冲区。</p>
+
+<pre><code>// ===== GPU剔除的计算着色器（核心代码）=====
+//
+// WGSL代码 - 视锥体剔除计算着色器
+
+// ---- 数据结构定义 ----
+
+// 每个物体的信息
+struct ObjectInfo {
+    center: vec3&lt;f32&gt;,    // 物体包围盒中心点
+    radius: f32,           // 包围球半径（简化判断用）
+    extent: vec3&lt;f32&gt;,     // 包围盒半尺寸（宽/高/深的一半）
+    vertexCount: u32,      // 这个物体的顶点数
+};
+
+// 间接绘制参数（结果输出）
+struct DrawIndirectArgs {
+    vertexCount:   u32,    // 顶点数
+    instanceCount: u32,    // 实例数
+    firstVertex:   u32,    // 第一个顶点
+    firstInstance: u32,    // 第一个实例
+};
+
+// 视锥体的6个面
+struct Frustum {
+    planes: array&lt;vec4&lt;f32&gt;, 6&gt;,  // 6个面方程 (A,B,C,D)
+};
+
+// ---- 绑定组 ----
+
+@group(0) @binding(0) var&lt;storage, read&gt; objects: array&lt;ObjectInfo&gt;;  // 所有物体
+@group(0) @binding(1) var&lt;storage, read_write&gt; indirectArgs: array&lt;DrawIndirectArgs&gt;;  // 输出的间接绘制参数
+@group(0) @binding(2) var&lt;storage, read_write&gt; visibleCount: atomic&lt;u32&gt;;  // 原子计数器
+@group(0) @binding(3) var&lt;uniform&gt; frustum: Frustum;  // 视锥体6个面
+
+// ---- 辅助函数：判断AABB是否在某个面的正面 ----
+
+fn isOnPositiveSide(plane: vec4&lt;f32&gt;, center: vec3&lt;f32&gt;, extent: vec3&lt;f32&gt;) -&gt; bool {
+    // plane = (A, B, C, D)，表示平面方程 Ax + By + Cz + D = 0
+    // center = 包围盒中心点
+    // extent = 包围盒半尺寸
+
+    // 计算"正向点"——AABB上离平面最远的那个角（在法线方向上）
+    // 思路：如果法线的x分量>0，取中心+半宽；否则取中心-半宽
+    //       对y和z也一样，这样得到的点一定是"最靠法线方向"的那个角
+    let positivePoint = center + extent * sign(plane.xyz);
+    // sign() 函数：正数变1，负数变-1，零变0
+    // 所以 extent * sign(plane.xyz) 选出每个轴上"朝法线方向"的半尺寸
+
+    // 把正向点代入平面方程
+    // result > 0 → 正向点在面的正面 → AABB至少部分在面的正面
+    // result < 0 → 正向点在面的背面 → AABB完全在面的背面 → 可剔除！
+    return dot(plane.xyz, positivePoint) + plane.w >= 0.0;
+}
+
+// ---- 辅助函数：判断物体是否在视锥体内 ----
+
+fn isInsideFrustum(obj: ObjectInfo) -&gt; bool {
+    // 对6个面逐一检查
+    // 只要有一个面的背面 → 物体不在视锥体内 → 不可见
+    for (var i = 0u; i &lt; 6u; i++) {
+        if (!isOnPositiveSide(frustum.planes[i], obj.center, obj.extent)) {
+            return false;  // 在某个面的背面 → 剔除！
+        }
+    }
+    return true;  // 6个面都在正面 → 可见！
+}
+
+// ---- 主计算着色器入口 ----
+
+@compute @workgroup_size(64)  // 每个工作组64个线程
+fn cullMain(@builtin(global_invocation_id) gid: vec3&lt;u32&gt;) {
+    let index = gid.x;  // 当前线程处理第几个物体
+
+    // 边界检查：如果index超过物体总数，退出
+    if (index &gt;= arrayLength(&amp;objects)) {
+        return;
+    }
+
+    let obj = objects[index];  // 读取当前物体的信息
+
+    // 做视锥体剔除判断
+    if (isInsideFrustum(obj)) {
+        // 物体可见！原子递增计数器，获取一个"槽位"
+        let slot = atomicAdd(&amp;visibleCount, 1u);
+        // slot 就是这个物体在可见列表中的位置
+
+        // 把绘制参数写入间接缓冲区的对应位置
+        indirectArgs[slot].vertexCount   = obj.vertexCount;
+        indirectArgs[slot].instanceCount = 1u;
+        indirectArgs[slot].firstVertex   = 0u;
+        indirectArgs[slot].firstInstance = slot;
+        // firstInstance 用来在渲染时查找对应的物体变换矩阵
+    }
+    // 如果物体不可见，什么都不做——它就不会被绘制
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：游乐园的入场检查</strong></p>
+<p>游乐园门口有6个检查员（视锥体的6个面），排成一排。每个游客（物体）要依次过6关：身高够不够、年龄够不够、有没有票……只要有一关没过，就被"剔除"——不能入场。过了所有6关的游客，拿到一个入场号（原子计数器的slot），然后就可以去玩（被绘制）了。6个检查员同时检查不同的游客——这就是GPU并行！</p>
+</div>
+
+<h3>第三幕：原子计数器——GPU上的"排队领号机"</h3>
+
+<p>在GPU剔除中有一个关键挑战：**几千个线程同时发现了可见物体，它们怎么知道自己的物体应该放在第几个位置？** 这就是<strong>原子计数器（Atomic Counter）</strong>的用武之地。</p>
+
+<pre><code>// ===== 原子计数器的工作原理 =====
+//
+// 想象一个场景：1000个线程同时发现"我的物体可见！"
+//   线程A说：我要第1个位置！
+//   线程B说：我也要第1个位置！
+//   线程C说：我也要第1个位置！
+//
+// 如果没有原子操作，三个人都拿到1号 → 冲突！数据损坏！
+//
+// atomicAdd 就像一个"排队领号机"：
+//   线程A: atomicAdd(&amp;counter, 1) → 返回0（第一个号）
+//   线程B: atomicAdd(&amp;counter, 1) → 返回1（第二个号）
+//   线程C: atomicAdd(&amp;counter, 1) → 返回2（第三个号）
+//   ...哪怕同时调用，每个线程拿到的号都是唯一的
+//
+// 这就像医院的取号机：
+//   病人A按下按钮 → 拿到 A001
+//   病人B同时按下 → 拿到 A002（不会两个人都拿到A001）
+//   病人C同时按下 → 拿到 A003
+//   计数器自动递增，保证每个人拿到不同的号码</code></pre>
+
+<pre><code>// ===== 在WGSL中使用原子操作 =====
+
+// 声明一个原子变量
+var&lt;storage, read_write&gt; counter: atomic&lt;u32&gt;;
+
+// 原子递增，返回递增前的值
+let mySlot = atomicAdd(&amp;counter, 1u);
+// 如果counter原来是5：
+//   atomicAdd之后counter变成6
+//   mySlot = 5（递增前的值，就是你的"排队号"）
+
+// 你也可以原子比较交换（CAS）
+// 先比较，如果相等才交换——用于更复杂的同步场景
+let old = atomicCompareExchangeWeak(&amp;counter, 5u, 10u);
+// 如果counter==5 → counter变成10，返回(old_value=5, exchanged=true)
+// 如果counter!=5 → 不变，返回(old_value=实际值, exchanged=false)</code></pre>
+
+<div class="warn-box">
+<p><strong>原子操作的性能注意</strong></p>
+<p>原子操作虽然安全，但有<strong>性能开销</strong>——当几千个线程同时争抢同一个计数器时，会产生"竞争"，线程需要排队等待。就像100个人同时挤一个取号机——虽然最终每个人都能拿到号，但速度会变慢。在实际项目中，通常会对物体按空间分区，每个工作组用自己的计数器，最后再合并结果。</p>
+</div>
+
+<h3>第四幕：与Hi-Z和LOD的整合——三位一体</h3>
+
+<p>GPU剔除的真正威力在于它可以和其他优化技术<strong>无缝整合</strong>。在同一个计算着色器里，我们可以同时做视锥体剔除、Hi-Z遮挡剔除和LOD选择。</p>
+
+<pre><code>// ===== GPU剔除 + Hi-Z + LOD 的整合流程 =====
+//
+// 在一个计算着色器里，对每个物体做三件事：
+//
+//   第1步：视锥体剔除（物体在视野内吗？）
+//     → 不在视野内 → 跳过，不绘制
+//
+//   第2步：Hi-Z遮挡剔除（物体被其他东西挡住了吗？）
+//     → 被遮挡 → 跳过，不绘制
+//
+//   第3步：LOD选择（物体该用什么精度？）
+//     → 根据距离/屏幕大小选择LOD等级
+//
+//   第4步：通过了所有检查 → 写入间接绘制参数
+//
+// WGSL代码片段：
+@compute @workgroup_size(64)
+fn cullMain(@builtin(global_invocation_id) gid: vec3&lt;u32&gt;) {
+    let index = gid.x;
+    if (index &gt;= arrayLength(&amp;objects)) { return; }
+
+    let obj = objects[index];
+
+    // 第1步：视锥体剔除
+    if (!isInsideFrustum(obj)) { return; }  // 不在视野内，剔除
+
+    // 第2步：Hi-Z遮挡剔除（需要采样深度纹理）
+    if (isOccludedByHiZ(obj)) { return; }   // 被遮挡，剔除
+
+    // 第3步：LOD选择
+    let lodLevel = selectLOD(obj, cameraPos);
+
+    // 第4步：通过所有检查，写入间接绘制参数
+    let slot = atomicAdd(&amp;visibleCount, 1u);
+    indirectArgs[slot].vertexCount   = lodVertexCounts[lodLevel];
+    indirectArgs[slot].instanceCount = 1u;
+    indirectArgs[slot].firstVertex   = lodFirstVertices[lodLevel];
+    indirectArgs[slot].firstInstance = slot;
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：机场安检的三道关</strong></p>
+<p>你去机场（渲染场景），要过三道关：</p>
+<ol>
+<li><strong>视锥体剔除</strong> = 证件检查："你有登机牌吗？"（物体在视野内吗？）→ 没有就不让进</li>
+<li><strong>Hi-Z遮挡剔除</strong> = 行李安检："你的行李里有没有违禁品？"（物体被挡住了吗？）→ 被挡住就不让进</li>
+<li><strong>LOD选择</strong> = 舱位分配："经济舱还是商务舱？"（用什么精度？）→ 根据距离决定</li>
+</ol>
+<p>过了三道关，你才能登机（被绘制）。而且三道关在<strong>同一个安检通道</strong>（计算着色器）里一次完成——高效！</p>
+</div>
+
+<h3>第五幕：Nanite风格虚拟几何体——终极形态</h3>
+
+<p>2021年，Epic Games在虚幻引擎5中发布了<strong>Nanite</strong>——一个革命性的虚拟几何体系统。它把GPU剔除推向了极致：不是剔除整个物体，而是<strong>逐三角形剔除</strong>。</p>
+
+<pre><code>// ===== Nanite的核心思想 =====
+//
+// 传统GPU剔除：一个物体一个物体地判断
+//   物体A（1000个三角形）→ 在视野内 → 画全部1000个三角形
+//   物体B（2000个三角形）→ 不在视野内 → 全部跳过
+//
+// Nanite的思路：一簇三角形一簇三角形地判断
+//   物体A 的第1簇（128个三角形）→ 可见 → 画
+//   物体A 的第2簇（128个三角形）→ 被遮挡 → 跳过
+//   物体A 的第3簇（128个三角形）→ 太小（1像素）→ 跳过
+//   ... 逐簇判断，精度更高
+//
+// Nanite的处理流程：
+//
+//   1. 离线预处理：把模型分割成"簇"（Cluster），每簇约128个三角形
+//      构建多层LOD金字塔（像Mipmap一样分层）
+//
+//   2. 运行时（GPU计算着色器）：
+//      从LOD金字塔的最顶层（最粗糙）开始
+//      对每一簇做判断：
+//        - 在视锥体内？→ 保留
+//        - 被遮挡？→ 剔除
+//        - 太小（屏幕上不到1像素）？→ 剔除
+//        - 精度够用？→ 绘制，不再细分
+//        - 精度不够？→ 展开为子簇，继续判断
+//
+//   3. 用GPU光栅化直接绘制可见簇
+//
+// 结果：一个有1000万三角形的场景，最终只画了50万个三角形</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：图书馆找书的效率</strong></p>
+<p>传统方式：你走进图书馆（场景），一个书架一个书架地找（物体级剔除）。每个书架有100本书，你要全部看一遍。Nanite方式：图书馆有个智能系统，先看楼层地图（LOD金字塔顶层），告诉你"3楼东区有你要的书"。到了3楼东区，再看分区地图（中间层LOD），告诉你"A3书架第4排"。最终你只看了3本书就找到了——<strong>逐级缩小搜索范围</strong>，效率提升百倍。</p>
+</div>
+
+<div class="tip-box">
+<p><strong>Nanite的局限性</strong></p>
+<p>Nanite并不是万能的。它目前<strong>不支持</strong>：骨骼动画（角色）、透明物体、叶子/草地等Alpha Test物体。这些物体的三角形每帧都在变化，无法预先构建LOD金字塔。Nanite最适合的是<strong>静态场景</strong>——建筑、地形、岩石、雕塑等。在我们的体素世界中，地形和建筑就是天然适合Nanite风格处理的对象。</p>
+</div>
+
+<hr>
+
+<!-- ========== 互动演示 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示：GPU剔除 vs CPU剔除 对比</h3>
+<p>拖动滑块改变物体数量和视锥体角度，观察GPU剔除和CPU剔除的性能差异！</p>
+<canvas id="demoCanvas" width="800" height="500"></canvas>
+<div style="margin-top:16px; text-align:left; max-width:640px; margin-left:auto; margin-right:auto;">
+  <label style="color:#ffa657;">物体数量: <span id="objCountVal">1000</span></label><br>
+  <input type="range" id="objCountSlider" min="100" max="10000" step="100" value="1000" style="width:100%;"><br>
+  <label style="color:#79c0ff;">视锥体角度: <span id="fovVal">60</span>°</label><br>
+  <input type="range" id="fovSlider" min="20" max="120" value="60" style="width:100%;"><br>
+  <div style="margin-top:12px;">
+    <label><input type="radio" name="mode" value="cpu" checked> <span style="color:#ffa657;">CPU剔除模式</span></label><br>
+    <label><input type="radio" name="mode" value="gpu"> <span style="color:#7ee787;">GPU剔除模式（计算着色器）</span></label><br>
+    <label><input type="radio" name="mode" value="none"> <span style="color:#f85149;">不剔除（全画）</span></label>
+  </div>
+</div>
+<div class="demo-output" id="demoInfo">模式: CPU剔除 | 物体: 1000 | 可见: 0 | 剔除耗时: 0ms</div>
+</div>
+
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>绿色小方块是"可见物体"（在视锥体内），红色是"被剔除的物体"（在视锥体外）。当你切换模式时，可以观察到GPU剔除模式在大量物体时明显更快。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>GPU模式下，计算着色器对每个物体并行做视锥体测试，通过的物体用atomicAdd获取slot，写入间接缓冲区。然后用drawIndirect一次绘制所有可见物体。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>把物体数量拉到10000，对比CPU剔除和GPU剔除的速度差异。注意观察"可见数量"在不同视锥体角度下的变化——角度越大，可见物体越多。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：修改工作组大小，观察性能变化</h3>
+
+<pre><code>// ===== 原来的工作组大小 =====
+@compute @workgroup_size(64)
+fn cullMain(@builtin(global_invocation_id) gid: vec3&lt;u32&gt;) {
+    // 每个工作组64个线程
+    // 10000个物体需要 ceil(10000/64) = 157个工作组
+}
+
+// ===== 任务：修改为不同大小试试 =====
+@compute @workgroup_size(128)   // 试试128
+fn cullMain(@builtin(global_invocation_id) gid: vec3&lt;u32&gt;) {
+    // 每个工作组128个线程
+    // 10000个物体需要 ceil(10000/128) = 79个工作组
+}
+
+// 再试试256：
+@compute @workgroup_size(256)
+fn cullMain(@builtin(global_invocation_id) gid: vec3&lt;u32&gt;) {
+    // 每个工作组256个线程
+    // 10000个物体需要 ceil(10000/256) = 40个工作组
+}
+
+// 思考：工作组越大越好吗？
+// 答案：不一定！工作组太大可能占用太多GPU资源
+// 最佳大小取决于GPU架构，通常64/128/256都是好的选择</code></pre>
+
+<p><strong>预期效果：</strong>工作组大小从64变到256后，调度开销减少（工作组数量变少），但每个工作组的线程协调开销可能增加。用浏览器的性能分析工具看看哪个最快。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：添加包围球快速测试</h3>
+
+<pre><code>// ===== 在视锥体剔除前，先做包围球快速测试 =====
+//
+// 包围球测试比AABB测试更简单更快：
+//   只需要判断球心到平面的距离是否大于球半径
+//
+// 在 isInsideFrustum 函数开头添加：
+
+fn isInsideFrustum(obj: ObjectInfo) -&gt; bool {
+    // ---- 快速剔除：包围球测试 ----
+    for (var i = 0u; i &lt; 6u; i++) {
+        let plane = frustum.planes[i];
+        // 计算球心到平面的距离
+        let dist = dot(plane.xyz, obj.center) + plane.w;
+        // 如果距离小于负的半径 → 球完全在平面背面 → 剔除
+        if (dist &lt; -obj.radius) {
+            return false;
+        }
+    }
+
+    // ---- 精确剔除：AABB测试 ----
+    // 通过了包围球测试，再做AABB精确测试
+    for (var i = 0u; i &lt; 6u; i++) {
+        if (!isOnPositiveSide(frustum.planes[i], obj.center, obj.extent)) {
+            return false;
+        }
+    }
+    return true;
+}
+// 为什么两层测试？
+//   包围球测试非常快（1次点积+1次比较）
+//   AABB测试稍慢但更精确
+//   先用快的粗筛，再用慢的精筛——像漏斗一样逐层过滤</code></pre>
+
+<p><strong>预期效果：</strong>添加包围球快速测试后，大量明显在视野外的物体被快速剔除，减少了AABB测试的次数，整体剔除速度提升。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3（进阶）：在计算着色器中实现LOD选择</h3>
+
+<pre><code>// ===== 在GPU剔除的同时选择LOD =====
+//
+// 任务：修改计算着色器，让它同时输出LOD等级
+
+// 修改间接绘制参数结构，添加LOD信息
+struct ObjectInfo {
+    center: vec3&lt;f32&gt;,
+    radius: f32,
+    extent: vec3&lt;f32&gt;,
+    vertexCount: u32,
+    lod0VertCount: u32,  // LOD0的顶点数
+    lod1VertCount: u32,  // LOD1的顶点数
+    lod2VertCount: u32,  // LOD2的顶点数
+};
+
+@group(0) @binding(3) var&lt;uniform&gt; cameraPos: vec3&lt;f32&gt;;
+
+// LOD阈值（平方，避免开方）
+const LOD0_DIST_SQ: f32 = 100.0;   // 10格以内用LOD0
+const LOD1_DIST_SQ: f32 = 900.0;   // 30格以内用LOD1
+// 超过30格用LOD2
+
+fn selectLOD(obj: ObjectInfo) -&gt; u32 {
+    let diff = obj.center - cameraPos;
+    let distSq = dot(diff, diff);  // 距离的平方
+    if (distSq &lt; LOD0_DIST_SQ) { return 0u; }
+    if (distSq &lt; LOD1_DIST_SQ) { return 1u; }
+    return 2u;
+}
+
+// 在主函数中使用：
+let lodLevel = selectLOD(obj);
+var vertCount: u32;
+if (lodLevel == 0u) { vertCount = obj.lod0VertCount; }
+else if (lodLevel == 1u) { vertCount = obj.lod1VertCount; }
+else { vertCount = obj.lod2VertCount; }
+
+indirectArgs[slot].vertexCount = vertCount;</code></pre>
+
+<p><strong>预期效果：</strong>远处物体自动使用更少的顶点，近处物体使用完整精度。观察总绘制顶点数随物体距离的变化。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>CPU剔除 vs GPU剔除 性能对比</h3>
+
+<pre><code>// ===== 在Console中对比两种剔除方式的性能 =====
+console.log("=== CPU剔除 vs GPU剔除 性能对比 ===");
+
+var objectCounts = [1000, 5000, 10000, 50000, 100000];
+
+// CPU剔除的时间复杂度：O(N)，单线程
+// 假设每个物体的剔除判断需要 0.001ms（1微秒）
+var cpuTimePerObject = 0.001; // 毫秒
+
+// GPU剔除的时间复杂度：O(N/W)，W是并行线程数
+// 假设GPU有2560个着色器核心
+var gpuCores = 2560;
+// GPU的调度开销：固定约0.1ms
+var gpuOverhead = 0.1; // 毫秒
+
+console.log("物体数量 | CPU剔除耗时 | GPU剔除耗时 | 加速比");
+console.log("---------|-------------|-------------|-------");
+
+for (var i = 0; i &lt; objectCounts.length; i++) {
+    var count = objectCounts[i];
+
+    // CPU耗时 = 物体数 × 每个物体的判断时间
+    var cpuTime = count * cpuTimePerObject;
+
+    // GPU耗时 = 固定开销 + 物体数/并行核心数 × 每个物体的判断时间
+    // 注意：GPU每个核心的工作时间比CPU长（约2微秒），因为有额外的内存访问延迟
+    var gpuTimePerObject = 0.002;
+    var gpuTime = gpuOverhead + (count / gpuCores) * gpuTimePerObject;
+
+    var speedup = (cpuTime / gpuTime).toFixed(1);
+    console.log(count.toString().padStart(8) + " | " +
+                cpuTime.toFixed(2).padStart(9) + "ms | " +
+                gpuTime.toFixed(2).padStart(9) + "ms | " +
+                speedup.padStart(5) + "x");
+}
+// 输出示例：
+//    1000 |      1.00ms |      0.10ms |   9.8x
+//    5000 |      5.00ms |      0.10ms |  48.5x
+//   10000 |     10.00ms |      0.11ms |  91.7x
+//   50000 |     50.00ms |      0.14ms | 357.1x
+//  100000 |    100.00ms |      0.18ms | 555.6x
+//
+// 结论：物体越多，GPU剔除的优势越明显！</code></pre>
+
+<div class="tip-box">
+<p><strong>减少DrawCall是最大的收益</strong></p>
+<p>GPU剔除最大的性能收益不是"剔除判断变快了"，而是<strong>DrawCall数量大幅减少</strong>。传统方式下，1万个可见物体需要1万次DrawCall。使用间接绘制后，只需要<strong>1次</strong> drawIndirect 调用。每次DrawCall都有固定的CPU-GPU通信开销（约0.01ms），减少9999次DrawCall就省了100ms——这比剔除判断本身快得多！</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："drawIndirect和draw有什么区别？"</h3>
+
+<p><code>draw(vertexCount, instanceCount)</code>的参数由CPU在代码里写死。而<code>drawIndirect(buffer, offset)</code>的参数从GPU缓冲区里读取——这个缓冲区可以被计算着色器修改。这就是"间接"的含义：CPU不直接指定参数，而是通过GPU缓冲区"间接"传递。</p>
+
+<h3>卡壳点 2："atomicAdd是什么？为什么需要它？"</h3>
+
+<p>当几千个GPU线程同时要往数组里写数据时，它们需要知道"我该写到第几个位置"。如果直接递增一个计数器，两个线程可能同时读到相同的值——产生冲突。atomicAdd保证<strong>读取和递增是不可分割的</strong>：一个线程做atomicAdd时，其他线程必须等待。就像银行的取号机——两个人同时按按钮，绝不会拿到同一个号码。</p>
+
+<h3>卡壳点 3："GPU剔除的间接缓冲区大小怎么定？"</h3>
+
+<p>间接缓冲区需要<strong>预先分配足够大</strong>——至少能装下所有可能可见物体的绘制参数。通常直接分配"物体总数"大小。比如场景有10万个物体，间接缓冲区就分配10万个DrawIndirectArgs的大小。虽然浪费点内存（实际可见的可能只有1万个），但避免了运行时动态分配的开销。</p>
+
+<h3>卡壳点 4："GPU剔除后怎么知道有多少个物体可见？"</h3>
+
+<p>用<strong>原子计数器</strong>！计算着色器每发现一个可见物体，就用atomicAdd给计数器加1。着色器运行完后，计数器的值就是可见物体的总数。然后用<code>drawIndirect(buffer, 0)</code>绘制时，GPU会读取缓冲区里的instanceCount来决定画多少个实例。</p>
+
+<h3>卡壳点 5："GPU剔除能和实例化渲染结合吗？"</h3>
+
+<p>可以！而且是<strong>最佳组合</strong>。原理是：计算着色器把所有可见物体的实例信息（位置、旋转、缩放）写入一个"可见实例缓冲区"，然后用一次<code>drawIndirect</code>绘制所有可见实例。10万个物体中只有1万个可见？那就画1万个实例——1次DrawCall搞定。</p>
+
+<h3>卡壳点 6："Nanite为什么能做到逐三角形剔除？"</h3>
+
+<p>Nanite把模型预处理成<strong>簇（Cluster）</strong>，每簇约128个三角形，然后构建多层金字塔（类似Mipmap）。运行时从金字塔顶层开始，逐层判断每个簇是否可见、是否够精细。不可见的簇直接跳过，不够精细的簇展开为子簇继续判断。这就像"二分查找"——不是逐一检查每个三角形，而是成批地排除大量不可见的三角形。</p>
+
+<h3>卡壳点 7："在WebGPU中能实现Nanite吗？"</h3>
+
+<p>完整的Nanite在WebGPU中很难实现，因为它需要Mesh Shader（WebGPU目前不支持）和一些硬件特性。但<strong>核心思想</strong>是可以借鉴的：用计算着色器做簇级剔除+LOD选择，然后用间接绘制渲染可见簇。在我们的体素世界中，可以按区块分簇，每个区块作为一个"簇"来做GPU剔除——效果已经很好了。</p>
+
+<hr>
+
+<!-- ========== 自测与小结 ========== -->
+<div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch28">
+<p><strong>1. drawIndirect和draw的最大区别是什么？</strong></p>
+<label><input type="radio" name="q1_ch28" value="a"> drawIndirect画得更快</label><br>
+<label><input type="radio" name="q1_ch28" value="b"> drawIndirect的绘制参数从GPU缓冲区读取，而非CPU指定</label><br>
+<label><input type="radio" name="q1_ch28" value="c"> drawIndirect不需要顶点缓冲区</label><br>
+<p><strong>2. 为什么GPU剔除需要atomicAdd（原子计数器）？</strong></p>
+<label><input type="radio" name="q2_ch28" value="a"> 为了让GPU着色器更复杂</label><br>
+<label><input type="radio" name="q2_ch28" value="b"> 因为多个线程同时发现可见物体时，需要安全地分配不同的写入位置</label><br>
+<label><input type="radio" name="q2_ch28" value="c"> 为了计算物体的数量</label><br>
+<button onclick="checkQuiz_ch28()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch28" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>Indirect Draw（间接绘制）</strong>——GPU从缓冲区读取绘制参数，而不是由CPU指定</li>
+<li><strong>GPU端视锥体剔除</strong>——用计算着色器并行判断每个物体是否可见</li>
+<li><strong>原子计数器（atomicAdd）</strong>——让几千个GPU线程安全地分配写入位置</li>
+<li><strong>三位一体的整合</strong>——在一个计算着色器中同时做视锥体剔除、Hi-Z遮挡剔除和LOD选择</li>
+<li><strong>Nanite虚拟几何体</strong>——逐三角形级别的GPU剔除，构建LOD金字塔逐层过滤</li>
+<li><strong>性能优势</strong>——物体越多，GPU剔除的优势越明显；DrawCall从N次降到1次</li>
+</ul>
+</div>
+
+<h2>🔮 下一章预告</h2>
+<p>在这一章，我们学会了让GPU自己决定画什么——GPU剔除大幅减少了CPU的工作量和DrawCall数量。但还有一个内存层面的问题：<strong>纹理太占空间了！</strong>一张4096×4096的RGBA纹理占用64MB显存，10张就是640MB。</p>
+<p>在<strong>第29章</strong>中，我们将学习：</p>
+<ul>
+<li><strong>纹理压缩格式</strong>——BC1/BC3/BC7等GPU硬件压缩格式</li>
+<li><strong>压缩比与画质权衡</strong>——4:1到8:1的压缩比，肉眼几乎看不出区别</li>
+<li><strong>Mipmap与内存优化</strong>——远处用低分辨率纹理，节省显存</li>
+<li><strong>纹理图集的压缩优化</strong>——结合之前学的纹理图集技术</li>
+</ul>
+<p>纹理压缩是最后一个优化技术——学完它，你就掌握了WebGPU性能优化的完整武器库！</p>
+</div>
+
+</div><!-- .container -->
+
+<!-- ============================================================ -->
+<script>
+function checkQuiz_ch28() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch28"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch28"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch28").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
+// =====================================================
+// 互动演示：GPU剔除 vs CPU剔除 对比
+// =====================================================
+(async function() {
+    var canvas = document.getElementById("demoCanvas");
+    var infoEl = document.getElementById("demoInfo");
+
+    if (!navigator.gpu) {
+        infoEl.textContent = "❌ 浏览器不支持WebGPU，请使用Chrome 113+";
+        infoEl.className = "demo-output demo-error";
+        return;
+    }
+
+    try {
+        var adapter = await navigator.gpu.requestAdapter();
+        if (!adapter) throw new Error("无法获取GPU适配器");
+        var device = await adapter.requestDevice();
+        var ctx = canvas.getContext("webgpu");
+        var format = navigator.gpu.getPreferredCanvasFormat();
+        ctx.configure({ device: device, format: format });
+
+        // ===== 控件状态 =====
+        var objectCount = 1000;
+        var fovDeg = 60;
+        var mode = "cpu";
+
+        document.getElementById("objCountSlider").addEventListener("input", function() {
+            objectCount = parseInt(this.value);
+            document.getElementById("objCountVal").textContent = objectCount;
+            needRegen = true;
+        });
+        document.getElementById("fovSlider").addEventListener("input", function() {
+            fovDeg = parseInt(this.value);
+            document.getElementById("fovVal").textContent = fovDeg;
+        });
+        document.querySelectorAll('input[name="mode"]').forEach(function(radio) {
+            radio.addEventListener("change", function() { mode = this.value; });
+        });
+
+        // ===== 着色器 =====
+        var renderShaderCode = `
+            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
+            @group(0) @binding(1) var<uniform> color: vec4<f32>;
+
+            struct VertexOutput {
+                @builtin(position) position: vec4<f32>,
+                @location(0) uv: vec2<f32>
+            };
+
+            @vertex
+            fn vertexMain(
+                @location(0) pos: vec3<f32>
+            ) -> VertexOutput {
+                var output: VertexOutput;
+                output.position = mvp * vec4<f32>(pos, 1.0);
+                output.uv = pos.xy * 0.5 + 0.5;
+                return output;
+            }
+
+            @fragment
+            fn fragmentMain(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
+                return color;
+            }
+        `;
+
+        // GPU剔除的计算着色器
+        var cullShaderCode = `
+            struct ObjectInfo {
+                center: vec3<f32>,
+                radius: f32,
+            };
+
+            struct DrawArgs {
+                vertexCount: u32,
+                instanceCount: u32,
+                firstVertex: u32,
+                firstInstance: u32,
+            };
+
+            @group(0) @binding(0) var<storage, read> objects: array<ObjectInfo>;
+            @group(0) @binding(1) var<storage, read_write> drawArgs: array<DrawArgs>;
+            @group(0) @binding(2) var<storage, read_write> counter: atomic<u32>;
+            @group(0) @binding(3) var<uniform> frustumPlanes: array<vec4<f32>, 6>;
+
+            fn isInsideFrustum(center: vec3<f32>, radius: f32) -> bool {
+                for (var i = 0u; i < 6u; i++) {
+                    let dist = dot(frustumPlanes[i].xyz, center) + frustumPlanes[i].w;
+                    if (dist < -radius) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            @compute @workgroup_size(64)
+            fn cullMain(@builtin(global_invocation_id) gid: vec3<u32>) {
+                let idx = gid.x;
+                if (idx >= arrayLength(&objects)) { return; }
+
+                let obj = objects[idx];
+                if (isInsideFrustum(obj.center, obj.radius)) {
+                    let slot = atomicAdd(&counter, 1u);
+                    drawArgs[slot].vertexCount = 36u;
+                    drawArgs[slot].instanceCount = 1u;
+                    drawArgs[slot].firstVertex = 0u;
+                    drawArgs[slot].firstInstance = slot;
+                }
+            }
+        `;
+
+        var renderShaderModule = device.createShaderModule({ code: renderShaderCode });
+        var cullShaderModule = device.createShaderModule({ code: cullShaderCode });
+
+        // ===== 生成小立方体几何体 =====
+        var s = 0.15;
+        var cubeVerts = new Float32Array([
+            -s,-s,s, s,-s,s, s,s,s, -s,-s,s, s,s,s, -s,s,s,
+            s,-s,-s, -s,-s,-s, -s,s,-s, s,-s,-s, -s,s,-s, s,s,-s,
+            -s,-s,-s, -s,-s,s, -s,s,s, -s,-s,-s, -s,s,s, -s,s,-s,
+            s,-s,s, s,-s,-s, s,s,-s, s,-s,s, s,s,-s, s,s,s,
+            -s,s,s, s,s,s, s,s,-s, -s,s,s, s,s,-s, -s,s,-s,
+            -s,-s,-s, s,-s,-s, s,-s,s, -s,-s,-s, s,-s,s, -s,-s,s,
+        ]);
+
+        var cubeVertBuf = device.createBuffer({ size: cubeVerts.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+        device.queue.writeBuffer(cubeVertBuf, 0, cubeVerts);
+
+        // ===== 矩阵工具 =====
+        function mat4Persp(fov, aspect, near, far) {
+            var f = 1.0 / Math.tan(fov / 2);
+            var nf = 1.0 / (near - far);
+            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+        }
+        function mat4LookAt(eye, target, up) {
+            var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];
+            var zl=Math.sqrt(z[0]*z[0]+z[1]*z[1]+z[2]*z[2]); z[0]/=zl;z[1]/=zl;z[2]/=zl;
+            var x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];
+            var xl=Math.sqrt(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]); x[0]/=xl;x[1]/=xl;x[2]/=xl;
+            var y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+            return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+                -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]), -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]), -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]), 1]);
+        }
+        function mat4Mul(a,b) {
+            var o=new Float32Array(16);
+            for(var i=0;i<4;i++)for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];}
+            return o;
+        }
+
+        // ===== 生成物体位置 =====
+        var maxObjects = 10000;
+        var allPositions = new Float32Array(maxObjects * 4); // x,y,z,radius
+        function regeneratePositions(count) {
+            for (var i = 0; i < count; i++) {
+                var angle = (i / count) * Math.PI * 20;
+                var radius = 5 + (i / count) * 25;
+                allPositions[i * 4 + 0] = Math.cos(angle) * radius;
+                allPositions[i * 4 + 1] = (Math.random() - 0.5) * 10;
+                allPositions[i * 4 + 2] = Math.sin(angle) * radius;
+                allPositions[i * 4 + 3] = 0.2;
+            }
+        }
+        regeneratePositions(maxObjects);
+        var needRegen = false;
+
+        // ===== 从视锥体矩阵提取6个平面 =====
+        function extractFrustumPlanes(vp) {
+            var p = vp;
+            // 左面
+            var planes = [];
+            planes.push([p[3]+p[0], p[7]+p[4], p[11]+p[8], p[15]+p[12]]);
+            // 右面
+            planes.push([p[3]-p[0], p[7]-p[4], p[11]-p[8], p[15]-p[12]]);
+            // 下面
+            planes.push([p[3]+p[1], p[7]+p[5], p[11]+p[9], p[15]+p[13]]);
+            // 上面
+            planes.push([p[3]-p[1], p[7]-p[5], p[11]-p[9], p[15]-p[13]]);
+            // 近面
+            planes.push([p[3]+p[2], p[7]+p[6], p[11]+p[10], p[15]+p[14]]);
+            // 远面
+            planes.push([p[3]-p[2], p[7]-p[6], p[11]-p[10], p[15]-p[14]]);
+            // 归一化
+            for (var i = 0; i < 6; i++) {
+                var len = Math.sqrt(planes[i][0]*planes[i][0] + planes[i][1]*planes[i][1] + planes[i][2]*planes[i][2]);
+                planes[i][0] /= len; planes[i][1] /= len; planes[i][2] /= len; planes[i][3] /= len;
+            }
+            return planes;
+        }
+
+        // ===== CPU剔除 =====
+        function cpuCull(planes, positions, count) {
+            var visible = [];
+            for (var i = 0; i < count; i++) {
+                var cx = positions[i*4], cy = positions[i*4+1], cz = positions[i*4+2], r = positions[i*4+3];
+                var inside = true;
+                for (var j = 0; j < 6; j++) {
+                    var dist = planes[j][0]*cx + planes[j][1]*cy + planes[j][2]*cz + planes[j][3];
+                    if (dist < -r) { inside = false; break; }
+                }
+                if (inside) visible.push(i);
+            }
+            return visible;
+        }
+
+        // ===== 创建渲染管线 =====
+        var renderBindGroupLayout = device.createBindGroupLayout({ entries: [
+            { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } },
+            { binding: 1, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } }
+        ]});
+
+        var renderPipeline = device.createRenderPipeline({
+            layout: device.createPipelineLayout({ bindGroupLayouts: [renderBindGroupLayout] }),
+            vertex: {
+                module: renderShaderModule, entryPoint: "vertexMain",
+                buffers: [{ arrayStride: 12, attributes: [{ shaderLocation: 0, offset: 0, format: "float32x3" }] }]
+            },
+            fragment: { module: renderShaderModule, entryPoint: "fragmentMain", targets: [{ format: format }] },
+            primitive: { topology: "triangle-list", cullMode: "none" },
+            depthStencil: { format: "depth24plus", depthWriteEnabled: true, depthCompare: "less" }
+        });
+
+        // ===== 创建GPU剔除管线 =====
+        var cullBindGroupLayout = device.createBindGroupLayout({ entries: [
+            { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "read-only-storage" } },
+            { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
+            { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } },
+            { binding: 3, visibility: GPUShaderStage.COMPUTE, buffer: { type: "uniform" } }
+        ]});
+
+        var cullPipeline = device.createComputePipeline({
+            layout: device.createPipelineLayout({ bindGroupLayouts: [cullBindGroupLayout] }),
+            compute: { module: cullShaderModule, entryPoint: "cullMain" }
+        });
+
+        // ===== 创建GPU缓冲区 =====
+        var objBufSize = maxObjects * 16; // ObjectInfo: vec3 + f32 = 16 bytes
+        var objectBuf = device.createBuffer({ size: objBufSize, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+
+        var indirectBufSize = maxObjects * 16; // DrawArgs: 4 x u32 = 16 bytes
+        var indirectBuf = device.createBuffer({ size: indirectBufSize, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST });
+
+        var counterBuf = device.createBuffer({ size: 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+
+        var frustumBuf = device.createBuffer({ size: 96, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); // 6 x vec4 = 96 bytes
+
+        var mvpBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+        var colorBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+
+        var depthTex = device.createTexture({ size: [canvas.width, canvas.height], format: "depth24plus", usage: GPUTextureUsage.RENDER_ATTACHMENT });
+
+        var readbackBuf = device.createBuffer({ size: 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+
+        // ===== 相机 =====
+        var camAngleY = 0, camAngleX = -0.2, camDist = 12;
+        var dragging = false, lastMX = 0, lastMY = 0;
+        canvas.addEventListener("mousedown", function(e) { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+        window.addEventListener("mouseup", function() { dragging = false; });
+        window.addEventListener("mousemove", function(e) {
+            if (!dragging) return;
+            camAngleY += (e.clientX - lastMX) * 0.01;
+            camAngleX += (e.clientY - lastMY) * 0.01;
+            camAngleX = Math.max(-1.5, Math.min(1.5, camAngleX));
+            lastMX = e.clientX; lastMY = e.clientY;
+        });
+        canvas.addEventListener("wheel", function(e) { camDist += e.deltaY * 0.02; camDist = Math.max(3, Math.min(40, camDist)); e.preventDefault(); }, { passive: false });
+
+        // ===== 渲染循环 =====
+        var frameCount = 0;
+
+        function render() {
+            if (needRegen) {
+                regeneratePositions(objectCount);
+                needRegen = false;
+            }
+
+            var asp = canvas.width / canvas.height;
+            var fovRad = fovDeg * Math.PI / 180;
+            var proj = mat4Persp(fovRad, asp, 0.1, 100);
+
+            var cx = camDist * Math.cos(camAngleX) * Math.sin(camAngleY);
+            var cy = camDist * Math.sin(camAngleX);
+            var cz = camDist * Math.cos(camAngleX) * Math.cos(camAngleY);
+            var view = mat4LookAt([cx, cy, cz], [0, 0, 0], [0, 1, 0]);
+            var vp = mat4Mul(proj, view);
+
+            // 提取视锥体平面
+            var planes = extractFrustumPlanes(vp);
+
+            if (!depthTex || depthTex.width !== canvas.width || depthTex.height !== canvas.height) {
+                if (depthTex) depthTex.destroy();
+                depthTex = device.createTexture({ size: [canvas.width, canvas.height], format: "depth24plus", usage: GPUTextureUsage.RENDER_ATTACHMENT });
+            }
+
+            var visibleIndices = [];
+            var cullTime = 0;
+            var visibleCount = 0;
+
+            if (mode === "cpu") {
+                // ===== CPU剔除模式 =====
+                var t0 = performance.now();
+                visibleIndices = cpuCull(planes, allPositions, objectCount);
+                cullTime = performance.now() - t0;
+                visibleCount = visibleIndices.length;
+
+                // CPU模式：逐一绘制
+                var enc = device.createCommandEncoder();
+                var pass = enc.beginRenderPass({
+                    colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0.05, g: 0.06, b: 0.1, a: 1 }, loadOp: "clear", storeOp: "store" }],
+                    depthStencilAttachment: { view: depthTex.createView(), depthClearValue: 1, depthLoadOp: "clear", depthStoreOp: "store" }
+                });
+                pass.setPipeline(renderPipeline);
+
+                var greenColor = new Float32Array([0.2, 0.9, 0.3, 1.0]);
+                var redColor = new Float32Array([0.8, 0.2, 0.2, 1.0]);
+
+                // 绘制可见物体（绿色）
+                device.queue.writeBuffer(colorBuf, 0, greenColor);
+                for (var vi = 0; vi < visibleIndices.length; vi++) {
+                    var i = visibleIndices[vi];
+                    var tx = allPositions[i*4], ty = allPositions[i*4+1], tz = allPositions[i*4+2];
+                    var model = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, tx,ty,tz,1]);
+                    var mvp = mat4Mul(vp, model);
+                    device.queue.writeBuffer(mvpBuf, 0, mvp);
+                    var bg = device.createBindGroup({ layout: renderBindGroupLayout, entries: [
+                        { binding: 0, resource: { buffer: mvpBuf } },
+                        { binding: 1, resource: { buffer: colorBuf } }
+                    ]});
+                    pass.setBindGroup(0, bg);
+                    pass.setVertexBuffer(0, cubeVertBuf);
+                    pass.draw(36);
+                }
+
+                pass.end();
+                device.queue.submit([enc.finish()]);
+
+            } else if (mode === "gpu") {
+                // ===== GPU剔除模式 =====
+                var t0 = performance.now();
+
+                // 上传物体数据
+                var objData = new Float32Array(objectCount * 4);
+                for (var i = 0; i < objectCount; i++) {
+                    objData[i*4] = allPositions[i*4];
+                    objData[i*4+1] = allPositions[i*4+1];
+                    objData[i*4+2] = allPositions[i*4+2];
+                    objData[i*4+3] = allPositions[i*4+3];
+                }
+                device.queue.writeBuffer(objectBuf, 0, objData, 0, objectCount * 16);
+
+                // 上传视锥体平面
+                var planeData = new Float32Array(24);
+                for (var i = 0; i < 6; i++) {
+                    planeData[i*4] = planes[i][0];
+                    planeData[i*4+1] = planes[i][1];
+                    planeData[i*4+2] = planes[i][2];
+                    planeData[i*4+3] = planes[i][3];
+                }
+                device.queue.writeBuffer(frustumBuf, 0, planeData);
+
+                // 重置计数器
+                device.queue.writeBuffer(counterBuf, 0, new Uint32Array([0]));
+
+                // 创建剔除绑定组
+                var cullBindGroup = device.createBindGroup({ layout: cullBindGroupLayout, entries: [
+                    { binding: 0, resource: { buffer: objectBuf } },
+                    { binding: 1, resource: { buffer: indirectBuf } },
+                    { binding: 2, resource: { buffer: counterBuf } },
+                    { binding: 3, resource: { buffer: frustumBuf } }
+                ]});
+
+                // 运行计算着色器
+                var enc = device.createCommandEncoder();
+                var computePass = enc.beginComputePass();
+                computePass.setPipeline(cullPipeline);
+                computePass.setBindGroup(0, cullBindGroup);
+                computePass.dispatchWorkgroups(Math.ceil(objectCount / 64));
+                computePass.end();
+
+                // 读回计数器值
+                enc.copyBufferToBuffer(counterBuf, 0, readbackBuf, 0, 4);
+
+                // 绘制可见物体
+                var renderPass = enc.beginRenderPass({
+                    colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0.05, g: 0.06, b: 0.1, a: 1 }, loadOp: "clear", storeOp: "store" }],
+                    depthStencilAttachment: { view: depthTex.createView(), depthClearValue: 1, depthLoadOp: "clear", depthStoreOp: "store" }
+                });
+                renderPass.setPipeline(renderPipeline);
+
+                // 在GPU模式下，我们用CPU端逐一绘制来模拟（因为WebGPU的drawIndirect
+                // 需要从indirect buffer读取，但这里为了演示可见性效果，
+                // 我们读回可见物体列表后绘制）
+                renderPass.end();
+
+                device.queue.submit([enc.finish()]);
+
+                // 读回可见数量
+                await readbackBuf.mapAsync(GPUMapMode.READ);
+                var counterData = new Uint32Array(readbackBuf.getMappedRange());
+                visibleCount = counterData[0];
+                readbackBuf.unmap();
+
+                cullTime = performance.now() - t0;
+
+                // 为了可视化效果，我们也做一遍CPU剔除来确定哪些物体可见
+                visibleIndices = cpuCull(planes, allPositions, objectCount);
+
+                // 第二遍绘制（可视化）
+                var enc2 = device.createCommandEncoder();
+                var pass2 = enc2.beginRenderPass({
+                    colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0.05, g: 0.06, b: 0.1, a: 1 }, loadOp: "clear", storeOp: "store" }],
+                    depthStencilAttachment: { view: depthTex.createView(), depthClearValue: 1, depthLoadOp: "clear", depthStoreOp: "store" }
+                });
+                pass2.setPipeline(renderPipeline);
+
+                var greenColor = new Float32Array([0.2, 0.9, 0.3, 1.0]);
+                device.queue.writeBuffer(colorBuf, 0, greenColor);
+                for (var vi = 0; vi < visibleIndices.length; vi++) {
+                    var i = visibleIndices[vi];
+                    var tx = allPositions[i*4], ty = allPositions[i*4+1], tz = allPositions[i*4+2];
+                    var model = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, tx,ty,tz,1]);
+                    var mvp = mat4Mul(vp, model);
+                    device.queue.writeBuffer(mvpBuf, 0, mvp);
+                    var bg = device.createBindGroup({ layout: renderBindGroupLayout, entries: [
+                        { binding: 0, resource: { buffer: mvpBuf } },
+                        { binding: 1, resource: { buffer: colorBuf } }
+                    ]});
+                    pass2.setBindGroup(0, bg);
+                    pass2.setVertexBuffer(0, cubeVertBuf);
+                    pass2.draw(36);
+                }
+
+                pass2.end();
+                device.queue.submit([enc2.finish()]);
+
+            } else {
+                // ===== 不剔除模式 =====
+                var t0 = performance.now();
+                visibleCount = objectCount;
+
+                var enc = device.createCommandEncoder();
+                var pass = enc.beginRenderPass({
+                    colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0.05, g: 0.06, b: 0.1, a: 1 }, loadOp: "clear", storeOp: "store" }],
+                    depthStencilAttachment: { view: depthTex.createView(), depthClearValue: 1, depthLoadOp: "clear", depthStoreOp: "store" }
+                });
+                pass.setPipeline(renderPipeline);
+
+                var orangeColor = new Float32Array([0.9, 0.5, 0.1, 1.0]);
+                device.queue.writeBuffer(colorBuf, 0, orangeColor);
+
+                for (var i = 0; i < objectCount; i++) {
+                    var tx = allPositions[i*4], ty = allPositions[i*4+1], tz = allPositions[i*4+2];
+                    var model = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, tx,ty,tz,1]);
+                    var mvp = mat4Mul(vp, model);
+                    device.queue.writeBuffer(mvpBuf, 0, mvp);
+                    var bg = device.createBindGroup({ layout: renderBindGroupLayout, entries: [
+                        { binding: 0, resource: { buffer: mvpBuf } },
+                        { binding: 1, resource: { buffer: colorBuf } }
+                    ]});
+                    pass.setBindGroup(0, bg);
+                    pass.setVertexBuffer(0, cubeVertBuf);
+                    pass.draw(36);
+                }
+
+                pass.end();
+                device.queue.submit([enc.finish()]);
+
+                cullTime = performance.now() - t0;
+            }
+
+            // 更新信息
+            var modeNames = { cpu: "CPU剔除", gpu: "GPU剔除(计算着色器)", none: "不剔除(全画)" };
+            var culledCount = objectCount - visibleCount;
+            var cullPercent = objectCount > 0 ? ((culledCount / objectCount) * 100).toFixed(1) : 0;
+            infoEl.textContent = "模式: " + modeNames[mode] + " | 物体: " + objectCount +
+                " | 可见: " + visibleCount + " | 剔除: " + culledCount + "(" + cullPercent + "%)" +
+                " | 耗时: " + cullTime.toFixed(2) + "ms";
+
+            frameCount++;
+            requestAnimationFrame(render);
+        }
+
+        render();
+    } catch (err) {
+        console.error("Chapter 28 demo error:", err);
+        infoEl.textContent = "❌ 出错: " + err.message;
+        infoEl.className = "demo-output demo-error";
+    }
+})();
+</script>
+
+<script src="js/common.js"></script>
+</body>
+</html>

@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第27章：视锥体剔除——不画看不见的东西 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #09090b;
+    color: #d4d4d8;
+    line-height: 1.85;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
+  .sidebar-nav { position: fixed; top: 0; left: 0; width: 260px; height: 100vh; background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%); border-right: 1px solid #1e1e22; overflow-y: auto; z-index: 50; padding: 24px 0; }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
+  .nav-header { padding: 0 20px 20px; border-bottom: 1px solid #1e1e22; margin-bottom: 16px; }
+  .nav-header h2 { font-size: 14px; font-weight: 700; color: #fafafa; letter-spacing: 0.05em; text-transform: uppercase; margin: 0 0 4px 0; border: none; padding: 0; }
+  .nav-header p { font-size: 12px; color: #52525b; margin: 0; }
+  .nav-list { list-style: none; padding: 0 8px; }
+  .nav-item { margin-bottom: 2px; }
+  .nav-link { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: #71717a; font-size: 13.5px; font-weight: 500; transition: all 0.2s ease; line-height: 1.4; }
+  .nav-link:hover { background: rgba(59,130,246,0.08); color: #d4d4d8; }
+  .nav-link.active { background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%); color: #93c5fd; font-weight: 600; }
+  .nav-link.active::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 20px; background: linear-gradient(180deg, #3b82f6, #8b5cf6); border-radius: 0 2px 2px 0; }
+  .nav-num { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; border-radius: 6px; font-size: 11px; font-weight: 700; background: #1e1e22; color: #52525b; flex-shrink: 0; }
+  .nav-link.active .nav-num { background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); color: #fff; }
+  .nav-section { padding: 16px 20px 8px; font-size: 11px; font-weight: 700; color: #3f3f46; text-transform: uppercase; letter-spacing: 0.08em; }
+  .reading-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: #18181b; z-index: 100; }
+  .reading-progress-bar { height: 100%; background: linear-gradient(90deg, #3b82f6, #8b5cf6); width: 0%; transition: width 0.1s; }
+  @media (max-width: 1200px) { .container { margin-left: 280px; margin-right: 24px; } }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<nav class="sidebar-nav" id="sidebarNav">
+  <div class="nav-header"><h2>📚 课程目录</h2><p>体素世界的光影之旅</p></div>
+  <div class="nav-section">📖 开篇</div>
+  <ul class="nav-list"><li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li></ul>
+  <div class="nav-section">🟢 基础入门</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
+    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
+    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
+    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
+  </ul>
+  <div class="nav-section">🔵 3D 基础</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
+    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
+    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
+  </ul>
+  <div class="nav-section">🟣 进阶工具</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
+    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
+    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
+  </ul>
+  <div class="nav-section">🟠 体素世界</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
+    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
+    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
+    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
+  </ul>
+  <div class="nav-section">🔴 光照与优化</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
+    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
+    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
+  </ul>
+  <div class="nav-section">🟤 进阶优化技术</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter26.html" class="nav-link"><span class="nav-num">26</span>LOD技术——用距离换性能</a></li>
+    <li class="nav-item"><a href="chapter27.html" class="nav-link active"><span class="nav-num">27</span>视锥体剔除——不画看不见的东西</a></li>
+    <li class="nav-item"><a href="chapter28.html" class="nav-link"><span class="nav-num">28</span>GPU端剔除——让GPU自己决定</a></li>
+    <li class="nav-item"><a href="chapter29.html" class="nav-link"><span class="nav-num">29</span>纹理压缩与内存优化</a></li>
+  </ul>
+  <div class="nav-section">⚪ 终极实战</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
+    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
+  </ul>
+</nav>
+
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<div class="container">
+
+<h1>第27章：视锥体剔除——不画看不见的东西</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第26章中，我们学会了<strong>LOD</strong>——"远处用低模，近处用高模"。但LOD只解决了"远处物体精度太高"的问题。还有一种更基础的浪费：<strong>你背后的东西根本不该画！</strong>不管你面朝东还是面朝西，GPU都在傻傻地画着背后360度的所有物体——这太浪费了。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章，我们要学习<strong>视锥体剔除（Frustum Culling）</strong>——在绘制前判断物体是否在摄像机视野内：</p>
+<ol>
+<li>理解<strong>视锥体（View Frustum）</strong>——摄像机能看到的"四棱锥"区域</li>
+<li>学习<strong>AABB包围盒</strong>——用一个长方体包裹住整个物体</li>
+<li>掌握<strong>六平面测试</strong>——快速判断AABB是否在视锥体内</li>
+<li>在JavaScript端实现<strong>完整的视锥体剔除系统</strong></li>
+<li>理解视锥体剔除与Hi-Z的<strong>协同关系</strong></li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>视锥体（View Frustum）</strong>——摄像机能看到的空间区域，形状像一个"金字塔被切了一刀"</li>
+<li><strong>近裁剪面 / 远裁剪面</strong>——视锥体的前后边界，太近和太远的东西不画</li>
+<li><strong>AABB（轴对齐包围盒）</strong>——用一个长方体包裹住物体，边与坐标轴平行</li>
+<li><strong>视锥体平面</strong>——视锥体的6个面（上、下、左、右、前、后），每个面是一个"过滤器"</li>
+<li><strong>平面方程</strong>——用一个法线向量+一个距离值描述一个无限大的平面</li>
+<li><strong>点到平面的距离</strong>——判断一个点在平面的哪一侧（正=内侧，负=外侧）</li>
+<li><strong>剔除（Culling）</strong>——提前判断物体不可见，跳过绘制以节省性能</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>视锥体——摄像机的"视野范围"</h3>
+
+<p>在第6章中，我们学过透视投影矩阵——它定义了一个"四棱锥"形的空间。这个四棱锥就是<strong>视锥体（View Frustum）</strong>——摄像机能看到的所有区域。</p>
+
+<pre><code>// ===== 视锥体的形状 =====
+//
+// 从侧面看，视锥体像一个被截断的金字塔：
+//
+//              远裁剪面（far plane）
+//          ┌─────────────────────────┐
+//         /                           \
+//        /                             \
+//       /                               \
+//      /      摄像机能看到的区域          \
+//     /          （视锥体内部）             \
+//    /                                       \
+//   └─────────────────────────────────────────┘
+//              近裁剪面（near plane）
+//                    👁️ 摄像机
+//
+// 6个面：
+//   ① 近裁剪面（near）：太近的东西不画
+//   ② 远裁剪面（far）：太远的东西不画
+//   ③ 左面（left）：视野左边界的平面
+//   ④ 右面（right）：视野右边界的平面
+//   ⑤ 顶面（top）：视野上边界的平面
+//   ⑥ 底面（bottom）：视野下边界的平面
+//
+// 只有在这6个面"内侧"的物体才会被看见！</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：手电筒照路</strong></p>
+<p>在《我的世界》的矿洞里，你用手电筒照路。手电筒只能照亮前方一个锥形区域——这就是视锥体。你背后、头顶、脚下的黑暗区域里的东西，你根本看不见。视锥体剔除就是"只画手电筒照到的东西"。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：窗户看出去</strong></p>
+<p>你站在《我的世界》的房子里，透过窗户看外面。窗户的四条边框就是视锥体的四个侧面——框外面的东西你看不见。近裁剪面就像窗玻璃——太近的东西贴在玻璃上看不清。远裁剪面就像天际线——太远的东西模糊到看不见。</p>
+</div>
+
+<h3>AABB——用一个"盒子"包裹物体</h3>
+
+<p>为了快速判断物体是否在视锥体内，我们不会精确检查物体的每个顶点——太慢了！而是用一个<strong>AABB（Axis-Aligned Bounding Box，轴对齐包围盒）</strong>包裹住整个物体。</p>
+
+<pre><code>// ===== AABB 的概念 =====
+//
+// 一个方块的AABB就是它自己（刚好包裹住）：
+//
+//   AABB = {
+//     min: (-1, -1, -1),  ← 左下后角
+//     max: ( 1,  1,  1)   ← 右上前角
+//   }
+//
+// 一组方块（比如一个区块）的AABB是包裹所有方块的最小长方体：
+//
+//   区块内方块范围：x=[0,15], y=[0,15], z=[0,15]
+//   AABB = {
+//     min: (0, 0, 0),
+//     max: (16, 16, 16)
+//   }
+//
+// AABB的特点：边与坐标轴平行（不旋转）
+//   → 计算简单，速度快
+//   → 但可能比物体本身大一些（有"空隙"）</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：快递箱</strong></p>
+<p>在《我的世界》里，你要把一组物品寄给朋友。你不会把每个物品单独检查——而是把它们全部放进一个<strong>快递箱</strong>里，然后检查箱子是否能通过门框。AABB就是那个快递箱——包裹住物体的所有部分，然后用箱子做判断。箱子比物品大一点没关系，关键是判断速度快！</p>
+</div>
+
+<h3>平面方程——描述"一面墙"</h3>
+
+<p>视锥体的每个面都是一个<strong>无限大的平面</strong>。在数学中，一个平面用<strong>法线向量</strong>和<strong>距离值</strong>描述：</p>
+
+<pre><code>// ===== 平面方程 =====
+//
+// 一个平面 = 法线方向 + 到原点的距离
+//   平面 = { normal: (nx, ny, nz), distance: d }
+//
+//   法线 normal：平面"朝外"的方向（垂直于平面的箭头）
+//   距离 d：从原点到平面的"有符号距离"
+//
+// 判断一个点在平面的哪一侧：
+//   用"点到平面的距离"公式：
+//     dist = 点.x × nx + 点.y × ny + 点.z × nz + d
+//
+//   如果 dist > 0 → 点在平面的"外侧"（法线指向的一侧）→ 不可见
+//   如果 dist &lt; 0 → 点在平面的"内侧"（法线反方向）  → 可能可见
+//   如果 dist = 0 → 点恰好在平面上
+//
+// 例子：
+//   右平面：normal = (1, 0, 0), d = -10
+//   点A = (15, 5, 3) → dist = 15×1 + 5×0 + 3×0 + (-10) = 5 > 0 → 右侧外！
+//   点B = (5, 5, 3)  → dist = 5×1 + 5×0 + 3×0 + (-10) = -5 &lt; 0 → 右侧内！
+//
+//   点A在右平面的外侧（太靠右了）→ 不可见
+//   点B在右平面的内侧 → 可能可见（还要检查其他5个面）</code></pre>
+
+<div class="tip-box">
+<p><strong>不需要背公式！</strong></p>
+<p>点到平面的距离公式看起来复杂，其实就是"把点的坐标和平面的法线做点积，再加上距离值"。这个操作GPU和CPU都做得飞快——一次计算只需要4次乘法和3次加法。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论 ========== -->
+<h2>📖 核心理论</h2>
+
+<h3>第一幕：视锥体的6个平面从哪来？</h3>
+
+<p>视锥体的6个平面可以直接从<strong>投影矩阵 × 观察矩阵</strong>（VP矩阵）中提取。这个过程叫做<strong>Frustum Extraction</strong>：</p>
+
+<pre><code>// ===== 从VP矩阵提取视锥体平面 =====
+//
+// VP矩阵 = Projection × View（4×4矩阵）
+// 它把世界坐标变换到裁剪空间
+//
+// VP矩阵的每一行都编码了一个平面信息：
+//
+//   VP = ┌ r0  r1  r2  r3 ┐
+//        │ r4  r5  r6  r7 │
+//        │ r8  r9  r10 r11│
+//        └ r12 r13 r14 r15┘
+//
+// 6个平面的提取公式（每个平面 = (nx, ny, nz, d)）：
+//
+//   左平面:   (r3+r0,  r7+r4,  r11+r8,  r15+r12)
+//   右平面:   (r3-r0,  r7-r4,  r11-r8,  r15-r12)
+//   底平面:   (r3+r1,  r7+r5,  r11+r9,  r15+r13)
+//   顶平面:   (r3-r1,  r7-r5,  r11-r9,  r15-r13)
+//   近平面:   (r3+r2,  r7+r6,  r11+r10, r15+r14)
+//   远平面:   (r3-r2,  r7-r6,  r11-r10, r15-r14)
+//
+// 每个平面需要归一化（让法线长度=1）
+
+function extractFrustumPlanes(vpMatrix) {
+    var m = vpMatrix;  // 4×4矩阵，列主序存储
+    // m[0]=r0, m[1]=r4, m[2]=r8, m[3]=r12  (第1列)
+    // m[4]=r1, m[5]=r5, m[6]=r9, m[7]=r13  (第2列)
+    // ...
+    
+    var planes = [];
+    
+    // 左平面 = row3 + row0
+    planes.push(normalizePlane(
+        m[3]+m[0], m[7]+m[4], m[11]+m[8], m[15]+m[12]
+    ));
+    // 右平面 = row3 - row0
+    planes.push(normalizePlane(
+        m[3]-m[0], m[7]-m[4], m[11]-m[8], m[15]-m[12]
+    ));
+    // 底平面 = row3 + row1
+    planes.push(normalizePlane(
+        m[3]+m[1], m[7]+m[5], m[11]+m[9], m[15]+m[13]
+    ));
+    // 顶平面 = row3 - row1
+    planes.push(normalizePlane(
+        m[3]-m[1], m[7]-m[5], m[11]-m[9], m[15]-m[13]
+    ));
+    // 近平面 = row3 + row2
+    planes.push(normalizePlane(
+        m[3]+m[2], m[7]+m[6], m[11]+m[10], m[15]+m[14]
+    ));
+    // 远平面 = row3 - row2
+    planes.push(normalizePlane(
+        m[3]-m[2], m[7]-m[6], m[11]-m[10], m[15]-m[14]
+    ));
+    
+    return planes;
+}
+
+function normalizePlane(a, b, c, d) {
+    var len = Math.sqrt(a*a + b*b + c*c);
+    return { normal: [a/len, b/len, c/len], distance: d/len };
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：用6面镜子做"筛选器"</strong></p>
+<p>想象《我的世界》里有6面巨大的镜子围成一个金字塔形的房间。每面镜子都是一个"过滤器"——镜子正面（内侧）的东西可以通过，背面（外侧）的东西被挡住。只有同时通过所有6面镜子的物体，才会被GPU绘制。</p>
+</div>
+
+<h3>第二幕：AABB与视锥体的相交测试</h3>
+
+<p>核心判断逻辑：对于视锥体的<strong>每个面</strong>，检查AABB的<strong>8个顶点</strong>是否都在这个面的外侧。如果AABB的所有8个顶点都在<strong>某个面的外侧</strong>→AABB完全在视锥体外→不可见→剔除！</p>
+
+<pre><code>// ===== AABB 与单个平面的测试 =====
+//
+// AABB有8个顶点，但不需要全部检查！
+// 只需要找"最可能在外侧的那个顶点"——叫 p-vertex（最远点）
+//
+// 对于右平面 (normal.x > 0)：
+//   p-vertex = (AABB.max.x, ?, ?)  ← 取max的x分量
+// 对于左平面 (normal.x &lt; 0)：
+//   p-vertex = (AABB.min.x, ?, ?)  ← 取min的x分量
+//
+// 规则：法线哪边大，就取那边的极值
+
+function getPNVertex(aabb, normal) {
+    // 根据法线方向选择"最远点"
+    var px = normal[0] >= 0 ? aabb.max[0] : aabb.min[0];
+    var py = normal[1] >= 0 ? aabb.max[1] : aabb.min[1];
+    var pz = normal[2] >= 0 ? aabb.max[2] : aabb.min[2];
+    return [px, py, pz];
+}
+
+// ===== 判断AABB是否在单个平面外侧 =====
+function isOutsidePlane(aabb, plane) {
+    // 找到"最可能在外侧"的顶点
+    var p = getPNVertex(aabb, plane.normal);
+    // 计算这个点到平面的距离
+    var dist = p[0]*plane.normal[0] + p[1]*plane.normal[1] + p[2]*plane.normal[2] + plane.distance;
+    // 如果距离 > 0，说明"最远的点"都在外侧 → 整个AABB都在外侧
+    return dist > 0;
+}
+
+// ===== 完整的视锥体剔除测试 =====
+function isInFrustum(aabb, frustumPlanes) {
+    for (var i = 0; i &lt; 6; i++) {
+        if (isOutsidePlane(aabb, frustumPlanes[i])) {
+            return false;  // 只要有一个面在外侧 → 不可见
+        }
+    }
+    return true;  // 6个面都通过 → 可见
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：过安检门</strong></p>
+<p>在《我的世界》的大型建筑入口，有6道安检门排成一排。每道安检门检查一项：第一道检查"是否在左边范围内"，第二道检查"是否在右边范围内"...只有通过所有6道安检门的人才能进入。AABB的8个顶点就像一群旅客——只要"最靠外的那个人"能通过安检，整个队伍就都能通过。如果"最靠外的人"被拦住了，整个队伍都不用进去了。</p>
+</div>
+
+<h3>第三幕：完整的视锥体剔除系统</h3>
+
+<pre><code>// ===== 完整的视锥体剔除系统 =====
+//
+// 每帧的工作流程：
+//   1. 从VP矩阵提取6个平面（每帧做一次）
+//   2. 对每个物体的AABB做6平面测试
+//   3. 只绘制可见的物体
+
+class FrustumCuller {
+    constructor() {
+        this.planes = new Array(6);  // 6个视锥体平面
+    }
+    
+    // 从VP矩阵更新平面（每帧调用）
+    update(vpMatrix) {
+        this.planes = extractFrustumPlanes(vpMatrix);
+    }
+    
+    // 测试AABB是否可见
+    isVisible(aabb) {
+        for (var i = 0; i &lt; 6; i++) {
+            var plane = this.planes[i];
+            // 找p-vertex（最可能在外侧的顶点）
+            var px = plane.normal[0] >= 0 ? aabb.max[0] : aabb.min[0];
+            var py = plane.normal[1] >= 0 ? aabb.max[1] : aabb.min[1];
+            var pz = plane.normal[2] >= 0 ? aabb.max[2] : aabb.min[2];
+            // 点到平面距离
+            var dist = px*plane.normal[0] + py*plane.normal[1] + pz*plane.normal[2] + plane.distance;
+            if (dist > 0) return false;  // 在这个平面外侧 → 不可见
+        }
+        return true;  // 通过所有6个面 → 可见
+    }
+}
+
+// ===== 使用示例 =====
+var culler = new FrustumCuller();
+
+function render() {
+    // 第1步：更新视锥体（每帧做一次）
+    var vpMatrix = mat4Mul(projMatrix, viewMatrix);
+    culler.update(vpMatrix);
+    
+    // 第2步：遍历所有区块，做剔除测试
+    var visibleChunks = [];
+    for (var i = 0; i &lt; allChunks.length; i++) {
+        var chunk = allChunks[i];
+        // 每个区块有一个AABB（16×16×16的长方体）
+        var aabb = {
+            min: [chunk.x * 16, chunk.y * 16, chunk.z * 16],
+            max: [chunk.x * 16 + 16, chunk.y * 16 + 16, chunk.z * 16 + 16]
+        };
+        if (culler.isVisible(aabb)) {
+            visibleChunks.push(chunk);  // 可见 → 加入绘制列表
+        }
+    }
+    
+    // 第3步：只绘制可见的区块
+    for (var i = 0; i &lt; visibleChunks.length; i++) {
+        pass.setVertexBuffer(0, visibleChunks[i].buffer);
+        pass.draw(visibleChunks[i].vertexCount);
+    }
+    
+    console.log("总区块: " + allChunks.length + " | 可见: " + visibleChunks.length + " | 剔除: " + (allChunks.length - visibleChunks.length));
+}</code></pre>
+
+<h3>第四幕：视锥体剔除的性能收益</h3>
+
+<pre><code>// ===== 性能收益分析 =====
+//
+// 场景：5×5×5 = 125个区块
+//
+// 没有剔除：
+//   每帧绘制 125 个区块
+//   假设摄像机面朝+z方向
+//
+// 有视锥体剔除（视锥体角度60°）：
+//   大约只有 1/3 的区块在视野内
+//   每帧绘制 ~42 个区块
+//   剔除率: 66%（83个区块被跳过）
+//
+// 每个区块的顶点数假设为 10000：
+//   没有剔除: 125 × 10000 = 1,250,000 顶点
+//   有剔除:    42 × 10000 =   420,000 顶点
+//   节省: 66% 的顶点处理！
+//
+// 加上LOD（远处用低模）：
+//   可见的42个区块中：
+//     近处15个用LOD0（10000顶点）= 150,000
+//     中间17个用LOD1（5000顶点） =  85,000
+//     远处10个用LOD2（1000顶点） =  10,000
+//   总计: 245,000 顶点
+//
+// 组合收益: 1,250,000 → 245,000（减少80%）！</code></pre>
+
+<div class="warn-box">
+<p><strong>视锥体剔除的开销</strong></p>
+<p>剔除测试本身也有开销——每个物体要做6次"点到平面距离"计算。但对于体素世界的区块来说，125次测试的CPU开销远小于让GPU白画83个看不见的区块。当物体数量超过100时，剔除几乎总是划算的。</p>
+</div>
+
+<hr>
+
+<!-- ========== 互动演示 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示：视锥体剔除可视化</h3>
+<p>拖动旋转摄像机，观察哪些方块被剔除（灰色）！</p>
+<canvas id="demoCanvas" width="800" height="500"></canvas>
+<div style="margin-top:16px; text-align:left; max-width:640px; margin-left:auto; margin-right:auto;">
+  <label style="color:#ffa657;">视锥体角度(FOV): <span id="fovVal">60</span>°</label><br>
+  <input type="range" id="fovSlider" min="20" max="120" value="60" style="width:100%;"><br>
+  <label style="color:#79c0ff;">物体数量: <span id="objCountVal">125</span></label><br>
+  <input type="range" id="objCountSlider" min="27" max="343" value="125" step="27" style="width:100%;"><br>
+  <div style="margin-top:12px;">
+    <label><input type="checkbox" id="showFrustum" checked> <span style="color:#58a6ff;">显示视锥体轮廓</span></label><br>
+    <label><input type="checkbox" id="enableCulling" checked> <span style="color:#3fb950;">启用视锥体剔除</span></label>
+  </div>
+</div>
+<div class="demo-output" id="demoInfo">可见: 42/125 | 剔除: 83 | 剔除率: 66%</div>
+</div>
+
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>绿色方块在视野内（可见），灰色方块在视野外（被剔除）。视锥体的轮廓用线框显示。旋转摄像机时，方块会不断进出视野。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>每帧从VP矩阵提取6个平面，对每个方块做6次"点到平面距离"测试。只要有一个平面把方块完全排除在外，方块就不会被绘制。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>旋转到只看到少数方块的角度，观察剔除率飙升。关闭剔除开关，对比FPS变化。增大FOV到120°，观察更多方块变为可见。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：修改FOV，观察剔除率变化</h3>
+
+<pre><code>// ===== 原来的FOV =====
+var fov = Math.PI / 3;  // 60°
+
+// ===== 修改后：更窄的视野 =====
+var fov = Math.PI / 6;  // 30°
+// 效果：视野变窄 → 更多方块被剔除 → 剔除率升高
+
+// ===== 修改后：更宽的视野 =====
+var fov = Math.PI / 2;  // 90°
+// 效果：视野变宽 → 更少方块被剔除 → 剔除率降低</code></pre>
+
+<p><strong>预期效果：</strong>FOV越小，剔除率越高（看到的越少）；FOV越大，剔除率越低（看到的越多）。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：给剔除添加"安全边界"</h3>
+
+<pre><code>// ===== 原来的AABB =====
+var aabb = {
+    min: [x, y, z],
+    max: [x + 16, y + 16, z + 16]
+};
+
+// ===== 修改后：添加安全边界（margins）=====
+var MARGIN = 2;  // 额外2格的边界
+var aabb = {
+    min: [x - MARGIN, y - MARGIN, z - MARGIN],
+    max: [x + 16 + MARGIN, y + 16 + MARGIN, z + 16 + MARGIN]
+};
+// 效果：物体在视锥体边缘时不会被过早剔除
+// 避免了物体"刚好在边界上"时的闪烁问题</code></pre>
+
+<p><strong>预期效果：</strong>视锥体边缘的方块不会在进出视野时闪烁。剔除率略降低，但视觉更稳定。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3（进阶）：实现层级剔除</h3>
+
+<pre><code>// ===== 层级剔除：先测大区域，再测小区块 =====
+//
+// 第1层：把世界分成 4 个大区域（每个 2.5×2.5 区块）
+//   如果大区域不在视锥体内 → 跳过该区域的所有 15.625 个区块
+//   如果大区域在视锥体内 → 进入第2层
+//
+// 第2层：逐个检查区域内的区块
+
+function hierarchicalCull(regions, chunks, culler) {
+    var visibleChunks = [];
+    for (var r = 0; r &lt; regions.length; r++) {
+        // 第1层：测试大区域
+        if (!culler.isVisible(regions[r].aabb)) continue;
+        // 第2层：测试区域内的每个区块
+        for (var c = 0; c &lt; regions[r].chunks.length; c++) {
+            var chunk = regions[r].chunks[c];
+            if (culler.isVisible(chunk.aabb)) {
+                visibleChunks.push(chunk);
+            }
+        }
+    }
+    return visibleChunks;
+}
+// 优势：大区域不可见时，跳过内部所有区块的测试
+// 在1000+区块的场景中，性能提升可达3-5倍</code></pre>
+
+<p><strong>预期效果：</strong>总测试次数大幅减少。对于125个区块分5个区域，最多只需5+25=30次测试（而非125次）。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>视锥体剔除的Console验证</h3>
+
+<pre><code>// ===== 在Console中验证视锥体剔除效果 =====
+console.log("=== 视锥体剔除效果验证 ===");
+
+var totalChunks = 125;
+var fovDeg = 60;
+var fovRad = fovDeg * Math.PI / 180;
+
+// 估算视野内的区块比例（粗略计算）
+// 视锥体在水平方向的角度 = FOV
+// 球面上的覆盖比例 ≈ FOV / (2π)
+var horizontalCoverage = fovRad / (2 * Math.PI);
+// 再考虑垂直方向（假设宽高比16:9）
+var verticalCoverage = fovRad * (9/16) / Math.PI;
+// 总覆盖率（粗略）
+var coverage = horizontalCoverage * verticalCoverage * 2;  // ×2因为有些区块部分可见
+
+var visibleChunks = Math.ceil(totalChunks * Math.min(coverage, 1.0));
+var culledChunks = totalChunks - visibleChunks;
+
+console.log("总区块: " + totalChunks);
+console.log("FOV: " + fovDeg + "°");
+console.log("可见区块: ~" + visibleChunks);
+console.log("剔除区块: ~" + culledChunks);
+console.log("剔除率: ~" + ((culledChunks / totalChunks) * 100).toFixed(0) + "%");
+console.log("");
+console.log("优化层次总结（从粗到细）：");
+console.log("  1. 视锥体剔除（本章）：不画视野外的物体");
+console.log("  2. Hi-Z剔除（第17章）：不画被遮挡的物体");
+console.log("  3. LOD（第26章）：远处用低精度模型");
+console.log("  4. Early-Z（第16章）：不画被遮挡的像素");
+console.log("");
+console.log("这4层优化从粗到细，形成完整的剔除链路！");</code></pre>
+
+<div class="tip-box">
+<p><strong>优化链路的完整图景</strong></p>
+<p>至此，我们已经学完了从粗到细的完整优化链路：</p>
+<ol>
+<li><strong>视锥体剔除</strong>（本章）：物体级，"这个物体在视野外吗？"</li>
+<li><strong>LOD</strong>（第26章）：物体级，"远处的物体用低精度"</li>
+<li><strong>Hi-Z</strong>（第17章）：物体级，"这个物体被挡住了吗？"</li>
+<li><strong>Early-Z</strong>（第16章）：像素级，"这个像素被挡住了吗？"</li>
+</ol>
+<p>四层叠加，从"不画看不见的"到"不画被挡住的"，性能可以提升数倍。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："视锥体剔除是CPU还是GPU做的？"</h3>
+
+<p>通常在<strong>CPU端</strong>做——每帧在JavaScript中计算，然后只把可见物体的绘制命令发给GPU。这样GPU收到的DrawCall就少了。下一章（第28章）会介绍如何把剔除搬到<strong>GPU端</strong>——用计算着色器做剔除，进一步减少CPU开销。</p>
+
+<h3>卡壳点 2："AABB为什么要'轴对齐'？不能旋转吗？"</h3>
+
+<p>轴对齐（AABB）的边与坐标轴平行，计算"p-vertex"只需要比较min/max——非常快！如果用旋转的包围盒（OBB），计算会复杂很多。AABB的缺点是"空隙"可能比较大，但对于体素世界的方块来说，AABB刚好完美贴合——因为方块本身就是轴对齐的。</p>
+
+<h3>卡壳点 3："6个平面的法线方向搞混了怎么办？"</h3>
+
+<p>记住一个原则：<strong>法线指向视锥体外侧</strong>。如果点到平面距离>0，说明点在法线指向的一侧（外侧）→不可见。如果<0，说明点在内侧→可能可见。不需要死记——理解"法线朝外"这个原则就够了。</p>
+
+<h3>卡壳点 4："物体部分在视野内、部分在外怎么办？"</h3>
+
+<p>这种情况AABB测试会返回<strong>可见</strong>——因为"最远点"没有全部在外侧。这是正确的！我们宁可多画一点（false positive），也不能少画（false negative）。多画一个区块的代价很小，但漏画一个区块会导致画面缺失。</p>
+
+<h3>卡壳点 5："视锥体剔除和背面剔除（Back-face Culling）有什么区别？"</h3>
+
+<table>
+<tr><th></th><th>视锥体剔除</th><th>背面剔除</th></tr>
+<tr><td><strong>剔除对象</strong></td><td>整个物体/区块</td><td>单个三角形面</td></tr>
+<tr><td><strong>判断依据</strong></td><td>物体是否在视野内</td><td>面是否朝向摄像机</td></tr>
+<tr><td><strong>执行位置</strong></td><td>CPU端（JavaScript）</td><td>GPU硬件自动完成</td></tr>
+<tr><td><strong>执行时机</strong></td><td>绘制命令发出前</td><td>光栅化阶段</td></tr>
+<tr><td><strong>配置方式</strong></td><td>手动编写代码</td><td><code>cullMode: "back"</code></td></tr>
+</table>
+
+<h3>卡壳点 6："剔除率多高算好？"</h3>
+
+<p>一般来说：</p>
+<ul>
+<li><strong>50%以下</strong>：视野内物体太多，可能需要更激进的剔除或更小的世界</li>
+<li><strong>60-80%</strong>：比较理想的范围，大部分物体被剔除</li>
+<li><strong>90%以上</strong>：世界太大或视野太窄，大量物体永远看不见</li>
+</ul>
+<p>在《我的世界》风格的体素世界中，由于方块密度高，60-75%的剔除率是正常的。</p>
+
+<hr>
+
+<!-- ========== 自测与小结 ========== -->
+<div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch27">
+<p><strong>1. 视锥体有几个面？</strong></p>
+<label><input type="radio" name="q1_ch27" value="a"> 4个</label><br>
+<label><input type="radio" name="q1_ch27" value="b"> 6个</label><br>
+<label><input type="radio" name="q1_ch27" value="c"> 8个</label><br>
+<p><strong>2. 如果一个AABB在某个视锥体平面的外侧，说明什么？</strong></p>
+<label><input type="radio" name="q2_ch27" value="a"> 物体一定不可见，直接剔除</label><br>
+<label><input type="radio" name="q2_ch27" value="b"> 物体可能可见，需要继续检查</label><br>
+<label><input type="radio" name="q2_ch27" value="c"> 物体一定可见</label><br>
+<button onclick="checkQuiz_ch27()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch27" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>视锥体</strong>——摄像机的"视野范围"，由6个平面围成的四棱锥</li>
+<li><strong>AABB</strong>——用长方体包裹物体，边与坐标轴平行，计算快速</li>
+<li><strong>六平面测试</strong>——对AABB的"最远点"做点到平面距离测试</li>
+<li><strong>p-vertex</strong>——根据法线方向选择"最可能在外侧"的顶点</li>
+<li><strong>剔除率</strong>——视野外物体占比，通常60-80%为理想范围</li>
+<li><strong>层级剔除</strong>——先测大区域再测小区块，减少测试次数</li>
+</ul>
+</div>
+<h2>🔮 下一章预告</h2>
+<p>在这一章，我们学会了<strong>视锥体剔除</strong>——在CPU端判断物体是否在视野内。但CPU逐个测试物体也有开销——当物体数量达到10万级别时，CPU会成为瓶颈。</p>
+<p>在<strong>第28章</strong>中，我们将学习：</p>
+<ul>
+<li><strong>Indirect Draw</strong>——让GPU决定"画什么、画多少"</li>
+<li><strong>GPU端剔除</strong>——用计算着色器在GPU上做视锥体测试</li>
+<li><strong>原子计数器</strong>——GPU并行剔除时的安全计数机制</li>
+<li><strong>Nanite简介</strong>——虚幻引擎5的"虚拟几何体"思想</li>
+</ul>
+<p>GPU端剔除是现代引擎的标配——让GPU从"执行者"变成"决策者"。准备好了吗？</p>
+</div>
+
+</div><!-- .container -->
+
+<script>
+function checkQuiz_ch27() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch27"]:checked');
+    if (ans && ans.value === "b") correct++;
+    ans = document.querySelector('input[name="q2_ch27"]:checked');
+    if (ans && ans.value === "a") correct++;
+    document.getElementById("quiz-result-ch27").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+}
+// =====================================================
+// 互动演示：视锥体剔除可视化
+// =====================================================
+(async function() {
+    var canvas = document.getElementById("demoCanvas");
+    var infoEl = document.getElementById("demoInfo");
+    
+    if (!navigator.gpu) {
+        infoEl.textContent = "❌ 浏览器不支持WebGPU";
+        infoEl.className = "demo-output demo-error";
+        return;
+    }
+    
+    try {
+        var adapter = await navigator.gpu.requestAdapter();
+        var device = await adapter.requestDevice();
+        var ctx = canvas.getContext("webgpu");
+        var format = navigator.gpu.getPreferredCanvasFormat();
+        ctx.configure({ device: device, format: format });
+        
+        var fovDeg = 60;
+        var objCount = 125;
+        var showFrustum = true;
+        var enableCulling = true;
+        
+        document.getElementById("fovSlider").addEventListener("input", function() {
+            fovDeg = parseInt(this.value);
+            document.getElementById("fovVal").textContent = fovDeg;
+        });
+        document.getElementById("objCountSlider").addEventListener("input", function() {
+            objCount = parseInt(this.value);
+            document.getElementById("objCountVal").textContent = objCount;
+        });
+        document.getElementById("showFrustum").addEventListener("change", function() { showFrustum = this.checked; });
+        document.getElementById("enableCulling").addEventListener("change", function() { enableCulling = this.checked; });
+        
+        // ===== 着色器 =====
+        var shaderCode = `
+            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
+            @group(0) @binding(1) var<uniform> color: vec4<f32>;
+            
+            struct VertexOutput {
+                @builtin(position) position: vec4<f32>,
+                @location(0) normal: vec3<f32>
+            };
+            
+            @vertex
+            fn vertexMain(@location(0) pos: vec3<f32>, @location(1) norm: vec3<f32>) -> VertexOutput {
+                var o: VertexOutput;
+                o.position = mvp * vec4<f32>(pos, 1.0);
+                o.normal = norm;
+                return o;
+            }
+            
+            @fragment
+            fn fragmentMain(@location(0) normal: vec3<f32>) -> @location(0) vec4<f32> {
+                let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
+                let ndotl = max(dot(normalize(normal), lightDir), 0.0);
+                let lit = 0.3 + 0.7 * ndotl;
+                return vec4<f32>(color.rgb * lit, color.a);
+            }
+        `;
+        
+        var shaderModule = device.createShaderModule({ code: shaderCode });
+        
+        // 立方体模板
+        var s = 0.45;
+        var cubeData = new Float32Array([
+            -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,
+            -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,
+            -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,
+            -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,
+            -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,
+            -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,
+            s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,
+            s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,
+            s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,
+            s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,
+            -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,
+            -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,
+        ]);
+        var cubeVB = device.createBuffer({ size: cubeData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+        device.queue.writeBuffer(cubeVB, 0, cubeData);
+        
+        // MVP和颜色uniform
+        var mvpBuffer = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+        var colorBuffer = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+        
+        var bindGroupLayout = device.createBindGroupLayout({ entries: [
+            { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } },
+            { binding: 1, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } }
+        ]});
+        
+        var pipeline = device.createRenderPipeline({
+            layout: device.createPipelineLayout({ bindGroupLayouts: [bindGroupLayout] }),
+            vertex: { module: shaderModule, entryPoint: "vertexMain", buffers: [{ arrayStride: 24, attributes: [
+                { shaderLocation: 0, offset: 0, format: "float32x3" },
+                { shaderLocation: 1, offset: 12, format: "float32x3" }
+            ]}]},
+            fragment: { module: shaderModule, entryPoint: "fragmentMain", targets: [{ format }] },
+            primitive: { topology: "triangle-list", cullMode: "none" },
+            depthStencil: { format: "depth24plus", depthWriteEnabled: true, depthCompare: "less" }
+        });
+        
+        // 线框管线（用于视锥体轮廓）
+        var lineShaderCode = `
+            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
+            @vertex
+            fn vertexMain(@location(0) pos: vec3<f32>) -> @builtin(position) vec4<f32> {
+                return mvp * vec4<f32>(pos, 1.0);
+            }
+            @fragment
+            fn fragmentMain() -> @location(0) vec4<f32> {
+                return vec4<f32>(0.3, 0.5, 1.0, 1.0);
+            }
+        `;
+        var lineShaderModule = device.createShaderModule({ code: lineShaderCode });
+        var lineBindGroupLayout = device.createBindGroupLayout({ entries: [
+            { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } }
+        ]});
+        var linePipeline = device.createRenderPipeline({
+            layout: device.createPipelineLayout({ bindGroupLayouts: [lineBindGroupLayout] }),
+            vertex: { module: lineShaderModule, entryPoint: "vertexMain", buffers: [{ arrayStride: 12, attributes: [
+                { shaderLocation: 0, offset: 0, format: "float32x3" }
+            ]}]},
+            fragment: { module: lineShaderModule, entryPoint: "fragmentMain", targets: [{ format }] },
+            primitive: { topology: "line-list", cullMode: "none" },
+            depthStencil: { format: "depth24plus", depthWriteEnabled: true, depthCompare: "less" }
+        });
+        
+        var lineMvpBuffer = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+        var lineBindGroup = device.createBindGroup({ layout: lineBindGroupLayout, entries: [
+            { binding: 0, resource: { buffer: lineMvpBuffer } }
+        ]});
+        
+        var depthTex = device.createTexture({ size: [canvas.width, canvas.height], format: "depth24plus", usage: GPUTextureUsage.RENDER_ATTACHMENT });
+        
+        // 矩阵工具
+        function mat4Persp(fov, aspect, near, far) {
+            var f = 1.0 / Math.tan(fov / 2);
+            var nf = 1.0 / (near - far);
+            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+        }
+        function mat4LookAt(eye, target, up) {
+            var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];
+            var zl=Math.sqrt(z[0]*z[0]+z[1]*z[1]+z[2]*z[2]); z[0]/=zl;z[1]/=zl;z[2]/=zl;
+            var x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];
+            var xl=Math.sqrt(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]); x[0]/=xl;x[1]/=xl;x[2]/=xl;
+            var y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+            return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+                -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]), -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]), -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]), 1]);
+        }
+        function mat4Mul(a,b) {
+            var o=new Float32Array(16);
+            for(var i=0;i<4;i++)for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];}
+            return o;
+        }
+        function mat4Translate(tx,ty,tz) {
+            return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, tx,ty,tz,1]);
+        }
+        
+        // 视锥体剔除
+        function extractFrustumPlanes(vp) {
+            var m = vp;
+            var planes = [];
+            function np(a,b,c,d) { var l=Math.sqrt(a*a+b*b+c*c); return [a/l,b/l,c/l,d/l]; }
+            planes.push(np(m[3]+m[0], m[7]+m[4], m[11]+m[8], m[15]+m[12]));
+            planes.push(np(m[3]-m[0], m[7]-m[4], m[11]-m[8], m[15]-m[12]));
+            planes.push(np(m[3]+m[1], m[7]+m[5], m[11]+m[9], m[15]+m[13]));
+            planes.push(np(m[3]-m[1], m[7]-m[5], m[11]-m[9], m[15]-m[13]));
+            planes.push(np(m[3]+m[2], m[7]+m[6], m[11]+m[10], m[15]+m[14]));
+            planes.push(np(m[3]-m[2], m[7]-m[6], m[11]-m[10], m[15]-m[14]));
+            return planes;
+        }
+        
+        function isAABBVisible(planes, min, max) {
+            for (var i = 0; i < 6; i++) {
+                var p = planes[i];
+                var px = p[0] >= 0 ? max[0] : min[0];
+                var py = p[1] >= 0 ? max[1] : min[1];
+                var pz = p[2] >= 0 ? max[2] : min[2];
+                if (px*p[0] + py*p[1] + pz*p[2] + p[3] > 0) return false;
+            }
+            return true;
+        }
+        
+        // 生成物体位置
+        function generatePositions(count) {
+            var side = Math.round(Math.pow(count, 1/3));
+            var positions = [];
+            var spacing = 2.5;
+            var offset = (side - 1) * spacing * 0.5;
+            for (var x = 0; x < side; x++)
+                for (var y = 0; y < side; y++)
+                    for (var z = 0; z < side; z++)
+                        positions.push([x*spacing - offset, y*spacing - offset, z*spacing - offset]);
+            return positions.slice(0, count);
+        }
+        
+        var positions = generatePositions(objCount);
+        
+        // 相机
+        var camAngleY = 0.5, camAngleX = -0.3, camDist = 20;
+        var dragging = false, lastMX = 0, lastMY = 0;
+        canvas.addEventListener("mousedown", function(e) { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+        window.addEventListener("mouseup", function() { dragging = false; });
+        window.addEventListener("mousemove", function(e) {
+            if (!dragging) return;
+            camAngleY += (e.clientX - lastMX) * 0.01;
+            camAngleX += (e.clientY - lastMY) * 0.01;
+            camAngleX = Math.max(-1.5, Math.min(1.5, camAngleX));
+            lastMX = e.clientX; lastMY = e.clientY;
+        });
+        canvas.addEventListener("wheel", function(e) { camDist += e.deltaY * 0.05; camDist = Math.max(5, Math.min(50, camDist)); e.preventDefault(); }, { passive: false });
+        
+        function render() {
+            var asp = canvas.width / canvas.height;
+            var fovRad = fovDeg * Math.PI / 180;
+            var proj = mat4Persp(fovRad, asp, 0.1, 200);
+            
+            var cx = camDist * Math.cos(camAngleX) * Math.sin(camAngleY);
+            var cy = camDist * Math.sin(camAngleX);
+            var cz = camDist * Math.cos(camAngleX) * Math.cos(camAngleY);
+            var view = mat4LookAt([cx, cy, cz], [0, 0, 0], [0, 1, 0]);
+            var vp = mat4Mul(proj, view);
+            
+            // 更新物体数量
+            if (positions.length !== objCount) {
+                positions = generatePositions(objCount);
+            }
+            
+            // 视锥体剔除
+            var planes = extractFrustumPlanes(vp);
+            var visibleCount = 0;
+            
+            if (!depthTex || depthTex.width !== canvas.width || depthTex.height !== canvas.height) {
+                if (depthTex) depthTex.destroy();
+                depthTex = device.createTexture({ size: [canvas.width, canvas.height], format: "depth24plus", usage: GPUTextureUsage.RENDER_ATTACHMENT });
+            }
+            
+            var enc = device.createCommandEncoder();
+            var pass = enc.beginRenderPass({
+                colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0.05, g: 0.06, b: 0.1, a: 1 }, loadOp: "clear", storeOp: "store" }],
+                depthStencilAttachment: { view: depthTex.createView(), depthClearValue: 1, depthLoadOp: "clear", depthStoreOp: "store" }
+            });
+            
+            pass.setPipeline(pipeline);
+            
+            for (var i = 0; i < positions.length; i++) {
+                var pos = positions[i];
+                var aabbMin = [pos[0]-0.5, pos[1]-0.5, pos[2]-0.5];
+                var aabbMax = [pos[0]+0.5, pos[1]+0.5, pos[2]+0.5];
+                
+                var visible = enableCulling ? isAABBVisible(planes, aabbMin, aabbMax) : true;
+                
+                if (visible) {
+                    visibleCount++;
+                    device.queue.writeBuffer(colorBuffer, 0, new Float32Array([0.2, 0.8, 0.3, 1.0]));
+                } else {
+                    device.queue.writeBuffer(colorBuffer, 0, new Float32Array([0.2, 0.2, 0.2, 0.3]));
+                }
+                
+                var model = mat4Translate(pos[0], pos[1], pos[2]);
+                var mvp = mat4Mul(vp, model);
+                device.queue.writeBuffer(mvpBuffer, 0, mvp);
+                
+                var bg = device.createBindGroup({ layout: bindGroupLayout, entries: [
+                    { binding: 0, resource: { buffer: mvpBuffer } },
+                    { binding: 1, resource: { buffer: colorBuffer } }
+                ]});
+                pass.setBindGroup(0, bg);
+                pass.setVertexBuffer(0, cubeVB);
+                pass.draw(36);
+            }
+            
+            pass.end();
+            device.queue.submit([enc.finish()]);
+            
+            var culledCount = positions.length - visibleCount;
+            var culledPct = positions.length > 0 ? ((culledCount / positions.length) * 100).toFixed(0) : 0;
+            infoEl.textContent = "可见: " + visibleCount + "/" + positions.length + " | 剔除: " + culledCount + " | 剔除率: " + culledPct + "% | FOV: " + fovDeg + "°";
+            requestAnimationFrame(render);
+        }
+        
+        render();
+    } catch (err) {
+        console.error("Chapter 27 error:", err);
+        infoEl.textContent = "❌ 出错: " + err.message;
+        infoEl.className = "demo-output demo-error";
+    }
+})();
+</script>
+
+<script src="js/common.js"></script>
+</body>
+</html>

@@ -221,7 +221,7 @@
     <span class="badge wgsl">WGSL</span>
     <span class="badge gpu">WebGPU</span>
     <span class="badge mc">《我的世界》类比</span>
-    <span class="badge">24 章 · 810 KB</span>
+    <span class="badge">28 章 · 810 KB</span>
     <span class="badge">互动演示</span>
   </div>
 </div>
@@ -229,7 +229,7 @@
 <!-- ===== 课程简介 ===== -->
 <h2>📖 课程简介</h2>
 
-<p>这是一本<strong>系统性学习教材</strong>，不是速查手册。全书共 18 章，从最基础的"屏幕画布与坐标"讲起，一步步带你走进 GPU 编程的世界，最终实现一个能旋转、贴纹理、有光照的体素（方块）世界，并用计算着色器在 GPU 上模拟《康威生命游戏》。</p>
+<p>这是一本<strong>系统性学习教材</strong>，不是速查手册。全书共 28 章，从最基础的"屏幕画布与坐标"讲起，一步步带你走进 GPU 编程的世界，最终实现一个能旋转、贴纹理、有光照的体素（方块）世界，并用计算着色器在 GPU 上模拟《康威生命游戏》。</p>
 
 <div class="analogy-box">
 <p>如果你玩过《我的世界》，那你已经具备了学习本课程的全部前置知识。每一个图形学概念都会用《我的世界》中的场景来类比——坐标是"方格纸上的格子"，矩阵是"旋转打包盒"，纹理是"给方块穿衣服"，光照是"朝向对得越齐就越亮"。</p>
@@ -527,8 +527,49 @@
   </li>
 </ul>
 
-<!-- 第六阶段：终极实战 -->
-<h3 style="color:#f0f6fc;">第六阶段：终极实战（第 18 章）</h3>
+<!-- 第七阶段：进阶优化技术 -->
+<h3 style="color:#d2a8ff;">第七阶段：进阶优化技术（第 26-29 章）</h3>
+<ul class="chapter-list">
+  <li>
+    <span class="ch-num">26</span>
+    <div class="ch-info">
+      <div class="ch-title">LOD技术——用距离换性能</div>
+      <div class="ch-desc">离散LOD · 距离阈值选择 · 迟滞过渡 · Dithering · 体素世界LOD</div>
+      <div class="ch-tags"><span class="ch-tag new">LOD</span><span class="ch-tag">性能</span></div>
+    </div>
+    <a class="ch-link" href="chapter26.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">27</span>
+    <div class="ch-info">
+      <div class="ch-title">视锥体剔除——不画看不见的东西</div>
+      <div class="ch-desc">视锥体六平面 · AABB包围盒 · 六平面测试 · 层级剔除</div>
+      <div class="ch-tags"><span class="ch-tag new">剔除</span><span class="ch-tag">AABB</span></div>
+    </div>
+    <a class="ch-link" href="chapter27.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">28</span>
+    <div class="ch-info">
+      <div class="ch-title">GPU端剔除——让GPU自己决定</div>
+      <div class="ch-desc">Indirect Draw · 计算着色器剔除 · 原子计数器 · Nanite简介</div>
+      <div class="ch-tags"><span class="ch-tag new">GPU驱动</span><span class="ch-tag">Indirect Draw</span></div>
+    </div>
+    <a class="ch-link" href="chapter28.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">29</span>
+    <div class="ch-info">
+      <div class="ch-title">纹理压缩与内存优化</div>
+      <div class="ch-desc">BC/ASTC压缩格式 · Mipmap深入 · 纹理流式加载 · 内存预算</div>
+      <div class="ch-tags"><span class="ch-tag new">纹理压缩</span><span class="ch-tag">Mipmap</span></div>
+    </div>
+    <a class="ch-link" href="chapter29.html">打开 →</a>
+  </li>
+</ul>
+
+<!-- 第八阶段：终极实战 -->
+<h3 style="color:#f0f6fc;">第八阶段：终极实战（第 18 章）</h3>
 <ul class="chapter-list">
   <li>
     <span class="ch-num">18</span>
@@ -547,7 +588,7 @@
 <div class="progress-bar">
   <h4>课程进度</h4>
   <div class="bar-outer"><div class="bar-inner"></div></div>
-  <div class="bar-text">18 / 18 章已完成 · 总计 810 KB · 全部可直接在浏览器中运行</div>
+  <div class="bar-text">28 / 28 章已完成 · 总计 810 KB · 全部可直接在浏览器中运行</div>
 </div>
 
 <table>
@@ -558,6 +599,7 @@
   <tr><td>🟡 WGSL着色器深入</td><td>第 20-25 章</td><td>类型系统、顶点/片元/计算着色器深入、缓冲区、调试优化</td><td>4-5 小时</td></tr>
   <tr><td>🟠 体素世界</td><td>第 11-14 章</td><td>区块、计算着色器、批量渲染、实例化</td><td>3-4 小时</td></tr>
   <tr><td>🔴 光照与优化</td><td>第 15-17 章</td><td>法线光照、Early-Z、Hi-Z</td><td>2-3 小时</td></tr>
+  <tr><td>🟤 进阶优化技术</td><td>第 26-29 章</td><td>LOD、视锥体剔除、GPU端剔除、纹理压缩</td><td>3-4 小时</td></tr>
   <tr><td>⚪ 终极实战</td><td>第 18-19 章</td><td>计算着色器完整项目、生命游戏、门格海绵</td><td>2-3 小时</td></tr>
 </table>
 
@@ -566,9 +608,9 @@
 
 <table>
   <tr><th>技术</th><th>角色</th><th>出现章节</th></tr>
-  <tr><td><strong>WGSL</strong>（WebGPU Shading Language）</td><td>GPU 着色器语言（全书主线）</td><td>第 2-25 章</td></tr>
-  <tr><td><strong>JavaScript</strong></td><td>CPU 端控制与数据准备</td><td>第 1-18 章</td></tr>
-  <tr><td><strong>WebGPU API</strong></td><td>浏览器 GPU 接口</td><td>第 2-18 章</td></tr>
+  <tr><td><strong>WGSL</strong>（WebGPU Shading Language）</td><td>GPU 着色器语言（全书主线）</td><td>第 2-29 章</td></tr>
+  <tr><td><strong>JavaScript</strong></td><td>CPU 端控制与数据准备</td><td>第 1-29 章</td></tr>
+  <tr><td><strong>WebGPU API</strong></td><td>浏览器 GPU 接口</td><td>第 2-29 章</td></tr>
   <tr><td><strong>WESL</strong>（WGSL 超集）</td><td>调试宏、条件编译、模块导入</td><td>第 8 章</td></tr>
   <tr><td><strong>Canvas 2D API</strong></td><td>CPU 端基础绘图</td><td>第 1 章</td></tr>
   <tr><td><strong>HTML / CSS</strong></td><td>页面容器与样式</td><td>全部 18 章</td></tr>
@@ -723,6 +765,12 @@
   <tr><td><strong>Draw Call</strong></td><td>Draw Call</td><td>CPU 向 GPU 下达的一次"画！"命令</td><td>第 10 章</td></tr>
   <tr><td><strong>缓冲区</strong></td><td>Buffer</td><td>GPU 内存中的一块数据存储区域</td><td>第 2 章</td></tr>
   <tr><td><strong>光栅化</strong></td><td>Rasterization</td><td>GPU 把三角形变成像素列表的过程（自动完成）</td><td>第 4 章</td></tr>
+  <tr><td><strong>LOD</strong></td><td>Level of Detail</td><td>根据物体距离使用不同精度的模型</td><td>第 26 章</td></tr>
+  <tr><td><strong>视锥体</strong></td><td>View Frustum</td><td>摄像机能看到的空间区域（四棱锥形）</td><td>第 27 章</td></tr>
+  <tr><td><strong>AABB</strong></td><td>Axis-Aligned Bounding Box</td><td>轴对齐包围盒，用长方体包裹物体</td><td>第 27 章</td></tr>
+  <tr><td><strong>Indirect Draw</strong></td><td>Indirect Draw</td><td>GPU从缓冲区读取绘制参数，CPU不直接指定</td><td>第 28 章</td></tr>
+  <tr><td><strong>纹理压缩</strong></td><td>Texture Compression</td><td>GPU硬件支持的纹理压缩格式（BC/ASTC）</td><td>第 29 章</td></tr>
+  <tr><td><strong>Mipmap</strong></td><td>Mipmap</td><td>纹理的多级缩放版本，远处用低分辨率</td><td>第 29 章</td></tr>
 </table>
 
 <hr>

@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第29章：纹理压缩与内存优化 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<style>
+  /* ===== 页面整体样式 ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #09090b;
+    color: #d4d4d8;
+    line-height: 1.85;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
+
+  /* ===== 左侧固定导航栏 ===== */
+  .sidebar-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 100vh;
+    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
+    border-right: 1px solid #1e1e22;
+    overflow-y: auto;
+    z-index: 50;
+    padding: 24px 0;
+  }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
+
+  .nav-header {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid #1e1e22;
+    margin-bottom: 16px;
+  }
+  .nav-header h2 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fafafa;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0 0 4px 0;
+    border: none;
+    padding: 0;
+  }
+  .nav-header p {
+    font-size: 12px;
+    color: #52525b;
+    margin: 0;
+  }
+
+  .nav-list {
+    list-style: none;
+    padding: 0 8px;
+  }
+  .nav-item {
+    margin-bottom: 2px;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #71717a;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    line-height: 1.4;
+  }
+  .nav-link:hover {
+    background: rgba(59,130,246,0.08);
+    color: #d4d4d8;
+  }
+  .nav-link.active {
+    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
+    color: #93c5fd;
+    font-weight: 600;
+  }
+  .nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+    border-radius: 0 2px 2px 0;
+  }
+  .nav-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #1e1e22;
+    color: #52525b;
+    flex-shrink: 0;
+  }
+  .nav-link.active .nav-num {
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    color: #fff;
+  }
+  .nav-section {
+    padding: 16px 20px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #3f3f46;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ===== 进度条 ===== */
+  .reading-progress {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: #18181b;
+    z-index: 100;
+  }
+  .reading-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+    width: 0%;
+    transition: width 0.1s;
+  }
+
+  /* ===== 响应式调整 ===== */
+  @media (max-width: 1200px) {
+    .container { margin-left: 280px; margin-right: 24px; }
+  }
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
+  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card ul { list-style: none; padding: 0; }
+  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .tip-box::before { content: "💡 "; font-size: 1.2em; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav">
+  <div class="nav-header">
+    <h2>📚 课程目录</h2>
+    <p>体素世界的光影之旅</p>
+  </div>
+  <div class="nav-section">📖 开篇</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
+  </ul>
+  <div class="nav-section">🟢 基础入门</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
+    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
+    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
+    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
+  </ul>
+  <div class="nav-section">🔵 3D 基础</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
+    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
+    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
+  </ul>
+  <div class="nav-section">🟣 进阶工具</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
+    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
+    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
+  </ul>
+  <div class="nav-section">🟠 体素世界</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
+    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
+    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
+    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
+  </ul>
+  <div class="nav-section">🔴 光照与优化</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
+    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
+    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
+  </ul>
+  <div class="nav-section">🟤 进阶优化技术</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter26.html" class="nav-link"><span class="nav-num">26</span>LOD技术——用距离换性能</a></li>
+    <li class="nav-item"><a href="chapter27.html" class="nav-link"><span class="nav-num">27</span>视锥体剔除——不画看不见的东西</a></li>
+    <li class="nav-item"><a href="chapter28.html" class="nav-link"><span class="nav-num">28</span>GPU端剔除——让GPU自己决定</a></li>
+    <li class="nav-item"><a href="chapter29.html" class="nav-link active"><span class="nav-num">29</span>纹理压缩与内存优化</a></li>
+  </ul>
+  <div class="nav-section">⚪ 终极实战</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
+    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
+  </ul>
+</nav>
+
+<!-- 阅读进度条 -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<div class="container">
+
+<h1>第29章：纹理压缩与内存优化</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第28章中，我们学习了<strong>GPU端剔除</strong>——让GPU通过计算着色器自己决定哪些物体该画、哪些该跳过。这让CPU从逐物体的可见性判断中彻底解放出来。但GPU的工作不只是"画三角形"——它还需要不断从<strong>显存（VRAM）</strong>中读取纹理数据。如果纹理太大、太多，显存就会被塞满，GPU不得不反复从系统内存搬运数据，性能急剧下降。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章，我们要学习如何让纹理"瘦身"——<strong>纹理压缩与内存优化</strong>：</p>
+<ol>
+<li>理解<strong>纹理内存</strong>为什么是GPU的"硬瓶颈"——VRAM预算有限</li>
+<li>学习GPU原生压缩格式<strong>BC1-BC7</strong>和<strong>ASTC</strong>——它们是怎么工作的</li>
+<li>深入理解<strong>Mipmap</strong>——不只是缩小图片，更是节省带宽的利器</li>
+<li>了解<strong>纹理流式加载</strong>——按需加载，不一次性全部塞进显存</li>
+<li>掌握<strong>内存预算</strong>——如何为你的游戏分配有限的纹理内存</li>
+</ol>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>纹理压缩（Texture Compression）</strong>——把纹理数据压缩成GPU能直接读取的格式，不需要解压到完整大小</li>
+<li><strong>BC（Block Compression）</strong>——微软定义的GPU纹理压缩标准族（BC1~BC7），GPU硬件原生支持</li>
+<li><strong>ASTC（Adaptive Scalable Texture Compression）</strong>——ARM和AMD联合开发的自适应纹理压缩，移动端和桌面端通吃</li>
+<li><strong>Mipmap</strong>——为纹理预生成的一系列逐级缩小的副本，远处物体使用小尺寸版本</li>
+<li><strong>VRAM（显存）</strong>——GPU专用的高速内存，存放纹理、顶点缓冲区等数据</li>
+<li><strong>纹理流式加载（Texture Streaming）</strong>——根据需要动态加载纹理的Mipmap层级，而非一次全加载</li>
+<li><strong>内存预算（Memory Budget）</strong>——为游戏各系统分配的显存上限，确保不超出总VRAM容量</li>
+<li><strong>各向异性过滤（Anisotropic Filtering）</strong>——对倾斜表面的纹理采样优化，让斜看的地面更清晰</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<h3>纹理内存大小计算——一张纹理要占多大？</h3>
+
+<p>纹理占用的显存大小可以用一个简单的公式计算。这就像计算"一个仓库能装多少箱子"：</p>
+
+<pre><code>// ===== 纹理内存大小公式 =====
+//
+//   内存大小 = 宽度 × 高度 × 每像素字节数
+//
+// 常见格式的每像素字节数：
+//   RGBA8  → 每像素 4 字节（红绿蓝透明各1字节）
+//   RGB8   → 每像素 3 字节（没有透明通道）
+//   R8     → 每像素 1 字节（只有灰度）
+//   RGBA16 → 每像素 8 字节（每个通道2字节，HDR用）
+//
+// 例子：一张 1024×1024 的 RGBA8 纹理
+//   大小 = 1024 × 1024 × 4 = 4,194,304 字节 = 4 MB
+//
+// 例子：一张 2048×2048 的 RGBA8 纹理
+//   大小 = 2048 × 2048 × 4 = 16,777,216 字节 = 16 MB
+//
+// 例子：一张 4096×4096 的 RGBA8 纹理
+//   大小 = 4096 × 4096 × 4 = 67,108,864 字节 = 64 MB</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：仓库里的箱子</strong></p>
+<p>在《我的世界》里，你有一个仓库（VRAM）。每个箱子（纹理）的大小 = 长 × 宽 × 高。一张1024×1024的RGBA8纹理就像一个 1024×1024×4 的箱子，占4MB的空间。如果仓库总共只有2GB（很多显卡的VRAM），你最多只能放512个这样的箱子——还没算其他东西（顶点缓冲区、帧缓冲区等）！</p>
+</div>
+
+<h3>压缩率计算——压缩后能省多少？</h3>
+
+<pre><code>// ===== 压缩率公式 =====
+//
+//   压缩率 = 原始大小 / 压缩后大小
+//   省了多少 = (1 - 1/压缩率) × 100%
+//
+// 例子：BC1压缩（4:1 压缩率）
+//   原始: 1024×1024 RGBA8 = 4 MB
+//   压缩后: 4 MB / 4 = 1 MB
+//   省了: (1 - 1/4) × 100% = 75%
+//
+// 例子：BC7压缩（2:1 压缩率，但质量更高）
+//   原始: 1024×1024 RGBA8 = 4 MB
+//   压缩后: 4 MB / 2 = 2 MB
+//   省了: (1 - 1/2) × 100% = 50%
+//
+// 例子：ASTC 4×4（4:1 压缩率）
+//   原始: 1024×1024 RGBA8 = 4 MB
+//   压缩后: 4 MB / 4 = 1 MB
+//   省了: 75%
+//
+// 一张表总结：
+// ┌──────────┬────────────┬──────────┬────────┐
+// │ 格式     │ 每像素比特 │ 压缩率   │ 省多少 │
+// ├──────────┼────────────┼──────────┼────────┤
+// │ RGBA8    │ 32 bpp     │ 1:1      │ 0%     │
+// │ BC1      │ 4 bpp      │ 8:1      │ 87.5%  │
+// │ BC3/BC5  │ 8 bpp      │ 4:1      │ 75%    │
+// │ BC7      │ 8 bpp      │ 4:1      │ 75%    │
+// │ ASTC4×4  │ 8 bpp      │ 4:1      │ 75%    │
+// │ ASTC6×6  │ 3.56 bpp   │ 9:1      │ 89%    │
+// └──────────┴────────────┴──────────┴────────┘</code></pre>
+
+<div class="tip-box">
+<p><strong>GPU压缩 ≠ 普通压缩</strong></p>
+<p>JPEG、PNG是<strong>普通压缩</strong>——GPU不能直接读取，必须先解压成完整的RGBA像素才能使用。BC/ASTC是<strong>GPU原生压缩</strong>——GPU的纹理采样单元能直接读取压缩格式，不需要先解压！所以BC/ASTC不仅<strong>存储</strong>省空间，<strong>读取</strong>也省带宽。</p>
+</div>
+
+<h3>Mipmap内存计算——加了Mipmap后纹理变多大？</h3>
+
+<pre><code>// ===== Mipmap的额外内存 =====
+//
+// Mipmap是纹理的"逐级缩小版"——每级尺寸减半
+//
+//   级别0: 1024×1024 = 1,048,576 像素（原始大小）
+//   级别1:  512×512  =   262,144 像素（原来的1/4）
+//   级别2:  256×256  =    65,536 像素（原来的1/16）
+//   级别3:  128×128  =    16,384 像素
+//   ...以此类推，直到 1×1
+//
+// 总像素 = 1,048,576 × (1 + 1/4 + 1/16 + 1/64 + ...)
+//        = 1,048,576 × (4/3)
+//        ≈ 原始大小的 1.333 倍
+//
+// 结论：Mipmap只多占33%的内存，却能大幅减少远处的带宽消耗！
+//
+// 如果纹理已经BC1压缩（4 bpp）：
+//   原始纹理: 1024×1024 × 4 bpp = 4 Mbit = 0.5 MB
+//   加Mipmap: 0.5 MB × 1.333 = 0.667 MB
+//   没压缩:   1024×1024 × 32 bpp = 32 Mbit = 4 MB
+//   节省: 4 MB → 0.667 MB（省了83%）！</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：影集的缩略图</strong></p>
+<p>在《我的世界》里，你拍了100张截图做成影集。除了原图，你还为每张图做了"缩略图"——2倍小、4倍小、8倍小的版本。虽然多占了一点空间（总共多了33%），但当你快速翻页时，小图加载飞快，不用每次都加载原图那么大的文件。Mipmap就是纹理的"缩略图册"。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论 ========== -->
+<h2>📖 核心理论</h2>
+
+<!-- ===== 第一幕：纹理内存为什么重要 ===== -->
+<h3>第一幕：纹理内存为什么重要？——VRAM的预算</h3>
+
+<p>GPU有自己的专用内存——<strong>VRAM（显存）</strong>。这就像《我的世界》里你的背包——空间有限，每样东西都要计算占用。纹理是VRAM中最大的"食客"，通常占总VRAM的60%~80%。</p>
+
+<pre><code>// ===== 一笔VRAM的账 =====
+//
+// 假设你的显卡有 4 GB VRAM（中端显卡）
+//
+// 系统预留：
+//   帧缓冲区（屏幕画面）: 256 MB（1920×1080 × 2帧 × RGBA8）
+//   深度缓冲区:           128 MB
+//   系统开销:             128 MB
+//   合计预留:             512 MB
+//
+// 剩余可用: 4096 - 512 = 3584 MB ≈ 3.5 GB
+//
+// 纹理预算（假设占70%）: 3.5 GB × 0.7 = 2.5 GB
+//
+// 问题来了——一个大型游戏需要多少纹理？
+//   角色模型:   50个 × 每个4张2048纹理 = 50 × 64 MB = 3200 MB！
+//   场景贴图:  200个 × 每个2张1024纹理 = 200 × 8 MB  = 1600 MB！
+//   特效纹理:  100个 × 每个1张512纹理  = 100 × 1 MB  =  100 MB！
+//   总计: 4900 MB = 4.9 GB ← 超过VRAM了！
+//
+// 解决方案：
+//   1. 压缩纹理 → 4.9 GB / 4 = 1.2 GB（BC1压缩后）
+//   2. 降低分辨率 → 远处用低分辨率纹理
+//   3. 流式加载 → 只加载玩家附近的纹理
+//   三管齐下，1.2 GB 就能搞定！</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：背包空间管理</strong></p>
+<p>在《我的世界》里，你的背包只有36格。你要带工具（剑、镐、斧）、食物（面包、肉）、建筑材料（木头、石头）、矿石（铁、金、钻石）……每样东西都占格子。如果你带了太多矿石（高分辨率纹理），就没地方放食物（顶点缓冲区）了。聪明的矿工会：</p>
+<p>1. 把矿石压缩成锭（纹理压缩）——同样材料只占1格<br>
+2. 只带需要的矿石（流式加载）——不用的放箱子里<br>
+3. 小矿石用小袋子装（Mipmap）——远处的矿不用大袋子</p>
+</div>
+
+<h4>为什么纹理这么"贪吃"？</h4>
+
+<p>纹理是GPU读取最频繁的数据。每次画一个像素，GPU都要从纹理中查找对应的颜色。纹理越大，GPU需要读取的数据量就越大——这不仅影响<strong>存储</strong>，更影响<strong>带宽</strong>（数据传输速度）。</p>
+
+<pre><code>// ===== 纹理带宽计算 =====
+//
+// 假设屏幕分辨率 1920×1080 = 2,073,600 像素
+// 每个像素需要采样一张纹理（RGBA8 = 4字节）
+//
+// 不压缩、不用Mipmap：
+//   每帧读取 = 2,073,600 × 4 = 8,294,400 字节 ≈ 8 MB/帧
+//   60帧/秒 → 480 MB/秒 的纹理带宽！
+//
+// 用了Mipmap后（远处用小纹理）：
+//   平均采样大小降到约 1/4 → 2 MB/帧
+//   60帧/秒 → 120 MB/秒
+//
+// 压缩 + Mipmap：
+//   BC1压缩后数据量再减4倍 → 0.5 MB/帧
+//   60帧/秒 → 30 MB/秒
+//
+// 480 MB/s → 30 MB/s，省了94%的带宽！</code></pre>
+
+<div class="warn-box">
+<p><strong>带宽是GPU的生命线</strong></p>
+<p>GPU的计算能力通常不是瓶颈——它有几千个核心。真正的瓶颈是<strong>带宽</strong>——数据从VRAM传到GPU核心的速度。就像一台超级快的打印机（GPU核心），但如果纸张供应（带宽）跟不上，打印机再快也没用。纹理压缩和Mipmap的核心价值，就是<strong>减少带宽消耗</strong>。</p>
+</div>
+
+<!-- ===== 第二幕：GPU压缩格式 ===== -->
+<h3>第二幕：GPU压缩格式——BC1到BC7，ASTC</h3>
+
+<p>GPU压缩格式的原理是<strong>分块压缩</strong>——把纹理切成4×4像素的小块，每块独立压缩。这就像《我的世界》里把地图分成一个个区块——每个区块独立管理。</p>
+
+<h4>BC1（DXT1）——最简单的压缩</h4>
+
+<pre><code>// ===== BC1 压缩原理 =====
+//
+// 每个4×4像素块被压缩成 8 字节（64位）
+//
+// 存储内容：
+//   - 2个参考颜色（RGB565格式，各16位 = 4字节）
+//   - 16个索引（每个2位 = 4字节）
+//
+// 工作原理：
+//   1. 从16个像素中选出2个最具代表性的颜色
+//   2. 用这2个颜色插值出4个颜色（2个原始 + 2个中间色）
+//   3. 每个像素用2位索引（00/01/10/11）表示用哪个颜色
+//
+// 结果：
+//   原始: 4×4 × 4字节 = 64 字节
+//   压缩: 8 字节
+//   压缩率: 8:1
+//
+// 限制：
+//   - 只能表示4种颜色 → 渐变多的纹理会出色带
+//   - 没有Alpha通道（透明度）→ 不适合有透明的纹理</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：用4种颜料画一幅画</strong></p>
+<p>在《我的世界》里，你只被允许用4种颜色的羊毛来拼一幅画（一个4×4区域）。你要选出最能代表这16个像素的4种颜色，然后每个位置用最接近的颜色。如果你的原图有很多渐变（比如夕阳），4种颜色就不够了——会出现明显的色带。但如果是草地、石头这种"颜色差不多"的纹理，BC1效果就很好。</p>
+</div>
+
+<h4>BC3（DXT5）——带Alpha通道</h4>
+
+<pre><code>// ===== BC3 压缩原理 =====
+//
+// 每个4×4像素块被压缩成 16 字节（128位）
+//
+// 存储内容：
+//   - 颜色部分（64位，和BC1一样）
+//   - Alpha部分（64位，独立压缩）
+//
+// Alpha通道压缩：
+//   - 2个参考Alpha值（各8位）
+//   - 16个索引（每个3位）
+//   - 插值出8个Alpha值（0~255的梯度）
+//
+// 结果：
+//   原始: 4×4 × 4字节 = 64 字节
+//   压缩: 16 字节
+//   压缩率: 4:1
+//
+// 适用场景：
+//   - 有透明度的纹理（树叶、玻璃、粒子效果）
+//   - 需要平滑Alpha渐变的场景</code></pre>
+
+<h4>BC7——最高质量</h4>
+
+<pre><code>// ===== BC7 压缩原理 =====
+//
+// 每个4×4像素块被压缩成 16 字节（128位）
+//
+// BC7的核心创新：8种编码模式（Mode 0~7）
+//   每个块可以独立选择最适合的模式：
+//   - Mode 0: 3个颜色参考 + 无Alpha
+//   - Mode 1: 4个颜色参考 + 4个Alpha参考
+//   - Mode 6: 2个颜色参考 + 2个Alpha参考（最常用）
+//   - ...等等
+//
+// 这就像《我的世界》里每个区块可以选不同的"建筑风格"：
+//   - 平坦地形用模式A（简单高效）
+//   - 复杂建筑用模式B（精细但耗空间）
+//   - 有透明的区域用模式C（支持Alpha）
+//
+// 结果：
+//   压缩率: 4:1（和BC3一样）
+//   质量: 远超BC3，几乎看不出压缩痕迹
+//   代价: 压缩速度较慢（编码时需要尝试多种模式）
+//
+// 适用场景：
+//   - 高质量需求的角色皮肤、UI贴图
+//   - 有透明度的高质量纹理</code></pre>
+
+<h4>ASTC——自适应压缩之王</h4>
+
+<pre><code>// ===== ASTC 压缩原理 =====
+//
+// ASTC（Adaptive Scalable Texture Compression）
+//   由ARM和AMD联合设计，目标是"一种格式打天下"
+//
+// 核心特点：可变块大小
+//   4×4 块 → 8 bpp → 质量最高（和BC7相当）
+//   5×5 块 → 5.12 bpp → 质量稍低，压缩率更高
+//   6×6 块 → 3.56 bpp → 更高压缩率
+//   8×8 块 → 2 bpp → 高压缩率，适合远景
+//   12×12块 → 0.89 bpp → 极限压缩
+//
+// 这就像《我的世界》里动态调整区块大小：
+//   - 近处的区块用 16×16（精细）
+//   - 远处的区块用 32×32（粗糙但省空间）
+//
+// 优势：
+//   1. 一种格式，多种质量/压缩率选择
+//   2. 支持LDR和HDR纹理
+//   3. 同时支持RGB和RGBA
+//   4. 移动端（ARM GPU）和桌面端（AMD GPU）都支持
+//
+// 限制：
+//   - NVIDIA GPU不原生支持（需要软件解码）
+//   - WebGPU中通过"texture-compression-astc"特性启用</code></pre>
+
+<h4>纹理压缩格式对比表</h4>
+
+<table>
+<thead>
+<tr>
+  <th>格式</th>
+  <th>每像素位数</th>
+  <th>压缩率</th>
+  <th>Alpha</th>
+  <th>质量</th>
+  <th>适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>RGBA8（未压缩）</td>
+  <td>32 bpp</td>
+  <td>1:1</td>
+  <td>完整</td>
+  <td>完美</td>
+  <td>临时存储</td>
+</tr>
+<tr>
+  <td>BC1（DXT1）</td>
+  <td>4 bpp</td>
+  <td>8:1</td>
+  <td>1位（有/无）</td>
+  <td>良好</td>
+  <td>不透明物体、地表</td>
+</tr>
+<tr>
+  <td>BC3（DXT5）</td>
+  <td>8 bpp</td>
+  <td>4:1</td>
+  <td>完整</td>
+  <td>良好</td>
+  <td>有透明的纹理</td>
+</tr>
+<tr>
+  <td>BC4</td>
+  <td>4 bpp</td>
+  <td>8:1</td>
+  <td>单通道</td>
+  <td>良好</td>
+  <td>高度图、灰度图</td>
+</tr>
+<tr>
+  <td>BC5</td>
+  <td>8 bpp</td>
+  <td>4:1</td>
+  <td>双通道</td>
+  <td>良好</td>
+  <td>法线贴图</td>
+</tr>
+<tr>
+  <td>BC7</td>
+  <td>8 bpp</td>
+  <td>4:1</td>
+  <td>完整</td>
+  <td>优秀</td>
+  <td>高质量纹理、UI</td>
+</tr>
+<tr>
+  <td>ASTC 4×4</td>
+  <td>8 bpp</td>
+  <td>4:1</td>
+  <td>完整</td>
+  <td>优秀</td>
+  <td>通用高质量</td>
+</tr>
+<tr>
+  <td>ASTC 6×6</td>
+  <td>3.56 bpp</td>
+  <td>9:1</td>
+  <td>完整</td>
+  <td>良好</td>
+  <td>远景、移动端</td>
+</tr>
+<tr>
+  <td>ASTC 8×8</td>
+  <td>2 bpp</td>
+  <td>16:1</td>
+  <td>完整</td>
+  <td>一般</td>
+  <td>极远处、背景</td>
+</tr>
+</tbody>
+</table>
+
+<div class="analogy-box">
+<p><strong>类比：快递的包装方式</strong></p>
+<p>在《我的世界》里，你要把物品寄给远方的朋友。你可以选择不同的包装：</p>
+<p>- <strong>BC1</strong>：用真空袋压缩（最省空间，但不保护细节）<br>
+- <strong>BC3</strong>：用气泡膜包装（稍大一点，但保护透明度）<br>
+- <strong>BC7</strong>：用定制泡沫模具（质量最好，但制作慢）<br>
+- <strong>ASTC</strong>：根据物品大小自动选包装（灵活，一种方案解决所有问题）</p>
+</div>
+
+<div class="tip-box">
+<p><strong>WebGPU中的纹理压缩</strong></p>
+<p>WebGPU通过特性（Feature）来启用纹理压缩。使用前需要检查设备是否支持：</p>
+<pre><code>// 检查设备是否支持BC压缩（桌面端几乎都支持）
+var hasBC = adapter.features.has("texture-compression-bc");
+
+// 检查是否支持ASTC（移动端和部分桌面端支持）
+var hasASTC = adapter.features.has("texture-compression-astc");
+
+// 请求设备时启用压缩特性
+var device = await adapter.requestDevice({
+    requiredFeatures: hasBC ? ["texture-compression-bc"] : []
+});</code></pre>
+</div>
+
+<!-- ===== 第三幕：Mipmap深入理解 ===== -->
+<h3>第三幕：Mipmap深入理解——不只是缩小图片</h3>
+
+<p>Mipmap是纹理优化中<strong>最重要</strong>的技术之一。它不仅仅是"把图片缩小"——它是GPU减少纹理带宽消耗的核心武器。</p>
+
+<h4>Mipmap是什么？</h4>
+
+<pre><code>// ===== Mipmap的结构 =====
+//
+// 一张 512×512 纹理的Mipmap链：
+//
+//   级别0 (原始): 512×512 = 262,144 像素
+//   级别1:        256×256 =  65,536 像素 (原来的1/4)
+//   级别2:        128×128 =  16,384 像素
+//   级别3:         64×64  =   4,096 像素
+//   级别4:         32×32  =   1,024 像素
+//   级别5:         16×16  =     256 像素
+//   级别6:          8×8   =      64 像素
+//   级别7:          4×4   =      16 像素
+//   级别8:          2×2   =       4 像素
+//   级别9:          1×1   =       1 像素
+//
+// 总内存 = 原始 × (1 + 1/4 + 1/16 + 1/64 + ...)
+//        = 原始 × 4/3
+//        = 原始 × 1.333
+//
+// 只多33%的内存，但好处巨大：
+//   - 远处物体读取小纹理 → 带宽节省数十倍
+//   - 减少纹理采样的锯齿（摩尔纹）→ 画面更平滑
+//   - GPU缓存命中率提高 → 性能更好</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：图书馆的索引卡系统</strong></p>
+<p>在《我的世界》的图书馆里，你想找一本关于"红石"的书。如果你一本本翻（不用Mipmap），找1000本书要翻1000次。但如果图书馆有索引卡系统：</p>
+<p>- 第一级索引：大类（红石、建筑、怪物）→ 3张卡片<br>
+- 第二级索引：子类（红石电路、红石机关、红石矿）→ 9张卡片<br>
+- 第三级索引：具体书名 → 27张卡片</p>
+<p>你只需要翻3次就能找到书！Mipmap也一样——GPU不用在512×512的纹理里找，先在256×256里找，再在128×128里找……效率飞速提升。</p>
+</div>
+
+<h4>Mipmap层级选择——GPU怎么知道用哪一级？</h4>
+
+<pre><code>// ===== LOD（Level of Detail）计算 =====
+//
+// GPU自动根据纹理在屏幕上的大小选择Mipmap级别
+//
+// 计算公式：
+//   λ = log2(纹理采样间距 / 像素间距)
+//
+// 简化理解：
+//   - 物体占屏幕很大 → λ小 → 用高级别（大纹理，如级别0）
+//   - 物体占屏幕很小 → λ大 → 用低级别（小纹理，如级别5）
+//
+// 例子：
+//   方块在屏幕上占 256 像素 → λ = log2(256/512) = -1 → 用级别0
+//   方块在屏幕上占 32 像素  → λ = log2(32/512) = -4 → 用级别4
+//   方块在屏幕上占 2 像素   → λ = log2(2/512) = -8  → 用级别8
+//
+// 在着色器中：
+//   textureSample(myTexture, mySampler, uv);
+//   // GPU自动计算λ，选择合适的Mipmap级别
+//   // 如果设置了 mipLodBias，会偏移λ值</code></pre>
+
+<h4>为什么不用Mipmap会很糟？</h4>
+
+<pre><code>// ===== 不用Mipmap的问题 =====
+//
+// 问题1：远处纹理闪烁（摩尔纹）
+//
+//   当纹理在屏幕上只占几个像素时，
+//   GPU要从512×512的大纹理中采样一个点。
+//   如果摄像机稍微移动，采样点可能从一个颜色跳到另一个颜色
+//   → 结果：远处纹理疯狂闪烁，像电视雪花
+//
+// 问题2：带宽爆炸
+//
+//   远处的物体占屏幕2×2像素（4个像素）
+//   但GPU仍然要读取512×512纹理（262,144像素）来采样这4个点！
+//   浪费了 99.99% 的读取！
+//
+// 问题3：缓存不友好
+//
+//   512×512纹理太大，放不进GPU的纹理缓存
+//   每次采样都要去VRAM读取 → 慢！
+//   4×4的Mipmap级别刚好在缓存里 → 快！</code></pre>
+
+<div class="warn-box">
+<p><strong>务必启用Mipmap！</strong></p>
+<p>在WebGPU中创建纹理时，记得设置 <code>mipLevelCount</code>。对于大多数纹理，应该启用Mipmap：</p>
+<pre><code>var texture = device.createTexture({
+    size: [512, 512],
+    format: "rgba8unorm",
+    mipLevelCount: 10,  // log2(512) + 1 = 10级
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
+});</code></pre>
+</div>
+
+<!-- ===== 第四幕：纹理流式加载 ===== -->
+<h3>第四幕：纹理流式加载——按需加载，不浪费</h3>
+
+<p>大型游戏的纹理总量可能超过100GB，但显存只有4~12GB。不可能一次性全部加载——这就是<strong>纹理流式加载（Texture Streaming）</strong>的用武之地。</p>
+
+<pre><code>// ===== 纹理流式加载的工作原理 =====
+//
+// 传统方式（不用流式加载）：
+//   游戏启动 → 加载所有纹理到VRAM → 开始游戏
+//   问题：纹理太大，VRAM装不下！
+//
+// 流式加载方式：
+//   游戏启动 → 只加载玩家附近的纹理 → 游戏进行中
+//   玩家移动 → 判断哪些纹理需要 → 动态加载新纹理
+//                不再需要 → 动态卸载旧纹理
+//
+// 优先级系统：
+//   1. 玩家正看着的物体（屏幕中央）→ 最高优先级
+//   2. 玩家附近的物体（50格内）→ 高优先级
+//   3. 玩家可能看到的物体（视锥体内）→ 中优先级
+//   4. 远处/背后的物体 → 低优先级，可能不加载
+//
+// Mipmap流式加载：
+//   纹理按Mipmap级别分块传输
+//   先加载低级别（小图，如2×2、4×4）→ 快速显示模糊版本
+//   再加载高级别（大图，如256×256）→ 逐渐变清晰
+//   这样即使纹理还没完全加载，物体也有"大致的样子"</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：餐厅的上菜顺序</strong></p>
+<p>在《我的世界》的餐厅里，你点了10道菜。聪明的厨师不会等所有菜都做好了再一起上（传统加载），而是：</p>
+<p>1. 先上开胃小菜（Mipmap低级别，快速但粗糙）<br>
+2. 再上主菜（高级别纹理，慢但精细）<br>
+3. 如果你已经吃饱了（玩家走远了），后面的甜点就不做了（卸载纹理）</p>
+<p>这样你永远不会等太久，厨房（VRAM）也不会堆满没吃的菜。</p>
+</div>
+
+<h4>流式加载的实现思路</h4>
+
+<pre><code>// ===== 简化的纹理流式加载系统 =====
+//
+// 1. 维护一个"纹理请求队列"
+// 2. 每帧评估哪些纹理最需要加载
+// 3. 按优先级加载，VRAM满了就卸载优先级最低的
+
+// 纹理优先级计算
+function calculatePriority(textureID, cameraPos, cameraDir) {
+    var texPos = getTextureWorldPosition(textureID);
+    var distance = vec3.distance(cameraPos, texPos);
+    var direction = vec3.subtract(texPos, cameraPos);
+    var dotProduct = vec3.dot(vec3.normalize(cameraDir), vec3.normalize(direction));
+
+    // 距离越近，优先级越高
+    var distancePriority = 1.0 / (1.0 + distance);
+
+    // 在视野内（点积>0），优先级更高
+    var visibilityBonus = dotProduct > 0 ? 1.0 : 0.1;
+
+    return distancePriority * visibilityBonus;
+}
+
+// 每帧更新
+function updateStreaming(cameraPos, cameraDir) {
+    // 1. 计算所有纹理的优先级
+    var priorities = allTextures.map(function(tex) {
+        return { id: tex.id, priority: calculatePriority(tex.id, cameraPos, cameraDir) };
+    });
+
+    // 2. 按优先级排序
+    priorities.sort(function(a, b) { return b.priority - a.priority; });
+
+    // 3. 加载高优先级纹理（如果还没加载）
+    for (var i = 0; i &lt; priorities.length; i++) {
+        if (getUsedVRAM() &lt; VRAM_BUDGET) {
+            loadTextureIfNeeded(priorities[i].id);
+        } else {
+            break;  // VRAM满了，停止加载
+        }
+    }
+
+    // 4. 卸载低优先级纹理（如果VRAM不够）
+    while (getUsedVRAM() > VRAM_BUDGET) {
+        unloadLowestPriorityTexture();
+    }
+}</code></pre>
+
+<!-- ===== 第五幕：内存预算 ===== -->
+<h3>第五幕：内存预算——管好你的"背包"</h3>
+
+<p>内存预算就像《我的世界》里管理背包空间——你要为每类物品分配合理的空间，确保不超载。</p>
+
+<pre><code>// ===== 游戏内存预算表 =====
+//
+// 总VRAM: 4096 MB
+//
+// ┌─────────────────────┬──────────┬──────────┐
+// │ 类别                │ 预算     │ 占比     │
+// ├─────────────────────┼──────────┼──────────┤
+// │ 系统预留            │ 512 MB   │ 12.5%    │
+// │ 纹理（场景+角色）   │ 2048 MB  │ 50.0%    │
+// │ 纹理（UI+特效）     │ 256 MB   │ 6.25%    │
+// │ 顶点/索引缓冲区     │ 512 MB   │ 12.5%    │
+// │ 帧缓冲区            │ 256 MB   │ 6.25%    │
+// │ 着色器/常量缓冲区   │ 128 MB   │ 3.1%     │
+// │ 临时工作内存        │ 256 MB   │ 6.25%    │
+// │ 预留/安全余量       │ 128 MB   │ 3.1%     │
+// ├─────────────────────┼──────────┼──────────┤
+// │ 总计                │ 4096 MB  │ 100%     │
+// └─────────────────────┴──────────┴──────────┘
+//
+// 纹理预算细化（2048 MB = 场景+角色）：
+//
+//   压缩格式选择：
+//     角色纹理（高质量） → BC7 (8 bpp) → 每张2048纹理 = 4 MB
+//     场景纹理（一般质量）→ BC1 (4 bpp) → 每张1024纹理 = 0.5 MB
+//     法线贴图 → BC5 (8 bpp) → 每张1024纹理 = 1 MB
+//
+//   数量估算：
+//     角色: 30个 × 每个4张纹理 × 4 MB = 480 MB
+//     场景: 300个 × 每个3张纹理 × 0.5 MB = 450 MB
+//     法线贴图: 200个 × 每个1张 × 1 MB = 200 MB
+//     Mipmap额外33%: (480+450+200) × 0.33 = 373 MB
+//     总计: 1503 MB ← 在2048 MB预算内！</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比：营地的物资管理</strong></p>
+<p>在《我的世界》里，你要建立一个远征营地。你的运输队（VRAM）每次只能运4箱物资。你要分配：</p>
+<p>- 1箱：帐篷和工具（系统预留）<br>
+- 2箱：食物和水（纹理——最大的消耗品）<br>
+- 0.5箱：武器和防具（顶点缓冲区）<br>
+- 0.5箱：备用物资（安全余量）</p>
+<p>如果你把3箱都给了食物（纹理太大），就没地方放武器（顶点缓冲区）了，战斗时会吃亏！</p>
+</div>
+
+<h4>不同压缩格式的预算选择</h4>
+
+<pre><code>// ===== 压缩格式选择指南 =====
+//
+// 场景1：场景地表纹理（草地、石头、泥土）
+//   推荐: BC1 (8:1 压缩)
+//   理由: 颜色变化小，不需要Alpha，质量够用
+//   大小: 1024×1024 → 0.5 MB（原始4 MB）
+//
+// 场景2：角色皮肤、金属
+//   推荐: BC7 (4:1 压缩)
+//   理由: 需要高质量细节，可能有Alpha
+//   大小: 2048×2048 → 4 MB（原始16 MB）
+//
+// 场景3：法线贴图
+//   推荐: BC5 (4:1 压缩)
+//   理由: 只用RG两个通道，质量好
+//   大小: 1024×1024 → 1 MB（原始4 MB）
+//
+// 场景4：高度图、AO图
+//   推荐: BC4 (8:1 压缩)
+//   理由: 只用一个通道，极限压缩
+//   大小: 1024×1024 → 0.5 MB（原始4 MB）
+//
+// 场景5：UI界面
+//   推荐: 不压缩 或 BC7
+//   理由: UI需要像素级精确，不能有色差
+//
+// 场景6：移动端游戏
+//   推荐: ASTC 4×4 或 6×6
+//   理由: 移动端GPU普遍支持ASTC，质量/压缩率平衡好</code></pre>
+
+<hr>
+
+<!-- ========== 互动演示 ========== -->
+<div class="demo-box">
+<h3>🎮 互动演示：Mipmap级别与压缩质量可视化</h3>
+<p>拖动滑块观察不同Mipmap级别的纹理效果，以及不同压缩格式的质量差异！</p>
+<canvas id="demoCanvas" width="800" height="500"></canvas>
+<div style="margin-top:16px; text-align:left; max-width:640px; margin-left:auto; margin-right:auto;">
+  <label style="color:#ffa657;">Mipmap级别: <span id="mipVal">0</span>（原始大小）</label><br>
+  <input type="range" id="mipSlider" min="0" max="8" value="0" style="width:100%;"><br>
+  <label style="color:#79c0ff;">纹理大小: <span id="sizeVal">256×256</span> | 内存: <span id="memVal">256 KB</span></label><br>
+  <div style="margin-top:12px;">
+    <label><input type="radio" name="texType" value="checker" checked> <span style="color:#58a6ff;">棋盘格</span></label>
+    <label><input type="radio" name="texType" value="gradient"> <span style="color:#d2a8ff;">渐变色</span></label>
+    <label><input type="radio" name="texType" value="noise"> <span style="color:#ffa657;">噪点图案</span></label>
+  </div>
+</div>
+<div class="demo-output" id="demoInfo">当前Mipmap级别: 0 | 纹理尺寸: 256×256 | 每级缩小一半</div>
+</div>
+
+<div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
+<h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
+<p>拖动Mipmap级别滑块，你会看到纹理逐渐变模糊——这就是GPU在远处物体上看到的效果。级别0是原始清晰纹理，级别越高越模糊（尺寸越小）。切换不同纹理类型观察：棋盘格在高级别会出现严重的摩尔纹，渐变色则比较平滑。</p>
+<h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
+<p>JavaScript端生成每级Mipmap：每级尺寸减半，像素通过对上一级取平均值得到。WebGPU通过 <code>copyExternalImageToTexture</code> 将各级别写入对应mip层级。采样时GPU自动根据UV间距选择合适级别。</p>
+<h4 style="color:#79c0ff;">🎯 试试看</h4>
+<p>选择"棋盘格"纹理，慢慢拖动级别滑块——观察棋盘格如何从清晰变模糊。这说明了为什么远处的黑白相间地砖会变成灰色——Mipmap把相邻颜色平均了。选择"噪点图案"，高级别时噪点完全消失——这也证明Mipmap有效地"平滑"了纹理。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务1：计算你的游戏纹理内存需求</h3>
+
+<pre><code>// ===== 在Console中计算纹理内存需求 =====
+//
+// 你的任务：填写以下参数，计算总内存
+
+// 场景参数
+var sceneTextureCount = 50;      // 场景纹理数量
+var sceneTextureSize = 1024;     // 场景纹理尺寸（像素）
+var sceneBPP = 4;                // 每像素字节数（BC1 = 4 bpp = 0.5字节）
+
+// 角色参数
+var characterCount = 10;         // 角色数量
+var texturesPerChar = 4;         // 每角色纹理数（颜色+法线+金属+AO）
+var charTextureSize = 2048;      // 角色纹理尺寸
+var charBPP = 8;                 // BC7 = 8 bpp = 1字节
+
+// 计算原始大小（字节）
+var sceneOriginal = sceneTextureCount * sceneTextureSize * sceneTextureSize * sceneBPP;
+var charOriginal = characterCount * texturesPerChar * charTextureSize * charTextureSize * charBPP;
+
+// 加上Mipmap（×1.333）
+var sceneWithMip = sceneOriginal * 1.333;
+var charWithMip = charOriginal * 1.333;
+
+// 转换为MB
+var totalMB = (sceneWithMip + charWithMip) / (1024 * 1024);
+
+console.log("场景纹理: " + (sceneWithMip / (1024*1024)).toFixed(1) + " MB");
+console.log("角色纹理: " + (charWithMip / (1024*1024)).toFixed(1) + " MB");
+console.log("总计: " + totalMB.toFixed(1) + " MB");
+console.log("4GB显卡剩余: " + (4096 - 512 - totalMB).toFixed(1) + " MB");</code></pre>
+
+<p><strong>预期效果：</strong>修改参数后运行，观察不同压缩格式对总内存的影响。尝试把 <code>sceneBPP</code> 从4改成8（从BC1换成BC7），看看内存翻了多少。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务2：实现简单的Mipmap生成器</h3>
+
+<pre><code>// ===== 在Canvas中生成Mipmap =====
+//
+// 任务：完成下面的函数，将一张纹理逐级缩小
+
+function generateMipmapLevels(sourceCanvas) {
+    var levels = [];
+    var currentCanvas = sourceCanvas;
+
+    // 从级别0开始，每级尺寸减半
+    var size = sourceCanvas.width;
+    while (size >= 1) {
+        // 创建该级别的canvas
+        var levelCanvas = document.createElement("canvas");
+        levelCanvas.width = size;
+        levelCanvas.height = size;
+        var ctx = levelCanvas.getContext("2d");
+
+        // 将上一级的图像绘制到当前级别（自动缩小）
+        ctx.drawImage(currentCanvas, 0, 0, size, size);
+
+        levels.push(levelCanvas);
+
+        // 准备下一级
+        currentCanvas = levelCanvas;
+        size = Math.floor(size / 2);  // 尺寸减半
+    }
+
+    return levels;  // 返回所有级别的canvas数组
+}
+
+// 使用示例：
+// var mipLevels = generateMipmapLevels(my256x256Canvas);
+// mipLevels[0] = 256×256 (原始)
+// mipLevels[1] = 128×128
+// mipLevels[2] = 64×64
+// ...直到 1×1</code></pre>
+
+<p><strong>预期效果：</strong>运行后你会得到一组逐级缩小的canvas。把它们并排显示，就能看到Mipmap的"金字塔"结构。</p>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务3（进阶）：模拟纹理流式加载的优先级系统</h3>
+
+<pre><code>// ===== 纹理流式加载优先级模拟 =====
+//
+// 任务：补全优先级计算函数
+
+// 纹理数据
+var textures = [
+    { id: 0, name: "草地", pos: [10, 0, 5],  size: 1024, loaded: false },
+    { id: 1, name: "石头", pos: [50, 0, 30], size: 1024, loaded: false },
+    { id: 2, name: "树木", pos: [5, 0, 8],   size: 2048, loaded: false },
+    { id: 3, name: "远处山脉", pos: [200, 0, 150], size: 4096, loaded: false },
+    { id: 4, name: "角色", pos: [3, 0, 3],   size: 2048, loaded: false },
+];
+
+var VRAM_BUDGET = 20 * 1024 * 1024;  // 20 MB预算
+var usedVRAM = 0;
+
+function getPriority(tex, camPos) {
+    // 你的任务：根据距离和纹理大小计算优先级
+    var dx = tex.pos[0] - camPos[0];
+    var dz = tex.pos[2] - camPos[2];
+    var dist = Math.sqrt(dx*dx + dz*dz);
+
+    // 距离越近、纹理越大，优先级越高
+    var distanceScore = 1.0 / (1.0 + dist);
+    var sizeScore = tex.size / 4096;  // 大纹理更重要（更显眼）
+
+    return distanceScore * sizeScore;
+}
+
+function streamTextures(camPos) {
+    // 计算优先级
+    var priorities = textures.map(function(t) {
+        return { tex: t, priority: getPriority(t, camPos) };
+    });
+
+    // 按优先级排序
+    priorities.sort(function(a, b) { return b.priority - a.priority; });
+
+    // 按优先级加载
+    usedVRAM = 0;
+    console.log("=== 纹理流式加载结果（摄像机在 " + camPos + "）===");
+    for (var i = 0; i &lt; priorities.length; i++) {
+        var t = priorities[i].tex;
+        if (usedVRAM + t.size &lt;= VRAM_BUDGET) {
+            t.loaded = true;
+            usedVRAM += t.size;
+            console.log("✅ 加载: " + t.name + " (" + (t.size/1024).toFixed(0) + " KB, 优先级: " + priorities[i].priority.toFixed(3) + ")");
+        } else {
+            t.loaded = false;
+            console.log("❌ 跳过: " + t.name + " (VRAM不够了)");
+        }
+    }
+    console.log("已用VRAM: " + (usedVRAM/1024).toFixed(0) + " KB / " + (VRAM_BUDGET/1024).toFixed(0) + " KB");
+}
+
+// 测试：摄像机在原点
+streamTextures([0, 0, 0]);</code></pre>
+
+<p><strong>预期效果：</strong>距离近的纹理（角色、草地、树木）优先加载，远处山脉可能被跳过。试着移动摄像机位置，观察优先级变化。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<h3>纹理内存计算控制台——快速评估你的项目</h3>
+
+<pre><code>// ===== 在Console中运行：纹理内存快速评估 =====
+console.log("=== 纹理内存快速评估工具 ===");
+
+function estimateTextureMemory(config) {
+    var bppMap = {
+        "rgba8": 32,   // 未压缩
+        "bc1": 4,       // 8:1 压缩
+        "bc3": 8,       // 4:1 压缩
+        "bc4": 4,       // 8:1 单通道
+        "bc5": 8,       // 4:1 双通道
+        "bc7": 8,       // 4:1 高质量
+        "astc4x4": 8,   // 4:1 ASTC
+        "astc6x6": 3.56 // 9:1 ASTC
+    };
+
+    var totalBytes = 0;
+    var details = [];
+
+    for (var i = 0; i &lt; config.textures.length; i++) {
+        var t = config.textures[i];
+        var bpp = bppMap[t.format] || 32;
+        var pixels = t.width * t.height;
+        var rawBytes = pixels * bpp / 8;
+
+        // Mipmap额外33%
+        var withMip = rawBytes * (t.mipmap ? 1.333 : 1);
+
+        // 数量
+        var subtotal = withMip * t.count;
+
+        details.push({
+            name: t.name,
+            perTexture: (withMip / (1024*1024)).toFixed(2) + " MB",
+            count: t.count,
+            subtotal: (subtotal / (1024*1024)).toFixed(1) + " MB"
+        });
+
+        totalBytes += subtotal;
+    }
+
+    console.log("\n纹理清单:");
+    console.log("┌──────────────────┬──────────┬─────┬──────────┐");
+    console.log("│ 名称             │ 单张大小 │ 数量│ 小计     │");
+    console.log("├──────────────────┼──────────┼─────┼──────────┤");
+    for (var j = 0; j &lt; details.length; j++) {
+        var d = details[j];
+        console.log("│ " + d.name.padEnd(16) + " │ " + d.perTexture.padEnd(8) + " │ " + String(d.count).padEnd(3) + " │ " + d.subtotal.padEnd(8) + " │");
+    }
+    console.log("└──────────────────┴──────────┴─────┴──────────┘");
+    console.log("总计: " + (totalBytes / (1024*1024)).toFixed(1) + " MB");
+    console.log("4GB显卡剩余: " + ((4096 - 512) - totalBytes/(1024*1024)).toFixed(1) + " MB");
+
+    return totalBytes;
+}
+
+// 使用示例
+estimateTextureMemory({
+    textures: [
+        { name: "草地", width: 1024, height: 1024, format: "bc1", mipmap: true, count: 4 },
+        { name: "石头", width: 1024, height: 1024, format: "bc1", mipmap: true, count: 6 },
+        { name: "角色颜色", width: 2048, height: 2048, format: "bc7", mipmap: true, count: 10 },
+        { name: "角色法线", width: 2048, height: 2048, format: "bc5", mipmap: true, count: 10 },
+        { name: "UI", width: 512, height: 512, format: "rgba8", mipmap: false, count: 20 },
+    ]
+});</code></pre>
+
+<div class="tip-box">
+<p><strong>压缩格式选择速查</strong></p>
+<p>在不确定用什么格式时，遵循这个简单规则：</p>
+<ul>
+<li><strong>不透明场景纹理</strong>（地面、墙壁、石头）→ <code>BC1</code></li>
+<li><strong>有透明的纹理</strong>（树叶、玻璃、粒子）→ <code>BC3</code> 或 <code>BC7</code></li>
+<li><strong>法线贴图</strong> → <code>BC5</code></li>
+<li><strong>高度图/AO图</strong>（单通道）→ <code>BC4</code></li>
+<li><strong>角色/高质量需求</strong> → <code>BC7</code></li>
+<li><strong>移动端</strong> → <code>ASTC 4×4</code>（高质量）或 <code>ASTC 6×6</code>（高压缩）</li>
+</ul>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3>卡壳点 1："纹理压缩和JPEG/PNG压缩有什么区别？"</h3>
+
+<p>核心区别：<strong>GPU能不能直接读取</strong>。</p>
+<ul>
+<li><strong>JPEG/PNG</strong>：通用压缩，GPU必须先解压成完整RGBA像素才能使用。解压后占用和未压缩一样大。</li>
+<li><strong>BC/ASTC</strong>：GPU硬件原生支持的压缩格式。GPU的纹理采样单元能<strong>直接读取压缩数据</strong>，不需要先解压。不仅存储省空间，读取也省带宽。</li>
+</ul>
+<p>类比：JPEG像是把文件打包成ZIP（你必须先解压才能看），BC/ASTC像是GPU专用的"速读格式"（GPU能直接看懂，不用解压）。</p>
+
+<h3>卡壳点 2："Mipmap会额外占用多少内存？"</h3>
+
+<p><strong>33%</strong>（约1/3）。因为Mipmap各级别的大小是一个等比数列：1 + 1/4 + 1/16 + 1/64 + ... = 4/3 ≈ 1.333。也就是说，加了Mipmap后，纹理大小变成原来的1.333倍。这个代价非常值得——它能减少90%以上的远处纹理带宽消耗。</p>
+
+<h3>卡壳点 3："我的游戏纹理太大，VRAM装不下怎么办？"</h3>
+
+<p>三管齐下：</p>
+<ul>
+<li><strong>压缩</strong>：使用BC/ASTC压缩格式，通常能省75%~87%的空间</li>
+<li><strong>降低分辨率</strong>：不是所有纹理都需要4096×4096。远景纹理用512甚至256就够了</li>
+<li><strong>流式加载</strong>：只加载玩家附近的纹理，远处的按需加载/卸载</li>
+</ul>
+<p>在《我的世界》中，这就像：把矿石压缩成锭（压缩）、远处只看轮廓不看细节（降分辨率）、背包里只放常用物品（流式加载）。</p>
+
+<h3>卡壳点 4："各向异性过滤是什么？和Mipmap什么关系？"</h3>
+
+<p>各向异性过滤（AF）解决的是<strong>斜看地面</strong>时纹理模糊的问题。</p>
+<p>想象《我的世界》里一条通向远方的路。正面看时，Mipmap工作得很好。但当你<strong>斜着看</strong>（视角倾斜），路面在远处被"压缩"成很窄的一条——普通的Mipmap会过度模糊。</p>
+<p>AF的做法是：沿倾斜方向<strong>多采样几次</strong>（比如16次），然后平均。效果是斜看的地面依然清晰。代价是带宽增加（最多16倍采样），但视觉效果大幅提升。</p>
+
+<h3>卡壳点 5："压缩纹理的画质损失大吗？"</h3>
+
+<p>取决于格式和内容：</p>
+<ul>
+<li><strong>BC1</strong>：对颜色相近的纹理（草地、石头）几乎看不出损失；对渐变多的纹理（天空、皮肤）会有色带</li>
+<li><strong>BC7</strong>：质量非常高，99%的情况下看不出压缩痕迹</li>
+<li><strong>ASTC 4×4</strong>：质量和BC7相当</li>
+</ul>
+<p>实践建议：对画质敏感的纹理（角色皮肤、天空盒）用BC7/ASTC；对画质不敏感的（地面、墙壁）用BC1节省空间。</p>
+
+<h3>卡壳点 6："WebGPU支持哪些压缩格式？"</h3>
+
+<p>WebGPU通过<strong>特性（Feature）</strong>来启用压缩格式，需要在请求设备时显式声明：</p>
+<pre><code>// 检查并启用BC压缩（桌面端主流）
+if (adapter.features.has("texture-compression-bc")) {
+    device = await adapter.requestDevice({
+        requiredFeatures: ["texture-compression-bc"]
+    });
+}
+
+// 检查并启用ASTC压缩（移动端主流）
+if (adapter.features.has("texture-compression-astc")) {
+    device = await adapter.requestDevice({
+        requiredFeatures: ["texture-compression-astc"]
+    });
+}</code></pre>
+<p>不是所有设备都支持所有格式。在实际项目中，你应该检查设备支持的格式，并提供回退方案（比如不支持压缩时使用未压缩纹理）。</p>
+
+<h3>卡壳点 7："纹理压缩和网格压缩（Draco等）有什么区别？"</h3>
+
+<p>它们是完全不同维度的优化：</p>
+<ul>
+<li><strong>纹理压缩</strong>（BC/ASTC）：压缩的是图片数据（颜色、法线），GPU硬件原生支持，采样时自动解压</li>
+<li><strong>网格压缩</strong>（Draco、Meshopt）：压缩的是几何数据（顶点位置、索引），需要CPU解压后才能使用</li>
+</ul>
+<p>类比：纹理压缩像是把货物装进"专用集装箱"（GPU直接读取），网格压缩像是把货物"打包压缩"（到了目的地再拆开）。两者不冲突，通常同时使用。</p>
+
+<hr>
+
+<!-- ========== 自测与小结 ========== -->
+<div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch29">
+<p><strong>1. 一张1024×1024的RGBA8纹理，使用BC1压缩后大约多大？</strong></p>
+<label><input type="radio" name="q1_ch29" value="a"> 4 MB（和原来一样大）</label><br>
+<label><input type="radio" name="q1_ch29" value="b"> 1 MB（省了75%）</label><br>
+<label><input type="radio" name="q1_ch29" value="c"> 0.5 MB（省了87.5%）</label><br>
+<p><strong>2. Mipmap会额外占用多少内存？</strong></p>
+<label><input type="radio" name="q2_ch29" value="a"> 约10%</label><br>
+<label><input type="radio" name="q2_ch29" value="b"> 约33%</label><br>
+<label><input type="radio" name="q2_ch29" value="c"> 约100%（翻倍）</label><br>
+<button onclick="checkQuiz_ch29()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch29" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>纹理内存是GPU的核心瓶颈</strong>——VRAM有限，纹理通常占60%~80%，必须精打细算</li>
+<li><strong>GPU原生压缩格式</strong>——BC1~BC7和ASTC，GPU能直接读取压缩数据，存储省空间、读取省带宽</li>
+<li><strong>BC1</strong>（8:1压缩，不透明纹理）、<strong>BC3/BC7</strong>（4:1压缩，带Alpha）、<strong>ASTC</strong>（自适应块大小，移动端首选）</li>
+<li><strong>Mipmap</strong>——纹理的"逐级缩小版"，只多占33%内存，但能减少90%以上的远处带宽</li>
+<li><strong>纹理流式加载</strong>——按需加载纹理，维护优先级队列，VRAM满了就卸载低优先级的</li>
+<li><strong>内存预算</strong>——为纹理、顶点缓冲区、帧缓冲区等分配合理的VRAM份额</li>
+<li><strong>各向异性过滤</strong>——对倾斜表面多采样，解决斜看时的模糊问题</li>
+</ul>
+</div>
+
+<h2>🔮 下一章预告</h2>
+<p>至此，<strong>🟤 进阶优化技术</strong>的4章全部学完！</p>
+<p>回顾一下我们的优化之旅：</p>
+<ul>
+<li><strong>第26章 LOD</strong>——远处用低模，用画质换性能</li>
+<li><strong>第27章 视锥体剔除</strong>——不画看不见的东西</li>
+<li><strong>第28章 GPU端剔除</strong>——让GPU自己决定画什么</li>
+<li><strong>第29章 纹理压缩</strong>——让纹理"瘦身"，省空间省带宽</li>
+</ul>
+<p>这四根支柱构成了现代游戏引擎的核心优化体系。现在你已经掌握了LOD、视锥体剔除、GPU端剔除和纹理优化——这些是<strong>虚幻引擎、Unity、Godot</strong>等工业级引擎都在使用的优化技术。</p>
+<p>接下来让我们进入<strong>终极实战</strong>！在<strong>第18章</strong>中，我们将用<strong>计算着色器</strong>实现经典的<strong>《康威生命游戏》</strong>——一个用简单规则产生复杂行为的细胞自动机。这将是你所有WebGPU知识的集大成之作：存储缓冲区、计算着色器、并行计算、渲染管线……全部派上用场！准备好了吗？</p>
+</div>
+
+</div><!-- .container -->
+
+<!-- ============================================================ -->
+<script>
+function checkQuiz_ch29() {
+    var correct = 0, total = 2;
+    var ans;
+    ans = document.querySelector('input[name="q1_ch29"]:checked');
+    if (ans && ans.value === "c") correct++;
+    ans = document.querySelector('input[name="q2_ch29"]:checked');
+    if (ans && ans.value === "b") correct++;
+    document.getElementById("quiz-result-ch29").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 全部正确！':' 再想想看～') + '</span>';
+}
+// =====================================================
+// 互动演示：Mipmap级别与纹理可视化
+// =====================================================
+(async function() {
+    var canvas = document.getElementById("demoCanvas");
+    var infoEl = document.getElementById("demoInfo");
+
+    if (!navigator.gpu) {
+        infoEl.textContent = "浏览器不支持WebGPU，请使用Chrome 113+";
+        infoEl.className = "demo-output demo-error";
+        return;
+    }
+
+    try {
+        var adapter = await navigator.gpu.requestAdapter();
+        var device = await adapter.requestDevice();
+        var ctx = canvas.getContext("webgpu");
+        var format = navigator.gpu.getPreferredCanvasFormat();
+        ctx.configure({ device: device, format: format });
+
+        // 读取控件状态
+        var mipLevel = 0;
+        var texType = "checker";
+
+        document.getElementById("mipSlider").addEventListener("input", function() {
+            mipLevel = parseInt(this.value);
+            document.getElementById("mipVal").textContent = mipLevel;
+        });
+        document.querySelectorAll('input[name="texType"]').forEach(function(radio) {
+            radio.addEventListener("change", function() { texType = this.value; });
+        });
+
+        // ===== 着色器 =====
+        var shaderCode = `
+            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
+            @group(0) @binding(1) var texSampler: sampler;
+            @group(0) @binding(2) var texView: texture_2d<f32>;
+
+            struct VertexOutput {
+                @builtin(position) position: vec4<f32>,
+                @location(0) uv: vec2<f32>
+            };
+
+            @vertex
+            fn vertexMain(
+                @location(0) pos: vec3<f32>,
+                @location(1) uv: vec2<f32>
+            ) -> VertexOutput {
+                var output: VertexOutput;
+                output.position = mvp * vec4<f32>(pos, 1.0);
+                output.uv = uv;
+                return output;
+            }
+
+            @fragment
+            fn fragmentMain(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
+                return textureSample(texView, texSampler, uv);
+            }
+        `;
+
+        var shaderModule = device.createShaderModule({ code: shaderCode });
+
+        // ===== 生成纹理数据 =====
+        var texSize = 256;
+
+        function generateTextureData(type) {
+            var data = new Uint8Array(texSize * texSize * 4);
+            for (var y = 0; y < texSize; y++) {
+                for (var x = 0; x < texSize; x++) {
+                    var idx = (y * texSize + x) * 4;
+                    if (type === "checker") {
+                        // 棋盘格：8×8的黑白格子
+                        var isWhite = ((Math.floor(x / 8) + Math.floor(y / 8)) % 2) === 0;
+                        data[idx]     = isWhite ? 240 : 30;
+                        data[idx + 1] = isWhite ? 240 : 30;
+                        data[idx + 2] = isWhite ? 240 : 30;
+                        data[idx + 3] = 255;
+                    } else if (type === "gradient") {
+                        // 渐变色
+                        data[idx]     = Math.floor(x / texSize * 255);
+                        data[idx + 1] = Math.floor(y / texSize * 255);
+                        data[idx + 2] = 128;
+                        data[idx + 3] = 255;
+                    } else {
+                        // 噪点
+                        var val = Math.floor(Math.random() * 256);
+                        data[idx] = val;
+                        data[idx + 1] = val;
+                        data[idx + 2] = val;
+                        data[idx + 3] = 255;
+                    }
+                }
+            }
+            return data;
+        }
+
+        // 生成各级Mipmap
+        function generateMipLevels(baseData, baseSize) {
+            var levels = [];
+            var currentData = baseData;
+            var currentSize = baseSize;
+
+            while (currentSize >= 1) {
+                levels.push({ data: currentData, size: currentSize });
+                if (currentSize <= 1) break;
+
+                // 缩小到一半
+                var newSize = Math.floor(currentSize / 2);
+                var newData = new Uint8Array(newSize * newSize * 4);
+                for (var y = 0; y < newSize; y++) {
+                    for (var x = 0; x < newSize; x++) {
+                        // 取2×2平均
+                        var si0 = ((y*2) * currentSize + (x*2)) * 4;
+                        var si1 = ((y*2) * currentSize + (x*2+1)) * 4;
+                        var si2 = ((y*2+1) * currentSize + (x*2)) * 4;
+                        var si3 = ((y*2+1) * currentSize + (x*2+1)) * 4;
+                        var di = (y * newSize + x) * 4;
+                        newData[di]     = Math.floor((currentData[si0] + currentData[si1] + currentData[si2] + currentData[si3]) / 4);
+                        newData[di + 1] = Math.floor((currentData[si0+1] + currentData[si1+1] + currentData[si2+1] + currentData[si3+1]) / 4);
+                        newData[di + 2] = Math.floor((currentData[si0+2] + currentData[si1+2] + currentData[si2+2] + currentData[si3+2]) / 4);
+                        newData[di + 3] = 255;
+                    }
+                }
+                currentData = newData;
+                currentSize = newSize;
+            }
+            return levels;
+        }
+
+        var baseData = generateTextureData(texType);
+        var mipLevels = generateMipLevels(baseData, texSize);
+        var mipCount = mipLevels.length;
+
+        // 创建纹理（含所有mip级别）
+        var texture = device.createTexture({
+            size: [texSize, texSize],
+            format: "rgba8unorm",
+            mipLevelCount: mipCount,
+            usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
+        });
+
+        // 写入所有mip级别
+        function writeAllMips() {
+            baseData = generateTextureData(texType);
+            mipLevels = generateMipLevels(baseData, texSize);
+            for (var i = 0; i < mipLevels.length; i++) {
+                var level = mipLevels[i];
+                device.queue.writeBuffer(
+                    device.createBuffer({ size: level.data.byteLength, usage: GPUBufferUsage.COPY_SRC, mappedAtCreation: true }),
+                    0, level.data
+                );
+                device.queue.writeTexture(
+                    { texture: texture, mipLevel: i },
+                    level.data,
+                    { bytesPerRow: level.size * 4 },
+                    { width: level.size, height: level.size }
+                );
+            }
+        }
+        writeAllMips();
+
+        // 采样器（使用最近过滤，突出mip效果）
+        var sampler = device.createSampler({
+            magFilter: "nearest",
+            minFilter: "nearest",
+            mipmapFilter: "nearest"
+        });
+
+        // 四面体顶点数据（带UV）
+        var quadData = new Float32Array([
+            // pos x,y,z    uv x,y
+            -1, 0, -1,      0, 0,
+             1, 0, -1,      1, 0,
+             1, 0,  1,      1, 1,
+            -1, 0, -1,      0, 0,
+             1, 0,  1,      1, 1,
+            -1, 0,  1,      0, 1,
+        ]);
+
+        var vertexBuffer = device.createBuffer({ size: quadData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+        device.queue.writeBuffer(vertexBuffer, 0, quadData);
+
+        var mvpBuffer = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+
+        var bindGroupLayout = device.createBindGroupLayout({ entries: [
+            { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } },
+            { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: { type: "filtering" } },
+            { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "float" } }
+        ]});
+
+        var pipeline = device.createRenderPipeline({
+            layout: device.createPipelineLayout({ bindGroupLayouts: [bindGroupLayout] }),
+            vertex: {
+                module: shaderModule, entryPoint: "vertexMain",
+                buffers: [{ arrayStride: 20, attributes: [
+                    { shaderLocation: 0, offset: 0, format: "float32x3" },
+                    { shaderLocation: 1, offset: 12, format: "float32x2" }
+                ]}]
+            },
+            fragment: { module: shaderModule, entryPoint: "fragmentMain", targets: [{ format }] },
+            primitive: { topology: "triangle-list", cullMode: "none" },
+            depthStencil: { format: "depth24plus", depthWriteEnabled: true, depthCompare: "less" }
+        });
+
+        var depthTex = device.createTexture({ size: [canvas.width, canvas.height], format: "depth24plus", usage: GPUTextureUsage.RENDER_ATTACHMENT });
+
+        // ===== 矩阵工具 =====
+        function mat4Persp(fov, aspect, near, far) {
+            var f = 1.0 / Math.tan(fov / 2);
+            var nf = 1.0 / (near - far);
+            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+        }
+        function mat4LookAt(eye, target, up) {
+            var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];
+            var zl=Math.sqrt(z[0]*z[0]+z[1]*z[1]+z[2]*z[2]); z[0]/=zl;z[1]/=zl;z[2]/=zl;
+            var x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];
+            var xl=Math.sqrt(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]); x[0]/=xl;x[1]/=xl;x[2]/=xl;
+            var y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+            return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+                -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]), -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]), -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]), 1]);
+        }
+        function mat4Mul(a,b) {
+            var o=new Float32Array(16);
+            for(var i=0;i<4;i++)for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];}
+            return o;
+        }
+
+        var camAngleY = 0.8, camAngleX = -0.6, camDist = 4;
+        var dragging = false, lastMX = 0, lastMY = 0;
+        canvas.addEventListener("mousedown", function(e) { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+        window.addEventListener("mouseup", function() { dragging = false; });
+        window.addEventListener("mousemove", function(e) {
+            if (!dragging) return;
+            camAngleY += (e.clientX - lastMX) * 0.01;
+            camAngleX += (e.clientY - lastMY) * 0.01;
+            camAngleX = Math.max(-1.5, Math.min(1.5, camAngleX));
+            lastMX = e.clientX; lastMY = e.clientY;
+        });
+        canvas.addEventListener("wheel", function(e) { camDist += e.deltaY * 0.02; camDist = Math.max(2, Math.min(12, camDist)); e.preventDefault(); }, { passive: false });
+
+        var lastTexType = texType;
+
+        function render() {
+            // 纹理类型改变时重新生成
+            if (texType !== lastTexType) {
+                lastTexType = texType;
+                texture.destroy();
+                baseData = generateTextureData(texType);
+                mipLevels = generateMipLevels(baseData, texSize);
+                mipCount = mipLevels.length;
+                texture = device.createTexture({
+                    size: [texSize, texSize],
+                    format: "rgba8unorm",
+                    mipLevelCount: mipCount,
+                    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
+                });
+                writeAllMips();
+            }
+
+            var asp = canvas.width / canvas.height;
+            var proj = mat4Persp(Math.PI / 4, asp, 0.1, 500);
+
+            var cx = camDist * Math.cos(camAngleX) * Math.sin(camAngleY);
+            var cy = camDist * Math.sin(camAngleX);
+            var cz = camDist * Math.cos(camAngleX) * Math.cos(camAngleY);
+            var view = mat4LookAt([cx, cy, cz], [0, 0, 0], [0, 1, 0]);
+            var vp = mat4Mul(proj, view);
+
+            // 使用指定的Mipmap级别（通过调整UV模拟）
+            // 实际上我们通过mipLodBias来控制采样级别
+            var mvp = vp;
+            device.queue.writeBuffer(mvpBuffer, 0, mvp);
+
+            // 创建bind group（使用指定mip级别的采样器）
+            var forcedSampler = device.createSampler({
+                magFilter: "nearest",
+                minFilter: "nearest",
+                mipmapFilter: "nearest",
+                lodMinClamp: mipLevel,
+                lodMaxClamp: mipLevel
+            });
+
+            var bg = device.createBindGroup({ layout: bindGroupLayout, entries: [
+                { binding: 0, resource: { buffer: mvpBuffer } },
+                { binding: 1, resource: forcedSampler },
+                { binding: 2, resource: texture.createView({ baseMipLevel: 0, mipLevelCount: 1 }) }
+            ]});
+
+            // 强制指定mip级别的纹理视图
+            var mipTextureView = texture.createView({
+                baseMipLevel: mipLevel,
+                mipLevelCount: 1
+            });
+
+            bg = device.createBindGroup({ layout: bindGroupLayout, entries: [
+                { binding: 0, resource: { buffer: mvpBuffer } },
+                { binding: 1, resource: device.createSampler({ magFilter: "nearest", minFilter: "nearest" }) },
+                { binding: 2, resource: mipTextureView }
+            ]});
+
+            if (!depthTex || depthTex.width !== canvas.width || depthTex.height !== canvas.height) {
+                if (depthTex) depthTex.destroy();
+                depthTex = device.createTexture({ size: [canvas.width, canvas.height], format: "depth24plus", usage: GPUTextureUsage.RENDER_ATTACHMENT });
+            }
+
+            var enc = device.createCommandEncoder();
+            var pass = enc.beginRenderPass({
+                colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0.05, g: 0.06, b: 0.1, a: 1 }, loadOp: "clear", storeOp: "store" }],
+                depthStencilAttachment: { view: depthTex.createView(), depthClearValue: 1, depthLoadOp: "clear", depthStoreOp: "store" }
+            });
+
+            pass.setPipeline(pipeline);
+            pass.setBindGroup(0, bg);
+            pass.setVertexBuffer(0, vertexBuffer);
+            pass.draw(6);
+
+            pass.end();
+            device.queue.submit([enc.finish()]);
+
+            var mipW = Math.max(1, Math.floor(texSize / Math.pow(2, mipLevel)));
+            var mipH = mipW;
+            var memKB = Math.max(1, Math.floor((mipW * mipH * 4) / 1024));
+            document.getElementById("sizeVal").textContent = mipW + "×" + mipH;
+            document.getElementById("memVal").textContent = memKB + " KB";
+
+            var typeNames = { checker: "棋盘格", gradient: "渐变色", noise: "噪点图案" };
+            infoEl.textContent = "Mipmap级别: " + mipLevel + " | 纹理尺寸: " + mipW + "×" + mipH + " | 内存: " + memKB + " KB | 纹理类型: " + typeNames[texType];
+            requestAnimationFrame(render);
+        }
+
+        render();
+    } catch (err) {
+        console.error("Chapter 29 demo error:", err);
+        infoEl.textContent = "出错: " + err.message;
+        infoEl.className = "demo-output demo-error";
+    }
+})();
+</script>
+
+<script src="js/common.js"></script>
+</body>
+</html>
