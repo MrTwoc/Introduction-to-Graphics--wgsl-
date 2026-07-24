@@ -99,6 +99,13 @@
           { "id": "ch28", "num": "28", "title": "GPU端剔除——让GPU自己决定", "file": "chapter28.html" },
           { "id": "ch29", "num": "29", "title": "纹理压缩与内存优化", "file": "chapter29.html" }
         ]
+      },
+      {
+        "id": "advanced-graphics",
+        "label": "🔮 图形学进阶",
+        "chapters": [
+          { "id": "ch30", "num": "30", "title": "图形学进阶知识全景", "file": "chapter30.html" }
+        ]
       }
     ]
   };

@@ -1,0 +1,2668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第30章：图形学进阶知识全景 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #09090b;
+    color: #d4d4d8;
+    line-height: 1.85;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
+
+  /* 左侧固定导航栏 */
+  .sidebar-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 100vh;
+    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
+    border-right: 1px solid #1e1e22;
+    overflow-y: auto;
+    z-index: 50;
+    padding: 24px 0;
+  }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
+
+  .nav-header {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid #1e1e22;
+    margin-bottom: 16px;
+  }
+  .nav-header h2 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fafafa;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0 0 4px 0;
+    border: none;
+    padding: 0;
+  }
+  .nav-header p {
+    font-size: 12px;
+    color: #52525b;
+    margin: 0;
+  }
+
+  .nav-list {
+    list-style: none;
+    padding: 0 8px;
+  }
+  .nav-item {
+    margin-bottom: 2px;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #71717a;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    line-height: 1.4;
+  }
+  .nav-link:hover {
+    background: rgba(59,130,246,0.08);
+    color: #d4d4d8;
+  }
+  .nav-link.active {
+    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
+    color: #93c5fd;
+    font-weight: 600;
+  }
+  .nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+    border-radius: 0 2px 2px 0;
+  }
+
+  .nav-section {
+    padding: 12px 20px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #52525b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .nav-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #1e1e22;
+    font-size: 11px;
+    font-weight: 700;
+    color: #71717a;
+    flex-shrink: 0;
+  }
+  .nav-link.active .nav-num {
+    background: rgba(59,130,246,0.2);
+    color: #93c5fd;
+  }
+
+  /* 阅读进度条 */
+  .reading-progress {
+    position: fixed;
+    top: 0;
+    left: 260px;
+    right: 0;
+    height: 3px;
+    background: #1e1e22;
+    z-index: 100;
+  }
+  .reading-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+    width: 0%;
+    transition: width 0.1s ease;
+  }
+
+  /* 章节内容样式 */
+  h1 {
+    font-size: 2em;
+    font-weight: 800;
+    color: #f4f4f5;
+    margin: 48px 0 24px;
+    line-height: 1.3;
+  }
+  h2 {
+    font-size: 1.5em;
+    font-weight: 700;
+    color: #e4e4e7;
+    margin: 48px 0 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #27272a;
+  }
+  h3 {
+    font-size: 1.25em;
+    font-weight: 600;
+    color: #d4d4d8;
+    margin: 32px 0 16px;
+  }
+  h4 {
+    font-size: 1.1em;
+    font-weight: 600;
+    color: #a1a1aa;
+    margin: 24px 0 12px;
+  }
+
+  p {
+    margin-bottom: 16px;
+    color: #a1a1aa;
+  }
+  strong { color: #e4e4e7; }
+  em { color: #93c5fd; font-style: normal; }
+
+  /* 代码块 */
+  pre {
+    background: #18181b;
+    border: 1px solid #27272a;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 20px 0;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  code {
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+    font-size: 0.9em;
+  }
+  p code, li code {
+    background: #27272a;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #93c5fd;
+  }
+
+  /* 提示框 */
+  .tip-box {
+    background: rgba(59,130,246,0.08);
+    border-left: 4px solid #3b82f6;
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 20px 0;
+  }
+  .tip-box p { color: #93c5fd; margin: 0; }
+
+  .warning-box {
+    background: rgba(234,179,8,0.08);
+    border-left: 4px solid #eab308;
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 20px 0;
+  }
+  .warning-box p { color: #fbbf24; margin: 0; }
+
+  .analogy-box {
+    background: rgba(139,92,246,0.08);
+    border-left: 4px solid #8b5cf6;
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 20px 0;
+  }
+  .analogy-box p { color: #c4b5fd; margin: 0; }
+
+  /* 表格 */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+  }
+  th, td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid #27272a;
+  }
+  th {
+    background: #18181b;
+    color: #93c5fd;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  td {
+    color: #a1a1aa;
+    font-size: 14px;
+  }
+  tr:hover td { background: rgba(59,130,246,0.04); }
+
+  /* 列表 */
+  ul, ol {
+    margin: 16px 0;
+    padding-left: 24px;
+  }
+  li {
+    margin-bottom: 8px;
+    color: #a1a1aa;
+  }
+
+  /* 分隔线 */
+  hr {
+    border: none;
+    border-top: 1px solid #27272a;
+    margin: 48px 0;
+  }
+
+  /* 章节导航框 */
+  .nav-box {
+    background: #18181b;
+    border: 1px solid #27272a;
+    border-radius: 12px;
+    padding: 24px;
+    margin: 24px 0;
+  }
+  .nav-box h2 {
+    font-size: 1.2em;
+    margin: 0 0 16px 0;
+    padding: 0;
+    border: none;
+    color: #e4e4e7;
+  }
+  .nav-box p { color: #a1a1aa; }
+
+  /* 新词卡 */
+  .word-card {
+    background: linear-gradient(135deg, rgba(59,130,246,0.08) 0%, rgba(139,92,246,0.08) 100%);
+    border: 1px solid rgba(59,130,246,0.2);
+    border-radius: 12px;
+    padding: 24px;
+    margin: 24px 0;
+  }
+  .word-card h3 {
+    color: #93c5fd;
+    margin: 0 0 16px 0;
+    font-size: 1.1em;
+  }
+  .word-card ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+  .word-card li {
+    color: #d4d4d8;
+    margin-bottom: 12px;
+  }
+  .word-card li strong { color: #93c5fd; }
+
+  /* 回到顶部按钮 */
+  .back-top {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 48px;
+    height: 48px;
+    background: #3b82f6;
+    border: none;
+    border-radius: 50%;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(59,130,246,0.3);
+    transition: all 0.2s ease;
+  }
+  .back-top:hover {
+    background: #2563eb;
+    transform: translateY(-2px);
+  }
+</style>
+</head>
+<body>
+
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav">
+  <div class="nav-header">
+    <h2>📚 课程导航</h2>
+    <p>体素世界的光影之旅</p>
+  </div>
+
+  <div class="nav-section">📖 开篇</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
+  </ul>
+
+  <div class="nav-section">🟢 基础入门</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
+    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
+    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
+    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
+  </ul>
+
+  <div class="nav-section">🔵 3D 基础</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
+    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
+    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
+  </ul>
+
+  <div class="nav-section">🟣 进阶工具</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
+    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
+    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
+  </ul>
+
+  <div class="nav-section">🟠 体素世界</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
+    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
+    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
+    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
+  </ul>
+
+  <div class="nav-section">🔴 光照与优化</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
+    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
+    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
+  </ul>
+
+  <div class="nav-section">⚪ 终极实战</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
+    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
+    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
+  </ul>
+
+  <div class="nav-section">🟡 WGSL着色器深入</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
+    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
+    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
+    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
+    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
+    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
+  </ul>
+
+  <div class="nav-section">🟤 进阶优化技术</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter26.html" class="nav-link"><span class="nav-num">26</span>LOD技术——用距离换性能</a></li>
+    <li class="nav-item"><a href="chapter27.html" class="nav-link"><span class="nav-num">27</span>视锥体剔除——不画看不见的东西</a></li>
+    <li class="nav-item"><a href="chapter28.html" class="nav-link"><span class="nav-num">28</span>GPU端剔除——让GPU自己决定</a></li>
+    <li class="nav-item"><a href="chapter29.html" class="nav-link"><span class="nav-num">29</span>纹理压缩与内存优化</a></li>
+  </ul>
+
+  <div class="nav-section">🔮 图形学进阶</div>
+  <ul class="nav-list">
+    <li class="nav-item"><a href="chapter30.html" class="nav-link active"><span class="nav-num">30</span>图形学进阶知识全景</a></li>
+  </ul>
+</nav>
+
+<!-- 阅读进度条 -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<div class="container">
+
+<h1>第30章：图形学进阶知识全景</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在前29章中，我们从最基础的"屏幕画布与坐标"开始，一步步学习了WGSL的基础语法、着色器的基本概念、3D渲染、纹理采样、计算着色器、光照模型、渲染优化等内容。我们已经掌握了WebGPU/WGSL开发的核心技能。但是，图形学是一个庞大的知识体系，还有很多重要的技术和概念我们尚未涉及。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章是一个<strong>图形学进阶知识全景</strong>——我们将系统性地介绍前29章未涵盖的重要图形学知识，包括：</p>
+<ol>
+<li><strong>高级光照模型</strong>——镜面反射、PBR、环境光遮蔽、全局光照、阴影映射</li>
+<li><strong>后处理效果</strong>——模糊、色调映射、HDR、抗锯齿、景深、运动模糊</li>
+<li><strong>高级渲染技术</strong>——延迟渲染、屏幕空间反射、体积光照</li>
+<li><strong>纹理进阶技术</strong>——法线贴图、视差贴图、立方体贴图、环境映射</li>
+<li><strong>动画与粒子系统</strong>——骨骼动画、蒙皮、粒子系统、GPU粒子</li>
+<li><strong>几何处理</strong>——曲面细分、网格生成算法</li>
+</ol>
+<p>每个知识点都会包含<strong>概念解释</strong>、<strong>使用场景</strong>、<strong>实现原理</strong>和<strong>WGSL代码示例</strong>。这将帮助你建立完整的图形学知识体系，为后续深入学习打下坚实基础。</p>
+</div>
+
+<!-- 📌 本章新词卡 -->
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>镜面反射（Specular）</strong>——光滑表面的高光反射，就像镜子反射光线</li>
+<li><strong>PBR（Physically Based Rendering）</strong>——物理基础渲染，模拟真实世界的光线行为</li>
+<li><strong>环境光遮蔽（AO, Ambient Occlusion）</strong>——角落和缝隙变暗的效果，增加立体感</li>
+<li><strong>全局光照（GI, Global Illumination）</strong>——光线在场景中多次反弹的效果</li>
+<li><strong>阴影映射（Shadow Mapping）</strong>——从光源视角渲染深度图来计算阴影</li>
+<li><strong>延迟渲染（Deferred Rendering）</strong>——先渲染几何信息到G-Buffer，再计算光照</li>
+<li><strong>法线贴图（Normal Mapping）</strong>——用纹理存储法线信息，增加表面细节</li>
+<li><strong>色调映射（Tone Mapping）</strong>——将HDR颜色映射到显示器可显示的范围</li>
+<li><strong>抗锯齿（Anti-Aliasing）</strong>——消除边缘锯齿状的技术</li>
+<li><strong>骨骼动画（Skeletal Animation）</strong>——用骨骼控制网格变形的动画技术</li>
+<li><strong>粒子系统（Particle System）</strong>——模拟大量小粒子的技术，用于火焰、烟雾等效果</li>
+</ul>
+</div>
+
+<hr>
+
+<!-- ========== 第一部分：高级光照模型 ========== -->
+<h2>💡 第一部分：高级光照模型</h2>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>在第15章，我们学习了"漫反射光照"——就像《我的世界》里阳光照在方块上，顶面最亮、侧面次之、底面最暗。但是，现实世界的光照要复杂得多：光滑的方块会有"高光"（就像金属方块的反光），角落会更暗（环境光遮蔽），阳光会在方块后面留下影子（阴影映射）。这些高级光照效果，就是我们要在这部分学习的内容。</p>
+</div>
+
+<!-- 知识点1：镜面反射 -->
+<h3>1.1 镜面反射（Specular Reflection）</h3>
+
+<h4>📖 概念解释</h4>
+<p>镜面反射是光滑表面上的高光效果。当你看到一个金属方块在阳光下闪闪发光，那就是镜面反射。它与漫反射不同：</p>
+<ul>
+<li><strong>漫反射</strong>：光线照在粗糙表面后向四面八方散射，亮度只取决于"朝向对齐度"</li>
+<li><strong>镜面反射</strong>：光线照在光滑表面后按照"入射角=反射角"的规律反射，形成高光</li>
+</ul>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象你在《我的世界》里观察一个铁方块。如果你站在某个角度看它，会看到一个亮点（高光）；换个角度，亮点就消失了。这就是镜面反射——只有当你的视线方向和光线反射方向接近时，才能看到高光。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>金属表面（铁、铜、金）</li>
+<li>光滑塑料</li>
+<li>水面（平静时）</li>
+<li>玻璃</li>
+<li>任何有光泽的材质</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<p>镜面反射的核心是<strong>Blinn-Phong光照模型</strong>，它有三个组成部分：</p>
+<ol>
+<li><strong>环境光（Ambient）</strong>：模拟间接光照，让背光面不是全黑</li>
+<li><strong>漫反射（Diffuse）</strong>：第15章学过的"朝向对齐度"</li>
+<li><strong>镜面反射（Specular）</strong>：基于视线方向和反射方向的高光</li>
+</ol>
+
+<p>计算公式：</p>
+<pre><code>// ===== Blinn-Phong 光照模型 =====
+//
+// 1. 环境光（Ambient）
+//    ambient = ambientStrength × lightColor
+//
+// 2. 漫反射（Diffuse）
+//    diffuse = max(dot(normal, lightDir), 0.0) × lightColor
+//
+// 3. 镜面反射（Specular）
+//    halfwayDir = normalize(lightDir + viewDir)  // 半程向量
+//    specular = pow(max(dot(normal, halfwayDir), 0.0), shininess) × lightColor
+//
+// 4. 最终颜色
+//    finalColor = (ambient + diffuse + specular) × objectColor</code></pre>
+
+<h4>💻 WGSL代码示例</h4>
+<pre><code>// ===== Blinn-Phong 光照模型 WGSL 实现 =====
+
+struct Uniforms {
+  lightDir: vec3f,      // 光线方向（指向光源）
+  viewDir: vec3f,       // 视线方向（指向摄像机）
+  lightColor: vec3f,    // 光线颜色
+  ambientStrength: f32, // 环境光强度
+  shininess: f32,       // 高光锐度（越大越集中）
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: Uniforms;
+
+@fragment
+fn fs_main(
+  @location(0) normal: vec3f,
+  @location(1) worldPos: vec3f
+) -> @location(0) vec4f {
+  let n = normalize(normal);
+  let l = normalize(uniforms.lightDir);
+  let v = normalize(uniforms.viewDir);
+  let h = normalize(l + v);  // 半程向量
+
+  // 环境光
+  let ambient = uniforms.ambientStrength * uniforms.lightColor;
+
+  // 漫反射
+  let diff = max(dot(n, l), 0.0);
+  let diffuse = diff * uniforms.lightColor;
+
+  // 镜面反射
+  let spec = pow(max(dot(n, h), 0.0), uniforms.shininess);
+  let specular = spec * uniforms.lightColor;
+
+  // 最终颜色
+  let objectColor = vec3f(0.8, 0.2, 0.2); // 红色方块
+  let result = (ambient + diffuse + specular) * objectColor;
+
+  return vec4f(result, 1.0);
+}</code></pre>
+
+<hr>
+
+<!-- 知识点2：PBR -->
+<h3>1.2 物理基础渲染（PBR, Physically Based Rendering）</h3>
+
+<h4>📖 概念解释</h4>
+<p>PBR是基于物理原理的渲染方法，它模拟真实世界中光线与材质的交互。与传统的Blinn-Phong模型不同，PBR遵循能量守恒定律（反射的光不会超过入射的光），能够更真实地渲染各种材质。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象《我的世界》里的不同方块：木头方块是粗糙的，反射的光线很分散；铁方块是光滑的，反射的光线很集中；金子方块不仅光滑，还会给反射的光线"染色"（金色）。PBR就是用一套物理正确的参数来描述这些差异。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>所有需要真实感渲染的场景</li>
+<li>游戏中的角色、道具、环境</li>
+<li>建筑可视化</li>
+<li>产品渲染</li>
+<li>电影特效</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<p>PBR的核心概念：</p>
+<ol>
+<li><strong>金属度（Metallic）</strong>：0=非金属（塑料、木头），1=金属（铁、金）</li>
+<li><strong>粗糙度（Roughness）</strong>：0=光滑（镜子），1=粗糙（砂纸）</li>
+<li><strong>基础颜色（Albedo/Base Color）</strong>：物体的固有颜色</li>
+<li><strong>法线（Normal）</strong>：表面的朝向（通过法线贴图增加细节）</li>
+</ol>
+
+<p>PBR的关键公式：</p>
+<pre><code>// ===== PBR 核心公式 =====
+//
+// 1. 微表面模型（Microfacet Model）
+//    假设表面由无数微小的镜面组成
+//
+// 2. 法线分布函数（NDF, Normal Distribution Function）
+//    D(h) = 描述微表面法线的分布
+//    常用：GGX/Trowbridge-Reitz
+//
+// 3. 几何遮蔽函数（Geometry Function）
+//    G(l,v) = 描述微表面之间的遮蔽
+//    常用：Smith-Schlick
+//
+// 4. 菲涅尔方程（Fresnel Equation）
+//    F(v,h) = 描述不同角度下的反射率
+//    常用：Schlick近似
+//
+// 5. 渲染方程（Rendering Equation）
+//    Lo(p,ωo) = ∫ fr(p,ωi,ωo) Li(p,ωi) (ωi·n) dωi
+//
+// 简化版本（Cook-Torrance BRDF）：
+//    fr = kd * (albedo/π) + ks * (D*F*G) / (4 * (ωi·n) * (ωo·n))</code></pre>
+
+<h4>💻 WGSL代码示例（简化版PBR）</h4>
+<pre><code>// ===== 简化版PBR着色器 =====
+
+struct PBRUniforms {
+  albedo: vec3f,        // 基础颜色
+  metallic: f32,        // 金属度 (0-1)
+  roughness: f32,       // 粗糙度 (0-1)
+  lightPos: vec3f,      // 光源位置
+  viewPos: vec3f,       // 摄像机位置
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: PBRUniforms;
+
+// 法线分布函数（GGX）
+fn distributionGGX(N: vec3f, H: vec3f, roughness: f32) -> f32 {
+  let a = roughness * roughness;
+  let a2 = a * a;
+  let NdotH = max(dot(N, H), 0.0);
+  let NdotH2 = NdotH * NdotH;
+
+  let num = a2;
+  var denom = NdotH2 * (a2 - 1.0) + 1.0;
+  denom = 3.14159265 * denom * denom;
+
+  return num / denom;
+}
+
+// 几何遮蔽函数（Smith-Schlick）
+fn geometrySmith(N: vec3f, V: vec3f, L: vec3f, roughness: f32) -> f32 {
+  let r = roughness + 1.0;
+  let k = (r * r) / 8.0;
+
+  let NdotV = max(dot(N, V), 0.0);
+  let NdotL = max(dot(N, L), 0.0);
+
+  let ggx1 = NdotV / (NdotV * (1.0 - k) + k);
+  let ggx2 = NdotL / (NdotL * (1.0 - k) + k);
+
+  return ggx1 * ggx2;
+}
+
+// 菲涅尔方程（Schlick近似）
+fn fresnelSchlick(cosTheta: vec3f, F0: vec3f) -> vec3f {
+  return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+
+@fragment
+fn fs_main(
+  @location(0) worldPos: vec3f,
+  @location(1) normal: vec3f
+) -> @location(0) vec4f {
+  let N = normalize(normal);
+  let V = normalize(uniforms.viewPos - worldPos);
+  let L = normalize(uniforms.lightPos - worldPos);
+  let H = normalize(V + L);
+
+  // 计算F0（基础反射率）
+  var F0 = vec3f(0.04); // 非金属的基础反射率
+  F0 = mix(F0, uniforms.albedo, uniforms.metallic);
+
+  // 计算BRDF
+  let NDF = distributionGGX(N, H, uniforms.roughness);
+  let G = geometrySmith(N, V, L, uniforms.roughness);
+  let F = fresnelSchlick(max(dot(H, V), 0.0), F0);
+
+  // Cook-Torrance BRDF
+  let numerator = NDF * G * F;
+  let denominator = 4.0 * max(dot(N, V), 0.0) * max(dot(N, L), 0.0) + 0.0001;
+  let specular = numerator / denominator;
+
+  // 能量守恒
+  let kS = F;           // 镜面反射部分
+  var kD = vec3f(1.0) - kS; // 漫反射部分
+  kD *= 1.0 - uniforms.metallic; // 金属没有漫反射
+
+  // 最终颜色
+  let NdotL = max(dot(N, L), 0.0);
+  let Lo = (kD * uniforms.albedo / 3.14159265 + specular) * vec3f(1.0) * NdotL;
+
+  // 加上环境光
+  let ambient = vec3f(0.03) * uniforms.albedo;
+  let color = ambient + Lo;
+
+  return vec4f(color, 1.0);
+}</code></pre>
+
+<hr>
+
+<!-- 知识点3：环境光遮蔽 -->
+<h3>1.3 环境光遮蔽（Ambient Occlusion, AO）</h3>
+
+<h4>📖 概念解释</h4>
+<p>环境光遮蔽是一种模拟间接光照的技术。它让角落、缝隙、凹陷处变暗，因为这些地方接收到的环境光更少。AO能够极大地增加场景的立体感和真实感。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象《我的世界》里一个方块堆成的角落。如果只用漫反射光照，角落和开阔区域一样亮。但现实中，角落会更暗，因为光线不容易照进去。AO就是模拟这种效果——让角落变暗，增加立体感。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>室内场景（墙角、天花板接缝）</li>
+<li>建筑细节（窗户、门框）</li>
+<li>角色模型（手指间、衣服褶皱）</li>
+<li>地形（岩石缝隙、山洞）</li>
+<li>任何需要增加立体感的场景</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<p>常见的AO实现方式：</p>
+
+<p><strong>1. SSAO（Screen Space Ambient Occlusion）</strong></p>
+<p>在屏幕空间中，对每个像素采样周围的深度，判断是否被遮挡。</p>
+
+<pre><code>// ===== SSAO 原理 =====
+//
+// 对于每个像素：
+// 1. 在该像素周围生成多个采样点
+// 2. 将采样点投影到屏幕空间
+// 3. 比较采样点的深度和实际深度
+// 4. 如果采样点被遮挡（深度更大），则增加遮蔽
+//
+// 遮蔽值 = 被遮挡的采样点数 / 总采样点数</code></pre>
+
+<h4>💻 WGSL代码示例（简化版SSAO）</h4>
+<pre><code>// ===== 简化版SSAO着色器 =====
+
+struct SSAOUniforms {
+  projection: mat4x4f,       // 投影矩阵
+  view: mat4x4f,             // 观察矩阵
+  sampleRadius: f32,         // 采样半径
+  bias: f32,                 // 深度偏移
+  kernelSize: u32,           // 采样点数量
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: SSAOUniforms;
+@group(0) @binding(1)
+var depthTexture: texture_depth_2d;
+@group(0) @binding(2)
+var normalTexture: texture_2d<f32>;
+@group(0) @binding(3)
+var noiseTexture: texture_2d<f32>;
+@group(0) @binding(4)
+var texSampler: sampler;
+
+// 采样核（球形分布的采样点）
+const SAMPLES: array<vec3f, 16> = array<vec3f, 16>(
+  vec3f( 0.5381, 0.1856,-0.4319), vec3f( 0.1379, 0.2486, 0.4430),
+  vec3f( 0.3371, 0.5679,-0.0057), vec3f(-0.6999,-0.0451,-0.0019),
+  vec3f( 0.0689,-0.1598,-0.8547), vec3f( 0.0560, 0.0069,-0.1843),
+  vec3f(-0.0146, 0.1402, 0.0762), vec3f( 0.0103,-0.1924,-0.0341),
+  vec3f(-0.3577,-0.5301,-0.4358), vec3f(-0.3169, 0.1063, 0.0158),
+  vec3f( 0.0103,-0.5869, 0.0046), vec3f(-0.0897,-0.4940, 0.3287),
+  vec3f( 0.7119,-0.0154,-0.0918), vec3f(-0.0533, 0.0596,-0.5411),
+  vec3f( 0.0352,-0.0631, 0.5460), vec3f(-0.4776, 0.2847,-0.0271)
+);
+
+@fragment
+fn fs_main(
+  @location(0) uv: vec2f,
+  @builtin(position) fragCoord: vec4f
+) -> @location(0) vec4f {
+  // 获取当前像素的深度和法线
+  let depth = textureLoad(depthTexture, vec2i(fragCoord.xy), 0);
+  let normal = textureLoad(normalTexture, vec2i(fragCoord.xy), 0).xyz;
+
+  // 如果是背景，直接返回
+  if (depth >= 1.0) {
+    return vec4f(1.0);
+  }
+
+  // 重建世界坐标
+  let clipPos = vec4f(uv * 2.0 - 1.0, depth, 1.0);
+  let viewPos = (uniforms.projection * clipPos).xyz;
+
+  // 获取噪声向量（用于随机旋转采样核）
+  let noise = textureLoad(noiseTexture, vec2i(fragCoord.xy) % 4, 0).xy;
+
+  // 构建TBN矩阵（将采样核从切线空间变换到观察空间）
+  let tangent = normalize(noise - normal * dot(noise, normal));
+  let bitangent = cross(normal, tangent);
+  let TBN = mat3x3f(tangent, bitangent, normal);
+
+  // 计算遮蔽
+  var occlusion = 0.0;
+  for (var i = 0u; i < uniforms.kernelSize; i++) {
+    // 将采样点从切线空间变换到观察空间
+    let samplePos = TBN * SAMPLES[i];
+    samplePos = viewPos + samplePos * uniforms.sampleRadius;
+
+    // 将采样点投影到屏幕空间
+    let offset = uniforms.projection * vec4f(samplePos, 1.0);
+    let sampleUV = (offset.xy / offset.w) * 0.5 + 0.5;
+
+    // 获取采样点的深度
+    let sampleDepth = textureLoad(depthTexture, vec2i(sampleUV * vec2f(textureDimensions(depthTexture))), 0);
+
+    // 比较深度，判断是否被遮挡
+    let rangeCheck = smoothstep(0.0, 1.0, uniforms.sampleRadius / abs(viewPos.z - sampleDepth));
+    occlusion += select(0.0, 1.0, sampleDepth >= samplePos.z + uniforms.bias) * rangeCheck;
+  }
+
+  occlusion = 1.0 - (occlusion / f32(uniforms.kernelSize));
+
+  return vec4f(vec3f(occlusion), 1.0);
+}</code></pre>
+
+<hr>
+
+<!-- 知识点4：阴影映射 -->
+<h3>1.4 阴影映射（Shadow Mapping）</h3>
+
+<h4>📖 概念解释</h4>
+<p>阴影映射是一种实时渲染阴影的技术。它的核心思想是：从光源的视角渲染场景的深度图，然后在渲染最终画面时，判断每个点是否能被光源"看到"——如果看不到，就在阴影中。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象你站在光源的位置，用"眼睛"（摄像机）看场景。你能看到的地方就是被照亮的，看不到的地方就是阴影。阴影映射就是把这个"光源视角的深度图"保存下来，然后在渲染最终画面时用来判断阴影。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>所有需要阴影的场景</li>
+<li>方向光（太阳光）阴影</li>
+<li>点光源阴影（需要6个方向的阴影图）</li>
+<li>聚光灯阴影</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<p>阴影映射的步骤：</p>
+<ol>
+<li><strong>第一步：生成阴影图</strong>
+   <ul>
+   <li>从光源的视角渲染场景</li>
+   <li>只保存深度信息（不保存颜色）</li>
+   <li>生成一张"深度纹理"（阴影图）</li>
+   </ul>
+</li>
+<li><strong>第二步：渲染最终画面</strong>
+   <ul>
+   <li>对每个像素，计算它在光源空间中的坐标</li>
+   <li>比较该像素的深度和阴影图中对应的深度</li>
+   <li>如果像素深度 > 阴影图深度，则在阴影中</li>
+   </ul>
+</li>
+</ol>
+
+<pre><code>// ===== 阴影映射原理 =====
+//
+// 第一步：从光源视角渲染深度图
+//   光源位置 ──────────────────► 深度图
+//              渲染场景
+//
+// 第二步：从摄像机视角渲染，使用深度图判断阴影
+//   摄像机位置 ──────────────────► 最终画面
+//              查询深度图
+//
+// 阴影判断：
+//   if (pixelDepth > shadowMapDepth) {
+//     // 在阴影中
+//   } else {
+//     // 被照亮
+//   }</code></pre>
+
+<h4>💻 WGSL代码示例</h4>
+<pre><code>// ===== 阴影映射着色器 =====
+
+struct ShadowUniforms {
+  lightViewProjection: mat4x4f,  // 光源的视图投影矩阵
+  lightDir: vec3f,               // 光源方向
+  bias: f32,                     // 深度偏移（防止阴影失真）
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: ShadowUniforms;
+@group(0) @binding(1)
+var shadowMap: texture_depth_2d;
+@group(0) @binding(2)
+var shadowSampler: sampler_comparison;
+
+// 计算阴影
+fn calculateShadow(worldPos: vec3f) -> f32 {
+  // 将世界坐标变换到光源空间
+  let lightSpacePos = uniforms.lightViewProjection * vec4f(worldPos, 1.0);
+  let projCoords = lightSpacePos.xyz / lightSpacePos.w;
+
+  // 变换到[0,1]范围
+  let uv = projCoords.xy * 0.5 + 0.5;
+  let currentDepth = projCoords.z;
+
+  // 翻转Y坐标（如果需要）
+  let flippedUV = vec2f(uv.x, 1.0 - uv.y);
+
+  // 使用PCF（Percentage-Closer Filtering）软化阴影边缘
+  var shadow = 0.0;
+  let texelSize = 1.0 / vec2f(textureDimensions(shadowMap));
+
+  for (var x = -1; x <= 1; x++) {
+    for (var y = -1; y <= 1; y++) {
+      let offset = vec2f(f32(x), f32(y)) * texelSize;
+      // 使用比较采样器
+      shadow += textureSampleCompare(
+        shadowMap,
+        shadowSampler,
+        flippedUV + offset,
+        currentDepth - uniforms.bias
+      );
+    }
+  }
+
+  shadow /= 9.0; // 3x3 PCF核
+
+  // 超出阴影图范围的地方不产生阴影
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+    shadow = 1.0;
+  }
+
+  return shadow;
+}
+
+@fragment
+fn fs_main(
+  @location(0) worldPos: vec3f,
+  @location(1) normal: vec3f
+) -> @location(0) vec4f {
+  let n = normalize(normal);
+  let l = normalize(uniforms.lightDir);
+
+  // 计算漫反射
+  let diff = max(dot(n, l), 0.0);
+
+  // 计算阴影
+  let shadow = calculateShadow(worldPos);
+
+  // 最终颜色（只有被照亮的部分才有漫反射）
+  let color = vec3f(0.8, 0.2, 0.2) * diff * shadow;
+
+  // 加上环境光（即使在阴影中也有微弱的光）
+  let ambient = vec3f(0.1);
+  let finalColor = ambient + color;
+
+  return vec4f(finalColor, 1.0);
+}</code></pre>
+
+<hr>
+
+<!-- 知识点5：全局光照 -->
+<h3>1.5 全局光照（Global Illumination, GI）</h3>
+
+<h4>📖 概念解释</h4>
+<p>全局光照是指光线在场景中多次反弹的效果。在现实中，光线不是直接从光源到物体再到眼睛，而是会在物体之间反弹多次。GI模拟这种间接光照，让场景更加真实。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象《我的世界》里一个房间，阳光从窗户照进来。阳光照到地板上，地板会反射一些光线到墙上，墙又反射一些光线到天花板。这就是全局光照——光线在物体之间"弹来弹去"，让整个房间都被照亮，而不是只有窗户附近亮。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>室内场景（光线在墙壁之间反弹）</li>
+<li>室外场景（天空光、地面反射）</li>
+<li>需要真实感的建筑可视化</li>
+<li>电影级渲染</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<p>常见的GI实现方式：</p>
+
+<p><strong>1. 光线追踪（Ray Tracing）</strong></p>
+<p>从摄像机发射光线，追踪光线在场景中的反弹路径。</p>
+
+<p><strong>2. 辐射度（Radiosity）</strong></p>
+<p>将场景表面分割成小块，计算每块之间的光线传递。</p>
+
+<p><strong>3. 屏幕空间全局光照（SSGI）</strong></p>
+<p>在屏幕空间中近似计算间接光照。</p>
+
+<pre><code>// ===== 全局光照原理 =====
+//
+// 1. 直接光照（Direct Illumination）
+//    光源 → 物体 → 眼睛
+//
+// 2. 一次间接光照（First Bounce Indirect）
+//    光源 → 物体A → 物体B → 眼睛
+//
+// 3. 多次间接光照（Multiple Bounces）
+//    光源 → 物体A → 物体B → ... → 物体N → 眼睛
+//
+// 渲染方程（Rendering Equation）：
+//   Lo(p,ωo) = Le(p,ωo) + ∫ fr(p,ωi,ωo) Li(p,ωi) (ωi·n) dωi
+//
+// 其中：
+//   Lo = 出射光
+//   Le = 自发光
+//   fr = BRDF（双向反射分布函数）
+//   Li = 入射光（来自其他物体的反射光）</code></pre>
+
+<hr>
+
+<!-- 知识点6：反射与折射 -->
+<h3>1.6 反射与折射（Reflection & Refraction）</h3>
+
+<h4>📖 概念解释</h4>
+<p>反射是光线遇到表面后反弹回来的现象（如镜子）。折射是光线穿过透明物体时方向改变的现象（如玻璃、水）。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>在《我的世界》里，水面就像一面"不完美的镜子"——你能看到水面上反射的天空和树木（反射）。如果你看水下的物体，它们的位置看起来和实际位置不同（折射），而且水面下的世界看起来是扭曲的。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>水面（湖泊、河流、海洋）</li>
+<li>镜子</li>
+<li>玻璃、水晶</li>
+<li>金属表面</li>
+<li>任何光滑或透明的材质</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 反射与折射原理 =====
+//
+// 1. 反射定律（Law of Reflection）
+//    入射角 = 反射角
+//    反射向量 R = I - 2 * dot(I, N) * N
+//
+// 2. 折射定律（Snell's Law）
+//    n1 * sin(θ1) = n2 * sin(θ2)
+//    其中 n1, n2 是两种介质的折射率
+//
+// 3. 菲涅尔效应（Fresnel Effect）
+//    观察角度不同，反射和折射的比例不同
+//    正面看玻璃：主要看到折射（玻璃后面的物体）
+//    斜着看玻璃：主要看到反射（像镜子一样）</code></pre>
+
+<h4>💻 WGSL代码示例</h4>
+<pre><code>// ===== 反射与折射着色器 =====
+
+struct ReflRefrUniforms {
+  cameraPos: vec3f,       // 摄像机位置
+  ior: f32,               // 折射率（Index of Refraction）
+  fresnelPower: f32,      // 菲涅尔强度
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: ReflRefrUniforms;
+@group(0) @binding(1)
+var envMap: texture_cube<f32>;
+@group(0) @binding(2)
+var envSampler: sampler;
+
+// 计算反射向量
+fn reflectVec(I: vec3f, N: vec3f) -> vec3f {
+  return I - 2.0 * dot(I, N) * N;
+}
+
+// 计算折射向量
+fn refractVec(I: vec3f, N: vec3f, eta: f32) -> vec3f {
+  let k = 1.0 - eta * eta * (1.0 - dot(N, I) * dot(N, I));
+  if (k < 0.0) {
+    return vec3f(0.0); // 全反射
+  }
+  return eta * I - (eta * dot(N, I) + sqrt(k)) * N;
+}
+
+// 菲涅尔近似（Schlick）
+fn fresnelSchlick(cosTheta: f32, F0: f32) -> f32 {
+  return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+
+@fragment
+fn fs_main(
+  @location(0) worldPos: vec3f,
+  @location(1) normal: vec3f
+) -> @location(0) vec4f {
+  let N = normalize(normal);
+  let I = normalize(worldPos - uniforms.cameraPos);
+
+  // 计算反射和折射向量
+  let R = reflectVec(I, N);
+  let T = refractVec(I, N, 1.0 / uniforms.ior);
+
+  // 从环境立方体贴图采样
+  let reflectColor = textureSample(envMap, envSampler, R).rgb;
+  let refractColor = textureSample(envMap, envSampler, T).rgb;
+
+  // 计算菲涅尔系数
+  let cosTheta = max(dot(-I, N), 0.0);
+  let F = fresnelSchlick(cosTheta, 0.04); // 玻璃的F0约0.04
+
+  // 混合反射和折射
+  let color = mix(refractColor, reflectColor, F);
+
+  return vec4f(color, 1.0);
+}</code></pre>
+
+<hr>
+
+<!-- ========== 第二部分：后处理效果 ========== -->
+<h2>🎨 第二部分：后处理效果</h2>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>后处理就像给照片加"滤镜"。你先用手机拍一张照片（渲染场景），然后用修图软件调整亮度、对比度、模糊等（后处理）。后处理效果是在渲染完成后，对整个画面进行的图像处理。</p>
+</div>
+
+<!-- 知识点7：模糊 -->
+<h3>2.1 模糊（Blur）</h3>
+
+<h4>📖 概念解释</h4>
+<p>模糊是一种图像处理技术，让图像变得"不清晰"。在图形学中，模糊有很多用途：景深效果（背景模糊）、运动模糊（快速移动时的模糊）、柔化阴影边缘等。</p>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>景深效果（Depth of Field）</li>
+<li>运动模糊（Motion Blur）</li>
+<li>柔化阴影边缘</li>
+<li>Bloom效果（辉光）</li>
+<li>UI背景模糊</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<p>常见的模糊算法：</p>
+
+<p><strong>1. 盒式模糊（Box Blur）</strong></p>
+<p>取周围像素的平均值，简单但效果一般。</p>
+
+<p><strong>2. 高斯模糊（Gaussian Blur）</strong></p>
+<p>使用高斯权重，效果更好，但计算量更大。</p>
+
+<pre><code>// ===== 高斯模糊原理 =====
+//
+// 高斯核（3x3）：
+//   1 2 1
+//   2 4 2
+//   1 2 1
+//   总和 = 16，所以每个权重除以16
+//
+// 计算方式：
+//   对于每个像素，取周围像素的加权平均值
+//   权重由高斯函数决定：G(x) = e^(-x²/2σ²)
+//
+// 优化：使用两遍分离式模糊
+//   第一遍：水平模糊
+//   第二遍：垂直模糊
+//   效果相同，但计算量从O(n²)降到O(2n)</code></pre>
+
+<h4>💻 WGSL代码示例（高斯模糊）</h4>
+<pre><code>// ===== 高斯模糊着色器 =====
+
+struct BlurUniforms {
+  direction: vec2f,  // 模糊方向 (1,0) = 水平, (0,1) = 垂直
+  radius: f32,       // 模糊半径
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: BlurUniforms;
+@group(0) @binding(1)
+var inputTexture: texture_2d<f32>;
+@group(0) @binding(2)
+var texSampler: sampler;
+
+// 高斯权重（5个采样点）
+const WEIGHTS: array<f32, 5> = array<f32, 5>(
+  0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216
+);
+
+@fragment
+fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
+  let texelSize = 1.0 / vec2f(textureDimensions(inputTexture));
+  var result = textureSample(inputTexture, texSampler, uv).rgb * WEIGHTS[0];
+
+  // 采样周围的像素
+  for (var i = 1u; i < 5u; i++) {
+    let offset = uniforms.direction * texelSize * f32(i) * uniforms.radius;
+    result += textureSample(inputTexture, texSampler, uv + offset).rgb * WEIGHTS[i];
+    result += textureSample(inputTexture, texSampler, uv - offset).rgb * WEIGHTS[i];
+  }
+
+  return vec4f(result, 1.0);
+}</code></pre>
+
+<hr>
+
+<!-- 知识点8：色调映射和HDR -->
+<h3>2.2 色调映射（Tone Mapping）与HDR</h3>
+
+<h4>📖 概念解释</h4>
+<p><strong>HDR（High Dynamic Range）</strong>：真实世界的亮度范围非常大，从阳光直射（约100,000尼特）到阴影深处（约1尼特），动态范围约100,000:1。但显示器只能显示约256:1的范围。HDR渲染就是在高动态范围内计算光照，然后通过色调映射压缩到显示器能显示的范围。</p>
+
+<p><strong>色调映射（Tone Mapping）</strong>：将HDR颜色值映射到LDR（Low Dynamic Range）的过程。就像把一张"过亮"的照片调整到合适的亮度。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象你在《我的世界》里，从黑暗的洞穴走到阳光下。如果游戏不做任何处理，你会看到一片纯白（过曝）。色调映射就像你的眼睛适应光线的过程——从暗处到亮处，你会先看到一片白，然后慢慢能看清楚细节。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>所有现代游戏引擎</li>
+<li>室内到室外的场景过渡</li>
+<li>强光源附近（太阳、火焰）</li>
+<li>需要电影级画面的场景</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 色调映射算法 =====
+//
+// 1. Reinhard色调映射（最简单）
+//    color = color / (1 + color)
+//
+// 2. ACES电影级色调映射（更真实）
+//    参考：https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/
+//
+// 3. Uncharted 2（顽皮狗使用的算法）
+//    参考：https://www.gdcvault.com/play/1012459/Uncharted_2_HDR
+//
+// 常见流程：
+//   1. 在HDR范围内渲染场景（使用浮点纹理）
+//   2. 应用色调映射算法
+//   3. 应用伽马校正（gamma correction）
+//   4. 输出到显示器</code></pre>
+
+<h4>💻 WGSL代码示例</h4>
+<pre><code>// ===== 色调映射着色器 =====
+
+struct ToneMappingUniforms {
+  exposure: f32,      // 曝光度
+  gamma: f32,         // 伽马值（通常2.2）
+  method: u32,        // 色调映射方法（0=Reinhard, 1=ACES, 2=Uncharted2）
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: ToneMappingUniforms;
+@group(0) @binding(1)
+var hdrTexture: texture_2d<f32>;
+@group(0) @binding(2)
+var texSampler: sampler;
+
+// Reinhard色调映射
+fn reinhard(color: vec3f) -> vec3f {
+  return color / (1.0 + color);
+}
+
+// ACES电影级色调映射
+fn aces(color: vec3f) -> vec3f {
+  let a = 2.51;
+  let b = 0.03;
+  let c = 2.43;
+  let d = 0.59;
+  let e = 0.14;
+  return saturate((color * (a * color + b)) / (color * (c * color + d) + e));
+}
+
+// Uncharted 2色调映射
+fn uncharted2_tonemap_partial(x: vec3f) -> vec3f {
+  let A = 0.15; // Shoulder Strength
+  let B = 0.50; // Linear Strength
+  let C = 0.10; // Linear Angle
+  let D = 0.20; // Toe Strength
+  let E = 0.02; // Toe Numerator
+  let F = 0.30; // Toe Denominator
+  return ((x * (A * x + C * B) + D * E) / (x * (A * x + B) + D * F)) - E / F;
+}
+
+fn uncharted2(color: vec3f) -> vec3f {
+  let W = 11.2; // Linear White Point Value
+  let exposure_bias = 2.0;
+  let curr = uncharted2_tonemap_partial(color * exposure_bias);
+  let white_scale = 1.0 / uncharted2_tonemap_partial(vec3f(W));
+  return curr * white_scale;
+}
+
+// 伽马校正
+fn gammaCorrect(color: vec3f, gamma: f32) -> vec3f {
+  return pow(color, vec3f(1.0 / gamma));
+}
+
+@fragment
+fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
+  // 采样HDR纹理
+  var color = textureSample(hdrTexture, texSampler, uv).rgb;
+
+  // 应用曝光度
+  color *= uniforms.exposure;
+
+  // 应用色调映射
+  if (uniforms.method == 0u) {
+    color = reinhard(color);
+  } else if (uniforms.method == 1u) {
+    color = aces(color);
+  } else {
+    color = uncharted2(color);
+  }
+
+  // 伽马校正
+  color = gammaCorrect(color, uniforms.gamma);
+
+  return vec4f(color, 1.0);
+}</code></pre>
+
+<hr>
+
+<!-- 知识点9：抗锯齿 -->
+<h3>2.3 抗锯齿（Anti-Aliasing）</h3>
+
+<h4>📖 概念解释</h4>
+<p>锯齿（Aliasing）是渲染中常见的问题，表现为物体边缘呈"锯齿状"或"阶梯状"。抗锯齿技术就是用来消除这些锯齿，让边缘更加平滑。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>在《我的世界》里，方块的边缘总是很锐利，没有锯齿（因为本身就是方块）。但如果你画一个圆形，就会看到明显的"锯齿"——圆形的边缘是由一个个小方块组成的，看起来像齿轮。抗锯齿就是让这个圆形的边缘变得平滑。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>所有3D渲染场景</li>
+<li>物体边缘</li>
+<li>细小物体（电线、栏杆）</li>
+<li>远处的物体</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<p>常见的抗锯齿技术：</p>
+
+<p><strong>1. SSAA（Super-Sampling Anti-Aliasing）</strong></p>
+<p>以更高分辨率渲染，然后缩小。效果最好，但性能消耗最大。</p>
+
+<p><strong>2. MSAA（Multi-Sample Anti-Aliasing）</strong></p>
+<p>只对边缘进行多重采样。效果好，性能消耗中等。</p>
+
+<p><strong>3. FXAA（Fast Approximate Anti-Aliasing）</strong></p>
+<p>后处理抗锯齿，检测边缘并模糊。速度快，但可能模糊细节。</p>
+
+<p><strong>4. TAA（Temporal Anti-Aliasing）</strong></p>
+<p>利用时间信息，混合多帧。效果好，但可能产生"鬼影"。</p>
+
+<pre><code>// ===== 抗锯齿技术对比 =====
+//
+// SSAA（4x）：
+//   渲染分辨率 = 屏幕分辨率 × 4
+//   性能消耗 = 400%
+//   效果 = 最好
+//
+// MSAA（4x）：
+//   只对边缘像素进行4次采样
+//   性能消耗 = 150-200%
+//   效果 = 好
+//
+// FXAA：
+//   后处理，检测边缘并模糊
+//   性能消耗 = 110-120%
+//   效果 = 中等
+//
+// TAA：
+//   混合当前帧和历史帧
+//   性能消耗 = 110-130%
+//   效果 = 好（但可能有鬼影）</code></pre>
+
+<h4>💻 WGSL代码示例（FXAA）</h4>
+<pre><code>// ===== FXAA着色器 =====
+
+struct FXAAUniforms {
+  texelSize: vec2f,      // 1.0 / 纹理尺寸
+  contrastThreshold: f32, // 对比度阈值（默认0.0312）
+  relativeThreshold: f32, // 相对阈值（默认0.063）
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: FXAAUniforms;
+@group(0) @binding(1)
+var inputTexture: texture_2d<f32>;
+@group(0) @binding(2)
+var texSampler: sampler;
+
+// 计算亮度
+fn luminance(color: vec3f) -> f32 {
+  return dot(color, vec3f(0.2126, 0.7152, 0.0722));
+}
+
+// FXAA核心算法
+fn fxaa(uv: vec2f) -> vec3f {
+  let texelSize = uniforms.texelSize;
+
+  // 采样周围像素
+  let center = textureSample(inputTexture, texSampler, uv).rgb;
+  let centerLum = luminance(center);
+
+  // 采样四个方向的像素
+  let north = textureSample(inputTexture, texSampler, uv + vec2f(0.0, texelSize.y)).rgb;
+  let south = textureSample(inputTexture, texSampler, uv - vec2f(0.0, texelSize.y)).rgb;
+  let east = textureSample(inputTexture, texSampler, uv + vec2f(texelSize.x, 0.0)).rgb;
+  let west = textureSample(inputTexture, texSampler, uv - vec2f(texelSize.x, 0.0)).rgb;
+
+  let northLum = luminance(north);
+  let southLum = luminance(south);
+  let eastLum = luminance(east);
+  let westLum = luminance(west);
+
+  // 计算最小和最大亮度
+  let minLum = min(centerLum, min(min(northLum, southLum), min(eastLum, westLum)));
+  let maxLum = max(centerLum, max(max(northLum, southLum), max(eastLum, westLum)));
+  let contrast = maxLum - minLum;
+
+  // 如果对比度太低，不需要抗锯齿
+  if (contrast < max(uniforms.contrastThreshold, maxLum * uniforms.relativeThreshold)) {
+    return center;
+  }
+
+  // 计算混合方向
+  let vertical = abs(northLum + southLum - 2.0 * centerLum) * 2.0;
+  let horizontal = abs(eastLum + westLum - 2.0 * centerLum) * 2.0;
+
+  let isHorizontal = vertical > horizontal;
+
+  // 选择正交方向
+  let positive = select(eastLum, northLum, isHorizontal);
+  let negative = select(westLum, southLum, isHorizontal);
+
+  // 计算混合因子
+  let positiveGradient = abs(positive - centerLum);
+  let negativeGradient = abs(negative - centerLum);
+
+  var uvOffset = vec2f(0.0);
+  if (positiveGradient > negativeGradient) {
+    uvOffset = select(vec2f(texelSize.x, 0.0), vec2f(0.0, texelSize.y), isHorizontal);
+  } else {
+    uvOffset = select(vec2f(-texelSize.x, 0.0), vec2f(0.0, -texelSize.y), isHorizontal);
+  }
+
+  // 混合
+  let blendFactor = 0.5;
+  return mix(center, textureSample(inputTexture, texSampler, uv + uvOffset * blendFactor).rgb, 0.5);
+}
+
+@fragment
+fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
+  let color = fxaa(uv);
+  return vec4f(color, 1.0);
+}</code></pre>
+
+<hr>
+
+<!-- 知识点10：景深 -->
+<h3>2.4 景深（Depth of Field, DoF）</h3>
+
+<h4>📖 概念解释</h4>
+<p>景深是一种模拟相机镜头的效果：对焦平面上的物体清晰，而对焦平面前后的物体模糊。这能让玩家的注意力集中在重要的物体上。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象你在《我的世界》里用"望远镜"看远处的山。当你对焦在山上时，山是清晰的，但近处的方块是模糊的。这就是景深效果——只有对焦的地方是清晰的，其他地方都是模糊的。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>摄影模式（Photo Mode）</li>
+<li>电影级过场动画</li>
+<li>突出重要物体</li>
+<li>模拟真实相机效果</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 景深原理 =====
+//
+// 1. 计算每个像素到对焦平面的距离
+//    distance = abs(pixelDepth - focusDepth)
+//
+// 2. 根据距离计算模糊程度
+//    blurAmount = distance * blurScale
+//
+// 3. 对模糊区域应用模糊
+//    - 使用圆形散景（Circle of Confusion）形状
+//    - 或使用简单的高斯模糊
+//
+// 常见实现方式：
+//   - 分离式景深（Separable DoF）：先水平模糊，再垂直模糊
+//   - 散景景深（Bokeh DoF）：使用六边形或圆形散景形状
+//   - 屏幕空间景深（Screen Space DoF）：利用深度信息</code></pre>
+
+<hr>
+
+<!-- 知识点11：运动模糊 -->
+<h3>2.5 运动模糊（Motion Blur）</h3>
+
+<h4>📖 概念解释</h4>
+<p>运动模糊模拟相机在曝光期间物体移动产生的模糊效果。快速移动的物体会显得"拖尾"，增加速度感和真实感。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象你在《我的世界》里用"时间流逝"模式观察夜晚的村庄。火把的光会变成一条条光线（运动模糊）。或者你快速移动时，周围的方块会变得模糊，这就是运动模糊。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>快速移动的物体</li>
+<li>赛车游戏</li>
+<li>第一人称射击游戏（快速转身时）</li>
+<li>电影级效果</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 运动模糊原理 =====
+//
+// 1. 计算每个像素的速度
+//    velocity = currentPosition - previousPosition
+//    （使用当前帧和上一帧的MVP矩阵）
+//
+// 2. 沿速度方向采样多个点
+//    for (i = 0; i < samples; i++) {
+//      uv += velocity * (i / samples);
+//      color += texture(uv);
+//    }
+//
+// 3. 取平均值
+//    finalColor = color / samples;
+//
+// 优化：使用速度缓冲区（Velocity Buffer）
+//   - 存储每个像素的速度向量
+//   - 避免每帧重新计算速度</code></pre>
+
+<hr>
+
+<!-- ========== 第三部分：高级渲染技术 ========== -->
+<h2>🚀 第三部分：高级渲染技术</h2>
+
+<!-- 知识点12：延迟渲染 -->
+<h3>3.1 延迟渲染（Deferred Rendering）</h3>
+
+<h4>📖 概念解释</h4>
+<p>延迟渲染是一种将几何渲染和光照计算分离的技术。与传统的"前向渲染"不同，延迟渲染先将所有几何信息渲染到多个缓冲区（G-Buffer），然后再统一计算光照。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象你在《我的世界》里建造一个大型城市。</p>
+<ul>
+<li><strong>前向渲染</strong>：你每建一栋房子，就立刻给它装灯（光照）。如果城市有1000栋房子，每栋都要单独装灯，效率很低。</li>
+<li><strong>延迟渲染</strong>：你先建好所有房子（几何渲染），记录每栋房子的位置、颜色、材质等信息（G-Buffer）。然后一次性给所有房子装灯（光照计算）。这样效率高很多！</li>
+</ul>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>需要大量动态光源的场景</li>
+<li>开放世界游戏</li>
+<li>室内场景（多个灯光）</li>
+<li>需要复杂光照的场景</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 延迟渲染原理 =====
+//
+// 第一阶段：几何渲染（Geometry Pass）
+//   渲染所有物体，输出到多个缓冲区（G-Buffer）：
+//   - 位置缓冲区（Position Buffer）：存储世界坐标
+//   - 法线缓冲区（Normal Buffer）：存储法线方向
+//   - 颜色缓冲区（Albedo Buffer）：存储基础颜色
+//   - 材质缓冲区（Material Buffer）：存储金属度、粗糙度等
+//
+// 第二阶段：光照计算（Lighting Pass）
+//   对每个像素，使用G-Buffer中的信息计算光照：
+//   - 读取位置、法线、颜色、材质
+//   - 对每个光源计算贡献
+//   - 累加所有光源的贡献
+//
+// 优点：
+//   - 光照计算与场景复杂度解耦
+//   - 可以处理大量动态光源
+//   - 光照计算只对屏幕像素进行，不浪费在被遮挡的物体上
+//
+// 缺点：
+//   - 需要更多显存（存储G-Buffer）
+//   - 不支持透明物体（需要单独处理）
+//   - 带宽消耗大</code></pre>
+
+<h4>💻 WGSL代码示例（G-Buffer生成）</h4>
+<pre><code>// ===== 延迟渲染 - G-Buffer生成着色器 =====
+
+// G-Buffer输出结构
+struct GBufferOutput {
+  @location(0) position: vec4f,   // 世界坐标
+  @location(1) normal: vec4f,     // 法线
+  @location(2) albedo: vec4f,     // 基础颜色
+  @location(3) material: vec4f,   // 材质参数（金属度、粗糙度、AO、未用）
+};
+
+struct Uniforms {
+  model: mat4x4f,       // 模型矩阵
+  view: mat4x4f,        // 观察矩阵
+  projection: mat4x4f,  // 投影矩阵
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: Uniforms;
+
+@vertex
+fn vs_main(
+  @location(0) position: vec3f,
+  @location(1) normal: vec3f,
+  @location(2) uv: vec2f
+) -> VSOutput {
+  var output: VSOutput;
+  let worldPos = (uniforms.model * vec4f(position, 1.0)).xyz;
+  output.position = uniforms.projection * uniforms.view * vec4f(worldPos, 1.0);
+  output.worldPos = worldPos;
+  output.normal = normalize((uniforms.model * vec4f(normal, 0.0)).xyz);
+  output.uv = uv;
+  return output;
+}
+
+struct VSOutput {
+  @builtin(position) position: vec4f,
+  @location(0) worldPos: vec3f,
+  @location(1) normal: vec3f,
+  @location(2) uv: vec2f,
+};
+
+@group(0) @binding(1)
+var albedoTexture: texture_2d<f32>;
+@group(0) @binding(2)
+var normalTexture: texture_2d<f32>;
+@group(0) @binding(3)
+var materialTexture: texture_2d<f32>;
+@group(0) @binding(4)
+var texSampler: sampler;
+
+@fragment
+fn fs_main(input: VSOutput) -> GBufferOutput {
+  var output: GBufferOutput;
+
+  // 写入G-Buffer
+  output.position = vec4f(input.worldPos, 1.0);
+  output.normal = vec4f(normalize(input.normal), 1.0);
+  output.albedo = textureSample(albedoTexture, texSampler, input.uv);
+  output.material = textureSample(materialTexture, texSampler, input.uv);
+
+  return output;
+}</code></pre>
+
+<h4>💻 WGSL代码示例（延迟光照计算）</h4>
+<pre><code>// ===== 延迟渲染 - 光照计算着色器 =====
+
+struct Light {
+  position: vec3f,
+  color: vec3f,
+  radius: f32,
+  intensity: f32,
+};
+
+struct LightingUniforms {
+  cameraPos: vec3f,
+  lightCount: u32,
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: LightingUniforms;
+@group(0) @binding(1)
+var<storage, read> lights: array<Light>;
+@group(0) @binding(2)
+var gPosition: texture_2d<f32>;
+@group(0) @binding(3)
+var gNormal: texture_2d<f32>;
+@group(0) @binding(4)
+var gAlbedo: texture_2d<f32>;
+@group(0) @binding(5)
+var gMaterial: texture_2d<f32>;
+@group(0) @binding(6)
+var texSampler: sampler;
+
+@fragment
+fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
+  // 从G-Buffer读取数据
+  let worldPos = textureSample(gPosition, texSampler, uv).rgb;
+  let normal = normalize(textureSample(gNormal, texSampler, uv).rgb);
+  let albedo = textureSample(gAlbedo, texSampler, uv).rgb;
+  let material = textureSample(gMaterial, texSampler, uv);
+  let metallic = material.r;
+  let roughness = material.g;
+
+  // 计算视线方向
+  let viewDir = normalize(uniforms.cameraPos - worldPos);
+
+  // 累加所有光源的贡献
+  var Lo = vec3f(0.0);
+
+  for (var i = 0u; i < uniforms.lightCount; i++) {
+    let light = lights[i];
+
+    // 计算光线方向和距离
+    let lightVec = light.position - worldPos;
+    let lightDir = normalize(lightVec);
+    let distance = length(lightVec);
+
+    // 计算衰减
+    let attenuation = 1.0 / (1.0 + distance * distance / (light.radius * light.radius));
+
+    // 计算漫反射
+    let NdotL = max(dot(normal, lightDir), 0.0);
+    let diffuse = NdotL * light.color * light.intensity * attenuation;
+
+    // 计算镜面反射（简化版）
+    let halfDir = normalize(lightDir + viewDir);
+    let NdotH = max(dot(normal, halfDir), 0.0);
+    let spec = pow(NdotH, 32.0) * (1.0 - roughness);
+    let specular = spec * light.color * light.intensity * attenuation;
+
+    // 混合漫反射和镜面反射
+    let kD = (1.0 - metallic) * albedo;
+    Lo += kD * diffuse + specular;
+  }
+
+  // 加上环境光
+  let ambient = vec3f(0.03) * albedo;
+  let color = ambient + Lo;
+
+  return vec4f(color, 1.0);
+}</code></pre>
+
+<hr>
+
+<!-- 知识点13：屏幕空间反射 -->
+<h3>3.2 屏幕空间反射（Screen Space Reflections, SSR）</h3>
+
+<h4>📖 概念解释</h4>
+<p>屏幕空间反射是一种在屏幕空间中计算反射的技术。它利用已经渲染好的深度和颜色信息，通过光线步进（Ray Marching）来找到反射点。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象你在《我的世界》里观察一个水面。水面会反射周围的方块。SSR就是通过"从水面出发，沿着反射方向看过去，看能看到什么"来计算反射的。但SSR只能反射屏幕上已经有的东西，如果反射的对象在屏幕外面，就反射不到了。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>水面反射</li>
+<li>光滑地板</li>
+<li>镜子</li>
+<li>金属表面</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== SSR原理 =====
+//
+// 1. 对于每个像素，计算反射方向
+//    reflectDir = reflect(viewDir, normal)
+//
+// 2. 从该像素出发，沿着反射方向进行光线步进
+//    for (step = 0; step < maxSteps; step++) {
+//      rayPos += reflectDir * stepSize;
+//      screenPos = projectToScreen(rayPos);
+//      depth = texture(depthBuffer, screenPos);
+//      if (rayPos.z > depth) {
+//        // 找到交点！
+//        hitColor = texture(colorBuffer, screenPos);
+//      }
+//    }
+//
+// 3. 如果找到交点，使用该颜色作为反射颜色
+//    如果没找到，使用环境贴图作为后备
+//
+// 优化：
+//   - 使用层次化光线步进（Hi-Z SSR）
+//   - 使用时间重投影（Temporal Reprojection）</code></pre>
+
+<hr>
+
+<!-- 知识点14：体积光照 -->
+<h3>3.3 体积光照（Volumetric Lighting）</h3>
+
+<h4>📖 概念解释</h4>
+<p>体积光照模拟光线在空气中的散射效果，比如阳光透过窗户形成的"光束"（丁达尔效应），或者雾中的光线。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象你在《我的世界》的一个黑暗洞穴里，阳光从洞口照进来。你会看到一道"光柱"——这就是体积光照。光线照亮了空气中的灰尘和雾气，让我们能看到光的路径。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>阳光透过窗户</li>
+<li>手电筒光束</li>
+<li>雾中的光线</li>
+<li>水下的光线</li>
+<li>神庙、教堂等场景</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 体积光照原理 =====
+//
+// 1. 光线步进（Ray Marching）
+//    从摄像机到每个像素发射一条光线
+//    沿光线方向步进，采样光照
+//
+// 2. 散射计算
+//    在每个采样点，计算该点是否能被光源看到
+//    如果能，计算散射贡献
+//
+// 3. 散射公式
+//    散射 = 能见度 × 散射系数 × 光源强度
+//
+// 优化：
+//   - 使用3D纹理存储预计算的散射数据
+//   - 使用时间重投影减少采样数
+//   - 使用抖动（Dithering）减少带状伪影</code></pre>
+
+<hr>
+
+<!-- ========== 第四部分：纹理进阶技术 ========== -->
+<h2>🖼️ 第四部分：纹理进阶技术</h2>
+
+<!-- 知识点15：法线贴图 -->
+<h3>4.1 法线贴图（Normal Mapping）</h3>
+
+<h4>📖 概念解释</h4>
+<p>法线贴图是一种用纹理存储法线信息的技术。它能让低多边形模型看起来有高多边形的细节，而不需要实际增加几何复杂度。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象《我的世界》里的石头方块，表面是完全平坦的。但如果你给它贴上一张"法线贴图"，它看起来就会有凹凸感——就像表面有小坑和小突起，但实际上方块还是平的。这就是法线贴图的魔力：用2D纹理模拟3D细节。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>砖墙、石墙</li>
+<li>皮肤细节</li>
+<li>布料纹理</li>
+<li>地形表面</li>
+<li>任何需要增加表面细节的场景</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 法线贴图原理 =====
+//
+// 1. 法线贴图存储的是什么？
+//    每个像素存储一个法线向量 (x, y, z)
+//    通常用RGB颜色表示：
+//    - R = X方向（左右）
+//    - G = Y方向（上下）
+//    - B = Z方向（朝外）
+//    颜色范围 [0,1] 映射到向量范围 [-1,1]
+//
+// 2. 切线空间（Tangent Space）
+//    法线贴图通常在"切线空间"中定义
+//    - T = 切线（沿UV的U方向）
+//    - B = 副切线（沿UV的V方向）
+//    - N = 法线（垂直于表面）
+//
+// 3. 使用法线贴图
+//    从纹理读取法线 → 变换到世界空间 → 用于光照计算</code></pre>
+
+<h4>💻 WGSL代码示例</h4>
+<pre><code>// ===== 法线贴图着色器 =====
+
+struct Uniforms {
+  model: mat4x4f,
+  view: mat4x4f,
+  projection: mat4x4f,
+  lightDir: vec3f,
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: Uniforms;
+@group(0) @binding(1)
+var albedoTexture: texture_2d<f32>;
+@group(0) @binding(2)
+var normalTexture: texture_2d<f32>;
+@group(0) @binding(3)
+var texSampler: sampler;
+
+@vertex
+fn vs_main(
+  @location(0) position: vec3f,
+  @location(1) normal: vec3f,
+  @location(2) tangent: vec3f,
+  @location(3) uv: vec2f
+) -> VSOutput {
+  var output: VSOutput;
+
+  let worldPos = (uniforms.model * vec4f(position, 1.0)).xyz;
+  output.position = uniforms.projection * uniforms.view * vec4f(worldPos, 1.0);
+  output.worldPos = worldPos;
+  output.uv = uv;
+
+  // 计算TBN矩阵（切线空间到世界空间）
+  let T = normalize((uniforms.model * vec4f(tangent, 0.0)).xyz);
+  let N = normalize((uniforms.model * vec4f(normal, 0.0)).xyz);
+  // 重新正交化（Gram-Schmidt过程）
+  let T_ortho = normalize(T - dot(T, N) * N);
+  let B = cross(N, T_ortho);
+
+  output.tbn = mat3x3f(T_ortho, B, N);
+
+  return output;
+}
+
+struct VSOutput {
+  @builtin(position) position: vec4f,
+  @location(0) worldPos: vec3f,
+  @location(1) uv: vec2f,
+  @location(2) tbn: mat3x3f,
+};
+
+@fragment
+fn fs_main(input: VSOutput) -> @location(0) vec4f {
+  // 从法线贴图读取法线（范围[0,1] → [-1,1]）
+  let tangentNormal = textureSample(normalTexture, texSampler, input.uv).rgb * 2.0 - 1.0;
+
+  // 将法线从切线空间变换到世界空间
+  let worldNormal = normalize(input.tbn * tangentNormal);
+
+  // 计算光照（简化版）
+  let lightDir = normalize(uniforms.lightDir);
+  let diff = max(dot(worldNormal, lightDir), 0.0);
+
+  // 采样基础颜色
+  let albedo = textureSample(albedoTexture, texSampler, input.uv).rgb;
+
+  // 最终颜色
+  let ambient = vec3f(0.1);
+  let color = albedo * (ambient + diff);
+
+  return vec4f(color, 1.0);
+}</code></pre>
+
+<hr>
+
+<!-- 知识点16：视差贴图 -->
+<h3>4.2 视差贴图（Parallax Mapping）</h3>
+
+<h4>📖 概念解释</h4>
+<p>视差贴图是法线贴图的"升级版"。它不仅模拟表面的朝向（法线），还模拟表面的深度。通过偏移UV坐标，让表面看起来有真正的凹凸，而不仅仅是光影变化。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>法线贴图就像给方块"画"上凹凸——看起来有凹凸，但摸上去还是平的。视差贴图则更进一步：当你移动视角时，凹凸的位置会"移动"，看起来就像真的有深度一样。就像透过窗户看外面的景色，移动头部时，近处和远处的东西移动幅度不同。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>砖墙（砖块之间的缝隙有深度）</li>
+<li>鹅卵石路面</li>
+<li>浮雕效果</li>
+<li>地形表面的细节</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 视差贴图原理 =====
+//
+// 1. 高度图（Height Map）
+//    视差贴图需要一张"高度图"，存储每个点的凹凸高度
+//    通常和法线贴图打包在一起（Alpha通道或单独纹理）
+//
+// 2. UV偏移计算
+//    从摄像机看向表面，计算视线与"凹凸表面"的交点
+//    用这个交点的UV坐标采样纹理，而不是原始UV
+//
+// 3. 简化版本（偏移限制）
+//    offset = viewDir.xy / viewDir.z * height * scale
+//    newUV = originalUV + offset
+//
+// 4. 高级版本（视差遮蔽映射，Parallax Occlusion Mapping）
+//    使用光线步进找到精确的交点</code></pre>
+
+<h4>💻 WGSL代码示例</h4>
+<pre><code>// ===== 视差贴图着色器 =====
+
+struct ParallaxUniforms {
+  heightScale: f32,    // 高度缩放系数
+  minLayers: f32,      // 最小层数
+  maxLayers: f32,      // 最大层数
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: ParallaxUniforms;
+@group(0) @binding(1)
+var heightMap: texture_2d<f32>;
+@group(0) @binding(2)
+var texSampler: sampler;
+
+// 视差遮蔽映射（Parallax Occlusion Mapping）
+fn parallaxOcclusionMapping(uv: vec2f, viewDir: vec3f) -> vec2f {
+  // 根据视线角度决定层数
+  let numLayers = mix(uniforms.maxLayers, uniforms.minLayers, abs(dot(vec3f(0.0, 0.0, 1.0), viewDir)));
+
+  // 每层的深度和UV偏移
+  let layerDepth = 1.0 / numLayers;
+  var currentLayerDepth = 0.0;
+
+  // 计算每层的UV偏移量
+  let deltaUV = viewDir.xy / viewDir.z * uniforms.heightScale / numLayers;
+
+  // 初始UV和深度
+  var currentUV = uv;
+  var currentDepth = textureSample(heightMap, texSampler, currentUV).r;
+
+  // 光线步进
+  for (var i = 0u; i < u32(numLayers); i++) {
+    if (currentLayerDepth >= currentDepth) {
+      break;
+    }
+    currentUV -= deltaUV;
+    currentDepth = textureSample(heightMap, texSampler, currentUV).r;
+    currentLayerDepth += layerDepth;
+  }
+
+  // 插值找到精确交点
+  let prevUV = currentUV + deltaUV;
+  let afterDepth = currentDepth - currentLayerDepth;
+  let beforeDepth = textureSample(heightMap, texSampler, prevUV).r - currentLayerDepth + layerDepth;
+
+  let weight = afterDepth / (afterDepth - beforeDepth);
+  let finalUV = mix(currentUV, prevUV, weight);
+
+  return finalUV;
+}</code></pre>
+
+<hr>
+
+<!-- 知识点17：立方体贴图与环境映射 -->
+<h3>4.3 立方体贴图与环境映射（Cube Mapping & Environment Mapping）</h3>
+
+<h4>📖 概念解释</h4>
+<p>立方体贴图是一种特殊的纹理，由6个正方形纹理组成，分别对应立方体的6个面。它可以用来存储环境的全景图像（360度），常用于天空盒、反射、折射等效果。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象你站在《我的世界》的一个方块里，用相机拍下上下左右前后6张照片。把这6张照片拼成一个立方体，就是立方体贴图。当你从立方体内部往外看时，就像看到了完整的天空和周围环境。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>天空盒（Skybox）</li>
+<li>环境反射</li>
+<li>折射效果</li>
+<li>全局光照探针</li>
+<li>预计算的光照</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 立方体贴图原理 =====
+//
+// 1. 立方体贴图的结构
+//    由6个正方形纹理组成：
+//    - +X（右面）
+//    - -X（左面）
+//    - +Y（上面）
+//    - -Y（下面）
+//    - +Z（前面）
+//    - -Z（后面）
+//
+// 2. 采样方式
+//    使用3D方向向量采样，而不是2D UV坐标
+//    方向向量指向立方体的哪个面，就从那个面采样
+//
+// 3. 环境映射
+//    - 天空盒：直接采样立方体贴图，显示背景
+//    - 反射：计算反射向量，用它采样立方体贴图
+//    - 折射：计算折射向量，用它采样立方体贴图</code></pre>
+
+<h4>💻 WGSL代码示例（天空盒）</h4>
+<pre><code>// ===== 天空盒着色器 =====
+
+struct SkyboxUniforms {
+  view: mat4x4f,       // 观察矩阵（去掉平移）
+  projection: mat4x4f, // 投影矩阵
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: SkyboxUniforms;
+@group(0) @binding(1)
+var skyboxTexture: texture_cube<f32>;
+@group(0) @binding(2)
+var skyboxSampler: sampler;
+
+@vertex
+fn vs_main(@location(0) position: vec3f) -> VSOutput {
+  var output: VSOutput;
+
+  // 使用位置作为采样方向
+  output.texCoord = position;
+
+  // 只使用旋转，忽略平移（让天空盒看起来无限远）
+  let viewPos = uniforms.view * vec4f(position, 0.0);
+  output.position = (uniforms.projection * viewPos).xyww; // 让深度始终为1
+
+  return output;
+}
+
+struct VSOutput {
+  @builtin(position) position: vec4f,
+  @location(0) texCoord: vec3f,
+};
+
+@fragment
+fn fs_main(input: VSOutput) -> @location(0) vec4f {
+  // 直接采样立方体贴图
+  let color = textureSample(skyboxTexture, skyboxSampler, input.texCoord).rgb;
+
+  // 色调映射（可选）
+  let mapped = color / (1.0 + color);
+
+  return vec4f(mapped, 1.0);
+}</code></pre>
+
+<hr>
+
+<!-- ========== 第五部分：动画与粒子系统 ========== -->
+<h2>🎬 第五部分：动画与粒子系统</h2>
+
+<!-- 知识点18：骨骼动画 -->
+<h3>5.1 骨骼动画（Skeletal Animation）</h3>
+
+<h4>📖 概念解释</h4>
+<p>骨骼动画是一种用"骨骼"控制网格变形的技术。就像人的身体由骨骼支撑，肌肉跟随骨骼运动一样，3D模型也有一个骨骼系统，网格的顶点会跟随骨骼运动。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象《我的世界》里的史蒂夫（Steve）。他的手臂和腿可以动，是因为他有"骨骼"——手臂有一根骨头，腿有一根骨头。当手臂的骨头旋转时，手臂上的所有方块（顶点）都跟着旋转。这就是骨骼动画的原理。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>角色动画</li>
+<li>动物动画</li>
+<li>机械动画（齿轮、关节）</li>
+<li>任何需要变形的物体</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 骨骼动画原理 =====
+//
+// 1. 骨骼层次结构
+//    骨骼形成一个树状结构：
+//    - 根骨骼（Root）
+//      - 脊椎（Spine）
+//        - 左臂（Left Arm）
+//          - 左手（Left Hand）
+//        - 右臂（Right Arm）
+//          - 右手（Right Hand）
+//        - 头部（Head）
+//      - 左腿（Left Leg）
+//      - 右腿（Right Leg）
+//
+// 2. 蒙皮权重（Skinning Weights）
+//    每个顶点可以受多个骨骼影响
+//    每个骨骼对顶点的"影响力"用权重表示
+//    所有权重之和 = 1
+//
+// 3. 动画关键帧
+//    动画由关键帧组成
+//    每个关键帧记录每个骨骼的位置、旋转、缩放
+//    中间帧通过插值计算
+//
+// 4. 蒙皮计算
+//    对于每个顶点：
+//    finalPos = Σ (boneMatrix[i] * vertexPos * weight[i])
+//    其中 i 是影响该顶点的骨骼索引</code></pre>
+
+<h4>💻 WGSL代码示例</h4>
+<pre><code>// ===== 骨骼动画着色器 =====
+
+struct SkinningUniforms {
+  model: mat4x4f,
+  view: mat4x4f,
+  projection: mat4x4f,
+  boneCount: u32,
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: SkinningUniforms;
+@group(0) @binding(1)
+var<storage, read> boneMatrices: array<mat4x4f>;
+
+@vertex
+fn vs_main(
+  @location(0) position: vec3f,
+  @location(1) normal: vec3f,
+  @location(2) uv: vec2f,
+  @location(3) boneIndices: vec4u,   // 最多受4个骨骼影响
+  @location(4) boneWeights: vec4f    // 对应的权重
+) -> VSOutput {
+  var output: VSOutput;
+
+  // 计算蒙皮矩阵
+  var skinMatrix = mat4x4f(
+    vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0)
+  );
+
+  for (var i = 0u; i < 4u; i++) {
+    let boneIndex = boneIndices[i];
+    let weight = boneWeights[i];
+
+    if (boneIndex < uniforms.boneCount) {
+      skinMatrix += boneMatrices[boneIndex] * weight;
+    }
+  }
+
+  // 应用蒙皮变换
+  let skinnedPos = skinMatrix * vec4f(position, 1.0);
+  let skinnedNormal = (skinMatrix * vec4f(normal, 0.0)).xyz;
+
+  // 变换到裁剪空间
+  let worldPos = (uniforms.model * skinnedPos).xyz;
+  output.position = uniforms.projection * uniforms.view * vec4f(worldPos, 1.0);
+  output.worldPos = worldPos;
+  output.normal = normalize((uniforms.model * vec4f(skinnedNormal, 0.0)).xyz);
+  output.uv = uv;
+
+  return output;
+}
+
+struct VSOutput {
+  @builtin(position) position: vec4f,
+  @location(0) worldPos: vec3f,
+  @location(1) normal: vec3f,
+  @location(2) uv: vec2f,
+};
+
+@fragment
+fn fs_main(input: VSOutput) -> @location(0) vec4f {
+  // 简单光照
+  let lightDir = normalize(vec3f(1.0, 1.0, 1.0));
+  let diff = max(dot(input.normal, lightDir), 0.0);
+  let color = vec3f(0.8) * (0.2 + diff);
+
+  return vec4f(color, 1.0);
+}</code></pre>
+
+<hr>
+
+<!-- 知识点19：粒子系统 -->
+<h3>5.2 粒子系统（Particle System）</h3>
+
+<h4>📖 概念解释</h4>
+<p>粒子系统是一种模拟大量小粒子的技术，用于创建火焰、烟雾、爆炸、雨雪、魔法效果等。每个粒子都有自己的位置、速度、生命周期等属性。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象《我的世界》里的篝火。篝火周围有很多小火星在飘动——这些火星就是"粒子"。每个火星都有自己的位置、速度、大小、颜色，它们不断产生、运动、消亡。粒子系统就是管理成千上万个这样的小粒子的技术。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>火焰、篝火</li>
+<li>烟雾、灰尘</li>
+<li>爆炸效果</li>
+<li>雨、雪、落叶</li>
+<li>魔法效果（光点、能量）</li>
+<li>子弹轨迹</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 粒子系统原理 =====
+//
+// 1. 粒子属性
+//    每个粒子通常包含：
+//    - 位置（position）
+//    - 速度（velocity）
+//    - 加速度（acceleration）
+//    - 生命周期（lifetime）
+//    - 大小（size）
+//    - 颜色（color）
+//    - 旋转（rotation）
+//
+// 2. 粒子生命周期
+//    - 产生（Spawn）：从发射器产生
+//    - 更新（Update）：每帧更新位置、速度等
+//    - 消亡（Death）：生命周期结束，被回收
+//
+// 3. 发射器（Emitter）
+//    控制粒子的产生：
+//    - 产生速率（每秒产生多少粒子）
+//    - 初始位置（点、线、面、体积）
+//    - 初始速度（方向、大小）
+//    - 初始属性（大小、颜色、生命周期）
+//
+// 4. 渲染方式
+//    - 广告牌（Billboard）：粒子总是面向摄像机
+//    - 网格粒子：使用3D网格代替2D面片
+//    - 条带（Trail）：粒子拖尾效果</code></pre>
+
+<h4>💻 WGSL代码示例（GPU粒子系统）</h4>
+<pre><code>// ===== GPU粒子系统着色器 =====
+
+struct Particle {
+  position: vec3f,
+  velocity: vec3f,
+  color: vec4f,
+  size: f32,
+  life: f32,
+  maxLife: f32,
+  padding: f32,
+};
+
+struct ParticleUniforms {
+  deltaTime: f32,
+  time: f32,
+  emitterPos: vec3f,
+  gravity: vec3f,
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: ParticleUniforms;
+@group(0) @binding(1)
+var<storage, read_write> particles: array<Particle>;
+
+// 伪随机数生成
+fn hash(p: u32) -> u32 {
+  var x = p;
+  x ^= x >> 16u;
+  x *= 0x45d9f3bu;
+  x ^= x >> 16u;
+  x *= 0x45d9f3bu;
+  x ^= x >> 16u;
+  return x;
+}
+
+fn random(seed: u32) -> f32 {
+  return f32(hash(seed)) / f32(0xffffffffu);
+}
+
+// 计算着色器：更新粒子
+@compute @workgroup_size(256)
+fn cs_update(@builtin(global_invocation_id) gid: vec3u) {
+  let index = gid.x;
+  if (index >= arrayLength(&particles)) {
+    return;
+  }
+
+  var p = particles[index];
+
+  // 更新生命周期
+  p.life -= uniforms.deltaTime;
+
+  // 如果粒子死亡，重新生成
+  if (p.life <= 0.0) {
+    let seed = index + u32(uniforms.time * 1000.0);
+    p.position = uniforms.emitterPos;
+    p.velocity = vec3f(
+      (random(seed) - 0.5) * 2.0,
+      random(seed + 1u) * 3.0,
+      (random(seed + 2u) - 0.5) * 2.0
+    );
+    p.life = random(seed + 3u) * 2.0 + 1.0;
+    p.maxLife = p.life;
+    p.size = random(seed + 4u) * 0.5 + 0.1;
+    p.color = vec4f(1.0, random(seed + 5u) * 0.5 + 0.5, 0.0, 1.0);
+  } else {
+    // 更新物理
+    p.velocity += uniforms.gravity * uniforms.deltaTime;
+    p.position += p.velocity * uniforms.deltaTime;
+
+    // 更新颜色（随生命周期淡出）
+    let lifeRatio = p.life / p.maxLife;
+    p.color.a = lifeRatio;
+    p.size = p.size * (0.5 + 0.5 * lifeRatio);
+  }
+
+  particles[index] = p;
+}
+
+// 顶点着色器：渲染粒子
+struct VSOutput {
+  @builtin(position) position: vec4f,
+  @location(0) color: vec4f,
+  @location(1) uv: vec2f,
+};
+
+@vertex
+fn vs_particle(
+  @location(0) quadPos: vec2f,       // 四边形顶点位置
+  @location(1) quadUV: vec2f,        // 四边形UV
+  @builtin(instance_index) instanceID: u32
+) -> VSOutput {
+  var output: VSOutput;
+
+  let p = particles[instanceID];
+
+  // 广告牌效果：让粒子始终面向摄像机
+  // 这里简化处理，假设摄像机在原点
+  let billboardPos = quadPos * p.size + p.position.xy;
+
+  output.position = vec4f(billboardPos, p.position.z, 1.0);
+  output.color = p.color;
+  output.uv = quadUV;
+
+  return output;
+}
+
+@fragment
+fn fs_particle(input: VSOutput) -> @location(0) vec4f {
+  // 圆形粒子
+  let dist = length(input.uv - 0.5);
+  if (dist > 0.5) {
+    discard;
+  }
+
+  // 边缘淡出
+  let alpha = 1.0 - smoothstep(0.3, 0.5, dist);
+
+  return input.color * vec4f(1.0, 1.0, 1.0, alpha);
+}</code></pre>
+
+<hr>
+
+<!-- ========== 第六部分：几何处理 ========== -->
+<h2>📐 第六部分：几何处理</h2>
+
+<!-- 知识点20：曲面细分 -->
+<h3>6.1 曲面细分（Tessellation）</h3>
+
+<h4>📖 概念解释</h4>
+<p>曲面细分是一种在GPU上动态增加几何细节的技术。它可以将一个低多边形模型细分成更多的三角形，从而增加细节。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>想象《我的世界》里的一个大方块。如果把它细分成4个小方块，就增加了细节。曲面细分就是自动完成这个过程——根据距离或需要，把一个大三角形自动分成多个小三角形。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>地形渲染（近处细节多，远处细节少）</li>
+<li>角色模型（根据距离调整细节）</li>
+<li>置换贴图（Displacement Mapping）</li>
+<li>平滑曲线表面</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 曲面细分原理 =====
+//
+// 1. 曲面细分阶段
+//    - Hull Shader（外壳着色器）：决定细分程度
+//    - Tessellator（细分器）：生成新的顶点
+//    - Domain Shader（域着色器）：计算新顶点的位置
+//
+// 2. 细分模式
+//    - 三角形细分（Tri Tessellation）
+//    - 四边形细分（Quad Tessellation）
+//    - 等值线细分（Isoline Tessellation）
+//
+// 3. 细分因子
+//    控制每个边被细分成多少段
+//    - 固定细分：所有边细分程度相同
+//    - 自适应细分：根据距离或屏幕空间大小调整
+//
+// 注意：WebGPU目前不直接支持曲面细分
+// 需要使用计算着色器模拟，或使用其他技术替代</code></pre>
+
+<hr>
+
+<!-- 知识点21：网格生成算法 -->
+<h3>6.2 网格生成算法（Mesh Generation Algorithms）</h3>
+
+<h4>📖 概念解释</h4>
+<p>网格生成算法是程序化创建3D网格的技术。它们可以根据规则或数据自动生成地形、建筑、植被等。</p>
+
+<div class="analogy-box">
+<p><strong>🎮 《我的世界》类比：</strong>《我的世界》的地形就是程序化生成的！游戏使用噪声算法（如Perlin噪声）生成高低起伏的地形，然后根据规则放置方块（树木、矿石、洞穴）。这就是网格生成算法的应用。</p>
+</div>
+
+<h4>🎯 使用场景</h4>
+<ul>
+<li>地形生成</li>
+<li>程序化建筑</li>
+<li>植被生成</li>
+<li>分形结构（如门格海绵）</li>
+<li>体素世界</li>
+</ul>
+
+<h4>⚙️ 实现原理</h4>
+<pre><code>// ===== 网格生成算法 =====
+//
+// 1. 噪声函数（Noise Functions）
+//    - Perlin噪声：平滑的随机值，常用于地形
+//    - Simplex噪声：改进版Perlin噪声，性能更好
+//    - Worley噪声：细胞状纹理，用于岩石、皮肤等
+//
+// 2. 分形（Fractals）
+//    - FBM（Fractional Brownian Motion）：叠加多层噪声
+//    - 分形几何：如门格海绵、科赫雪花
+//
+// 3. Marching Cubes / Marching Tetrahedra
+//    从体积数据（如SDF）生成网格
+//    常用于医学可视化、体素地形
+//
+// 4. 程序化生成规则
+//    - L-System：模拟植物生长
+//    - 形状语法（Shape Grammars）：生成建筑
+//    - 波函数坍缩（Wave Function Collapse）：生成关卡</code></pre>
+
+<h4>💻 WGSL代码示例（体素网格生成）</h4>
+<pre><code>// ===== 体素网格生成着色器 =====
+
+struct VoxelUniforms {
+  chunkSize: vec3u,      // 区块大小
+  isoLevel: f32,         // 等值面阈值
+};
+
+@group(0) @binding(0)
+var<uniform> uniforms: VoxelUniforms;
+@group(0) @binding(1)
+var<storage, read> voxelData: array<f32>;  // 体素密度数据
+@group(0) @binding(2)
+var<storage, read_write> vertexBuffer: array<vec4f>;  // 输出顶点
+@group(0) @binding(3)
+var<storage, read_write> indexBuffer: array<u32>;     // 输出索引
+@group(0) @binding(4)
+var<storage, read_write> vertexCount: atomic<u32>;    // 顶点计数器
+@group(0) @binding(5)
+var<storage, read_write> indexCount: atomic<u32>;     // 索引计数器
+
+// 获取体素值
+fn getVoxel(x: u32, y: u32, z: u32) -> f32 {
+  if (x >= uniforms.chunkSize.x || y >= uniforms.chunkSize.y || z >= uniforms.chunkSize.z) {
+    return 0.0;
+  }
+  let index = x + y * uniforms.chunkSize.x + z * uniforms.chunkSize.x * uniforms.chunkSize.y;
+  return voxelData[index];
+}
+
+// Marching Cubes 查找表（简化版，只展示部分）
+const EDGE_TABLE: array<u32, 256> = array<u32, 256>(
+  0x0, 0x109, 0x203, 0x30a, 0x406, 0x50f, 0x605, 0x70c,
+  // ... 完整表需要256个条目
+);
+
+@compute @workgroup_size(4, 4, 4)
+fn cs_generate_mesh(@builtin(global_invocation_id) gid: vec3u) {
+  let x = gid.x;
+  let y = gid.y;
+  let z = gid.z;
+
+  if (x >= uniforms.chunkSize.x - 1 || y >= uniforms.chunkSize.y - 1 || z >= uniforms.chunkSize.z - 1) {
+    return;
+  }
+
+  // 获取8个角的密度值
+  let v000 = getVoxel(x, y, z);
+  let v100 = getVoxel(x + 1, y, z);
+  let v010 = getVoxel(x, y + 1, z);
+  let v110 = getVoxel(x + 1, y + 1, z);
+  let v001 = getVoxel(x, y, z + 1);
+  let v101 = getVoxel(x + 1, y, z + 1);
+  let v011 = getVoxel(x, y + 1, z + 1);
+  let v111 = getVoxel(x + 1, y + 1, z + 1);
+
+  // 计算cubeIndex（哪些角在等值面内）
+  var cubeIndex = 0u;
+  if (v000 < uniforms.isoLevel) { cubeIndex |= 1u; }
+  if (v100 < uniforms.isoLevel) { cubeIndex |= 2u; }
+  if (v110 < uniforms.isoLevel) { cubeIndex |= 4u; }
+  if (v010 < uniforms.isoLevel) { cubeIndex |= 8u; }
+  if (v001 < uniforms.isoLevel) { cubeIndex |= 16u; }
+  if (v101 < uniforms.isoLevel) { cubeIndex |= 32u; }
+  if (v111 < uniforms.isoLevel) { cubeIndex |= 64u; }
+  if (v011 < uniforms.isoLevel) { cubeIndex |= 128u; }
+
+  // 如果cubeIndex为0或255，表示没有三角形
+  if (cubeIndex == 0u || cubeIndex == 255u) {
+    return;
+  }
+
+  // 这里简化处理，实际需要根据EDGE_TABLE和TRI_TABLE生成三角形
+  // 生成的顶点和索引写入输出缓冲区
+}</code></pre>
+
+<hr>
+
+<!-- ========== 总结 ========== -->
+<h2>📝 总结</h2>
+
+<div class="tip-box">
+<p><strong>💡 学习建议：</strong>本章涵盖了图形学的大量进阶知识。建议按照以下顺序学习：</p>
+<p>1. <strong>高级光照模型</strong>：先掌握镜面反射和PBR，这是真实感渲染的基础</p>
+<p>2. <strong>后处理效果</strong>：学习色调映射和抗锯齿，这是现代游戏的标配</p>
+<p>3. <strong>高级渲染技术</strong>：延迟渲染是大型游戏的核心技术</p>
+<p>4. <strong>纹理进阶技术</strong>：法线贴图是最常用的增加细节的技术</p>
+<p>5. <strong>动画与粒子系统</strong>：骨骼动画和粒子系统是游戏开发必备技能</p>
+<p>6. <strong>几何处理</strong>：了解即可，除非你需要程序化生成内容</p>
+</div>
+
+<h3>知识覆盖统计</h3>
+<table>
+  <tr>
+    <th>知识领域</th>
+    <th>本章涵盖</th>
+    <th>重要性</th>
+    <th>学习难度</th>
+  </tr>
+  <tr>
+    <td>高级光照模型</td>
+    <td>镜面反射、PBR、AO、GI、阴影映射、反射折射</td>
+    <td>⭐⭐⭐⭐⭐</td>
+    <td>⭐⭐⭐⭐</td>
+  </tr>
+  <tr>
+    <td>后处理效果</td>
+    <td>模糊、色调映射、HDR、抗锯齿、景深、运动模糊</td>
+    <td>⭐⭐⭐⭐⭐</td>
+    <td>⭐⭐⭐</td>
+  </tr>
+  <tr>
+    <td>高级渲染技术</td>
+    <td>延迟渲染、SSR、体积光照</td>
+    <td>⭐⭐⭐⭐</td>
+    <td>⭐⭐⭐⭐⭐</td>
+  </tr>
+  <tr>
+    <td>纹理进阶技术</td>
+    <td>法线贴图、视差贴图、立方体贴图</td>
+    <td>⭐⭐⭐⭐⭐</td>
+    <td>⭐⭐⭐</td>
+  </tr>
+  <tr>
+    <td>动画与粒子系统</td>
+    <td>骨骼动画、粒子系统</td>
+    <td>⭐⭐⭐⭐</td>
+    <td>⭐⭐⭐⭐</td>
+  </tr>
+  <tr>
+    <td>几何处理</td>
+    <td>曲面细分、网格生成算法</td>
+    <td>⭐⭐⭐</td>
+    <td>⭐⭐⭐⭐</td>
+  </tr>
+</table>
+
+<h3>与前29章的关系</h3>
+<table>
+  <tr>
+    <th>前序章节</th>
+    <th>本章补充</th>
+  </tr>
+  <tr>
+    <td>第15章：法线与漫反射光照</td>
+    <td>1.1 镜面反射、1.2 PBR、1.3 AO、1.5 全局光照</td>
+  </tr>
+  <tr>
+    <td>第22章：片元着色器深入</td>
+    <td>2.1 模糊、2.2 色调映射、2.3 抗锯齿</td>
+  </tr>
+  <tr>
+    <td>第28章：GPU端剔除</td>
+    <td>3.1 延迟渲染、3.2 SSR、3.3 体积光照</td>
+  </tr>
+  <tr>
+    <td>第9章：纹理采样</td>
+    <td>4.1 法线贴图、4.2 视差贴图、4.3 立方体贴图</td>
+  </tr>
+</table>
+
+<hr>
+
+<div class="nav-box">
+<h2>🎓 下一步学习建议</h2>
+<p><strong>完成本章后，你已经掌握了图形学的核心知识体系。</strong></p>
+<p>接下来可以：</p>
+<ol>
+<li><strong>实践项目</strong>：选择一个感兴趣的领域（如PBR、延迟渲染、粒子系统）深入实践</li>
+<li><strong>学习其他着色器语言</strong>：HLSL（DirectX）、GLSL（OpenGL）、MSL（Metal）</li>
+<li><strong>研究游戏引擎源码</strong>：Unity、Unreal、Godot、Bevy</li>
+<li><strong>阅读论文</strong>：SIGGRAPH、Eurographics等图形学会议的论文</li>
+<li><strong>参与开源项目</strong>：WebGPU、wgpu、Bevy等项目的贡献</li>
+</ol>
+</div>
+
+</div>
+
+<!-- 通用交互脚本 -->
+<script src="js/common.js"></script>
+
+</body>
+</html>

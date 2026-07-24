@@ -241,6 +241,18 @@
           "file": "chapter29.html"
         }
       ]
+    },
+    {
+      "id": "advanced-graphics",
+      "label": "🔮 图形学进阶",
+      "chapters": [
+        {
+          "id": "ch30",
+          "num": "30",
+          "title": "图形学进阶知识全景",
+          "file": "chapter30.html"
+        }
+      ]
     }
   ]
 }
