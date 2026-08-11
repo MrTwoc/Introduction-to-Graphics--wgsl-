@@ -799,35 +799,37 @@ function checkQuiz_ch26() {
         document.getElementById("wireframeToggle").addEventListener("change", function() { wireframe = this.checked; });
         
         // ===== 着色器 =====
-        var shaderCode = `
-            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
-            @group(0) @binding(1) var<uniform> color: vec4<f32>;
-            
-            struct VertexOutput {
-                @builtin(position) position: vec4<f32>,
-                @location(0) normal: vec3<f32>
-            };
-            
-            @vertex
-            fn vertexMain(
-                @location(0) localPos: vec3<f32>,
-                @location(1) normal: vec3<f32>
-            ) -> VertexOutput {
-                var output: VertexOutput;
-                output.position = mvp * vec4<f32>(localPos, 1.0);
-                output.normal = normal;
-                return output;
-            }
-            
-            @fragment
-            fn fragmentMain(@location(0) normal: vec3<f32>) -> @location(0) vec4<f32> {
-                let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
-                let ndotl = max(dot(normalize(normal), lightDir), 0.0);
-                let ambient = 0.3;
-                let lit = ambient + (1.0 - ambient) * ndotl;
-                return vec4<f32>(color.rgb * lit, color.a);
-            }
-        `;
+        var inlineWGSL =
+            "@group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n" +
+            "@group(0) @binding(1) var<uniform> color: vec4<f32>;\n" +
+            "\n" +
+            "struct VertexOutput {\n" +
+            "    @builtin(position) position: vec4<f32>,\n" +
+            "    @location(0) normal: vec3<f32>\n" +
+            "};\n" +
+            "\n" +
+            "@vertex\n" +
+            "fn vertexMain(\n" +
+            "    @location(0) localPos: vec3<f32>,\n" +
+            "    @location(1) normal: vec3<f32>\n" +
+            ") -> VertexOutput {\n" +
+            "    var output: VertexOutput;\n" +
+            "    output.position = mvp * vec4<f32>(localPos, 1.0);\n" +
+            "    output.normal = normal;\n" +
+            "    return output;\n" +
+            "}\n" +
+            "\n" +
+            "@fragment\n" +
+            "fn fragmentMain(@location(0) normal: vec3<f32>) -> @location(0) vec4<f32> {\n" +
+            "    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n" +
+            "    let ndotl = max(dot(normalize(normal), lightDir), 0.0);\n" +
+            "    let ambient = 0.3;\n" +
+            "    let lit = ambient + (1.0 - ambient) * ndotl;\n" +
+            "    return vec4<f32>(color.rgb * lit, color.a);\n" +
+            "}\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch26.wgsl", inlineWGSL)
+            : inlineWGSL);
         
         var shaderModule = device.createShaderModule({ code: shaderCode });
         

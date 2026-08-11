@@ -973,18 +973,21 @@ console.log("顶点缓冲区大小: " + vertexData.byteLength + " 字节");
         context.configure({ device: device, format: format });
         
         // 步骤4：创建着色器模块
+        var inlineWGSL =
+            "@vertex\n" +
+            "fn vertexMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {\n" +
+            "    return vec4<f32>(pos.x, pos.y, 0.0, 1.0);\n" +
+            "}\n" +
+            "@fragment\n" +
+            "fn fragmentMain() -> @location(0) vec4<f32> {\n" +
+            "    return vec4<f32>(1.0, 0.0, 0.0, 1.0);\n" +
+            "}\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch02.wgsl", inlineWGSL)
+            : inlineWGSL);
         var shaderModule = device.createShaderModule({
             label: "三角形着色器",
-            code: `
-                @vertex
-                fn vertexMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
-                    return vec4<f32>(pos.x, pos.y, 0.0, 1.0);
-                }
-                @fragment
-                fn fragmentMain() -> @location(0) vec4<f32> {
-                    return vec4<f32>(1.0, 0.0, 0.0, 1.0);
-                }
-            `
+            code: shaderCode
         });
         
         // 步骤5：创建渲染管线
@@ -1068,21 +1071,22 @@ console.log("顶点缓冲区大小: " + vertexData.byteLength + " 字节");
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
         });
         
-        var shaderModule = device.createShaderModule({
-            code: `
-                @group(0) @binding(0) var<uniform> color: vec4<f32>;
-                
-                @vertex
-                fn vertexMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
-                    return vec4<f32>(pos.x, pos.y, 0.0, 1.0);
-                }
-                
-                @fragment
-                fn fragmentMain() -> @location(0) vec4<f32> {
-                    return color;
-                }
-            `
-        });
+        var inlineWGSL =
+            "@group(0) @binding(0) var<uniform> color: vec4<f32>;\n" +
+            "\n" +
+            "@vertex\n" +
+            "fn vertexMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {\n" +
+            "    return vec4<f32>(pos.x, pos.y, 0.0, 1.0);\n" +
+            "}\n" +
+            "\n" +
+            "@fragment\n" +
+            "fn fragmentMain() -> @location(0) vec4<f32> {\n" +
+            "    return color;\n" +
+            "}\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch02-color.wgsl", inlineWGSL)
+            : inlineWGSL);
+        var shaderModule = device.createShaderModule({ code: shaderCode });
         
         var bindGroupLayout = device.createBindGroupLayout({
             entries: [{

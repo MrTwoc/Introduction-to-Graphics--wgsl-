@@ -957,46 +957,48 @@ function checkQuiz_ch14() {
         infoEl.textContent = "✅ WebGPU初始化成功！";
         
         // ===== 1. 渲染着色器（使用MVP矩阵 + 实例化渲染）=====
-        var shaderCode = `
-            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
-            
-            struct VertexOutput {
-                @builtin(position) position: vec4<f32>,
-                @location(0) color: vec3<f32>,
-                @location(1) normal: vec3<f32>
-            };
-            
-            @vertex
-            fn vertexMain(
-                @location(0) localPos: vec3<f32>,
-                @location(1) normal: vec3<f32>,
-                @location(2) instanceOffset: vec3<f32>,
-                @builtin(instance_index) iid: u32
-            ) -> VertexOutput {
-                let worldPos = localPos + instanceOffset;
-                
-                var output: VertexOutput;
-                output.position = mvp * vec4<f32>(worldPos, 1.0);
-                output.normal = normal;
-                
-                // 根据实例编号生成不同颜色
-                let r = f32(iid % 10u) / 10.0;
-                let g = 0.3 + f32(iid % 7u) / 10.0;
-                let b = 0.2 + f32(iid % 5u) / 10.0;
-                output.color = vec3<f32>(r, g, b);
-                
-                return output;
-            }
-            
-            @fragment
-            fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {
-                let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
-                let ndotl = max(dot(normalize(normal), lightDir), 0.0);
-                let ambient = 0.35;
-                let finalColor = color * (ambient + (1.0 - ambient) * ndotl);
-                return vec4<f32>(finalColor, 1.0);
-            }
-        `;
+        var inlineWGSL =
+            "@group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n" +
+            "\n" +
+            "struct VertexOutput {\n" +
+            "    @builtin(position) position: vec4<f32>,\n" +
+            "    @location(0) color: vec3<f32>,\n" +
+            "    @location(1) normal: vec3<f32>\n" +
+            "};\n" +
+            "\n" +
+            "@vertex\n" +
+            "fn vertexMain(\n" +
+            "    @location(0) localPos: vec3<f32>,\n" +
+            "    @location(1) normal: vec3<f32>,\n" +
+            "    @location(2) instanceOffset: vec3<f32>,\n" +
+            "    @builtin(instance_index) iid: u32\n" +
+            ") -> VertexOutput {\n" +
+            "    let worldPos = localPos + instanceOffset;\n" +
+            "\n" +
+            "    var output: VertexOutput;\n" +
+            "    output.position = mvp * vec4<f32>(worldPos, 1.0);\n" +
+            "    output.normal = normal;\n" +
+            "\n" +
+            "    // 根据实例编号生成不同颜色\n" +
+            "    let r = f32(iid % 10u) / 10.0;\n" +
+            "    let g = 0.3 + f32(iid % 7u) / 10.0;\n" +
+            "    let b = 0.2 + f32(iid % 5u) / 10.0;\n" +
+            "    output.color = vec3<f32>(r, g, b);\n" +
+            "\n" +
+            "    return output;\n" +
+            "}\n" +
+            "\n" +
+            "@fragment\n" +
+            "fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {\n" +
+            "    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n" +
+            "    let ndotl = max(dot(normalize(normal), lightDir), 0.0);\n" +
+            "    let ambient = 0.35;\n" +
+            "    let finalColor = color * (ambient + (1.0 - ambient) * ndotl);\n" +
+            "    return vec4<f32>(finalColor, 1.0);\n" +
+            "}\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch14.wgsl", inlineWGSL)
+            : inlineWGSL);
         
         var shaderModule = device.createShaderModule({ code: shaderCode });
         

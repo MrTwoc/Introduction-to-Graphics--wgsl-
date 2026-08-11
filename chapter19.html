@@ -1593,110 +1593,120 @@ async function initWebGPU() {
 }
 
 // 计算着色器代码
-const computeShaderCode = `
-    @group(0) @binding(0) var<storage, read_write> voxelData: array<u32>;
-    @group(0) @binding(1) var<uniform> params: vec4<f32>;
-    
-    fn isMengerSponge(x: u32, y: u32, z: u32, iterations: u32) -> bool {
-        var cx = x;
-        var cy = y;
-        var cz = z;
-        
-        for (var i = 0u; i < iterations; i++) {
-            let localX = cx % 3u;
-            let localY = cy % 3u;
-            let localZ = cz % 3u;
-            
-            var middleCount = 0u;
-            if (localX == 1u) { middleCount++; }
-            if (localY == 1u) { middleCount++; }
-            if (localZ == 1u) { middleCount++; }
-            
-            if (middleCount >= 2u) {
-                return false;
-            }
-            
-            cx = cx / 3u;
-            cy = cy / 3u;
-            cz = cz / 3u;
-        }
-        
-        return true;
-    }
-    
-    @compute @workgroup_size(4, 4, 4)
-    fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {
-        let gridSize = u32(params.x);
-        let iterations = u32(params.y);
-        
-        let x = id.x;
-        let y = id.y;
-        let z = id.z;
-        
-        if (x >= gridSize || y >= gridSize || z >= gridSize) {
-            return;
-        }
-        
-        let index = x + y * gridSize + z * gridSize * gridSize;
-        
-        if (isMengerSponge(x, y, z, iterations)) {
-            voxelData[index] = 1u;
-        } else {
-            voxelData[index] = 0u;
-        }
-    }
-`;
+var inlineComputeWGSL =
+    "@group(0) @binding(0) var<storage, read_write> voxelData: array<u32>;\n" +
+    "@group(0) @binding(1) var<uniform> params: vec4<f32>;\n" +
+    "\n" +
+    "fn isMengerSponge(x: u32, y: u32, z: u32, iterations: u32) -> bool {\n" +
+    "    var cx = x;\n" +
+    "    var cy = y;\n" +
+    "    var cz = z;\n" +
+    "\n" +
+    "    for (var i = 0u; i < iterations; i++) {\n" +
+    "        let localX = cx % 3u;\n" +
+    "        let localY = cy % 3u;\n" +
+    "        let localZ = cz % 3u;\n" +
+    "\n" +
+    "        var middleCount = 0u;\n" +
+    "        if (localX == 1u) { middleCount++; }\n" +
+    "        if (localY == 1u) { middleCount++; }\n" +
+    "        if (localZ == 1u) { middleCount++; }\n" +
+    "\n" +
+    "        if (middleCount >= 2u) {\n" +
+    "            return false;\n" +
+    "        }\n" +
+    "\n" +
+    "        cx = cx / 3u;\n" +
+    "        cy = cy / 3u;\n" +
+    "        cz = cz / 3u;\n" +
+    "    }\n" +
+    "\n" +
+    "    return true;\n" +
+    "}\n" +
+    "\n" +
+    "@compute @workgroup_size(4, 4, 4)\n" +
+    "fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {\n" +
+    "    let gridSize = u32(params.x);\n" +
+    "    let iterations = u32(params.y);\n" +
+    "\n" +
+    "    let x = id.x;\n" +
+    "    let y = id.y;\n" +
+    "    let z = id.z;\n" +
+    "\n" +
+    "    if (x >= gridSize || y >= gridSize || z >= gridSize) {\n" +
+    "        return;\n" +
+    "    }\n" +
+    "\n" +
+    "    let index = x + y * gridSize + z * gridSize * gridSize;\n" +
+    "\n" +
+    "    if (isMengerSponge(x, y, z, iterations)) {\n" +
+    "        voxelData[index] = 1u;\n" +
+    "    } else {\n" +
+    "        voxelData[index] = 0u;\n" +
+    "    }\n" +
+    "}\n";
+// 注：computeShaderCode 在 createResources() 内会尝试用 loadShaderSource 加载外部 .wgsl，
+// 加载失败时回退到 inlineComputeWGSL（本地双击 file:// 也能运行）。
+var computeShaderCode = inlineComputeWGSL;
 
 // 渲染着色器代码
-const renderShaderCode = `
-    @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
-    
-    struct VertexOutput {
-        @builtin(position) position: vec4<f32>,
-        @location(0) color: vec3<f32>,
-        @location(1) normal: vec3<f32>
-    };
-    
-    @vertex
-    fn vertexMain(
-        @location(0) localPos: vec3<f32>,
-        @location(1) normal: vec3<f32>,
-        @location(2) instanceOffset: vec3<f32>,
-        @builtin(instance_index) iid: u32
-    ) -> VertexOutput {
-        let worldPos = localPos + instanceOffset;
-        
-        var output: VertexOutput;
-        output.position = mvp * vec4<f32>(worldPos, 1.0);
-        output.normal = normal;
-        
-        // 根据高度着色
-        let y = instanceOffset.y;
-        if (y > 20.0) {
-            output.color = vec3<f32>(0.4, 0.8, 0.9);  // 高处：青色
-        } else if (y > 10.0) {
-            output.color = vec3<f32>(0.3, 0.7, 0.9);  // 中高：蓝色
-        } else if (y > 5.0) {
-            output.color = vec3<f32>(0.2, 0.6, 0.8);  // 中低：深蓝
-        } else {
-            output.color = vec3<f32>(0.1, 0.4, 0.7);  // 低处：深蓝
-        }
-        
-        return output;
-    }
-    
-    @fragment
-    fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {
-        let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
-        let ndotl = max(dot(normalize(normal), lightDir), 0.0);
-        let ambient = 0.35;
-        let finalColor = color * (ambient + (1.0 - ambient) * ndotl);
-        return vec4<f32>(finalColor, 1.0);
-    }
-`;
+var inlineRenderWGSL =
+    "@group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n" +
+    "\n" +
+    "struct VertexOutput {\n" +
+    "    @builtin(position) position: vec4<f32>,\n" +
+    "    @location(0) color: vec3<f32>,\n" +
+    "    @location(1) normal: vec3<f32>\n" +
+    "};\n" +
+    "\n" +
+    "@vertex\n" +
+    "fn vertexMain(\n" +
+    "    @location(0) localPos: vec3<f32>,\n" +
+    "    @location(1) normal: vec3<f32>,\n" +
+    "    @location(2) instanceOffset: vec3<f32>,\n" +
+    "    @builtin(instance_index) iid: u32\n" +
+    ") -> VertexOutput {\n" +
+    "    let worldPos = localPos + instanceOffset;\n" +
+    "\n" +
+    "    var output: VertexOutput;\n" +
+    "    output.position = mvp * vec4<f32>(worldPos, 1.0);\n" +
+    "    output.normal = normal;\n" +
+    "\n" +
+    "    // 根据高度着色\n" +
+    "    let y = instanceOffset.y;\n" +
+    "    if (y > 20.0) {\n" +
+    "        output.color = vec3<f32>(0.4, 0.8, 0.9);  // 高处：青色\n" +
+    "    } else if (y > 10.0) {\n" +
+    "        output.color = vec3<f32>(0.3, 0.7, 0.9);  // 中高：蓝色\n" +
+    "    } else if (y > 5.0) {\n" +
+    "        output.color = vec3<f32>(0.2, 0.6, 0.8);  // 中低：深蓝\n" +
+    "    } else {\n" +
+    "        output.color = vec3<f32>(0.1, 0.4, 0.7);  // 低处：深蓝\n" +
+    "    }\n" +
+    "\n" +
+    "    return output;\n" +
+    "}\n" +
+    "\n" +
+    "@fragment\n" +
+    "fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {\n" +
+    "    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n" +
+    "    let ndotl = max(dot(normalize(normal), lightDir), 0.0);\n" +
+    "    let ambient = 0.35;\n" +
+    "    let finalColor = color * (ambient + (1.0 - ambient) * ndotl);\n" +
+    "    return vec4<f32>(finalColor, 1.0);\n" +
+    "}\n";
+// 注：renderShaderCode 在 createResources() 内会尝试用 loadShaderSource 加载外部 .wgsl，
+// 加载失败时回退到 inlineRenderWGSL（本地双击 file:// 也能运行）。
+var renderShaderCode = inlineRenderWGSL;
 
 // 创建 WebGPU 资源
 async function createResources() {
+    // 加载着色器：优先外部 .wgsl，失败则用内联兜底（本地 file:// 双击也能运行）
+    if (window.loadShaderSource) {
+        computeShaderCode = await window.loadShaderSource("shaders/ch19-compute.wgsl", computeShaderCode);
+        renderShaderCode = await window.loadShaderSource("shaders/ch19-render.wgsl", renderShaderCode);
+    }
+
     // Storage buffer for voxel data
     blockBuffer = device.createBuffer({
         size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,

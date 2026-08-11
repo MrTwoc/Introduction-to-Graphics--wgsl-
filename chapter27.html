@@ -784,31 +784,33 @@ function checkQuiz_ch27() {
         document.getElementById("enableCulling").addEventListener("change", function() { enableCulling = this.checked; });
         
         // ===== 着色器 =====
-        var shaderCode = `
-            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
-            @group(0) @binding(1) var<uniform> color: vec4<f32>;
-            
-            struct VertexOutput {
-                @builtin(position) position: vec4<f32>,
-                @location(0) normal: vec3<f32>
-            };
-            
-            @vertex
-            fn vertexMain(@location(0) pos: vec3<f32>, @location(1) norm: vec3<f32>) -> VertexOutput {
-                var o: VertexOutput;
-                o.position = mvp * vec4<f32>(pos, 1.0);
-                o.normal = norm;
-                return o;
-            }
-            
-            @fragment
-            fn fragmentMain(@location(0) normal: vec3<f32>) -> @location(0) vec4<f32> {
-                let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
-                let ndotl = max(dot(normalize(normal), lightDir), 0.0);
-                let lit = 0.3 + 0.7 * ndotl;
-                return vec4<f32>(color.rgb * lit, color.a);
-            }
-        `;
+        var inlineWGSL =
+            "@group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n" +
+            "@group(0) @binding(1) var<uniform> color: vec4<f32>;\n" +
+            "\n" +
+            "struct VertexOutput {\n" +
+            "    @builtin(position) position: vec4<f32>,\n" +
+            "    @location(0) normal: vec3<f32>\n" +
+            "};\n" +
+            "\n" +
+            "@vertex\n" +
+            "fn vertexMain(@location(0) pos: vec3<f32>, @location(1) norm: vec3<f32>) -> VertexOutput {\n" +
+            "    var o: VertexOutput;\n" +
+            "    o.position = mvp * vec4<f32>(pos, 1.0);\n" +
+            "    o.normal = norm;\n" +
+            "    return o;\n" +
+            "}\n" +
+            "\n" +
+            "@fragment\n" +
+            "fn fragmentMain(@location(0) normal: vec3<f32>) -> @location(0) vec4<f32> {\n" +
+            "    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n" +
+            "    let ndotl = max(dot(normalize(normal), lightDir), 0.0);\n" +
+            "    let lit = 0.3 + 0.7 * ndotl;\n" +
+            "    return vec4<f32>(color.rgb * lit, color.a);\n" +
+            "}\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch27.wgsl", inlineWGSL)
+            : inlineWGSL);
         
         var shaderModule = device.createShaderModule({ code: shaderCode });
         
@@ -852,17 +854,19 @@ function checkQuiz_ch27() {
         });
         
         // 线框管线（用于视锥体轮廓）
-        var lineShaderCode = `
-            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
-            @vertex
-            fn vertexMain(@location(0) pos: vec3<f32>) -> @builtin(position) vec4<f32> {
-                return mvp * vec4<f32>(pos, 1.0);
-            }
-            @fragment
-            fn fragmentMain() -> @location(0) vec4<f32> {
-                return vec4<f32>(0.3, 0.5, 1.0, 1.0);
-            }
-        `;
+        var inlineLineWGSL =
+            "@group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n" +
+            "@vertex\n" +
+            "fn vertexMain(@location(0) pos: vec3<f32>) -> @builtin(position) vec4<f32> {\n" +
+            "    return mvp * vec4<f32>(pos, 1.0);\n" +
+            "}\n" +
+            "@fragment\n" +
+            "fn fragmentMain() -> @location(0) vec4<f32> {\n" +
+            "    return vec4<f32>(0.3, 0.5, 1.0, 1.0);\n" +
+            "}\n";
+        var lineShaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch27-line.wgsl", inlineLineWGSL)
+            : inlineLineWGSL);
         var lineShaderModule = device.createShaderModule({ code: lineShaderCode });
         var lineBindGroupLayout = device.createBindGroupLayout({ entries: [
             { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } }

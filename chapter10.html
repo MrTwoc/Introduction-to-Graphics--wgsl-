@@ -735,29 +735,32 @@ console.log("每种纹理大小: " + tileSize + "×" + tileSize + " = " + (tileS
         var ub = device.createBuffer({ size:64, usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST });
         var samp = device.createSampler({ magFilter:"nearest", minFilter:"nearest" });
         
-        var shader = device.createShaderModule({ code: `
-            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
-            @group(0) @binding(1) var s: sampler;
-            @group(0) @binding(2) var tex: texture_2d<f32>;
-            struct VO { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) worldY: f32, @location(2) @interpolate(flat) mid: u32 };
-            @vertex fn vs(@location(0) p: vec3<f32>, @location(1) u: vec2<f32>, @location(2) m: f32) -> VO {
-                var o: VO; o.pos = mvp * vec4<f32>(p,1.0); o.uv = u; o.worldY = p.y; o.mid = u32(m); return o;
-            }
-            @fragment fn fs(i: VO) -> @location(0) vec4<f32> {
-                // 根据worldY决定材质：顶面用草地，侧面顶部两行也用草地
-                var matId = i.mid;
-                // 如果是侧面（mid=2），且y>0.0（上半部分），改用草地(0)
-                if (i.mid == 2u && i.worldY > 0.25) {
-                    matId = 0u;
-                }
-                let ts = 0.5;
-                let col = f32(matId % 2u);
-                let row = f32(matId / 2u);
-                let off = vec2<f32>(col * ts, row * ts);
-                let auv = i.uv * ts + off;
-                return textureSample(tex, s, auv);
-            }
-        ` });
+        var inlineWGSL =
+            "@group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n" +
+            "@group(0) @binding(1) var s: sampler;\n" +
+            "@group(0) @binding(2) var tex: texture_2d<f32>;\n" +
+            "struct VO { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32>, @location(1) worldY: f32, @location(2) @interpolate(flat) mid: u32 };\n" +
+            "@vertex fn vs(@location(0) p: vec3<f32>, @location(1) u: vec2<f32>, @location(2) m: f32) -> VO {\n" +
+            "    var o: VO; o.pos = mvp * vec4<f32>(p,1.0); o.uv = u; o.worldY = p.y; o.mid = u32(m); return o;\n" +
+            "}\n" +
+            "@fragment fn fs(i: VO) -> @location(0) vec4<f32> {\n" +
+            "    // 根据worldY决定材质：顶面用草地，侧面顶部两行也用草地\n" +
+            "    var matId = i.mid;\n" +
+            "    // 如果是侧面（mid=2），且y>0.0（上半部分），改用草地(0)\n" +
+            "    if (i.mid == 2u && i.worldY > 0.25) {\n" +
+            "        matId = 0u;\n" +
+            "    }\n" +
+            "    let ts = 0.5;\n" +
+            "    let col = f32(matId % 2u);\n" +
+            "    let row = f32(matId / 2u);\n" +
+            "    let off = vec2<f32>(col * ts, row * ts);\n" +
+            "    let auv = i.uv * ts + off;\n" +
+            "    return textureSample(tex, s, auv);\n" +
+            "}\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch10.wgsl", inlineWGSL)
+            : inlineWGSL);
+        var shader = device.createShaderModule({ code: shaderCode });
         
         var bgl = device.createBindGroupLayout({ entries: [
             { binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:"uniform"} },

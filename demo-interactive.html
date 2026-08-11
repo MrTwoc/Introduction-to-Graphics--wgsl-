@@ -150,40 +150,42 @@ var ctrl = new demo.ControlPanel(
   miniCtx.configure({ device: device, format: format, alphaMode: 'premultiplied' });
 
   // === 着色器 ===
-  var shaderCode = `
-    struct Uniforms {
-      mvp: mat4x4<f32>,
-      normalMatrix: mat4x4<f32>,
-      lightDir: vec3<f32>,
-      _pad1: f32,
-      baseColor: vec3<f32>,
-      _pad2: f32,
-    };
-    @group(0) @binding(0) var<uniform> u: Uniforms;
-
-    struct VSOut {
-      @builtin(position) pos: vec4<f32>,
-      @location(0) normal: vec3<f32>,
-    };
-
-    @vertex
-    fn vs(@location(0) position: vec3<f32>, @location(1) normal: vec3<f32>) -> VSOut {
-      var o: VSOut;
-      o.pos = u.mvp * vec4<f32>(position, 1.0);
-      o.normal = (u.normalMatrix * vec4<f32>(normal, 0.0)).xyz;
-      return o;
-    }
-
-    @fragment
-    fn fs(i: VSOut) -> @location(0) vec4<f32> {
-      let n = normalize(i.normal);
-      let l = normalize(u.lightDir);
-      let ndl = max(dot(n, l), 0.0);
-      let ambient = vec3<f32>(0.15);
-      let diffuse = ndl * vec3<f32>(0.85);
-      return vec4<f32>((ambient + diffuse) * u.baseColor, 1.0);
-    }
-  `;
+  var inlineWGSL =
+    "struct Uniforms {\n" +
+    "  mvp: mat4x4<f32>,\n" +
+    "  normalMatrix: mat4x4<f32>,\n" +
+    "  lightDir: vec3<f32>,\n" +
+    "  _pad1: f32,\n" +
+    "  baseColor: vec3<f32>,\n" +
+    "  _pad2: f32,\n" +
+    "};\n" +
+    "@group(0) @binding(0) var<uniform> u: Uniforms;\n" +
+    "\n" +
+    "struct VSOut {\n" +
+    "  @builtin(position) pos: vec4<f32>,\n" +
+    "  @location(0) normal: vec3<f32>,\n" +
+    "};\n" +
+    "\n" +
+    "@vertex\n" +
+    "fn vs(@location(0) position: vec3<f32>, @location(1) normal: vec3<f32>) -> VSOut {\n" +
+    "  var o: VSOut;\n" +
+    "  o.pos = u.mvp * vec4<f32>(position, 1.0);\n" +
+    "  o.normal = (u.normalMatrix * vec4<f32>(normal, 0.0)).xyz;\n" +
+    "  return o;\n" +
+    "}\n" +
+    "\n" +
+    "@fragment\n" +
+    "fn fs(i: VSOut) -> @location(0) vec4<f32> {\n" +
+    "  let n = normalize(i.normal);\n" +
+    "  let l = normalize(u.lightDir);\n" +
+    "  let ndl = max(dot(n, l), 0.0);\n" +
+    "  let ambient = vec3<f32>(0.15);\n" +
+    "  let diffuse = ndl * vec3<f32>(0.85);\n" +
+    "  return vec4<f32>((ambient + diffuse) * u.baseColor, 1.0);\n" +
+    "}\n";
+  var shaderCode = (window.loadShaderSource
+    ? await window.loadShaderSource("shaders/demo-interactive.wgsl", inlineWGSL)
+    : inlineWGSL);
 
   var shaderModule = device.createShaderModule({ code: shaderCode });
 

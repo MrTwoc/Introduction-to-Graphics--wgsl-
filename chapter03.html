@@ -830,25 +830,26 @@ console.log("  需要在运行时修改的值 → var（较慢但灵活）");</c
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
         });
         
-        var shaderModule = device.createShaderModule({
-            code: `
-                @group(0) @binding(0) var<uniform> params: vec4<f32>;
-                // params.x = offsetX, params.y = offsetY, params.z = scale
-                
-                @vertex
-                fn vertexMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
-                    let offset = vec2<f32>(params.x, params.y);
-                    let scale = params.z;
-                    let newPos = pos * scale + offset;
-                    return vec4<f32>(newPos.x, newPos.y, 0.0, 1.0);
-                }
-                
-                @fragment
-                fn fragmentMain() -> @location(0) vec4<f32> {
-                    return vec4<f32>(0.3, 0.8, 0.2, 1.0);
-                }
-            `
-        });
+        var inlineWGSL =
+            "@group(0) @binding(0) var<uniform> params: vec4<f32>;\n" +
+            "// params.x = offsetX, params.y = offsetY, params.z = scale\n" +
+            "\n" +
+            "@vertex\n" +
+            "fn vertexMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {\n" +
+            "    let offset = vec2<f32>(params.x, params.y);\n" +
+            "    let scale = params.z;\n" +
+            "    let newPos = pos * scale + offset;\n" +
+            "    return vec4<f32>(newPos.x, newPos.y, 0.0, 1.0);\n" +
+            "}\n" +
+            "\n" +
+            "@fragment\n" +
+            "fn fragmentMain() -> @location(0) vec4<f32> {\n" +
+            "    return vec4<f32>(0.3, 0.8, 0.2, 1.0);\n" +
+            "}\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch03.wgsl", inlineWGSL)
+            : inlineWGSL);
+        var shaderModule = device.createShaderModule({ code: shaderCode });
         
         var bindGroupLayout = device.createBindGroupLayout({
             entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } }]
@@ -880,18 +881,19 @@ console.log("  需要在运行时修改的值 → var（较慢但灵活）");</c
         device.queue.writeBuffer(vertexBuffer, 0, vertexData);
         
         // Grid shader (separate pipeline for grid lines)
-        var gridShader = device.createShaderModule({
-            code: `
-                @vertex
-                fn vs(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
-                    return vec4<f32>(pos, 0.0, 1.0);
-                }
-                @fragment
-                fn fs() -> @location(0) vec4<f32> {
-                    return vec4<f32>(0.15, 0.15, 0.2, 1.0);
-                }
-            `
-        });
+        var inlineGridWGSL =
+            "@vertex\n" +
+            "fn vs(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {\n" +
+            "    return vec4<f32>(pos, 0.0, 1.0);\n" +
+            "}\n" +
+            "@fragment\n" +
+            "fn fs() -> @location(0) vec4<f32> {\n" +
+            "    return vec4<f32>(0.15, 0.15, 0.2, 1.0);\n" +
+            "}\n";
+        var gridCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch03-grid.wgsl", inlineGridWGSL)
+            : inlineGridWGSL);
+        var gridShader = device.createShaderModule({ code: gridCode });
         
         var gridPipeline = device.createRenderPipeline({
             layout: "auto",

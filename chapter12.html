@@ -798,84 +798,88 @@ await buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回</code></pre>
         outputEl.textContent = "✅ WebGPU 初始化成功！点击「生成地形」开始...";
         
         // 计算着色器（独立）
-        var computeShaderCode = `
-            @group(0) @binding(0)
-            var<storage, read_write> blockData: array<u32>;
-            
-            fn terrainHeight(x: f32, z: f32) -> f32 {
-                let h1 = sin(x * 0.3) * 2.0;
-                let h2 = sin(z * 0.5) * 1.0;
-                let h3 = sin(x * 0.7 + z * 0.7) * 0.5;
-                return 8.0 + h1 + h2 + h3;
-            }
-            
-            @compute @workgroup_size(8, 8, 8)
-            fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {
-                let x = id.x; let y = id.y; let z = id.z;
-                if (x >= 16u || y >= 16u || z >= 16u) { return; }
-                let index = x + z * 16u + y * 256u;
-                if (index >= arrayLength(&blockData)) { return; }
-                let gh = terrainHeight(f32(x), f32(z));
-                if (f32(y) >= gh) { blockData[index] = 0u; }  // 空气
-                else if (f32(y) >= gh - 1.0) { blockData[index] = 1u; }  // 草
-                else if (f32(y) >= gh - 4.0) { blockData[index] = 2u; }  // 土
-                else { blockData[index] = 3u; }  // 石
-            }
-        `;
+        var inlineComputeWGSL =
+            "@group(0) @binding(0)\n" +
+            "var<storage, read_write> blockData: array<u32>;\n" +
+            "\n" +
+            "fn terrainHeight(x: f32, z: f32) -> f32 {\n" +
+            "    let h1 = sin(x * 0.3) * 2.0;\n" +
+            "    let h2 = sin(z * 0.5) * 1.0;\n" +
+            "    let h3 = sin(x * 0.7 + z * 0.7) * 0.5;\n" +
+            "    return 8.0 + h1 + h2 + h3;\n" +
+            "}\n" +
+            "\n" +
+            "@compute @workgroup_size(8, 8, 8)\n" +
+            "fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {\n" +
+            "    let x = id.x; let y = id.y; let z = id.z;\n" +
+            "    if (x >= 16u || y >= 16u || z >= 16u) { return; }\n" +
+            "    let index = x + z * 16u + y * 256u;\n" +
+            "    if (index >= arrayLength(&blockData)) { return; }\n" +
+            "    let gh = terrainHeight(f32(x), f32(z));\n" +
+            "    if (f32(y) >= gh) { blockData[index] = 0u; }  // 空气\n" +
+            "    else if (f32(y) >= gh - 1.0) { blockData[index] = 1u; }  // 草\n" +
+            "    else if (f32(y) >= gh - 4.0) { blockData[index] = 2u; }  // 土\n" +
+            "    else { blockData[index] = 3u; }  // 石\n" +
+            "}\n";
+        var computeShaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch12-compute.wgsl", inlineComputeWGSL)
+            : inlineComputeWGSL);
         
         // 渲染着色器（使用实例化渲染）
-        var shaderCode = `
-            struct Uniforms { mvp: mat4x4<f32>, camPos: vec3<f32> };
-            @group(0) @binding(0) var<uniform> uniforms: Uniforms;
-            @group(0) @binding(1) var<storage, read> blockData: array<u32>;
-            
-            struct VertexOutput {
-                @builtin(position) position: vec4<f32>,
-                @location(0) color: vec3<f32>,
-                @location(1) normal: vec3<f32>
-            };
-            
-            @vertex
-            fn vertexMain(
-                @location(0) localPos: vec3<f32>,      // 立方体模板顶点
-                @location(1) normal: vec3<f32>,         // 立方体模板法线
-                @location(2) instanceOffset: vec3<f32>, // 实例位置偏移
-                @builtin(instance_index) iid: u32       // 实例编号
-            ) -> VertexOutput {
-                // 从instanceOffset获取方块在16×16×16中的坐标
-                let bx = instanceOffset.x;
-                let by = instanceOffset.y;
-                let bz = instanceOffset.z;
-                
-                // 计算方块在storage buffer中的索引
-                let blockIdx = u32(bx) + u32(bz) * 16u + u32(by) * 256u;
-                let blockType = blockData[blockIdx];
-                
-                // 世界坐标 = 方块位置 + 局部顶点偏移
-                let worldPos = vec3<f32>(bx, by, bz) + localPos;
-                
-                var output: VertexOutput;
-                output.position = uniforms.mvp * vec4<f32>(worldPos, 1.0);
-                output.normal = normal;
-                
-                // 根据方块类型着色
-                if (blockType == 1u) { output.color = vec3<f32>(0.3, 0.75, 0.2); }      // 草
-                else if (blockType == 2u) { output.color = vec3<f32>(0.55, 0.35, 0.2); }  // 土
-                else if (blockType == 3u) { output.color = vec3<f32>(0.5, 0.5, 0.5); }    // 石
-                else { output.color = vec3<f32>(0.3, 0.3, 0.3); }                          // 默认
-                
-                return output;
-            }
-            
-            @fragment
-            fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {
-                let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
-                let ndotl = max(dot(normalize(normal), lightDir), 0.0);
-                let ambient = 0.35;
-                let finalColor = color * (ambient + (1.0 - ambient) * ndotl);
-                return vec4<f32>(finalColor, 1.0);
-            }
-        `;
+        var inlineRenderWGSL =
+            "struct Uniforms { mvp: mat4x4<f32>, camPos: vec3<f32> };\n" +
+            "@group(0) @binding(0) var<uniform> uniforms: Uniforms;\n" +
+            "@group(0) @binding(1) var<storage, read> blockData: array<u32>;\n" +
+            "\n" +
+            "struct VertexOutput {\n" +
+            "    @builtin(position) position: vec4<f32>,\n" +
+            "    @location(0) color: vec3<f32>,\n" +
+            "    @location(1) normal: vec3<f32>\n" +
+            "};\n" +
+            "\n" +
+            "@vertex\n" +
+            "fn vertexMain(\n" +
+            "    @location(0) localPos: vec3<f32>,      // 立方体模板顶点\n" +
+            "    @location(1) normal: vec3<f32>,         // 立方体模板法线\n" +
+            "    @location(2) instanceOffset: vec3<f32>, // 实例位置偏移\n" +
+            "    @builtin(instance_index) iid: u32       // 实例编号\n" +
+            ") -> VertexOutput {\n" +
+            "    // 从instanceOffset获取方块在16×16×16中的坐标\n" +
+            "    let bx = instanceOffset.x;\n" +
+            "    let by = instanceOffset.y;\n" +
+            "    let bz = instanceOffset.z;\n" +
+            "\n" +
+            "    // 计算方块在storage buffer中的索引\n" +
+            "    let blockIdx = u32(bx) + u32(bz) * 16u + u32(by) * 256u;\n" +
+            "    let blockType = blockData[blockIdx];\n" +
+            "\n" +
+            "    // 世界坐标 = 方块位置 + 局部顶点偏移\n" +
+            "    let worldPos = vec3<f32>(bx, by, bz) + localPos;\n" +
+            "\n" +
+            "    var output: VertexOutput;\n" +
+            "    output.position = uniforms.mvp * vec4<f32>(worldPos, 1.0);\n" +
+            "    output.normal = normal;\n" +
+            "\n" +
+            "    // 根据方块类型着色\n" +
+            "    if (blockType == 1u) { output.color = vec3<f32>(0.3, 0.75, 0.2); }      // 草\n" +
+            "    else if (blockType == 2u) { output.color = vec3<f32>(0.55, 0.35, 0.2); }  // 土\n" +
+            "    else if (blockType == 3u) { output.color = vec3<f32>(0.5, 0.5, 0.5); }    // 石\n" +
+            "    else { output.color = vec3<f32>(0.3, 0.3, 0.3); }                          // 默认\n" +
+            "\n" +
+            "    return output;\n" +
+            "}\n" +
+            "\n" +
+            "@fragment\n" +
+            "fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {\n" +
+            "    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n" +
+            "    let ndotl = max(dot(normalize(normal), lightDir), 0.0);\n" +
+            "    let ambient = 0.35;\n" +
+            "    let finalColor = color * (ambient + (1.0 - ambient) * ndotl);\n" +
+            "    return vec4<f32>(finalColor, 1.0);\n" +
+            "}\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch12-render.wgsl", inlineRenderWGSL)
+            : inlineRenderWGSL);
         
         var shaderModule = device.createShaderModule({ code: shaderCode });
         
@@ -956,7 +960,13 @@ await buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回</code></pre>
         canvas.addEventListener("wheel",function(e){dist+=e.deltaY*0.02;dist=Math.max(10,Math.min(80,dist));e.preventDefault();renderScene();});
         
         // Grid
-        var gridShader=device.createShaderModule({code:'@vertex fn vs(@location(0) p:vec3<f32>)->@builtin(position)vec4<f32>{return vec4<f32>(p,1.0);} @fragment fn fs()->@location(0)vec4<f32>{return vec4<f32>(0.2,0.2,0.25,0.4);}'});
+        var inlineGridWGSL =
+            "@vertex fn vs(@location(0) p:vec3<f32>)->@builtin(position)vec4<f32>{return vec4<f32>(p,1.0);} " +
+            "@fragment fn fs()->@location(0)vec4<f32>{return vec4<f32>(0.2,0.2,0.25,0.4);}";
+        var gridCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch12-grid.wgsl", inlineGridWGSL)
+            : inlineGridWGSL);
+        var gridShader = device.createShaderModule({ code: gridCode });
 
         var gl=[];for(var gx=0;gx<=16;gx++)gl.push(gx,0,0,gx,0,16);for(var gz=0;gz<=16;gz++)gl.push(0,0,gz,16,0,gz);
         var gridData=new Float32Array(gl);

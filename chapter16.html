@@ -889,74 +889,78 @@ function checkQuiz_ch16() {
         infoEl.textContent = "✅ WebGPU初始化成功！";
         
         // ===== 1. 渲染着色器 =====
-        var shaderCode = `
-            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
-            
-            struct VertexOutput {
-                @builtin(position) position: vec4<f32>,
-                @location(0) color: vec3<f32>,
-                @location(1) normal: vec3<f32>
-            };
-            
-            @vertex
-            fn vertexMain(
-                @location(0) localPos: vec3<f32>,
-                @location(1) normal: vec3<f32>,
-                @location(2) instanceOffset: vec3<f32>,
-                @location(3) instanceColor: vec3<f32>
-            ) -> VertexOutput {
-                let worldPos = localPos + instanceOffset;
-                var output: VertexOutput;
-                output.position = mvp * vec4<f32>(worldPos, 1.0);
-                output.normal = normal;
-                output.color = instanceColor;
-                return output;
-            }
-            
-            @fragment
-            fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {
-                let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
-                let ndotl = max(dot(normalize(normal), lightDir), 0.0);
-                let ambient = 0.35;
-                let finalColor = color * (ambient + (1.0 - ambient) * ndotl);
-                return vec4<f32>(finalColor, 1.0);
-            }
-        `;
+        var inlineWGSL =
+            "@group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n" +
+            "\n" +
+            "struct VertexOutput {\n" +
+            "    @builtin(position) position: vec4<f32>,\n" +
+            "    @location(0) color: vec3<f32>,\n" +
+            "    @location(1) normal: vec3<f32>\n" +
+            "};\n" +
+            "\n" +
+            "@vertex\n" +
+            "fn vertexMain(\n" +
+            "    @location(0) localPos: vec3<f32>,\n" +
+            "    @location(1) normal: vec3<f32>,\n" +
+            "    @location(2) instanceOffset: vec3<f32>,\n" +
+            "    @location(3) instanceColor: vec3<f32>\n" +
+            ") -> VertexOutput {\n" +
+            "    let worldPos = localPos + instanceOffset;\n" +
+            "    var output: VertexOutput;\n" +
+            "    output.position = mvp * vec4<f32>(worldPos, 1.0);\n" +
+            "    output.normal = normal;\n" +
+            "    output.color = instanceColor;\n" +
+            "    return output;\n" +
+            "}\n" +
+            "\n" +
+            "@fragment\n" +
+            "fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {\n" +
+            "    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n" +
+            "    let ndotl = max(dot(normalize(normal), lightDir), 0.0);\n" +
+            "    let ambient = 0.35;\n" +
+            "    let finalColor = color * (ambient + (1.0 - ambient) * ndotl);\n" +
+            "    return vec4<f32>(finalColor, 1.0);\n" +
+            "}\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch16.wgsl", inlineWGSL)
+            : inlineWGSL);
         
         // 透明物体着色器（带alpha）
-        var transparentShaderCode = `
-            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
-            
-            struct VertexOutput {
-                @builtin(position) position: vec4<f32>,
-                @location(0) color: vec4<f32>,
-                @location(1) normal: vec3<f32>
-            };
-            
-            @vertex
-            fn vertexMain(
-                @location(0) localPos: vec3<f32>,
-                @location(1) normal: vec3<f32>,
-                @location(2) instanceOffset: vec3<f32>,
-                @location(3) instanceColor: vec3<f32>
-            ) -> VertexOutput {
-                let worldPos = localPos + instanceOffset;
-                var output: VertexOutput;
-                output.position = mvp * vec4<f32>(worldPos, 1.0);
-                output.normal = normal;
-                output.color = vec4<f32>(instanceColor, 0.4);
-                return output;
-            }
-            
-            @fragment
-            fn fragmentMain(@location(0) color: vec4<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {
-                let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
-                let ndotl = max(dot(normalize(normal), lightDir), 0.0);
-                let ambient = 0.35;
-                let finalColor = color.rgb * (ambient + (1.0 - ambient) * ndotl);
-                return vec4<f32>(finalColor, color.a);
-            }
-        `;
+        var inlineTransparentWGSL =
+            "@group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n" +
+            "\n" +
+            "struct VertexOutput {\n" +
+            "    @builtin(position) position: vec4<f32>,\n" +
+            "    @location(0) color: vec4<f32>,\n" +
+            "    @location(1) normal: vec3<f32>\n" +
+            "};\n" +
+            "\n" +
+            "@vertex\n" +
+            "fn vertexMain(\n" +
+            "    @location(0) localPos: vec3<f32>,\n" +
+            "    @location(1) normal: vec3<f32>,\n" +
+            "    @location(2) instanceOffset: vec3<f32>,\n" +
+            "    @location(3) instanceColor: vec3<f32>\n" +
+            ") -> VertexOutput {\n" +
+            "    let worldPos = localPos + instanceOffset;\n" +
+            "    var output: VertexOutput;\n" +
+            "    output.position = mvp * vec4<f32>(worldPos, 1.0);\n" +
+            "    output.normal = normal;\n" +
+            "    output.color = vec4<f32>(instanceColor, 0.4);\n" +
+            "    return output;\n" +
+            "}\n" +
+            "\n" +
+            "@fragment\n" +
+            "fn fragmentMain(@location(0) color: vec4<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {\n" +
+            "    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n" +
+            "    let ndotl = max(dot(normalize(normal), lightDir), 0.0);\n" +
+            "    let ambient = 0.35;\n" +
+            "    let finalColor = color.rgb * (ambient + (1.0 - ambient) * ndotl);\n" +
+            "    return vec4<f32>(finalColor, color.a);\n" +
+            "}\n";
+        var transparentShaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch16-transparent.wgsl", inlineTransparentWGSL)
+            : inlineTransparentWGSL);
         
         var shaderModule = device.createShaderModule({ code: shaderCode });
         var transparentShaderModule = device.createShaderModule({ code: transparentShaderCode });

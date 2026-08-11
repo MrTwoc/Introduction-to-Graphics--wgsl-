@@ -1362,32 +1362,34 @@ function checkQuiz_ch29() {
         });
 
         // ===== 着色器 =====
-        var shaderCode = `
-            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
-            @group(0) @binding(1) var texSampler: sampler;
-            @group(0) @binding(2) var texView: texture_2d<f32>;
-
-            struct VertexOutput {
-                @builtin(position) position: vec4<f32>,
-                @location(0) uv: vec2<f32>
-            };
-
-            @vertex
-            fn vertexMain(
-                @location(0) pos: vec3<f32>,
-                @location(1) uv: vec2<f32>
-            ) -> VertexOutput {
-                var output: VertexOutput;
-                output.position = mvp * vec4<f32>(pos, 1.0);
-                output.uv = uv;
-                return output;
-            }
-
-            @fragment
-            fn fragmentMain(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
-                return textureSample(texView, texSampler, uv);
-            }
-        `;
+        var inlineWGSL =
+            "@group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n" +
+            "@group(0) @binding(1) var texSampler: sampler;\n" +
+            "@group(0) @binding(2) var texView: texture_2d<f32>;\n" +
+            "\n" +
+            "struct VertexOutput {\n" +
+            "    @builtin(position) position: vec4<f32>,\n" +
+            "    @location(0) uv: vec2<f32>\n" +
+            "};\n" +
+            "\n" +
+            "@vertex\n" +
+            "fn vertexMain(\n" +
+            "    @location(0) pos: vec3<f32>,\n" +
+            "    @location(1) uv: vec2<f32>\n" +
+            ") -> VertexOutput {\n" +
+            "    var output: VertexOutput;\n" +
+            "    output.position = mvp * vec4<f32>(pos, 1.0);\n" +
+            "    output.uv = uv;\n" +
+            "    return output;\n" +
+            "}\n" +
+            "\n" +
+            "@fragment\n" +
+            "fn fragmentMain(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {\n" +
+            "    return textureSample(texView, texSampler, uv);\n" +
+            "}\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch29.wgsl", inlineWGSL)
+            : inlineWGSL);
 
         var shaderModule = device.createShaderModule({ code: shaderCode });
 

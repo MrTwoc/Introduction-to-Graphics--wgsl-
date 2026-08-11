@@ -934,51 +934,53 @@ function checkQuiz_ch13() {
         infoEl.textContent = "✅ WebGPU初始化成功！正在生成区块...";
         
         // ===== 1. 渲染着色器（使用实例化渲染 + 法线光照）=====
-        var shaderCode = `
-            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
-            
-            struct VertexOutput {
-                @builtin(position) position: vec4<f32>,
-                @location(0) color: vec3<f32>,
-                @location(1) normal: vec3<f32>
-            };
-            
-            @vertex
-            fn vertexMain(
-                @location(0) localPos: vec3<f32>,
-                @location(1) normal: vec3<f32>,
-                @location(2) instanceOffset: vec3<f32>,
-                @builtin(instance_index) iid: u32
-            ) -> VertexOutput {
-                // 世界坐标 = 本地坐标 + 实例偏移（包含区块偏移）
-                let worldPos = localPos + instanceOffset;
-                
-                var output: VertexOutput;
-                output.position = mvp * vec4<f32>(worldPos, 1.0);
-                output.normal = normal;
-                
-                // 根据世界坐标Y值着色
-                let wy = instanceOffset.y + localPos.y;
-                if (wy > 10.0) {
-                    output.color = vec3<f32>(0.3, 0.75, 0.2);  // 草地（高处）
-                } else if (wy > 5.0) {
-                    output.color = vec3<f32>(0.55, 0.35, 0.2); // 泥土（中层）
-                } else {
-                    output.color = vec3<f32>(0.5, 0.5, 0.5);   // 石头（底层）
-                }
-                
-                return output;
-            }
-            
-            @fragment
-            fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {
-                let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));
-                let ndotl = max(dot(normalize(normal), lightDir), 0.0);
-                let ambient = 0.35;
-                let finalColor = color * (ambient + (1.0 - ambient) * ndotl);
-                return vec4<f32>(finalColor, 1.0);
-            }
-        `;
+        var inlineWGSL =
+            "@group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n" +
+            "\n" +
+            "struct VertexOutput {\n" +
+            "    @builtin(position) position: vec4<f32>,\n" +
+            "    @location(0) color: vec3<f32>,\n" +
+            "    @location(1) normal: vec3<f32>\n" +
+            "};\n" +
+            "\n" +
+            "@vertex\n" +
+            "fn vertexMain(\n" +
+            "    @location(0) localPos: vec3<f32>,\n" +
+            "    @location(1) normal: vec3<f32>,\n" +
+            "    @location(2) instanceOffset: vec3<f32>,\n" +
+            "    @builtin(instance_index) iid: u32\n" +
+            ") -> VertexOutput {\n" +
+            "    // 世界坐标 = 本地坐标 + 实例偏移（包含区块偏移）\n" +
+            "    let worldPos = localPos + instanceOffset;\n" +
+            "\n" +
+            "    var output: VertexOutput;\n" +
+            "    output.position = mvp * vec4<f32>(worldPos, 1.0);\n" +
+            "    output.normal = normal;\n" +
+            "\n" +
+            "    // 根据世界坐标Y值着色\n" +
+            "    let wy = instanceOffset.y + localPos.y;\n" +
+            "    if (wy > 10.0) {\n" +
+            "        output.color = vec3<f32>(0.3, 0.75, 0.2);  // 草地（高处）\n" +
+            "    } else if (wy > 5.0) {\n" +
+            "        output.color = vec3<f32>(0.55, 0.35, 0.2); // 泥土（中层）\n" +
+            "    } else {\n" +
+            "        output.color = vec3<f32>(0.5, 0.5, 0.5);   // 石头（底层）\n" +
+            "    }\n" +
+            "\n" +
+            "    return output;\n" +
+            "}\n" +
+            "\n" +
+            "@fragment\n" +
+            "fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {\n" +
+            "    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n" +
+            "    let ndotl = max(dot(normalize(normal), lightDir), 0.0);\n" +
+            "    let ambient = 0.35;\n" +
+            "    let finalColor = color * (ambient + (1.0 - ambient) * ndotl);\n" +
+            "    return vec4<f32>(finalColor, 1.0);\n" +
+            "}\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch13.wgsl", inlineWGSL)
+            : inlineWGSL);
         
         var shaderModule = device.createShaderModule({ code: shaderCode });
         

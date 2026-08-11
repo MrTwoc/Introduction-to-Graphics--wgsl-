@@ -770,21 +770,22 @@ console.log("节省了: " + ((36 * 3 * 4) - (cubeVertexData.byteLength + cubeInd
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
         });
         
-        var shaderModule = device.createShaderModule({
-            code: `
-                @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
-                
-                @vertex
-                fn vertexMain(@location(0) pos: vec3<f32>) -> @builtin(position) vec4<f32> {
-                    return mvp * vec4<f32>(pos, 1.0);
-                }
-                
-                @fragment
-                fn fragmentMain() -> @location(0) vec4<f32> {
-                    return vec4<f32>(0.3, 0.8, 0.2, 1.0);
-                }
-            `
-        });
+        var inlineWGSL =
+            "@group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n" +
+            "\n" +
+            "@vertex\n" +
+            "fn vertexMain(@location(0) pos: vec3<f32>) -> @builtin(position) vec4<f32> {\n" +
+            "    return mvp * vec4<f32>(pos, 1.0);\n" +
+            "}\n" +
+            "\n" +
+            "@fragment\n" +
+            "fn fragmentMain() -> @location(0) vec4<f32> {\n" +
+            "    return vec4<f32>(0.3, 0.8, 0.2, 1.0);\n" +
+            "}\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch05.wgsl", inlineWGSL)
+            : inlineWGSL);
+        var shaderModule = device.createShaderModule({ code: shaderCode });
         
         var bindGroupLayout = device.createBindGroupLayout({
             entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } }]
