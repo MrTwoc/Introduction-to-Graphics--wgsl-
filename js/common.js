@@ -406,4 +406,36 @@
     init();
   }
 
+  /**
+   * 加载 WGSL 着色器源码（供各章节互动 demo 使用）
+   *
+   * 设计目标：让 WGSL 抽成独立 .wgsl 文件（GitHub 才能识别为 WGSL 语言），
+   * 同时不破坏"双击 HTML 即开"的体验。
+   *
+   * 原理：
+   *   - 部署在服务器 / GitHub Pages（http/https）时，fetch 能成功 → 用 .wgsl 文件。
+   *   - 本地双击打开（file://）时，fetch 会被浏览器同源策略拦截 → 回退到内联字符串。
+   *
+   * @param {string}   shaderUrl     .wgsl 文件的相对路径，如 "shaders/ch06.wgsl"
+   * @param {string}   inlineCode    内联兜底的 WGSL 源码（保持与 .wgsl 文件一致）
+   * @returns {Promise<string>}      解析后的 WGSL 源码
+   */
+  window.loadShaderSource = async function(shaderUrl, inlineCode) {
+    try {
+      const base = getBasePath();
+      const response = await fetch(base + shaderUrl);
+      if (response.ok) {
+        const source = await response.text();
+        // 仅当非空时才采用外部文件，避免空文件兜底
+        if (source && source.trim()) {
+          return source;
+        }
+      }
+    } catch (error) {
+      // fetch 失败（file:// 协议等），忽略并回退
+    }
+    // 回退：使用内联字符串（保证本地双击可运行）
+    return inlineCode;
+  };
+
 })();

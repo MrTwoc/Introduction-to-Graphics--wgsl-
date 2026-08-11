@@ -925,11 +925,16 @@ function render() {
         var dt = device.createTexture({ size: [canvas.width, canvas.height], format: "depth24plus", usage: GPUTextureUsage.RENDER_ATTACHMENT });
 
         // 立方体管线
-        var shader = device.createShaderModule({ code: `
-            @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;
-            @vertex fn vs(@location(0) p: vec3<f32>) -> @builtin(position) vec4<f32> { return mvp * vec4<f32>(p, 1.0); }
-            @fragment fn fs() -> @location(0) vec4<f32> { return vec4<f32>(0.3, 0.8, 0.2, 1.0); }
-        ` });
+        // WGSL：优先加载 shaders/ch06.wgsl（部署到服务器时），
+        // 本地双击 file:// 下 fetch 被拦截，自动回退到内联兜底代码。
+        var inlineWGSL =
+            "@group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n" +
+            "@vertex fn vs(@location(0) p: vec3<f32>) -> @builtin(position) vec4<f32> { return mvp * vec4<f32>(p, 1.0); }\n" +
+            "@fragment fn fs() -> @location(0) vec4<f32> { return vec4<f32>(0.3, 0.8, 0.2, 1.0); }\n";
+        var shaderCode = (window.loadShaderSource
+            ? await window.loadShaderSource("shaders/ch06.wgsl", inlineWGSL)
+            : inlineWGSL);
+        var shader = device.createShaderModule({ code: shaderCode });
         var bgl = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } }] });
         var pipeline = device.createRenderPipeline({
             layout: device.createPipelineLayout({ bindGroupLayouts: [bgl] }),
