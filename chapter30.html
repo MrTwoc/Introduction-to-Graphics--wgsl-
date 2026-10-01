@@ -738,26 +738,24 @@ fn fs_main(
 <pre><code>// ===== 简化版SSAO着色器 =====
 
 struct SSAOUniforms {
-  projection: mat4x4f,       // 投影矩阵
-  view: mat4x4f,             // 观察矩阵
-  sampleRadius: f32,         // 采样半径
+  projection: mat4x4f,       // 投影矩阵（观察空间 → 裁剪空间）
+  invProjection: mat4x4f,    // 投影矩阵的逆（裁剪空间 → 观察空间）
+  sampleRadius: f32,         // 采样半径（观察空间单位）
   bias: f32,                 // 深度偏移
   kernelSize: u32,           // 采样点数量
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: SSAOUniforms;
+var&lt;uniform&gt; uniforms: SSAOUniforms;
 @group(0) @binding(1)
 var depthTexture: texture_depth_2d;
 @group(0) @binding(2)
-var normalTexture: texture_2d<f32>;
+var normalTexture: texture_2d&lt;f32&gt;;
 @group(0) @binding(3)
-var noiseTexture: texture_2d<f32>;
-@group(0) @binding(4)
-var texSampler: sampler;
+var noiseTexture: texture_2d&lt;f32&gt;;
 
 // 采样核（球形分布的采样点）
-const SAMPLES: array<vec3f, 16> = array<vec3f, 16>(
+const SAMPLES: array&lt;vec3f, 16&gt; = array&lt;vec3f, 16&gt;(
   vec3f( 0.5381, 0.1856,-0.4319), vec3f( 0.1379, 0.2486, 0.4430),
   vec3f( 0.3371, 0.5679,-0.0057), vec3f(-0.6999,-0.0451,-0.0019),
   vec3f( 0.0689,-0.1598,-0.8547), vec3f( 0.0560, 0.0069,-0.1843),
@@ -777,40 +775,51 @@ fn fs_main(
   let depth = textureLoad(depthTexture, vec2i(fragCoord.xy), 0);
   let normal = textureLoad(normalTexture, vec2i(fragCoord.xy), 0).xyz;
 
-  // 如果是背景，直接返回
+  // 如果是背景（深度为最大值1.0），直接返回无遮蔽
   if (depth >= 1.0) {
     return vec4f(1.0);
   }
 
-  // 重建世界坐标
-  let clipPos = vec4f(uv * 2.0 - 1.0, depth, 1.0);
-  let viewPos = (uniforms.projection * clipPos).xyz;
+  // ===== 重建观察空间坐标 =====
+  // 屏幕uv + 深度 → NDC坐标（z 要从 [0,1] 还原回 [-1,1]）
+  let ndc = vec3f(uv * 2.0 - 1.0, depth * 2.0 - 1.0);
+  // NDC → 观察空间：必须用【逆投影矩阵】！
+  // 用 projection 正着乘是最常见的错误——那是在"去程"，现在是"回程"
+  let viewPosH = uniforms.invProjection * vec4f(ndc, 1.0);
+  let viewPos = viewPosH.xyz / viewPosH.w;  // 齐次除法，别忘除 w
 
-  // 获取噪声向量（用于随机旋转采样核）
-  let noise = textureLoad(noiseTexture, vec2i(fragCoord.xy) % 4, 0).xy;
+  // 获取随机噪声向量（xyz都是分量，用于旋转采样核、消除条纹状伪影）
+  let randomVec = textureLoad(noiseTexture, vec2i(fragCoord.xy) % 4, 0).xyz;
 
   // 构建TBN矩阵（将采样核从切线空间变换到观察空间）
-  let tangent = normalize(noise - normal * dot(noise, normal));
+  let tangent = normalize(randomVec - normal * dot(randomVec, normal));
   let bitangent = cross(normal, tangent);
   let TBN = mat3x3f(tangent, bitangent, normal);
 
   // 计算遮蔽
   var occlusion = 0.0;
-  for (var i = 0u; i < uniforms.kernelSize; i++) {
-    // 将采样点从切线空间变换到观察空间
-    let samplePos = TBN * SAMPLES[i];
-    samplePos = viewPos + samplePos * uniforms.sampleRadius;
+  for (var i = 0u; i &lt; uniforms.kernelSize; i++) {
+    // 采样点 = 当前位置 + 半径 × 采样方向（直接一次算完，let 就够了）
+    let samplePos = viewPos + (TBN * SAMPLES[i]) * uniforms.sampleRadius;
 
-    // 将采样点投影到屏幕空间
-    let offset = uniforms.projection * vec4f(samplePos, 1.0);
-    let sampleUV = (offset.xy / offset.w) * 0.5 + 0.5;
+    // 采样点从观察空间投影回屏幕空间
+    let clipPos = uniforms.projection * vec4f(samplePos, 1.0);
+    let sampleNDC = clipPos.xyz / clipPos.w;
+    let sampleUV = sampleNDC.xy * 0.5 + 0.5;
+    // 采样点的归一化深度（NDC的z从 [-1,1] 映射到 [0,1]，与深度纹理同一空间）
+    let sampleDepthN = sampleNDC.z * 0.5 + 0.5;
 
-    // 获取采样点的深度
-    let sampleDepth = textureLoad(depthTexture, vec2i(sampleUV * vec2f(textureDimensions(depthTexture))), 0);
+    // 读取采样点位置上"实际几何"的深度
+    let sceneDepth = textureLoad(depthTexture, vec2i(sampleUV * vec2f(textureDimensions(depthTexture))), 0);
 
-    // 比较深度，判断是否被遮挡
-    let rangeCheck = smoothstep(0.0, 1.0, uniforms.sampleRadius / abs(viewPos.z - sampleDepth));
-    occlusion += select(0.0, 1.0, sampleDepth >= samplePos.z + uniforms.bias) * rangeCheck;
+    // 遮挡判断：采样点比实际几何更远（藏在表面后面）→ 被遮挡
+    // 注意：sampleDepthN 和 sceneDepth 都是 [0,1] 归一化深度，同一空间才能比较
+    if (sampleDepthN > sceneDepth + uniforms.bias) {
+      // rangeCheck：远处墙面不该给近处像素"隔空遮蔽"——
+      // 距离超过采样半径时，遮蔽贡献平滑衰减到0（教学简化版）
+      let rangeCheck = smoothstep(0.0, 1.0, uniforms.sampleRadius / abs(viewPos.z - samplePos.z));
+      occlusion += rangeCheck;
+    }
   }
 
   occlusion = 1.0 - (occlusion / f32(uniforms.kernelSize));

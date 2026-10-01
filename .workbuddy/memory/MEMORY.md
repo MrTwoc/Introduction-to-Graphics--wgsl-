@@ -172,3 +172,52 @@
 - **教学效果提升**：互动性增强、趣味性提高、学习曲线加速
 - **技术指标**：参数调节<16ms（60fps）、支持Chrome 113+、复杂场景30fps+
 - **适用场景**：仅桌面端使用，不需要移动端和平板端适配
+
+---
+
+## Shader Playground 组件（2026-10-01 落地）
+
+**状态**：已实现并接入第20-25章（`interactive-demo-design.md` 中"着色器编辑器"构想的部分落地）。
+
+**文件**：
+- `js/shader-playground.js` —— 组件主体（约620行）+ 6 个章节预设
+- `styles/playground.css` —— 组件样式（深色主题）
+
+**用法**：页面放 `<div class="pg-container" data-pg="预设名"></div>`，
+引入 `styles/playground.css` + `js/shader-playground.js`（脚本自动扫描挂载）。
+
+**预设对照**：
+| 章节 | data-pg | 模式 |
+|------|---------|------|
+| 20 | `type-system` | render |
+| 21 | `vertex-interpolation` | render |
+| 22 | `fragment-sampling` | render |
+| 23 | `compute-workgroup` | compute |
+| 24 | `buffer-uniform` | render |
+| 25 | `debug-shader` | render（故意留错） |
+
+**编辑器技术要点**：
+- uniform 布局：`vec2f resolution + f32 time + f32 param1 + f32 param2 + f32 pad` = 24 字节
+- 编译错误行号需减去自动拼接的 header 行数，才能对应到用户看到的行号
+- compute 模式：512×512 输出缓冲区（4MB），dispatch 64×64 工作组（workgroup_size 8×8）
+- WebGPU 不可用时显示降级提示而非崩溃
+
+**配套验证工具（`.workbuddy/`）**：
+- `pg-cdp-check.js <绝对路径> [等待ms]` —— CDP 驱动无头 Chrome 读取页面状态
+- `pg-all-presets.html` —— 六预设一次性回归页
+- 启动参数：`--headless=new --enable-unsafe-webgpu --use-webgpu-adapter=swiftshader`
+- ⚠️ 必须真实时间等待：`--virtual-time-budget` 下 WebGPU 异步初始化不会推进
+
+## WGSL 语法红线（写课程代码时必须遵守）
+
+1. **模块作用域只能用 `const`** —— `let` / `var` 写在这里会报 `module-scope 'let' is invalid`
+2. **函数返回类型可选**（不是必须）——省略即无返回值，不要用 void
+3. **没有 string 类型** —— 文字信息用数字编号代替
+4. **没有 `let` 重赋值** —— 需要改值就用 `var`
+5. 深度纹理类型是 `texture_depth_2d`，不带 `<f32>` 参数
+6. 内置变量名固定为下划线形式：`workgroup_id`、`local_invocation_id`、`global_invocation_id`
+
+## 修复记录（2026-10-01）
+
+详见项目根目录 `修复清单-2026-10-01.md`。
+P0 五项全部完成（含 9 类连带发现的问题），P1 两项待用户决策（ch30 重定位、练习参考答案）。

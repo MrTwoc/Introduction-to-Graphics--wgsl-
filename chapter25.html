@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第25章：着色器调试与性能分析 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/playground.css">
 <style>
   /* ===== 页面整体样式 ===== */
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -294,38 +295,38 @@ let a: i32 = 1.0;      // 错误：不能直接将f32赋值给i32
 let a: i32 = i32(1.0); // 正确：使用类型转换
 
 // 错误6：函数参数类型不匹配
-fn 计算(a: f32, b: f32) -> f32 { return a + b; }
-let 结果 = 计算(1, 2);  // 错误：1和2是整数，不是f32
-let 结果 = 计算(1.0, 2.0);  // 正确：1.0和2.0是f32</code></pre>
+fn compute(a: f32, b: f32) -> f32 { return a + b; }
+let result1 = compute(1, 2);      // 错误：1和2是整数，不是f32
+let result2 = compute(1.0, 2.0);  // 正确：1.0和2.0是f32</code></pre>
 
 <h3>C2：调试技巧</h3>
 
 <pre><code>// 技巧1：使用输出颜色调试
 @fragment
-fn fragmentMain() -> @location(0) vec4&lt;f32&gt; {
+fn fragmentMain() -> @location(0) vec4f {
     // 调试：把变量值映射到颜色
-    let debugColor = vec4&lt;f32&gt;(
-        f32(变量1) / 255.0,  // 红色通道
-        f32(变量2) / 255.0,  // 绿色通道
-        f32(变量3) / 255.0,  // 蓝色通道
+    let debugColor = vec4f(
+        f32(var1) / 255.0,  // 红色通道
+        f32(var2) / 255.0,  // 绿色通道
+        f32(var3) / 255.0,  // 蓝色通道
         1.0
     );
     return debugColor;
 }
 
 // 技巧2：使用深度测试调试
-let depth = 输入.位置.z / 输入.位置.w;
-return vec4&lt;f32&gt;(depth, depth, depth, 1.0);
+let depth = input.position.z / input.position.w;
+return vec4f(depth, depth, depth, 1.0);
 
 // 技巧3：使用法线调试
-return vec4&lt;f32&gt;(输入.法线 * 0.5 + 0.5, 1.0);
+return vec4f(input.normal * 0.5 + 0.5, 1.0);
 
 // 技巧4：使用UV坐标调试
-return vec4&lt;f32&gt;(输入.UV, 0.0, 1.0);
+return vec4f(input.uv, 0.0, 1.0);
 
 // 技巧5：使用光照调试
-let 光照 = dot(输入.法线, vec3&lt;f32&gt;(0.0, 1.0, 0.0));
-return vec4&lt;f32&gt;(光照, 光照, 光照, 1.0);</code></pre>
+let lighting = dot(input.normal, vec3f(0.0, 1.0, 0.0));
+return vec4f(lighting, lighting, lighting, 1.0);</code></pre>
 
 <h3>C3：浏览器开发者工具</h3>
 
@@ -414,6 +415,20 @@ console.log("纹理内存:", texture.width * texture.height * 4, "字节");</cod
 
 <hr>
 
+<!-- ========== 模块C+：实时练习台 ========== -->
+<h2>🎮 实时练习台</h2>
+
+<p>这一章教你"代码编译不过时怎么办"。下面这段代码<strong>故意留了一个错误</strong>，你先点一次"运行"，看看状态栏给出的报错信息，再把它修好。</p>
+
+<div class="pg-container" data-pg="debug-shader"></div>
+
+<div class="tip-box">
+<p><strong>💡 动手试试：</strong>试试看：报错会告诉你在第几行。找到那处 <code>vec3f</code> 和 <code>vec4f</code> 混着算的地方，改成同类型即可。</p>
+<p>需要浏览器支持 WebGPU（Chrome 113+ / Edge 113+）。编译出错时，错误信息和行号会显示在练习台底部。</p>
+</div>
+
+<hr>
+
 <!-- ========== 模块D：动手改代码 ========== -->
 <h2>✏️ 动手改代码</h2>
 
@@ -421,35 +436,38 @@ console.log("纹理内存:", texture.width * texture.height * 4, "字节");</cod
 <h3>练习1：修复一个有错误的着色器</h3>
 <p><strong>任务：</strong>修复以下着色器代码中的错误。</p>
 <pre><code>// 你的代码：
-// 找出并修复以下代码中的错误
+// 找出并修复以下代码中的两处错误
 
-struct 顶点输入 {
-    @location(0) 位置: vec3&lt;f32&gt;,
-    @location(1) 颜色: vec3&lt;f32&gt;,
+struct VertexInput {
+    @location(0) position: vec3f,
+    @location(1) color: vec3f,
 }
 
-struct 顶点输出 {
-    @builtin(position) 位置: vec4&lt;f32&gt;,
-    @location(0) 颜色: vec3&lt;f32&gt;,
+struct VertexOutput {
+    @builtin(position) position: vec4f,
+    @location(0) color: vec3f,
 }
 
 @vertex
-fn vertexMain(输入: 顶点输入) -> 顶点输出 {
-    var 输出: 顶点输出;
-    输出.位置 = vec4&lt;f32&gt;(输入.位置, 1.0);
-    输出.颜色 = 输入.颜色;
-    return 输出;
+fn vertexMain(input: VertexInput) -> VertexOutput {
+    var output: VertexOutput;
+    // 错误在这里附近
+    output.color = input.color;
+    return output;
+}
+
+struct FragmentInput {
+    @location(0) color: vec4f,   // 和上面 VertexOutput 的 color 对不上？
 }
 
 @fragment
-fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
-    // 错误：这里有问题
-    return vec4&lt;f32&gt;(输入.颜色, 1.0);
+fn fragmentMain(input: FragmentInput) -> @location(0) vec4f {
+    return input.color;
 }
 
 // 提示：
-// 1. 检查类型是否匹配
-// 2. 检查变量是否初始化
+// 1. 检查类型是否匹配（顶点输出的 location(0) 是 vec3f）
+// 2. 检查变量是否初始化（WGSL 的 var 必须赋值后才能返回）
 // 3. 检查函数参数是否正确</code></pre>
 <p><strong>预期结果：</strong>能够找出并修复着色器代码中的错误。</p>
 </div>
@@ -461,15 +479,15 @@ fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
 // 优化以下着色器代码
 
 @fragment
-fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
+fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
     // 性能较差的代码
-    var 颜色 = vec4&lt;f32&gt;(0.0, 0.0, 0.0, 1.0);
+    var color = vec4f(0.0, 0.0, 0.0, 1.0);
     
     for (var i = 0; i &lt; 1000; i++) {
-        颜色 += vec4&lt;f32&gt;(0.001, 0.001, 0.001, 0.0);
+        color += vec4f(0.001, 0.001, 0.001, 0.0);
     }
     
-    return 颜色;
+    return color;
 }
 
 // 提示：
@@ -662,6 +680,7 @@ window.addEventListener("scroll", function() {
 });
 </script>
 
+<script src="js/shader-playground.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

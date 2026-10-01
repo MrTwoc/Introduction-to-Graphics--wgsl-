@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第22章：片元着色器深入——采样与混合 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/playground.css">
 <style>
   /* ===== 页面整体样式 ===== */
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -282,32 +283,32 @@
 
 <pre><code>// 纹理类型
 @group(0) @binding(0)
-var 我的纹理: texture_2d&lt;f32&gt;;        // 2D纹理
+var myTexture: texture_2d&lt;f32&gt;;        // 2D纹理
 @group(0) @binding(1)
-var 立方体纹理: texture_cube&lt;f32&gt;;    // 立方体纹理
+var cubeTexture: texture_cube&lt;f32&gt;;    // 立方体纹理
 @group(0) @binding(2)
-var 深度纹理: texture_depth_2d&lt;f32&gt;;  // 深度纹理
+var depthTexture: texture_depth_2d;    // 深度纹理（注意：深度纹理不写 &lt;f32&gt;）
 
 // 采样器类型
 @group(0) @binding(3)
-var 我的采样器: sampler;              // 普通采样器
+var mySampler: sampler;              // 普通采样器
 @group(0) @binding(4)
-var 比较采样器: sampler_comparison;   // 比较采样器
+var compareSampler: sampler_comparison;   // 比较采样器（配合深度纹理）
 
 // 采样函数
-let 颜色 = textureSample(我的纹理, 我的采样器, UV坐标);
-let 颜色 = textureLoad(我的纹理, 像素坐标, 0);  // 直接加载
-let 深度 = textureSampleCompare(深度纹理, 比较采样器, UV坐标, 比较值);</code></pre>
+let color = textureSample(myTexture, mySampler, uv);
+let color2 = textureLoad(myTexture, pixelCoord, 0);  // 直接加载（不做过滤）
+let depth = textureSampleCompare(depthTexture, compareSampler, uv, compareValue);</code></pre>
 
 <h3>C2：纹理过滤详解</h3>
 
 <pre><code>// 创建采样器时指定过滤方式
-let 采样器描述 = {
-    mag_filter: "linear",    // 放大时：双线性过滤
-    min_filter: "linear",    // 缩小时：双线性过滤
-    mipmap_filter: "linear", // Mipmap：双线性过滤
-    address_mode_u: "repeat", // U方向：重复
-    address_mode_v: "repeat", // V方向：重复
+let samplerDescriptor = {
+    magFilter: "linear",     // 放大时：双线性过滤
+    minFilter: "linear",     // 缩小时：双线性过滤
+    mipmapFilter: "linear",  // Mipmap：双线性过滤
+    addressModeU: "repeat",  // U方向：重复
+    addressModeV: "repeat",  // V方向：重复
 };
 
 // 过滤模式对比：
@@ -317,24 +318,24 @@ let 采样器描述 = {
 
 <h3>C3：颜色混合详解</h3>
 
-<pre><code>// 混合公式
-let 最终颜色 = 源颜色 * 源因子 + 目标颜色 * 目标因子;
+<pre><code>// 混合公式（GPU自动执行，不需要你写）
+// 最终颜色 = 源颜色 × 源因子 + 目标颜色 × 目标因子
 
-// 常见混合模式
+// 常见混合模式（在JS端配置GPUBlendState时使用）
 // 1. Alpha混合（透明度）
-let 源因子 = "src_alpha";       // 源颜色的Alpha
-let 目标因子 = "one_minus_src_alpha";  // 1 - 源颜色的Alpha
+let srcFactorAlpha = "src-alpha";            // 源颜色的Alpha
+let dstFactorAlpha = "one-minus-src-alpha";  // 1 - 源颜色的Alpha
 
 // 2. 加法混合（发光效果）
-let 源因子 = "one";
-let 目标因子 = "one";
+let srcFactorAdd = "one";
+let dstFactorAdd = "one";
 
 // 3. 乘法混合（阴影）
-let 源因子 = "zero";
-let 目标因子 = "src_color";
+let srcFactorMul = "zero";
+let dstFactorMul = "src";   // 源颜色
 
-// 混合配置示例
-let 混合状态 = {
+// 完整的混合状态配置（JS端）
+let blendState = {
     color: {
         srcFactor: "src-alpha",
         dstFactor: "one-minus-src-alpha",
@@ -349,28 +350,42 @@ let 混合状态 = {
 
 <h3>C4：多渲染目标详解</h3>
 
-<pre><code>// 片元着色器输出到多个纹理
-struct 片元输出 {
-    @location(0) 颜色: vec4&lt;f32&gt;,      // 颜色纹理
-    @location(1) 法线: vec4&lt;f32&gt;,      // 法线纹理
-    @location(2) 位置: vec4&lt;f32&gt;,      // 位置纹理
-    @location(3) 深度: f32,            // 深度纹理
+<pre><code>// 片元着色器输出到多个纹理（MRT：Multiple Render Targets）
+struct FragmentOutput {
+    @location(0) color: vec4f,      // 颜色纹理
+    @location(1) normal: vec4f,     // 法线纹理
+    @location(2) worldPos: vec4f,   // 位置纹理
+    @location(3) depth: f32,        // 深度纹理
 }
 
 @fragment
-fn fragmentMain(输入: 顶点输出) -> 片元输出 {
-    var 输出: 片元输出;
-    输出.颜色 = vec4&lt;f32&gt;(1.0, 0.0, 0.0, 1.0);
-    输出.法线 = vec4&lt;f32&gt;(输入.法线, 1.0);
-    输出.位置 = vec4&lt;f32&gt;(输入.世界位置, 1.0);
-    输出.深度 = 输入.位置.z;
-    return 输出;
+fn fragmentMain(input: VertexOutput) -> FragmentOutput {
+    var output: FragmentOutput;
+    output.color = vec4f(1.0, 0.0, 0.0, 1.0);
+    output.normal = vec4f(input.normal, 1.0);
+    output.worldPos = vec4f(input.worldPos, 1.0);
+    output.depth = input.position.z;
+    return output;
 }
 
 // 多渲染目标的好处：
 // 1. 延迟渲染的基础
 // 2. 后处理效果
 // 3. 减少Draw Call</code></pre>
+
+<hr>
+
+<!-- ========== 模块C+：实时练习台 ========== -->
+<h2>🎮 实时练习台</h2>
+
+<p>这一章讲片元着色器怎么"问纹理要颜色"。下面用算出来的棋盘格代替真实纹理——因为采样的本质就是"用坐标去查颜色"，算出来的和纹理采出来的是一回事。</p>
+
+<div class="pg-container" data-pg="fragment-sampling"></div>
+
+<div class="tip-box">
+<p><strong>💡 动手试试：</strong>试试看：把"远近缩放"调小（相当于把贴图放大），格子边缘会变得模糊、出现锯齿——这正是纹理过滤要解决的问题。</p>
+<p>需要浏览器支持 WebGPU（Chrome 113+ / Edge 113+）。编译出错时，错误信息和行号会显示在练习台底部。</p>
+</div>
 
 <hr>
 
@@ -437,7 +452,7 @@ fn fragmentMain(输入: 顶点输出) -> 片元输出 {
 // 3. 压缩和解压需要时间</code></pre>
 
 <div class="tip-box">
-<p><strong>性能验证：</strong>在浏览器开发者工具（F12）的 Console 中，使用 <code>console.log(纹理内存占用)</code> 查看纹理数据的内存占用，对比压缩前后的差异。</p>
+<p><strong>性能验证：</strong>创建纹理后，在浏览器开发者工具（F12）的 Console 中打印 <code>console.log(texture.width, texture.height, texture.mipLevelCount)</code>，可以确认纹理尺寸和 Mipmap 级数；再对比同一张 1024×1024 纹理在开启/关闭 Mipmap 时远处的采样结果差异。</p>
 </div>
 
 <hr>
@@ -455,12 +470,12 @@ fn fragmentMain(输入: 顶点输出) -> 片元输出 {
 </ol>
 
 <pre><code>// 解决方案：使用双线性过滤和Mipmap
-let 采样器描述 = {
-    mag_filter: "linear",    // 放大时：双线性过滤
-    min_filter: "linear",    // 缩小时：双线性过滤
-    mipmap_filter: "linear", // Mipmap：双线性过滤
-    address_mode_u: "repeat",
-    address_mode_v: "repeat",
+let samplerDescriptor = {
+    magFilter: "linear",     // 放大时：双线性过滤
+    minFilter: "linear",     // 缩小时：双线性过滤
+    mipmapFilter: "linear",  // Mipmap：双线性过滤
+    addressModeU: "repeat",
+    addressModeV: "repeat",
 };</code></pre>
 
 <h3>卡壳点 2："如何实现半透明效果？"</h3>
@@ -473,7 +488,7 @@ let 采样器描述 = {
 </ol>
 
 <pre><code>// Alpha混合配置
-let 混合状态 = {
+let blendState = {
     color: {
         srcFactor: "src-alpha",
         dstFactor: "one-minus-src-alpha",
@@ -488,15 +503,15 @@ let 混合状态 = {
 
 // Alpha Test（在片元着色器中）
 @fragment
-fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
-    let 颜色 = textureSample(纹理, 采样器, 输入.UV);
+fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+    let color = textureSample(myTexture, mySampler, input.uv);
     
-    // 丢弃透明度低于0.5的像素
-    if (颜色.a &lt; 0.5) {
+    // 丢弃透明度低于0.5的像素（树叶、草丛等"镂空"效果）
+    if (color.a &lt; 0.5) {
         discard;
     }
     
-    return 颜色;
+    return color;
 }</code></pre>
 
 <h3>卡壳点 3："什么是Mipmap？"</h3>
@@ -516,9 +531,9 @@ fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
 // 3. 减少内存带宽
 
 // 创建Mipmap
-let 纹理描述 = {
+let textureDescriptor = {
     size: [1024, 1024],
-    mipLevelCount: 10,  // 10级Mipmap
+    mipLevelCount: 10,  // 10级Mipmap（1024 → 1）
     format: "rgba8unorm",
     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
 };</code></pre>
@@ -560,6 +575,7 @@ window.addEventListener("scroll", function() {
 });
 </script>
 
+<script src="js/shader-playground.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第20章：WGSL类型系统与语法进阶 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/playground.css">
 <style>
   /* ===== 页面整体样式 ===== */
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -253,10 +254,11 @@
 </div>
 
 <pre><code>// 标量类型就像单独的数字
-let 整数: i32 = 42;           // 有符号整数，可以是负数
-let 正整数: u32 = 42u;        // 无符号整数，只能是0或正数
-let 小数: f32 = 3.14;         // 浮点数，可以有小数
-let 布尔: bool = true;        // 布尔值，只有true或false
+// （下面这些代码写在函数体内——模块作用域只能写 const）
+let integer: i32 = 42;        // 有符号整数，可以是负数
+let unsigned: u32 = 42u;      // 无符号整数，只能是0或正数
+let float: f32 = 3.14;        // 浮点数，可以有小数
+let flag: bool = true;        // 布尔值，只有true或false
 
 // 注意：u32类型的数字后面要加'u'，表示"unsigned"（无符号）
 // f32类型的数字可以有小数点
@@ -283,20 +285,20 @@ let 布尔: bool = true;        // 布尔值，只有true或false
 </ul>
 </div>
 
-<pre><code>// 向量就像坐标
-let 二维点: vec2&lt;f32&gt; = vec2&lt;f32&gt;(1.0, 2.0);  // (x, y)
-let 三维点: vec3&lt;f32&gt; = vec3&lt;f32&gt;(1.0, 2.0, 3.0);  // (x, y, z)
-let 四维点: vec4&lt;f32&gt; = vec4&lt;f32&gt;(1.0, 2.0, 3.0, 1.0);  // (x, y, z, w)
+<pre><code>// 向量就像坐标（同样写在函数体内）
+let point2d: vec2f = vec2f(1.0, 2.0);          // (x, y)
+let point3d: vec3f = vec3f(1.0, 2.0, 3.0);     // (x, y, z)
+let point4d: vec4f = vec4f(1.0, 2.0, 3.0, 1.0); // (x, y, z, w)
 
 // 访问向量的分量
-let x = 三维点.x;  // 1.0
-let y = 三维点.y;  // 2.0
-let z = 三维点.z;  // 3.0
+let x = point3d.x;  // 1.0
+let y = point3d.y;  // 2.0
+let z = point3d.z;  // 3.0
 
 // 也可以用 swizzle（重新排列分量）
-let xy = 三维点.xy;  // vec2&lt;f32&gt;(1.0, 2.0)
-let yzx = 三维点.yzx;  // vec3&lt;f32&gt;(2.0, 3.0, 1.0)
-let xxx = 三维点.xxx;  // vec3&lt;f32&gt;(1.0, 1.0, 1.0)</code></pre>
+let xy = point3d.xy;    // vec2f(1.0, 2.0)
+let yzx = point3d.yzx;  // vec3f(2.0, 3.0, 1.0)
+let xxx = point3d.xxx;  // vec3f(1.0, 1.0, 1.0)</code></pre>
 
 <h3>B3：矩阵类型——数字排成方阵</h3>
 
@@ -316,8 +318,9 @@ let xxx = 三维点.xxx;  // vec3&lt;f32&gt;(1.0, 1.0, 1.0)</code></pre>
 <p>矩阵就是这个"神奇箱子"——它包含了旋转、缩放、移动的所有信息。</p>
 </div>
 
-<pre><code>// 矩阵就像旋转打包盒
-let 旋转矩阵: mat4x4&lt;f32&gt; = mat4x4&lt;f32&gt;(
+<pre><code>// 矩阵就像旋转打包盒（这里是个"什么都不变"的单位矩阵）
+// （同样写在函数体内）
+let rotationMatrix: mat4x4f = mat4x4f(
     1.0, 0.0, 0.0, 0.0,  // 第一列
     0.0, 1.0, 0.0, 0.0,  // 第二列
     0.0, 0.0, 1.0, 0.0,  // 第三列
@@ -325,8 +328,8 @@ let 旋转矩阵: mat4x4&lt;f32&gt; = mat4x4&lt;f32&gt;(
 );
 
 // 使用矩阵变换坐标
-let 原始坐标 = vec4&lt;f32&gt;(1.0, 2.0, 3.0, 1.0);
-let 新坐标 = 旋转矩阵 * 原始坐标;  // GPU自动计算
+let originalPos = vec4f(1.0, 2.0, 3.0, 1.0);
+let newPos = rotationMatrix * originalPos;  // GPU自动计算
 
 // 注意：矩阵的列是竖着排列的，不是横着
 // 第一列：1.0, 0.0, 0.0, 0.0
@@ -353,23 +356,23 @@ let 新坐标 = 旋转矩阵 * 原始坐标;  // GPU自动计算
 </ul>
 </div>
 
-<pre><code>// 固定长度数组
-let 方块数组: array&lt;u32, 16&gt; = array&lt;u32, 16&gt;(
+<pre><code>// 固定长度数组（写在函数体内；想在模块作用域定义常量数组用 const）
+let blockArray: array&lt;u32, 16&gt; = array&lt;u32, 16&gt;(
     0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u,
     8u, 9u, 10u, 11u, 12u, 13u, 14u, 15u
 );
 
 // 访问数组元素
-let 第一个方块 = 方块数组[0];  // 0u
-let 第五个方块 = 方块数组[4];  // 4u
+let firstBlock = blockArray[0];  // 0u
+let fifthBlock = blockArray[4];  // 4u
 
 // 注意：索引从0开始，不是从1开始！
-// 方块数组[0] 是第一个元素
-// 方块数组[4] 是第五个元素
+// blockArray[0] 是第一个元素
+// blockArray[4] 是第五个元素
 
 // 运行时长度数组（需要绑定到缓冲区）
 @group(0) @binding(0)
-var&lt;storage, read_write&gt; 动态数组: array&lt;u32&gt;;
+var&lt;storage, read_write&gt; dynamicArray: array&lt;u32&gt;;
 
 // 动态数组的长度在运行时确定，不是编译时</code></pre>
 
@@ -389,35 +392,35 @@ var&lt;storage, read_write&gt; 动态数组: array&lt;u32&gt;;
 <div class="analogy-box">
 <p><strong>类比2：结构体就像"游戏角色属性"</strong></p>
 <p>想象你在《我的世界》里创建一个角色：</p>
-<pre><code>struct 角色 {
-    名字: string,        // 角色名字
-    生命值: u32,         // 生命值
-    位置: vec3&lt;f32&gt;,     // 位置坐标
-    颜色: vec4&lt;f32&gt;,     // 皮肤颜色
+<pre><code>struct Player {
+    nameId: u32,       // 角色名字的ID（WGSL没有字符串类型！用数字编号代替）
+    health: u32,       // 生命值
+    position: vec3f,   // 位置坐标
+    color: vec4f,      // 皮肤颜色
 }</code></pre>
 </div>
 
-<pre><code>// 定义结构体
-struct 方块数据 {
-    类型: u32,        // 方块类型（0=空气, 1=草, 2=土...）
-    坐标: vec3&lt;f32&gt;,  // 方块位置
-    颜色: vec4&lt;f32&gt;,  // 方块颜色
+<pre><code>// 定义结构体（struct 写在模块作用域）
+struct BlockData {
+    blockType: u32,   // 方块类型（0=空气, 1=草, 2=土...）
+    position: vec3f,  // 方块位置
+    color: vec4f,     // 方块颜色
 }
 
-// 使用结构体
-var 我的方块: 方块数据;
-我的方块.类型 = 1u;
-我的方块.坐标 = vec3&lt;f32&gt;(0.0, 64.0, 0.0);
-我的方块.颜色 = vec4&lt;f32&gt;(0.2, 0.8, 0.3, 1.0);
+// 使用结构体（写在函数体内：var 声明一个可修改的变量）
+var myBlock: BlockData;
+myBlock.blockType = 1u;
+myBlock.position = vec3f(0.0, 64.0, 0.0);
+myBlock.color = vec4f(0.2, 0.8, 0.3, 1.0);
 
 // 访问结构体字段
-let 方块类型 = 我的方块.类型;  // 1u
-let 方块位置 = 我的方块.坐标;  // vec3&lt;f32&gt;(0.0, 64.0, 0.0)
+let blockType = myBlock.blockType;    // 1u
+let blockPos = myBlock.position;      // vec3f(0.0, 64.0, 0.0)
 
 // 结构体可以嵌套
-struct 区块 {
-    位置: vec3&lt;f32&gt;,           // 区块位置
-    方块: array&lt;方块数据, 4096&gt;, // 区块内的所有方块
+struct Chunk {
+    position: vec3f,                  // 区块位置
+    blocks: array&lt;BlockData, 4096&gt;,   // 区块内的所有方块
 }</code></pre>
 
 <h3>B6：类型别名——给复杂类型起简短名字</h3>
@@ -426,22 +429,22 @@ struct 区块 {
 <p><strong>类比：类型别名就像"外号"</strong></p>
 <p>就像你可以给朋友起外号一样，你也可以给复杂类型起简短的名字：</p>
 <pre><code>// 原始类型（很长）
-var 位置: vec3&lt;f32&gt;;
+var position: vec3f;
 
 // 起个外号（简短）
-alias 位置类型 = vec3&lt;f32&gt;;
-var 位置: 位置类型;</code></pre>
+alias PositionType = vec3f;
+var position: PositionType;</code></pre>
 </div>
 
-<pre><code>// 类型别名
-alias 位置类型 = vec3&lt;f32&gt;;
-alias 颜色类型 = vec4&lt;f32&gt;;
-alias 矩阵类型 = mat4x4&lt;f32&gt;;
+<pre><code>// 类型别名（alias 可以写在模块作用域，它只是给类型起名字）
+alias PositionType = vec3f;
+alias ColorType = vec4f;
+alias MatrixType = mat4x4f;
 
 // 使用类型别名
-var 位置: 位置类型 = vec3&lt;f32&gt;(0.0, 0.0, 0.0);
-var 颜色: 颜色类型 = vec4&lt;f32&gt;(1.0, 0.0, 0.0, 1.0);
-var 矩阵: 矩阵类型 = mat4x4&lt;f32&gt;(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
+var position: PositionType = vec3f(0.0, 0.0, 0.0);
+var color: ColorType = vec4f(1.0, 0.0, 0.0, 1.0);
+var matrix: MatrixType = mat4x4f(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
 
 // 类型别名的好处：
 // 1. 代码更简洁
@@ -467,35 +470,35 @@ var 矩阵: 矩阵类型 = mat4x4&lt;f32&gt;(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 
 </div>
 
 <pre><code>// 函数定义
-fn 计算光照(
-    法线方向: vec3&lt;f32&gt;,    // 参数1
-    光线方向: vec3&lt;f32&gt;     // 参数2
-) -> f32 {                  // 返回类型
+fn calcLighting(
+    normal: vec3f,      // 参数1：法线方向
+    lightDir: vec3f     // 参数2：光线方向
+) -> f32 {              // 返回类型
     // 计算光照强度
-    let 点积结果 = dot(法线方向, 光线方向);
-    let 光照强度 = max(点积结果, 0.0);
-    return 光照强度;         // 返回结果
+    let dotResult = dot(normal, lightDir);
+    let intensity = max(dotResult, 0.0);
+    return intensity;   // 返回结果
 }
 
 // 调用函数
-let 光照 = 计算光照(
-    vec3&lt;f32&gt;(0.0, 1.0, 0.0),  // 向上的法线
-    vec3&lt;f32&gt;(0.5, 0.5, 0.5)   // 斜上方的光线
+let lighting = calcLighting(
+    vec3f(0.0, 1.0, 0.0),   // 向上的法线
+    vec3f(0.5, 0.5, 0.5)    // 斜上方的光线
 );
-// 光照 现在是一个 f32 类型的值
+// lighting 现在是一个 f32 类型的值
 
-// 函数可以没有返回值
-fn 打印信息(信息: string) {
-    // 只是执行操作，不返回任何东西
+// 函数可以没有返回值：省略 "-> 类型" 即可（WGSL 不用 void 占位）
+fn markDirty(flag: bool) {
+    // 只是执行操作，不返回结果
 }
 
 // 函数可以有多个参数
-fn 混合颜色(
-    颜色1: vec4&lt;f32&gt;,
-    颜色2: vec4&lt;f32&gt;,
-    混合比例: f32
-) -> vec4&lt;f32&gt; {
-    return mix(颜色1, 颜色2, 混合比例);
+fn blendColor(
+    color1: vec4f,
+    color2: vec4f,
+    ratio: f32
+) -> vec4f {
+    return mix(color1, color2, ratio);
 }</code></pre>
 
 <h3>C2：控制流——程序执行的顺序</h3>
@@ -511,46 +514,46 @@ fn 混合颜色(
 </div>
 
 <pre><code>// if/else 条件语句
-if (方块类型 == 1u) {
+if (blockType == 1u) {
     // 是草方块
-    颜色 = vec4&lt;f32&gt;(0.2, 0.8, 0.3, 1.0);
-} else if (方块类型 == 2u) {
+    color = vec4f(0.2, 0.8, 0.3, 1.0);
+} else if (blockType == 2u) {
     // 是土方块
-    颜色 = vec4&lt;f32&gt;(0.6, 0.4, 0.2, 1.0);
+    color = vec4f(0.6, 0.4, 0.2, 1.0);
 } else {
     // 其他方块
-    颜色 = vec4&lt;f32&gt;(0.5, 0.5, 0.5, 1.0);
+    color = vec4f(0.5, 0.5, 0.5, 1.0);
 }
 
 // for 循环
 for (var i = 0; i &lt; 16; i++) {
     // 处理每个方块
-    处理方块(i);
+    processBlock(i);
 }
 
 // for 循环的另一种写法（更清晰）
 for (var i: u32 = 0u; i &lt; 16u; i++) {
     // i 的类型是 u32
-    处理方块(i);
+    processBlock(i);
 }
 
 // switch 语句
-switch (方块类型) {
+switch (blockType) {
     case 0u: {
         // 空气
-        颜色 = vec4&lt;f32&gt;(0.0, 0.0, 0.0, 0.0);
+        color = vec4f(0.0, 0.0, 0.0, 0.0);
     }
     case 1u: {
         // 草
-        颜色 = vec4&lt;f32&gt;(0.2, 0.8, 0.3, 1.0);
+        color = vec4f(0.2, 0.8, 0.3, 1.0);
     }
     case 2u: {
         // 土
-        颜色 = vec4&lt;f32&gt;(0.6, 0.4, 0.2, 1.0);
+        color = vec4f(0.6, 0.4, 0.2, 1.0);
     }
     default: {
         // 其他
-        颜色 = vec4&lt;f32&gt;(0.5, 0.5, 0.5, 1.0);
+        color = vec4f(0.5, 0.5, 0.5, 1.0);
     }
 }
 
@@ -562,7 +565,7 @@ for (var i = 0; i &lt; 16; i++) {
     if (i == 10) {
         break;     // 跳出整个循环
     }
-    处理方块(i);
+    processBlock(i);
 }</code></pre>
 
 <h3>C3：存储类——变量的存储位置</h3>
@@ -578,10 +581,12 @@ for (var i = 0; i &lt; 16; i++) {
 </div>
 
 <pre><code>// 存储类
-var&lt;private&gt; 私有变量: f32;           // 每个线程私有
-var&lt;workgroup&gt; 共享变量: f32;         // 工作组内共享
-var&lt;storage, read_write&gt; 全局变量: f32; // 全局可读写
-var&lt;uniform&gt; 统一变量: f32;           // 全局只读
+var&lt;private&gt; privateVar: f32;                    // 每个线程私有
+var&lt;workgroup&gt; sharedVar: f32;                   // 工作组内共享
+@group(0) @binding(0)
+var&lt;storage, read_write&gt; storageVar: f32;       // 全局可读写
+@group(0) @binding(1)
+var&lt;uniform&gt; uniformVar: f32;                   // 全局只读
 
 // 不同存储类的特点：
 // 1. private：速度最快，但只能当前线程访问
@@ -591,12 +596,12 @@ var&lt;uniform&gt; 统一变量: f32;           // 全局只读
 
 // 使用示例
 @group(0) @binding(0)
-var&lt;uniform&gt; 变换矩阵: mat4x4&lt;f32&gt;;  // 所有顶点都读取同一个矩阵
+var&lt;uniform&gt; transformMatrix: mat4x4f;  // 所有顶点都读取同一个矩阵
 
 @group(0) @binding(1)
-var&lt;storage, read_write&gt; 粒子位置: array&lt;vec3&lt;f32&gt;&gt;;  // 粒子位置数组
+var&lt;storage, read_write&gt; particlePositions: array&lt;vec3f&gt;;  // 粒子位置数组
 
-var&lt;workgroup&gt; 临时数据: array&lt;f32, 256&gt;;  // 工作组内共享的临时数据</code></pre>
+var&lt;workgroup&gt; tempData: array&lt;f32, 256&gt;;  // 工作组内共享的临时数据</code></pre>
 
 <h3>C4：WGSL内置函数</h3>
 
@@ -612,36 +617,50 @@ var&lt;workgroup&gt; 临时数据: array&lt;f32, 256&gt;;  // 工作组内共享
 </div>
 
 <pre><code>// 数学函数
-let 绝对值 = abs(-5.0);  // 5.0
-let 正弦值 = sin(3.14);  // 约等于0
-let 余弦值 = cos(0.0);   // 1.0
-let 平方根 = sqrt(4.0);  // 2.0
-let 幂运算 = pow(2.0, 3.0);  // 8.0
+let absValue = abs(-5.0);       // 5.0
+let sinValue = sin(3.14);       // 约等于0
+let cosValue = cos(0.0);        // 1.0
+let sqrtValue = sqrt(4.0);      // 2.0
+let powValue = pow(2.0, 3.0);   // 8.0
 
 // 向量函数
-let 点积 = dot(
-    vec3&lt;f32&gt;(1.0, 0.0, 0.0),  // 向量1
-    vec3&lt;f32&gt;(0.0, 1.0, 0.0)   // 向量2
+let dotProduct = dot(
+    vec3f(1.0, 0.0, 0.0),  // 向量1
+    vec3f(0.0, 1.0, 0.0)   // 向量2
 );  // 0.0（垂直向量的点积为0）
 
-let 叉积 = cross(
-    vec3&lt;f32&gt;(1.0, 0.0, 0.0),  // 向量1
-    vec3&lt;f32&gt;(0.0, 1.0, 0.0)   // 向量2
-);  // vec3&lt;f32&gt;(0.0, 0.0, 1.0)（垂直于两个向量的新向量）
+let crossProduct = cross(
+    vec3f(1.0, 0.0, 0.0),  // 向量1
+    vec3f(0.0, 1.0, 0.0)   // 向量2
+);  // vec3f(0.0, 0.0, 1.0)（垂直于两个向量的新向量）
 
-let 归一化 = normalize(vec3&lt;f32&gt;(3.0, 4.0, 0.0));  // 长度为1的向量
-let 长度 = length(vec3&lt;f32&gt;(3.0, 4.0, 0.0));  // 5.0
+let normalized = normalize(vec3f(3.0, 4.0, 0.0));  // 长度为1的向量
+let len = length(vec3f(3.0, 4.0, 0.0));            // 5.0
 
 // 矩阵函数
-let 转置 = transpose(mat4x4&lt;f32&gt;(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0));
+let transposed = transpose(mat4x4f(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0));
 // 行列互换
 
 // 混合函数
-let 混合结果 = mix(
-    vec4&lt;f32&gt;(1.0, 0.0, 0.0, 1.0),  // 红色
-    vec4&lt;f32&gt;(0.0, 0.0, 1.0, 1.0),  // 蓝色
+let blended = mix(
+    vec4f(1.0, 0.0, 0.0, 1.0),  // 红色
+    vec4f(0.0, 0.0, 1.0, 1.0),  // 蓝色
     0.5  // 混合比例（0.5表示各取一半）
-);  // vec4&lt;f32&gt;(0.5, 0.0, 0.5, 1.0)（紫色）</code></pre>
+);  // vec4f(0.5, 0.0, 0.5, 1.0)（紫色）</code></pre>
+
+<hr>
+
+<!-- ========== 模块C+：实时练习台 ========== -->
+<h2>🎮 实时练习台</h2>
+
+<p>这一章讲的全是"数据长什么样"。下面这个练习台里，画面颜色由 <code>vec3f</code>、<code>u32</code>、<code>bool</code>、结构体和数组共同决定。</p>
+
+<div class="pg-container" data-pg="type-system"></div>
+
+<div class="tip-box">
+<p><strong>💡 动手试试：</strong>试试看：把 <code>info.shiny</code> 从 <code>true</code> 改成 <code>false</code>，或者把数组里的某个颜色换掉，点"运行"看看画面有什么变化。</p>
+<p>需要浏览器支持 WebGPU（Chrome 113+ / Edge 113+）。编译出错时，错误信息和行号会显示在练习台底部。</p>
+</div>
 
 <hr>
 
@@ -652,22 +671,22 @@ let 混合结果 = mix(
 <h3>练习1：创建一个包含玩家信息的结构体</h3>
 <p><strong>任务：</strong>创建一个结构体，包含玩家的名字、位置、生命值和颜色。</p>
 <pre><code>// 你的代码：
-struct 玩家信息 {
+struct PlayerInfo {
     // 在这里添加字段
-    // 1. 名字：string类型
-    // 2. 位置：vec3&lt;f32&gt;类型
+    // 1. 名字ID：u32类型（WGSL没有string类型，用数字编号代替！）
+    // 2. 位置：vec3f类型
     // 3. 生命值：u32类型
-    // 4. 颜色：vec4&lt;f32&gt;类型
+    // 4. 颜色：vec4f类型
 }
 
 // 创建一个玩家实例
-var 我的玩家: 玩家信息;
+var myPlayer: PlayerInfo;
 
 // 设置玩家属性
-// 我的玩家.名字 = "Steve";
-// 我的玩家.位置 = vec3&lt;f32&gt;(0.0, 64.0, 0.0);
-// 我的玩家.生命值 = 20u;
-// 我的玩家.颜色 = vec4&lt;f32&gt;(0.2, 0.8, 0.3, 1.0);</code></pre>
+// myPlayer.nameId = 1u;                  // 编号1代表"Steve"
+// myPlayer.position = vec3f(0.0, 64.0, 0.0);
+// myPlayer.health = 20u;
+// myPlayer.color = vec4f(0.2, 0.8, 0.3, 1.0);</code></pre>
 <p><strong>预期结果：</strong>能够创建一个玩家信息结构体，并设置所有属性。</p>
 </div>
 
@@ -675,17 +694,17 @@ var 我的玩家: 玩家信息;
 <h3>练习2：修改结构体字段的顺序</h3>
 <p><strong>任务：</strong>创建两个结构体，字段相同但顺序不同，观察内存占用变化。</p>
 <pre><code>// 结构体1：大字段在前
-struct 结构体1 {
-    位置: vec3&lt;f32&gt;,    // 12字节
-    颜色: vec4&lt;f32&gt;,    // 16字节
-    类型: u32,          // 4字节
+struct StructA {
+    position: vec3f,   // 12字节
+    color: vec4f,      // 16字节
+    blockType: u32,    // 4字节
 }
 
 // 结构体2：小字段在前
-struct 结构体2 {
-    类型: u32,          // 4字节
-    位置: vec3&lt;f32&gt;,    // 12字节
-    颜色: vec4&lt;f32&gt;,    // 16字节
+struct StructB {
+    blockType: u32,    // 4字节
+    position: vec3f,   // 12字节
+    color: vec4f,      // 16字节
 }
 
 // 思考：哪个结构体更省内存？为什么？</code></pre>
@@ -697,23 +716,23 @@ struct 结构体2 {
 <p><strong>任务：</strong>创建一个数组，存储10个方块类型，然后用循环遍历它。</p>
 <pre><code>// 你的代码：
 // 1. 创建一个数组，存储10个方块类型
-let 方块类型数组: array&lt;u32, 10&gt; = array&lt;u32, 10&gt;(
+let blockTypeArray: array&lt;u32, 10&gt; = array&lt;u32, 10&gt;(
     // 在这里填入10个方块类型（0=空气, 1=草, 2=土, 3=石）
 );
 
 // 2. 用for循环遍历数组
 for (var i: u32 = 0u; i &lt; 10u; i++) {
     // 读取每个方块类型
-    let 类型 = 方块类型数组[i];
+    let blockType = blockTypeArray[i];
     
     // 根据类型输出不同的信息
-    if (类型 == 0u) {
+    if (blockType == 0u) {
         // 空气
-    } else if (类型 == 1u) {
+    } else if (blockType == 1u) {
         // 草
-    } else if (类型 == 2u) {
+    } else if (blockType == 2u) {
         // 土
-    } else if (类型 == 3u) {
+    } else if (blockType == 3u) {
         // 石
     }
 }</code></pre>
@@ -736,33 +755,41 @@ for (var i: u32 = 0u; i &lt; 10u; i++) {
 </ul>
 </div>
 
-<pre><code>// 不好的写法：运行时计算
-let 方块数量 = 16 * 16 * 16;  // 每次运行都要计算
-let 纹理大小 = 1024 * 1024;   // 每次运行都要计算
+<pre><code>// 写在函数体内：let 是"每次执行到这里都算一遍"
+fn computeRatio() -> f32 {
+    let blockCount = 16 * 16 * 16;    // 运行时计算
+    let textureSize = 1024 * 1024;    // 运行时计算
+    return f32(blockCount) / f32(textureSize);
+}
 
-// 好的写法：编译时计算
-const 方块数量 = 16 * 16 * 16;  // 编译时就算好了，运行时直接使用
-const 纹理大小 = 1024 * 1024;   // 编译时就算好了，运行时直接使用
+// 写在模块作用域：const 是"编译时就算好"
+// （注意：模块作用域只能用 const，let 和 var 都放不到这里）
+const BLOCK_COUNT = 16 * 16 * 16;   // 编译时就固定了，运行时直接用
+const TEXTURE_SIZE = 1024 * 1024;   // 编译时就固定了，运行时直接用
 
 // 常量表达式的好处：
 // 1. 性能更好（不需要运行时计算）
 // 2. 代码更清晰（一眼就能看出值是多少）
 // 3. 更容易修改（只需要改一处）
 
-// 常量表达式可以用于：
-// 1. 数组大小
-const 数组大小 = 256;
-let 数组: array&lt;f32, 数组大小&gt;;
+// 常量表达式可以用于数组大小（数组长度必须是编译期常量）
+const ARRAY_SIZE = 256;
+var myArray: array&lt;f32, 256&gt;;
 
-// 2. 循环次数
-for (var i = 0; i &lt; 数组大小; i++) {
-    // ...
+// 也可以用于循环次数
+fn loopExample() {
+    for (var i = 0; i &lt; 256; i++) {
+        // ...
+    }
 }
 
-// 3. 条件判断
-const 最大生命值 = 20;
-if (生命值 > 最大生命值) {
-    生命值 = 最大生命值;
+// 或者用于条件判断
+fn clampHealth(health: u32) -> u32 {
+    const MAX_HEALTH = 20;
+    if (health > MAX_HEALTH) {
+        return MAX_HEALTH;
+    }
+    return health;
 }</code></pre>
 
 <div class="tip-box">
@@ -779,22 +806,22 @@ if (生命值 > 最大生命值) {
 <p><strong>会！</strong>GPU会按照字段顺序存储数据，但可能会插入"填充字节"来对齐。建议把大字段放在前面。</p>
 
 <pre><code>// 不好的写法：小字段在前
-struct 不好的结构体 {
-    类型: u32,        // 4字节
-    填充1: u32,       // 4字节（自动填充）
-    填充2: u32,       // 4字节（自动填充）
-    填充3: u32,       // 4字节（自动填充）
-    位置: vec3&lt;f32&gt;,  // 12字节
-    填充4: u32,       // 4字节（自动填充）
-    颜色: vec4&lt;f32&gt;,  // 16字节
+struct BadStruct {
+    blockType: u32,    // 4字节
+    padding1: u32,     // 4字节（自动填充）
+    padding2: u32,     // 4字节（自动填充）
+    padding3: u32,     // 4字节（自动填充）
+    position: vec3f,   // 12字节
+    padding4: u32,     // 4字节（自动填充）
+    color: vec4f,      // 16字节
 }
 // 总计：4 + 12 + 12 + 16 = 44字节（有12字节浪费）
 
 // 好的写法：大字段在前
-struct 好的结构体 {
-    颜色: vec4&lt;f32&gt;,  // 16字节
-    位置: vec3&lt;f32&gt;,  // 12字节
-    类型: u32,        // 4字节
+struct GoodStruct {
+    color: vec4f,      // 16字节
+    position: vec3f,   // 12字节
+    blockType: u32,    // 4字节
 }
 // 总计：16 + 12 + 4 = 32字节（没有浪费）</code></pre>
 
@@ -817,55 +844,56 @@ struct 好的结构体 {
 </ul>
 
 <pre><code>// 两种访问方式
-let 位置 = vec3&lt;f32&gt;(1.0, 2.0, 3.0);
+let position = vec3f(1.0, 2.0, 3.0);
 
 // 方式1：使用.swizzle
-let x = 位置.x;  // 1.0
-let y = 位置.y;  // 2.0
-let z = 位置.z;  // 3.0
-let xy = 位置.xy;  // vec2&lt;f32&gt;(1.0, 2.0)
+let x = position.x;    // 1.0
+let y = position.y;    // 2.0
+let z = position.z;    // 3.0
+let xy = position.xy;  // vec2f(1.0, 2.0)
 
 // 方式2：使用索引
-let x = 位置[0];  // 1.0
-let y = 位置[1];  // 2.0
-let z = 位置[2];  // 3.0
+let x2 = position[0];  // 1.0
+let y2 = position[1];  // 2.0
+let z2 = position[2];  // 3.0
 
 // 方式2的好处：可以用变量索引
-let 索引 = 1;
-let 值 = 位置[索引];  // 2.0</code></pre>
+let index = 1;
+let value = position[index];  // 2.0</code></pre>
 
 <h3>卡壳点 4："数组索引从0开始还是从1开始？"</h3>
 
 <p><strong>从0开始！</strong>这是编程的通用规则，WGSL也不例外。</p>
 
 <pre><code>// 数组索引从0开始
-let 数组: array&lt;u32, 5&gt; = array&lt;u32, 5&gt;(10, 20, 30, 40, 50);
+let numArray: array&lt;u32, 5&gt; = array&lt;u32, 5&gt;(10, 20, 30, 40, 50);
 
 // 访问数组元素
-let 第一个 = 数组[0];  // 10
-let 第二个 = 数组[1];  // 20
-let 第三个 = 数组[2];  // 30
-let 第四个 = 数组[3];  // 40
-let 第五个 = 数组[4];  // 50
+let first = numArray[0];    // 10
+let second = numArray[1];   // 20
+let third = numArray[2];    // 30
+let fourth = numArray[3];   // 40
+let fifth = numArray[4];    // 50
 
-// 注意：数组[5] 会出错！因为索引最大是4（5-1）</code></pre>
+// 注意：numArray[5] 会出错！因为索引最大是4（5-1）</code></pre>
 
 <h3>卡壳点 5："函数可以没有返回值吗？"</h3>
 
-<p><strong>可以！</strong>如果函数只是执行操作，不需要返回结果，可以省略返回类型。</p>
+<p><strong>可以！</strong>如果函数只是执行操作、不需要返回结果，可以省略 <code>-&gt; 返回类型</code>。注意：这和 C 语言用 <code>void</code> 占位不同，WGSL 是直接不写返回类型。</p>
 
 <pre><code>// 有返回值的函数
-fn 计算和(a: f32, b: f32) -> f32 {
+fn add(a: f32, b: f32) -> f32 {
     return a + b;
 }
 
-// 没有返回值的函数
-fn 打印信息(信息: string) {
+// 没有返回值的函数：省略 "-> 类型" 即可
+fn applyDamage(target: u32) {
     // 只是执行操作，不返回任何东西
+    // 注意：函数体内不能写 return 值，只能写 return;
 }
 
 // 调用没有返回值的函数
-打印信息("Hello, World!");</code></pre>
+applyDamage(3u);</code></pre>
 
 <hr>
 
@@ -908,6 +936,7 @@ window.addEventListener("scroll", function() {
 });
 </script>
 
+<script src="js/shader-playground.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

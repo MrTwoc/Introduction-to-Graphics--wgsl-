@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>pg-all-presets</title>
+<link rel="stylesheet" href="../styles/playground.css">
+</head>
+<body style="background:#09090b;color:#d4d4d8">
+<div id="host"></div>
+<script src="../js/shader-playground.js"></script>
+<script>
+(function () {
+  var keys = ['type-system', 'vertex-interpolation', 'fragment-sampling',
+              'compute-workgroup', 'buffer-uniform', 'debug-shader'];
+  var host = document.getElementById('host');
+  keys.forEach(function (k) {
+    var d = document.createElement('div');
+    d.className = 'pg-container';
+    d.setAttribute('data-pg', k);
+    host.appendChild(d);
+  });
+  window.ShaderPlayground.mount();
+
+  setTimeout(function () {
+    var report = keys.map(function (k) {
+      var node = document.querySelector('[data-pg="' + k + '"]');
+      var st = node.querySelector('.pg-status-text');
+      var ov = node.querySelector('.pg-overlay');
+      return {
+        preset: k,
+        status: st ? st.textContent.trim() : 'NO-STATUS',
+        cls: node.querySelector('.pg-status').className,
+        overlay: ov && ov.classList.contains('show')
+      };
+    });
+    var pre = document.createElement('pre');
+    pre.id = 'report';
+    pre.textContent = JSON.stringify(report, null, 1);
+    document.body.appendChild(pre);
+  }, 11000);
+})();
+</script>
+</body>
+</html>

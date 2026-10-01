@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第23章：计算着色器进阶——工作组与共享内存 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/playground.css">
 <style>
   /* ===== 页面整体样式 ===== */
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -240,8 +241,9 @@
 
 <div class="analogy-box">
 <p><strong>类比2：地址系统</strong></p>
-<pre><code>// 全局地址
-let 全局地址 = vec3&lt;u32&gt;(
+<pre><code>// 全局地址 = 工作组id × 工作组大小 + 组内线程id
+// （workgroup_id / workgroup_size / local_invocation_id 都是 WGSL 内置变量，名字固定）
+let globalId = vec3&lt;u32&gt;(
     workgroup_id.x * workgroup_size.x + local_invocation_id.x,
     workgroup_id.y * workgroup_size.y + local_invocation_id.y,
     workgroup_id.z * workgroup_size.z + local_invocation_id.z
@@ -262,19 +264,21 @@ let 全局地址 = vec3&lt;u32&gt;(
 
 <div class="analogy-box">
 <p><strong>类比2：内存访问模式</strong></p>
-<pre><code>// 合作加载数据到共享内存
-fn 合作加载(
-    全局数据: array&lt;f32&gt;,
-    共享数据: array&lt;f32, 256&gt;,
-    线程索引: u32
-) {
-    // 每个线程加载一部分数据
-    共享数据[线程索引] = 全局数据[全局索引];
+<pre><code>// 共享内存（模块级声明，工作组内所有线程共享）
+var&lt;workgroup&gt; sharedData: array&lt;f32, 256&gt;;
+
+// 合作加载数据到共享内存
+fn cooperativeLoad(
+    globalData: array&lt;f32, 256&gt;,
+    threadIndex: u32
+) {                                     // 省略返回类型 = 无返回值函数
+    // 每个线程只加载属于自己的那一份数据
+    sharedData[threadIndex] = globalData[threadIndex];
     
-    // 等待所有线程加载完成
+    // 等待所有线程加载完成（同步屏障）
     workgroupBarrier();
     
-    // 现在所有线程都可以安全访问共享数据
+    // 现在所有线程都可以安全访问共享数据了
 }</code></pre>
 </div>
 
@@ -288,14 +292,16 @@ fn 合作加载(
 <pre><code>// 同步屏障
 workgroupBarrier();
 
-// 存储类
-var&lt;private&gt; 私有变量: f32;           // 每个线程私有
-var&lt;workgroup&gt; 共享变量: f32;         // 工作组内共享
-var&lt;storage, read_write&gt; 全局变量: f32; // 全局可读写
-var&lt;uniform&gt; 统一变量: f32;           // 全局只读
+// 存储类（变量"住在哪里"）
+var&lt;private&gt; privateVar: f32;                     // 每个线程私有
+var&lt;workgroup&gt; sharedVar: f32;                    // 工作组内共享
+@group(0) @binding(0)
+var&lt;storage, read_write&gt; storageVar: f32;         // 全局可读写
+@group(0) @binding(1)
+var&lt;uniform&gt; uniformVar: f32;                     // 全局只读
 
 // 内存可见性
-// 使用 storageClass 修饰符确保其他线程能看到修改
+// 使用存储类修饰符确保数据放在正确的位置，配合 workgroupBarrier() 保证可见性
 
 // 同步屏障的作用：
 // 1. 确保所有线程都到达同一点
@@ -304,27 +310,31 @@ var&lt;uniform&gt; 统一变量: f32;           // 全局只读
 
 <h3>C2：共享内存详解</h3>
 
-<pre><code>// 声明共享内存
-var&lt;workgroup&gt; 共享数据: array&lt;f32, 256&gt;;
+<pre><code>// 声明共享内存（工作组内共享）
+var&lt;workgroup&gt; sharedData: array&lt;f32, 256&gt;;
 
-// 使用共享内存优化矩阵乘法
+// 输入/输出缓冲区（storage 存储类）
+@group(0) @binding(0) var&lt;storage, read&gt; inputBuffer: array&lt;f32&gt;;
+@group(0) @binding(1) var&lt;storage, read_write&gt; outputBuffer: array&lt;f32&gt;;
+
+// 使用共享内存优化计算
 @compute @workgroup_size(16, 16)
 fn matrixMultiply(
-    @builtin(global_invocation_id) global_id: vec3&lt;u32&gt;,
-    @builtin(local_invocation_id) local_id: vec3&lt;u32&gt;
-) {
+    @builtin(global_invocation_id) globalId: vec3&lt;u32&gt;,
+    @builtin(local_invocation_id) localId: vec3&lt;u32&gt;
+) {                                     // 入口点函数本来就不写返回类型
     // 1. 合作加载数据到共享内存
-    let 线程索引 = local_id.x + local_id.y * 16;
-    共享数据[线程索引] = 全局数据[全局索引];
+    let threadIndex = localId.x + localId.y * 16;
+    sharedData[threadIndex] = inputBuffer[globalId.x];
     
     // 2. 同步，确保所有数据加载完成
     workgroupBarrier();
     
-    // 3. 使用共享内存进行计算（比全局内存快100倍）
-    let 结果 = 计算(共享数据);
+    // 3. 使用共享内存进行计算（比全局内存快得多）
+    let result = sharedData[threadIndex] * 2.0;
     
     // 4. 写回全局内存
-    全局输出[全局索引] = 结果;
+    outputBuffer[globalId.x] = result;
 }
 
 // 共享内存的好处：
@@ -340,17 +350,17 @@ fn matrixMultiply(
 <h3>C3：原子操作详解</h3>
 
 <pre><code>// 原子变量
-var&lt;workgroup&gt; 原子计数器: atomic&lt;u32&gt;;
+var&lt;workgroup&gt; counter: atomic&lt;u32&gt;;
 
-// 原子操作
-let 旧值 = atomicLoad(&原子计数器);
-atomicStore(&原子计数器, 新值);
-let 新值 = atomicAdd(&原子计数器, 1);
-let 新值 = atomicMax(&原子计数器, 比较值);
-let 新值 = atomicMin(&原子计数器, 比较值);
+// 原子操作（每个函数都会返回操作前的旧值）
+let oldValue = atomicLoad(&amp;counter);
+atomicStore(&amp;counter, newValue);
+let afterAdd = atomicAdd(&amp;counter, 1u);
+let afterMax = atomicMax(&amp;counter, compareValue);
+let afterMin = atomicMin(&amp;counter, compareValue);
 
-// 原子比较交换
-let 成功 = atomicCompareExchangeWeak(&原子计数器, 期望值, 新值);
+// 原子比较交换（如果 counter 等于 expected 就写入 newValue）
+let success = atomicCompareExchangeWeak(&amp;counter, expected, newValue);
 
 // 原子操作的特点：
 // 1. 线程安全：多个线程可以同时操作
@@ -365,20 +375,34 @@ let 成功 = atomicCompareExchangeWeak(&原子计数器, 期望值, 新值);
 <h3>C4：工作组投票详解</h3>
 
 <pre><code>// 子组操作（需要WebGPU支持）
-let 所有线程都满足 = subgroupAll(条件);
-let 任意线程满足 = subgroupAny(条件);
-let 满足条件的数量 = subgroupBallot(条件);
+let allAgree = subgroupAll(condition);      // 组内是否全部满足
+let anyAgree = subgroupAny(condition);      // 组内是否有任意一个满足
+let ballotMask = subgroupBallot(condition); // 返回位掩码 vec4&lt;u32&gt;
 
 // 工作组投票（通过共享内存实现）
-var&lt;workgroup&gt; 投票结果: array&lt;bool, 256&gt;;
-投票结果[线程索引] = 条件;
+var&lt;workgroup&gt; votes: array&lt;bool, 256&gt;;
+votes[threadIndex] = condition;
 workgroupBarrier();
-// 统计投票结果
+// 统计投票结果（遍历数组，数一数有多少个 true）
 
 // 工作组投票的使用场景：
 // 1. 条件判断：所有线程是否都满足某个条件
 // 2. 负载均衡：根据投票结果分配任务
 // 3. 优化：跳过不必要的计算</code></pre>
+
+<hr>
+
+<!-- ========== 模块C+：实时练习台 ========== -->
+<h2>🎮 实时练习台</h2>
+
+<p>这一章讲的是"让 GPU 干通用计算"。下面是一个真正的计算着色器：每个线程负责算出一个像素的颜色，然后由另一个渲染管线把它画出来。</p>
+
+<div class="pg-container" data-pg="compute-workgroup"></div>
+
+<div class="tip-box">
+<p><strong>💡 动手试试：</strong>试试看：把 <code>@workgroup_size(8, 8)</code> 改成 <code>(16, 16)</code>，画面不会变——因为线程总数（dispatch 的 64×64 个工作组）没变，只是每组的人数变了。</p>
+<p>需要浏览器支持 WebGPU（Chrome 113+ / Edge 113+）。编译出错时，错误信息和行号会显示在练习台底部。</p>
+</div>
 
 <hr>
 
@@ -466,20 +490,21 @@ for (var i = 0; i &lt; 256; i++) {
 </ul>
 
 <pre><code>// 示例：合作加载数据
-var&lt;workgroup&gt; 共享数据: array&lt;f32, 256&gt;;
+var&lt;workgroup&gt; sharedData: array&lt;f32, 256&gt;;
+@group(0) @binding(0) var&lt;storage, read&gt; globalData: array&lt;f32&gt;;
 
 @compute @workgroup_size(256)
 fn computeMain(
-    @builtin(local_invocation_id) local_id: vec3&lt;u32&gt;
+    @builtin(local_invocation_id) localId: vec3&lt;u32&gt;
 ) {
     // 1. 每个线程加载一个数据
-    共享数据[local_id.x] = 全局数据[local_id.x];
+    sharedData[localId.x] = globalData[localId.x];
     
     // 2. 同步，确保所有数据加载完成
     workgroupBarrier();
     
     // 3. 现在可以安全访问共享数据
-    let 值 = 共享数据[255 - local_id.x];  // 访问其他线程加载的数据
+    let value = sharedData[255 - localId.x];  // 访问其他线程加载的数据
 }</code></pre>
 
 <h3>卡壳点 2："共享内存和全局内存有什么区别？"</h3>
@@ -548,6 +573,7 @@ window.addEventListener("scroll", function() {
 });
 </script>
 
+<script src="js/shader-playground.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第21章：顶点着色器深入——属性与插值 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/playground.css">
 <style>
   /* ===== 页面整体样式 ===== */
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -281,11 +282,11 @@
 <h3>C1：顶点属性详解</h3>
 
 <pre><code>// 顶点属性就像每个人的身份证信息
-struct 顶点输入 {
-    @location(0) 位置: vec3&lt;f32&gt;,    // 顶点位置（必须）
-    @location(1) 颜色: vec3&lt;f32&gt;,    // 顶点颜色（可选）
-    @location(2) 法线: vec3&lt;f32&gt;,    // 顶点法线（可选）
-    @location(3) UV: vec2&lt;f32&gt;,      // 纹理坐标（可选）
+struct VertexInput {
+    @location(0) position: vec3f,   // 顶点位置（必须）
+    @location(1) color: vec3f,      // 顶点颜色（可选）
+    @location(2) normal: vec3f,     // 顶点法线（可选）
+    @location(3) uv: vec2f,         // 纹理坐标（可选）
 }
 
 // 顶点属性的特点：
@@ -297,30 +298,40 @@ struct 顶点输入 {
 <h3>C2：顶点着色器输入输出</h3>
 
 <pre><code>// 顶点着色器的完整结构
-struct 顶点输出 {
-    @builtin(position) 位置: vec4&lt;f32&gt;,  // 必须：屏幕位置
-    @location(0) 颜色: vec3&lt;f32&gt;,        // 可选：传递给片元着色器
-    @location(1) UV: vec2&lt;f32&gt;,          // 可选：纹理坐标
+struct VertexOutput {
+    @builtin(position) position: vec4f,  // 必须：屏幕位置
+    @location(0) color: vec3f,           // 可选：传递给片元着色器
+    @location(1) uv: vec2f,              // 可选：纹理坐标
 }
+
+// 变换矩阵通过 uniform 缓冲区传入（第24章详细讲绑定）
+struct MVPUniforms {
+    projection: mat4x4f,  // 投影矩阵
+    view: mat4x4f,        // 视图矩阵
+    model: mat4x4f,       // 模型矩阵
+};
+@group(0) @binding(0)
+var&lt;uniform&gt; mvp: MVPUniforms;
 
 @vertex
 fn vertexMain(
-    输入: 顶点输入,                          // 顶点属性
-    @builtin(vertex_index) 顶点索引: u32,    // 顶点编号
-    @builtin(instance_index) 实例索引: u32   // 实例编号（实例化渲染）
-) -> 顶点输出 {
-    var 输出: 顶点输出;
-    
-    // 计算最终位置
-    输出.位置 = 投影矩阵 * 视图矩阵 * 模型矩阵 * vec4&lt;f32&gt;(输入.位置, 1.0);
-    
+    input: VertexInput,                          // 顶点属性
+    @builtin(vertex_index) vertexIndex: u32,     // 顶点编号
+    @builtin(instance_index) instanceIndex: u32  // 实例编号（实例化渲染）
+) -> VertexOutput {
+    var output: VertexOutput;
+
+    // 计算最终位置：投影 × 视图 × 模型 × 顶点位置
+    // （矩阵连乘从右往左读：先把顶点摆到世界中的位置，再摆相机，再投影到屏幕）
+    output.position = mvp.projection * mvp.view * mvp.model * vec4f(input.position, 1.0);
+
     // 传递颜色给片元着色器（会自动插值）
-    输出.颜色 = 输入.颜色;
-    
+    output.color = input.color;
+
     // 传递UV坐标（会自动插值）
-    输出.UV = 输入.UV;
-    
-    return 输出;
+    output.uv = input.uv;
+
+    return output;
 }
 
 // 顶点着色器的职责：
@@ -332,12 +343,12 @@ fn vertexMain(
 
 <pre><code>// 片元着色器接收插值后的数据
 @fragment
-fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
-    // 输入.颜色 已经是插值后的颜色了
+fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+    // input.color 已经是插值后的颜色了
     // 如果三个顶点分别是红、绿、蓝
     // 三角形内部的颜色会自动混合
     
-    return vec4&lt;f32&gt;(输入.颜色, 1.0);
+    return vec4f(input.color, 1.0);
 }
 
 // 插值的工作原理：
@@ -346,25 +357,31 @@ fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
 // 3. 用权重混合三个顶点的属性值
 // 4. 将混合后的值传递给片元着色器
 
-// 插值的类型：
-// 1. 平滑插值（默认）：颜色平滑过渡
-// 2. 平坦插值：不插值，直接使用某个顶点的值
-// 3. 透视校正插值：考虑透视效果的插值</code></pre>
+// 插值的类型（WGSL 的 @interpolate 有三种）：
+// 1. perspective（默认）：透视校正的平滑插值——默认就是它！
+//    在 3D 空间中混合数值，近处和远处的过渡都是正确的
+// 2. linear：屏幕空间线性插值——只在 2D 屏幕上混合，
+//    不做透视校正，近大远小时会"变形"，很少单独使用
+// 3. flat：平坦插值——完全不插值，直接取某一个顶点的值
+//
+// 注意：perspective 和 linear 都是"平滑插值"（值会平滑过渡），
+// 区别只在于"是否考虑透视"。默认的 perspective 就是透视校正插值。</code></pre>
 
 <h3>C4：插值方式控制</h3>
 
 <pre><code>// 控制插值方式
-struct 顶点输出 {
-    @builtin(position) 位置: vec4&lt;f32&gt;,
-    @location(0) 颜色: vec3&lt;f32&gt;,           // 默认：平滑插值
-    @location(1) @interpolate(flat) 类型: u32,  // 平坦插值（不插值）
-    @location(2) UV: vec2&lt;f32&gt;,              // 默认：透视校正插值
+struct VertexOutput {
+    @builtin(position) position: vec4f,                      // 屏幕 position，不参与插值
+    @location(0) color: vec3f,                                // 默认：透视校正平滑插值
+    @location(1) @interpolate(flat) blockType: u32,           // 平坦插值（不插值）
+    @location(2) @interpolate(linear) screenUV: vec2f,        // 屏幕空间线性插值（不做透视校正）
+    @location(3) uv: vec2f,                                   // 默认：透视校正平滑插值
 }
 
 // 插值方式的选择：
-// 1. 平滑插值：颜色、法线、UV坐标等需要平滑过渡的数据
-// 2. 平坦插值：方块类型、纹理索引等不能插值成小数的数据
-// 3. 透视校正插值：需要考虑透视效果的数据
+// 1. perspective（默认）：颜色、法线、UV坐标等需要平滑过渡、且要考虑近大远小的数据
+// 2. flat：方块类型、纹理索引等不能插值成小数的数据
+// 3. linear：只在屏幕 2D 空间有意义的数据（如全屏后处理的坐标），平时很少用
 
 // 平坦插值的使用场景：
 // - 方块类型（不能插值成小数）
@@ -373,37 +390,51 @@ struct 顶点输出 {
 
 <h3>C5：实例化渲染详解</h3>
 
-<pre><code>// 实例化数据
-struct 实例输入 {
-    @location(10) 偏移: vec3&lt;f32&gt;,    // 每个实例的位置偏移
-    @location(11) 缩放: f32,          // 每个实例的缩放
-    @location(12) 颜色: vec3&lt;f32&gt;,    // 每个实例的颜色
+<pre><code>// 实例化数据（@location 从 10 开始，和顶点属性 0-3 区分开）
+struct InstanceInput {
+    @location(10) offset: vec3f,   // 每个实例的位置偏移
+    @location(11) scale: f32,      // 每个实例的缩放
+    @location(12) color: vec3f,    // 每个实例的颜色
 }
 
-// 顶点着色器使用实例化数据
+// 顶点着色器使用实例化数据（mvp 见上方 C2 的定义）
 @vertex
 fn vertexMain(
-    顶点: 顶点输入,
-    实例: 实例输入,
-    @builtin(instance_index) 实例索引: u32
-) -> 顶点输出 {
+    vertex: VertexInput,
+    instance: InstanceInput,
+    @builtin(instance_index) instanceIndex: u32
+) -> VertexOutput {
     // 应用实例变换
-    var 位置 = 顶点.位置;
-    位置 *= 实例.缩放;
-    位置 += 实例.偏移;
+    var position = vertex.position;
+    position *= instance.scale;
+    position += instance.offset;
     
     // 计算最终位置
-    var 输出: 顶点输出;
-    输出.位置 = 投影矩阵 * 视图矩阵 * vec4&lt;f32&gt;(位置, 1.0);
-    输出.颜色 = 实例.颜色;
+    var output: VertexOutput;
+    output.position = mvp.projection * mvp.view * vec4f(position, 1.0);
+    output.color = instance.color;
     
-    return 输出;
+    return output;
 }
 
 // 实例化渲染的好处：
 // 1. 减少CPU到GPU的通信开销
 // 2. 减少Draw Call数量
 // 3. 提高渲染效率</code></pre>
+
+<hr>
+
+<!-- ========== 模块C+：实时练习台 ========== -->
+<h2>🎮 实时练习台</h2>
+
+<p>这一章的核心是"顶点数据怎么变成三角形内部的颜色"。下面给你一个真正的顶点着色器：三个顶点分别是红、绿、蓝，中间的颜色全靠 GPU 插值算出来。</p>
+
+<div class="pg-container" data-pg="vertex-interpolation"></div>
+
+<div class="tip-box">
+<p><strong>💡 动手试试：</strong>试试看：把 <code>@interpolate(flat)</code> 删掉，颜色会立刻从"整块一块色"变成"平滑渐变"——这就是平坦插值和默认插值的区别。</p>
+<p>需要浏览器支持 WebGPU（Chrome 113+ / Edge 113+）。编译出错时，错误信息和行号会显示在练习台底部。</p>
+</div>
 
 <hr>
 
@@ -414,10 +445,10 @@ fn vertexMain(
 <h3>练习1：修改顶点属性的插值方式</h3>
 <p><strong>任务：</strong>修改顶点着色器的输出，让颜色使用平坦插值而不是平滑插值。</p>
 <pre><code>// 你的代码：
-struct 顶点输出 {
-    @builtin(position) 位置: vec4&lt;f32&gt;,
-    @location(0) 颜色: vec3&lt;f32&gt;,           // 修改这里，添加 @interpolate(flat)
-    @location(1) UV: vec2&lt;f32&gt;,
+struct VertexOutput {
+    @builtin(position) position: vec4f,
+    @location(0) color: vec3f,             // 修改这里，添加 @interpolate(flat)
+    @location(1) uv: vec2f,
 }
 
 // 提示：在 @location(0) 后面添加 @interpolate(flat)
@@ -456,21 +487,21 @@ struct 顶点输出 {
 </ul>
 </div>
 
-<pre><code>// 不好的写法：使用f32存储法线
-struct 顶点 {
-    位置: vec3&lt;f32&gt;,    // 12字节
-    法线: vec3&lt;f32&gt;,    // 12字节
-    颜色: vec3&lt;f32&gt;,    // 12字节
-    UV: vec2&lt;f32&gt;,      // 8字节
+<pre><code>// 不好的写法：全都用f32存
+struct Vertex {
+    position: vec3f,   // 12字节
+    normal: vec3f,     // 12字节
+    color: vec3f,      // 12字节
+    uv: vec2f,         // 8字节
 }
 // 总计：44字节/顶点
 
 // 好的写法：压缩数据
-struct 顶点压缩 {
-    位置: vec3&lt;f32&gt;,    // 12字节
-    法线: vec2&lt;f16&gt;,    // 4字节（法线只有2个自由度）
-    颜色: vec4&lt;u8&gt;,     // 4字节（每个通道0-255）
-    UV: vec2&lt;f16&gt;,      // 4字节
+struct PackedVertex {
+    position: vec3f,   // 12字节
+    normal: vec2f16,   // 4字节（法线只有2个自由度）
+    color: vec4u8,     // 4字节（每个通道0-255）
+    uv: vec2f16,       // 4字节
 }
 // 总计：24字节/顶点（节省45%内存）
 
@@ -480,7 +511,7 @@ struct 顶点压缩 {
 // 3. 提高缓存命中率</code></pre>
 
 <div class="tip-box">
-<p><strong>性能验证：</strong>在浏览器开发者工具（F12）的 Console 中，使用 <code>console.log(顶点缓冲区大小)</code> 查看顶点数据的内存占用，对比压缩前后的差异。</p>
+<p><strong>性能验证：</strong>创建缓冲区后，在浏览器开发者工具（F12）的 Console 中打印 <code>console.log(vertexBuffer.size)</code>（GPUBuffer 的 <code>size</code> 属性，单位是字节），对比压缩前后两种布局的大小差异：10000个顶点 × 44字节 ≈ 440KB，压缩后 10000 × 24字节 ≈ 240KB。</p>
 </div>
 
 <hr>
@@ -493,28 +524,29 @@ struct 顶点压缩 {
 <p>检查以下几点：</p>
 <ol>
 <li>顶点着色器和片元着色器的输出/输入类型是否匹配</li>
-<li>是否使用了正确的插值方式（smooth/flat/perspective）</li>
+<li>是否使用了正确的插值方式（perspective / linear / flat）</li>
 <li>顶点数据是否正确传递</li>
 </ol>
 
-<pre><code>// 常见错误：类型不匹配
+<pre><code>// 常见错误：顶点输出和片元输入的 @location 类型不匹配
 // 顶点着色器输出
-struct 顶点输出 {
-    @location(0) 颜色: vec3&lt;f32&gt;,  // vec3
+struct VertexOutput {
+    @location(0) color: vec3f,  // 输出的是 vec3
 }
 
-// 片元着色器输入（错误）
+// 片元着色器输入（错误：同一个location声明了不同类型）
 @fragment
-fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
-    // 错误：输入.颜色是vec3，但需要vec4
-    return vec4&lt;f32&gt;(输入.颜色, 1.0);  // 需要添加第4个分量
+fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+    // 编译失败！如果片元端把 location(0) 声明成 vec4，
+    // 两端类型对不上，管线链接（validation）阶段直接报错
+    return vec4f(input.color, 1.0);
 }
 
-// 片元着色器输入（正确）
+// 正确：两端 struct 声明完全一致，location(0) 都是 vec3
 @fragment
-fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
-    // 正确：添加第4个分量（透明度）
-    return vec4&lt;f32&gt;(输入.颜色, 1.0);
+fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+    // vec3 + 透明度 → 组装成 vec4，这是正确写法
+    return vec4f(input.color, 1.0);
 }</code></pre>
 
 <h3>卡壳点 2："实例化渲染和普通渲染有什么区别？"</h3>
@@ -537,20 +569,20 @@ fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
 </ul>
 
 <pre><code>// 使用平坦插值的示例
-struct 顶点输出 {
-    @builtin(position) 位置: vec4&lt;f32&gt;,
-    @location(0) @interpolate(flat) 方块类型: u32,  // 平坦插值
-    @location(1) UV: vec2&lt;f32&gt;,                      // 默认插值
+struct VertexOutput {
+    @builtin(position) position: vec4f,
+    @location(0) @interpolate(flat) blockType: u32,  // 平坦插值
+    @location(1) uv: vec2f,                          // 默认插值
 }
 
 // 片元着色器
 @fragment
-fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
-    // 输入.方块类型 是某个顶点的值，不是插值后的值
-    if (输入.方块类型 == 1u) {
-        return vec4&lt;f32&gt;(0.2, 0.8, 0.3, 1.0);  // 草方块
+fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+    // input.blockType 是某个顶点的值，不是插值后的值
+    if (input.blockType == 1u) {
+        return vec4f(0.2, 0.8, 0.3, 1.0);  // 草方块
     } else {
-        return vec4&lt;f32&gt;(0.5, 0.5, 0.5, 1.0);  // 其他方块
+        return vec4f(0.5, 0.5, 0.5, 1.0);  // 其他方块
     }
 }</code></pre>
 
@@ -573,7 +605,7 @@ fn fragmentMain(输入: 顶点输出) -> @location(0) vec4&lt;f32&gt; {
 <p>这一章我们深入学习了顶点着色器的高级特性：</p>
 <ul>
 <li><strong>顶点属性</strong>：每个顶点携带的数据（位置、颜色、法线、UV等）</li>
-<li><strong>插值机制</strong>：GPU自动计算三角形内部的颜色（平滑、平坦、透视校正）</li>
+<li><strong>插值机制</strong>：GPU自动计算三角形内部的颜色（默认 perspective 透视校正、linear 屏幕空间线性、flat 平坦不插值）</li>
 <li><strong>实例化渲染</strong>：用一个DrawCall绘制多个相同物体</li>
 <li><strong>顶点属性压缩</strong>：减少内存占用，提高性能</li>
 </ul>
@@ -590,6 +622,7 @@ window.addEventListener("scroll", function() {
 });
 </script>
 
+<script src="js/shader-playground.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>
