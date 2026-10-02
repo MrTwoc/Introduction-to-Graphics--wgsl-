@@ -1,0 +1,582 @@
+<style>
+  /* ==== 速查卡专用：紧凑多栏 + 打印优化。其余组件（.nav-box/.tip-box/.warn-box/.analogy-box/
+         .exercise-box/.demo-box/.word-card/裸 table）的样式在 styles/common.css 与 course.css 里，本页不复制。 ==== */
+  .cs-lead { font-size: 17.5px; color: #a1a1aa; }
+  .cs-lead b { color: #fafafa; }
+  .cs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 22px 0; }
+  .cs-card { background: #111113; border: 1px solid #27272a; border-radius: 12px; padding: 18px 20px; min-width: 0; }
+  .cs-card > h3 { margin: 0 0 10px; font-size: 1.05em; color: #ffa657; }
+  .cs-card h4 { margin: 18px 0 6px; font-size: 14px; color: #79c0ff; }
+  .cs-card p { margin-bottom: 10px; }
+  .cs-card ul { margin: 8px 0; }
+  .cs-card li { margin-bottom: 6px; }
+  .cs-span { grid-column: 1 / -1; }
+  .cs-table { margin: 10px 0; font-size: 13.5px; }
+  .cs-table th, .cs-table td { padding: 6px 10px; text-align: left; vertical-align: top; }
+  .cs-table th { background: #18181b; color: #93c5fd; font-size: 12px; letter-spacing: 0.02em; }
+  .cs-table td { background: #0d1117; }
+  .cs-table code { font-size: 12.5px; color: #93c5fd; }
+  .cs-table tr:hover td { background: rgba(59,130,246,0.05); }
+  .cs-key { color: #7ee787; font-weight: 600; }
+  .cs-bad { color: #fca5a5; }
+  .cs-mini { font-size: 13.5px; color: #a1a1aa; }
+  .cs-num { display: inline-block; min-width: 22px; height: 22px; line-height: 22px; text-align: center;
+            border-radius: 6px; background: #1e3a5f; color: #93c5fd; font-size: 12px; font-weight: 700; margin-right: 8px; }
+  .cs-card pre { font-size: 13.5px; line-height: 1.65; padding: 14px 16px; margin: 12px 0; }
+  .cs-card pre::before { display: none; }
+  .cs-rules { margin: 10px 0 0; padding-left: 0; list-style: none; }
+  .cs-rules li { background: #150d10; border-left: 3px solid #d29922; border-radius: 0 8px 8px 0; padding: 10px 14px; margin-bottom: 10px; }
+  .cs-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; padding: 0; list-style: none; }
+  .cs-toc li { margin: 0; }
+  .cs-toc a { display: inline-block; padding: 5px 12px; border-radius: 999px; background: #1c2333;
+              border: 1px solid #1e3a5f; color: #93c5fd; font-size: 13.5px; text-decoration: none; }
+  .cs-toc a:hover { background: #1e3a5f; }
+  @media (max-width: 1100px) { .cs-grid { grid-template-columns: 1fr; } }
+  @media print {
+    body { background: #fff; color: #000; font-size: 11.5px; line-height: 1.5; }
+    .container { max-width: none; padding: 0 0 20px; }
+    h1, h2, h3, h4, strong, em, .cs-card > h3, .cs-card h4, .cs-lead, .cs-mini { color: #000 !important; }
+    h1 { border-bottom: 2px solid #000; font-size: 20px; margin-bottom: 10px; padding-bottom: 6px; }
+    h2 { border-left: 4px solid #000; font-size: 15px; margin-top: 16px; margin-bottom: 8px; padding-left: 8px; }
+    .cs-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+    .cs-card { border-color: #bbb; background: #fff; padding: 10px 12px; break-inside: avoid; }
+    .cs-table th, .cs-table td { padding: 3px 6px; background: #fff; border-color: #ccc; }
+    .cs-table th { background: #eee; color: #000 !important; }
+    pre { background: #f6f8fa; border-color: #ccc; color: #000; padding: 10px; font-size: 10.5px;
+          white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
+    code, .cs-table code, p code, li code { color: #000 !important; background: none; border: none; padding: 0; }
+    .tip-box, .warn-box, .analogy-box, .exercise-box, .word-card, .nav-box, .cs-rules li {
+      background: #fff; border-color: #bbb; break-inside: avoid;
+    }
+    .cs-toc { display: none; }
+    a { color: #000; border: none; }
+  }
+</style>
+
+<h1>速查卡 · Cheat Sheet</h1>
+
+<p class="cs-lead">这不是一节要读的课，而是一张<b>贴在显示器旁边</b>的参考卡。它把全书最容易记混、写错、搞反的 WGSL / WebGPU 事实压成六块，<b>出问题先来这里对一眼</b>，再回 <a href="debug-cookbook.html">错误手册</a> 按症状查病因。</p>
+
+<div class="tip-box">
+<b>六个板块：</b>① 类型 ② 存储类与地址空间 ③ 入口点与 IO ④ 内置函数 ⑤ WebGPU 最小流程 ⑥ 等价写法对照。
+按 <b>Ctrl + P</b> 打印时，侧边栏、翻页按钮、复制按钮会自动隐藏（规则写在 <code>styles/course.css</code> 的 <code>@media print</code> 里），版式已调成双栏夹紧。
+</div>
+
+<ul class="cs-toc">
+  <li><a href="#t1">① 类型速查</a></li>
+  <li><a href="#t2">② 存储类与地址空间</a></li>
+  <li><a href="#t3">③ 入口点与 IO</a></li>
+  <li><a href="#t4">④ 内置函数</a></li>
+  <li><a href="#t5">⑤ WebGPU 最小流程</a></li>
+  <li><a href="#t6">⑥ 等价写法对照</a></li>
+</ul>
+
+<hr>
+
+<h2 id="t1">① WGSL 类型速查</h2>
+
+<p class="cs-mini">一句话原则：<b>GPU 只会一种“小数”—— <code>f32</code></b>。颜色、坐标、UV、法线全是它；整数只在“索引 / 计数 / 枚举 / 位操作”时才用。</p>
+
+<div class="cs-grid">
+
+<div class="cs-card">
+<h3>1.1 标量（单个数字）</h3>
+<table class="cs-table">
+<tr><th>类型</th><th>含义</th><th>字面量</th><th>什么时候用</th></tr>
+<tr><td><code>f32</code></td><td>32 位小数</td><td><code>1.0</code>、<code>0.5</code></td><td>默认就用它</td></tr>
+<tr><td><code>i32</code></td><td>有符号整数</td><td><code>-3</code>、<code>3i</code></td><td>可为负的偏移量</td></tr>
+<tr><td><code>u32</code></td><td>无符号整数</td><td><code>3u</code></td><td>索引、计数、位标志</td></tr>
+<tr><td><code>bool</code></td><td>真 / 假</td><td><code>true</code> <code>false</code></td><td>开关、条件</td></tr>
+<tr><td><code>f16</code></td><td>16 位半精度小数</td><td><code>1.0h</code></td><td>省显存；见下方注意</td></tr>
+</table>
+<p class="cs-mini"><b>注意：</b><code>f16</code> 不白送。要用必须在<b>文件最顶部</b>写一行 <code>enable f16;</code>，而且设备得支持 <code>shader-f16</code> 特性，否则编译报错。本课程前 30 章一律用 <code>f32</code>，遇到 <code>f16</code> 认得即可。</p>
+<div class="warn-box">
+<b>整数和小数不能直接混算。</b><code>3</code> 是整数字面量、<code>3.0</code> 是 <code>f32</code>。字面量写成光秃秃的 <code>3</code> 时，WGSL 会按对面“落型”（所以 <code>vec3f(1, 2, 3)</code> 合法）；但<b>已经声明成具体类型的变量之间不会自动转换</b>，要手写 <code>f32(count)</code>、<code>u32(px)</code>。
+</div>
+</div>
+
+<div class="cs-card">
+<h3>1.2 向量：<code>vec2</code> / <code>vec3</code> / <code>vec4</code></h3>
+<p>写法是 <code>vecN&lt;T&gt;</code>，N 是 2、3 或 4。WGSL <b>预声明了简写别名</b>（这是语言自带的，不是 WESL 特性）：</p>
+<table class="cs-table">
+<tr><th>完整写法</th><th>简写</th><th>含义</th></tr>
+<tr><td><code>vec2&lt;f32&gt;</code></td><td><code>vec2f</code></td><td>2 个小数</td></tr>
+<tr><td><code>vec3&lt;f32&gt;</code></td><td><code>vec3f</code></td><td>3 个小数</td></tr>
+<tr><td><code>vec4&lt;f32&gt;</code></td><td><code>vec4f</code></td><td>4 个小数</td></tr>
+<tr><td><code>vec2&lt;i32&gt;</code> / <code>vec3&lt;i32&gt;</code></td><td><code>vec2i</code> / <code>vec3i</code></td><td>有符号整数向量</td></tr>
+<tr><td><code>vec3&lt;u32&gt;</code> / <code>vec4&lt;u32&gt;</code></td><td><code>vec3u</code> / <code>vec4u</code></td><td>无符号整数向量</td></tr>
+<tr><td><code>vec2&lt;bool&gt;</code> 等</td><td class="cs-bad">（没有简写）</td><td>布尔向量只能写完整形式</td></tr>
+</table>
+<p class="cs-mini"><b>记法：</b>末尾那一个字母就是元素类型的缩写 —— <code>f</code>=f32、<code>i</code>=i32、<code>u</code>=u32、<code>h</code>=f16。<br>
+<b>广播构造：</b><code>vec3f(0.5)</code> 会把 0.5 铺满三个分量，等价于 <code>vec3f(0.5, 0.5, 0.5)</code>。<br>
+<b>分量名两套：</b><code>.x .y .z .w</code> 与 <code>.r .g .b .a</code> 完全等价，但<b>一次 swizzle 里不能混用</b>（<code>color.xg</code> 报错，<code>color.xz</code> / <code>color.rb</code> 才对）。</p>
+<pre><code>let p  = vec3f(1.0, 2.0, 3.0);
+let xy = p.xy;      // vec2f(1.0, 2.0)   —— swizzle，可重排
+let zz = p.zzz;     // vec3f(3.0, 3.0, 3.0)
+let c  = vec4f(p, 1.0);   // 拼接构造：vec4f(1.0, 2.0, 3.0, 1.0)</code></pre>
+</div>
+
+<div class="cs-card">
+<h3>1.3 矩阵：<code>matCxR</code> —— 先列后行，最容易搞反</h3>
+<p>类型名是 <code>matCxR&lt;T&gt;</code>，<b>C = 列数（Column），R = 行数（Row）</b>。所以：</p>
+<table class="cs-table">
+<tr><th>类型</th><th>读法</th><th>形状</th></tr>
+<tr><td><code>mat2x2f</code></td><td>2 列 × 2 行</td><td>2×2</td></tr>
+<tr><td><code>mat3x3f</code></td><td>3 列 × 3 行</td><td>3×3</td></tr>
+<tr><td><code>mat4x4f</code></td><td>4 列 × 4 行</td><td>4×4（变换矩阵就用它）</td></tr>
+<tr><td><code>mat4x3f</code></td><td class="cs-key">4 列 × 3 行</td><td>4×3，<b>不是</b> 4 行 3 列</td></tr>
+<tr><td><code>mat3x4f</code></td><td class="cs-key">3 列 × 4 行</td><td>3×4</td></tr>
+</table>
+<p class="cs-mini">C 和 R 都可以取 2/3/4，9 种组合全合法（<code>mat2x2f</code>、<code>mat2x3f</code>、<code>mat2x4f</code>、<code>mat3x2f</code>、<code>mat3x3f</code>、<code>mat3x4f</code>、<code>mat4x2f</code>、<code>mat4x3f</code>、<code>mat4x4f</code>）。简写把元素类型放在最后：<code>mat3x3&lt;f32&gt;</code> = <code>mat3x3f</code>。</p>
+<pre><code>// 列主序：构造函数按「一列一列往下填」
+// mat3x3f(...) 的 9 个数 = 第1列3个 → 第2列3个 → 第3列3个
+let m = mat3x3f(
+  1.0, 0.0, 0.0,   // 第 1 列
+  0.0, 1.0, 0.0,   // 第 2 列
+  0.0, 0.0, 1.0    // 第 3 列
+);
+
+// m[i] 取的是「第 i 列」，类型是 vecR
+let col0 = m[0];    // vec3f(1.0, 0.0, 0.0)
+
+// 用三个列向量拼一个矩阵（传 TBN 时的标准做法）
+let tbn = mat3x3f(tangent, bitangent, normal);</code></pre>
+</div>
+
+<div class="cs-card">
+<h3>1.4 数组 / 结构体 / 别名</h3>
+<pre><code>// 固定长度数组：array&lt;元素类型, 长度&gt;
+const EDGE: array&lt;u32, 3&gt; = array&lt;u32, 3&gt;(4u, 8u, 12u);
+let  a: array&lt;f32, 4&gt; = array&lt;f32, 4&gt;(1.0, 2.0, 3.0, 4.0);
+// 索引从 0 开始；a[4] 越界会报错
+
+// 运行期长度数组：只能当 storage buffer 的类型，且必须是最后一个成员
+@group(0) @binding(0) var&lt;storage, read&gt; src: array&lt;f32&gt;;
+let n = arrayLength(&amp;src);   // 运行时取长度（长度不能写死在类型里）
+
+// 结构体：写模块作用域；成员之间用逗号
+struct Globals {
+  mvp: mat4x4f,     // 64 字节
+  time: f32,        // 4 字节
+  pad0: f32, pad1: f32, pad2: f32,   // 补齐到 16 字节边界（见 ⑤）
+}
+
+// 类型别名：给类型起外号，不起新类型
+alias Color = vec4f;</code></pre>
+<p class="cs-mini"><b>三条容易踩的：</b>① 数组长度必须是编译期常量（<code>const N = 256;</code> 然后 <code>array&lt;f32, N&gt;</code>），写 <code>array&lt;u32, 256&gt;</code> 时括号里就<b>必须正好 256 个</b>元素，只改一处会报 <code>array count '256' doesn't match the number of elements '8'</code>；② <code>const</code> 数组写在模块作用域，<code>let</code> 数组只能写在函数里；③ <code>struct</code> 里不能有 <code>bool</code> 成员拿去当 uniform/storage（host-shareable 限制），要传开关就传 <code>u32</code> 再 <code>!= 0u</code>。</p>
+</div>
+
+</div><!-- .cs-grid -->
+
+<hr>
+
+<h2 id="t2">② 存储类与地址空间速查</h2>
+
+<p class="cs-mini">地址空间回答的是「<b>这份数据住在哪儿、谁能看见</b>」。WGSL 里写 <code>var</code> 时，用 <code>var&lt;地址空间&gt;</code> 标注。</p>
+
+<div class="cs-grid">
+
+<div class="cs-card cs-span">
+<h3>2.1 六种地址空间</h3>
+<table class="cs-table">
+<tr><th>地址空间</th><th>写法</th><th>谁能看见</th><th>读 / 写</th><th>典型用途</th></tr>
+<tr><td><code>function</code></td><td>函数体内 <code>var x: T;</code>（也可写 <code>var&lt;function&gt;</code>）</td><td>本次调用自己</td><td>读 + 写</td><td>函数里的临时变量</td></tr>
+<tr><td><code>private</code></td><td>模块作用域 <code>var&lt;private&gt; x: T;</code></td><td>当前这一个线程</td><td>读 + 写</td><td>线程私有的全局量、缓存</td></tr>
+<tr><td><code>workgroup</code></td><td>模块作用域 <code>var&lt;workgroup&gt; x: T;</code></td><td>同一工作组的全部线程</td><td>读 + 写</td><td>共享内存（计算着色器的“共享黑板”）</td></tr>
+<tr><td><code>uniform</code></td><td><code>@group(n) @binding(m) var&lt;uniform&gt; x: T;</code></td><td>全部线程</td><td class="cs-key">只读</td><td>每帧参数（矩阵、时间、分辨率）</td></tr>
+<tr><td><code>storage, read</code></td><td><code>@group(n) @binding(m) var&lt;storage, read&gt; x: T;</code></td><td>全部线程</td><td>只读</td><td>顶点/索引/大地形输入数据</td></tr>
+<tr><td><code>storage, read_write</code></td><td><code>@group(n) @binding(m) var&lt;storage, read_write&gt; x: T;</code></td><td>全部线程</td><td>读 + 写</td><td>计算着色器写出的结果</td></tr>
+</table>
+<p class="cs-mini"><code>uniform</code> 与 <code>storage</code> 都必须配 <code>@group</code> / <code>@binding</code>；<code>private</code> 与 <code>workgroup</code> 不写绑定。<code>const</code> / <code>let</code> / <code>override</code> 不是 <code>var</code>，没有地址空间。</p>
+</div>
+
+<div class="cs-card cs-span">
+<h3>2.2 三条硬规则（违反必报错，且报错信息很直白）</h3>
+<ol class="cs-rules">
+<li><b>① 模块作用域只允许 <code>const</code>（和 <code>override</code>、以及带地址空间的 <code>var&lt;...&gt;</code>），不能写 <code>let</code>。</b><br>
+<span class="cs-mini">写 <code>let SCALE = 2.0;</code> 在文件顶层 → <code>module-scope 'let' is invalid</code>。模块作用域的东西是编译期常量，必须在编译时就能定死。</span></li>
+<li><b>② 模块作用域的 <code>var</code> 必须写地址空间；而 <code>var&lt;workgroup&gt;</code> 只能写在模块作用域。</b><br>
+<span class="cs-mini">顶层写 <code>var count: u32;</code> → <code>'var' declarations must have an explicit address space</code>；把 <code>var&lt;workgroup&gt;</code> 塞进函数体 → <code>function-scope 'var' declaration must use 'function' address space</code>。共享内存是“整个工作组共用一块”，天生属于模块级。</span></li>
+<li><b>③ <code>read_write</code> 的 storage buffer 不能被顶点着色器使用。</b><br>
+<span class="cs-mini">同一个粒子系统里，“计算更新”和“顶点渲染”必须拆成<b>两个独立的着色器模块</b>：更新那个用 <code>read_write</code>，渲染那个用 <code>read</code>。</span></li>
+</ol>
+</div>
+
+<div class="cs-card cs-span">
+<h3>2.3 正确写法示例（照着抄不会错）</h3>
+<pre><code>// ===== 模块作用域 =====
+const SCALE: f32 = 2.0;                       // ✅ 常量：唯一能在顶层随便写的
+// let SCALE = 2.0;                           // ❌ module-scope 'let' is invalid
+
+var&lt;private&gt; frameSeed: u32 = 0u;             // ✅ 每个线程私有一份
+
+struct Globals { mvp: mat4x4f, time: f32, pad0: f32, pad1: f32, pad2: f32, }
+@group(0) @binding(0) var&lt;uniform&gt; globals: Globals;              // 只读
+@group(0) @binding(1) var&lt;storage, read&gt; src: array&lt;f32&gt;;         // 只读
+@group(0) @binding(2) var&lt;storage, read_write&gt; dst: array&lt;f32&gt;;   // 读 + 写
+
+var&lt;workgroup&gt; tile: array&lt;f32, 256&gt;;         // ✅ 共享内存，必须在模块作用域
+
+fn helper() {
+  var local = 0.0;                            // ✅ 函数内 var：自动是 function 空间
+  // var&lt;workgroup&gt; bad: f32;                 // ❌ 共享内存不能声明在函数里
+}</code></pre>
+</div>
+
+</div><!-- .cs-grid -->
+
+<hr>
+
+<h2 id="t3">③ 入口点与 IO 速查</h2>
+
+<div class="cs-grid">
+
+<div class="cs-card">
+<h3>3.1 三个入口点属性</h3>
+<table class="cs-table">
+<tr><th>属性</th><th>含义</th><th>备注</th></tr>
+<tr><td><code>@vertex</code></td><td>顶点着色器入口</td><td>每个顶点跑一次</td></tr>
+<tr><td><code>@fragment</code></td><td>片元着色器入口</td><td>每个像素候选跑一次</td></tr>
+<tr><td><code>@compute</code></td><td>计算着色器入口</td><td><b>必须</b>同时写 <code>@workgroup_size</code></td></tr>
+<tr><td><code>@workgroup_size(x, y, z)</code></td><td>每个工作组的线程数</td><td>省略的维度默认 1；只能是编译期常量</td></tr>
+</table>
+<p class="cs-mini">函数名随便起，入口名靠 JS 侧的 <code>entryPoint: 'vs'</code> 指定。<b>入口点函数本来就不写返回类型</b>（没有就省略，不要写 <code>-&gt; void</code>）。</p>
+</div>
+
+<div class="cs-card">
+<h3>3.2 <code>@builtin(...)</code> 常见项</h3>
+<table class="cs-table">
+<tr><th>名称</th><th>出现位置</th><th>含义</th></tr>
+<tr><td><code>position</code></td><td>顶点输出 / 片元输入</td><td>顶点端是裁剪空间坐标；片元端是<b>窗口像素坐标</b>（见 ⑥）</td></tr>
+<tr><td><code>vertex_index</code></td><td>顶点输入</td><td>当前顶点序号（<code>u32</code>）</td></tr>
+<tr><td><code>instance_index</code></td><td>顶点输入</td><td>当前实例序号（<code>u32</code>）</td></tr>
+<tr><td><code>frag_depth</code></td><td>片元输出</td><td>自己覆盖深度（<code>f32</code>，可省）</td></tr>
+<tr><td><code>front_facing</code></td><td>片元输入</td><td>当前面是不是正面（<code>bool</code>）</td></tr>
+<tr><td><code>local_invocation_id</code></td><td>计算输入</td><td>组内线程序号（<code>vec3u</code>）</td></tr>
+<tr><td><code>global_invocation_id</code></td><td>计算输入</td><td>全局线程序号（<code>vec3u</code>）</td></tr>
+<tr><td><code>workgroup_id</code></td><td>计算输入</td><td>第几个工作组（<code>vec3u</code>）</td></tr>
+<tr><td><code>num_workgroups</code></td><td>计算输入</td><td>工作组总数（<code>vec3u</code>）</td></tr>
+</table>
+</div>
+
+<div class="cs-card cs-span">
+<h3>3.3 <code>@location(n)</code> 的规则</h3>
+<table class="cs-table">
+<tr><th>规则</th><th>说明</th></tr>
+<tr><td>只能修饰标量或向量</td><td>可标量 <code>f32 / i32 / u32</code> 或向量 <code>vecN</code></td></tr>
+<tr><td class="cs-bad">不能修饰矩阵</td><td>顶点输出写 <code>@location(1) tbn: mat3x3f</code> → 报错</td></tr>
+<tr><td>要和管线对齐</td><td>顶点输入的 <code>@location(n)</code> ↔ <code>buffers[].attributes[].shaderLocation</code>；片元输出的 <code>@location(n)</code> ↔ <code>targets[n]</code></td></tr>
+<tr><td>整数跨阶段必须 <code>flat</code></td><td><code>i32</code> / <code>u32</code> 从顶点传到片元，必须标 <code>@interpolate(flat)</code></td></tr>
+</table>
+<p class="cs-mini"><b>要传矩阵怎么办？</b>把三个列向量拆成三个 <code>vec3</code> 分别传，片元端用 <code>mat3x3f(a, b, c)</code> 拼回来 —— 这是标准做法，不损失精度。</p>
+<pre><code>struct VSOut {
+  @builtin(position) pos: vec4f,
+  @location(0) uv: vec2f,                         // f32：默认透视插值，会平滑过渡
+  @location(1) @interpolate(flat) matId: u32,      // u32：必须 flat，否则编译报错
+  @location(2) tangent: vec3f,                     // 矩阵拆成 3 个 vec3 传
+  @location(3) bitangent: vec3f,
+  @location(4) normal: vec3f,
+};
+
+@fragment
+fn fs(in: VSOut) -> @location(0) vec4f {
+  let tbn = mat3x3f(in.tangent, in.bitangent, in.normal);   // 片元端拼回来
+  return vec4f(in.uv, f32(in.matId), 1.0);
+}</code></pre>
+</div>
+
+<div class="cs-card cs-span">
+<h3>3.4 <code>@interpolate(flat)</code> 什么时候需要</h3>
+<ul>
+<li><b>整数类型跨阶段传递时必须 <code>flat</code>。</b><code>i32</code> / <code>u32</code>（以及整数向量）不能做线性插值，不标 <code>flat</code> 直接编译失败。</li>
+<li><b><code>flat</code> 的语义是“取触发顶点的那个值”，不是渐变。</b>精度上它只搬运、不混合，所以拿到的必然是某个真实顶点上的原值。</li>
+<li>浮点默认是 <code>@interpolate(perspective, center)</code>（透视校正）。要线性插值（例如纯 2D 或 UI）可写 <code>@interpolate(linear)</code>。</li>
+<li>写在 <b>顶点输出</b>和<b>片元输入</b>两侧都要标（两侧签名要一致）。</li>
+</ul>
+</div>
+
+</div><!-- .cs-grid -->
+
+<hr>
+
+<h2 id="t4">④ 内置函数速查</h2>
+
+<p class="cs-mini">按功能分组，只列本课程用得到的。参数写成 <code>f(x)</code> 只是示意，实际支持标量和向量（除非特别注明）。</p>
+
+<div class="cs-grid">
+
+<div class="cs-card">
+<h3>4.1 数学</h3>
+<table class="cs-table">
+<tr><th>函数</th><th>作用</th><th>备注</th></tr>
+<tr><td><code>abs(x)</code></td><td>绝对值</td><td></td></tr>
+<tr><td><code>min(a, b)</code> / <code>max(a, b)</code></td><td>取小 / 取大</td><td>两参必须同型</td></tr>
+<tr><td><code>clamp(x, lo, hi)</code></td><td>夹到 [lo, hi]</td><td>三参必须同型</td></tr>
+<tr><td><code>mix(a, b, t)</code></td><td>线性插值 a×(1−t)+b×t</td><td>t 可为标量（详见下方提醒）</td></tr>
+<tr><td><code>step(edge, x)</code></td><td>x &lt; edge 返回 0，否则 1</td><td>做“硬开关”</td></tr>
+<tr><td><code>smoothstep(lo, hi, x)</code></td><td>在 [lo, hi] 内平滑地 0→1</td><td>三参必须同型</td></tr>
+<tr><td><code>fract(x)</code></td><td>取小数部分</td><td>做棋盘格、重复图案</td></tr>
+<tr><td><code>floor</code> / <code>ceil</code> / <code>round</code></td><td>向下 / 向上 / 四舍五入</td><td></td></tr>
+<tr><td><code>pow(x, y)</code></td><td>x 的 y 次方</td><td>底数可能为负/0 要先兜底</td></tr>
+<tr><td><code>sqrt(x)</code> / <code>exp(x)</code> / <code>log(x)</code></td><td>平方根 / e 指数 / 自然对数</td><td><code>log(0)</code> 是 −∞</td></tr>
+<tr><td><code>sign(x)</code></td><td>符号：−1 / 0 / +1</td><td></td></tr>
+</table>
+<div class="warn-box">
+<b>NaN 会传染。</b><code>log(0)</code> 是负无穷、<code>pow(负数, 小数)</code> 是 NaN，NaN 经过后续运算仍是 NaN，最后整块像素被裁成黑色 —— <b>不报错，但画面全黑</b>。凡可能取到 0 或负数的输入，先 <code>max(x, 0.0)</code> 兜一下。
+</div>
+</div>
+
+<div class="cs-card">
+<h3>4.2 三角 / 4.3 向量</h3>
+<h4>三角</h4>
+<table class="cs-table">
+<tr><th>函数</th><th>作用</th></tr>
+<tr><td><code>sin</code> / <code>cos</code> / <code>tan</code></td><td>正弦 / 余弦 / 正切（输入是弧度）</td></tr>
+<tr><td><code>asin</code> / <code>acos</code></td><td>反正弦 / 反余弦</td></tr>
+<tr><td><code>atan2(y, x)</code></td><td>反正切，<b>先 y 后 x</b>（别写反）</td></tr>
+</table>
+<h4>向量</h4>
+<table class="cs-table">
+<tr><th>函数</th><th>作用</th><th>返回值</th></tr>
+<tr><td><code>dot(a, b)</code></td><td>点积（光照强度“查询器”）</td><td>标量</td></tr>
+<tr><td><code>cross(a, b)</code></td><td>叉积（求垂线）</td><td><code>vec3f</code>（仅 3 维）</td></tr>
+<tr><td><code>normalize(v)</code></td><td>归一化成长度 1</td><td>同型向量</td></tr>
+<tr><td><code>length(v)</code></td><td>长度</td><td>标量</td></tr>
+<tr><td><code>distance(a, b)</code></td><td>两点距离</td><td>标量</td></tr>
+<tr><td><code>reflect(e1, e2)</code></td><td>反射：e1 入射方向、e2 法线</td><td>同型向量</td></tr>
+<tr><td><code>refract(e1, e2, eta)</code></td><td>折射：eta 是入射/折射率之比</td><td>同型向量</td></tr>
+<tr><td><code>faceForward(e1, e2, e3)</code></td><td>保证法线朝向观察者</td><td>同型向量</td></tr>
+</table>
+</div>
+
+<div class="cs-card">
+<h3>4.4 选择与位运算</h3>
+<table class="cs-table">
+<tr><th>函数</th><th>作用</th></tr>
+<tr><td><code>select(f, t, cond)</code></td><td>cond 为真取 <b>t</b>，否则取 <b>f</b> —— <b>假值在前！</b></td></tr>
+<tr><td><code>all(v)</code></td><td>布尔向量里是否全为真</td></tr>
+<tr><td><code>any(v)</code></td><td>布尔向量里是否有任意一个为真</td></tr>
+<tr><td><code>countOneBits(x)</code></td><td>数一数二进制里 1 的个数</td></tr>
+<tr><td><code>reverseBits(x)</code></td><td>位序整体反转</td></tr>
+</table>
+<p class="cs-mini">另有一组同族函数：<code>countLeadingZeros</code>、<code>countTrailingZeros</code>、<code>firstLeadingBit</code>、<code>firstTrailingBit</code>。</p>
+<div class="warn-box">
+<b>WGSL 没有三元运算符 <code>? :</code></b>。<code>let c = a &gt; b ? a : b;</code> 会报 <code>unexpected token '?'</code>。改成 <code>select</code>：<br>
+<code>let c = select(b, a, a &gt; b);</code> —— 记住顺序是「<b>条件为假时取的值、条件为真时取的值、条件</b>」。
+</div>
+</div>
+
+<div class="cs-card">
+<h3>4.5 纹理 / 4.6 同步</h3>
+<h4>纹理</h4>
+<table class="cs-table">
+<tr><th>函数</th><th>作用</th><th>关键限制</th></tr>
+<tr><td><code>textureSample(tex, samp, uv)</code></td><td>按 UV 采样（自动选 mip）</td><td>只能在片元、且<b>一致控制流</b>里</td></tr>
+<tr><td><code>textureSampleLevel(tex, samp, uv, lod)</code></td><td>采样并写死 mip 层级</td><td>可放进分支；计算里也只能用它</td></tr>
+<tr><td><code>textureSampleCompare(dtex, csamp, uv, ref)</code></td><td>深度纹理比较采样</td><td>需要 <code>sampler_comparison</code></td></tr>
+<tr><td><code>textureLoad(tex, coords, level)</code></td><td>按整数像素坐标取</td><td>不做过滤、不用采样器</td></tr>
+<tr><td><code>textureDimensions(tex)</code></td><td>取纹理尺寸</td><td>返回 <code>vec2u</code> / <code>u32</code></td></tr>
+<tr><td><code>textureStore(tex, coords, value)</code></td><td>写入</td><td>只对 <code>texture_storage_*</code> 有效</td></tr>
+</table>
+<p class="cs-mini"><b>为什么 <code>textureSample</code> 不能在 <code>if</code> 里？</b>它靠相邻像素的 UV 变化率自动选 mip，要求所有像素走同一条分支。放进分支报 <code>textureSample must be called in uniform control flow</code> —— 改用 <code>textureSampleLevel(tex, samp, uv, 0.0)</code>。</p>
+<h4>同步（只在计算着色器里用）</h4>
+<table class="cs-table">
+<tr><th>函数</th><th>作用</th></tr>
+<tr><td><code>workgroupBarrier()</code></td><td>等全组线程都到齐，并让 workgroup 内存的写入对全组可见</td></tr>
+<tr><td><code>storageBarrier()</code></td><td>让 storage 内存的读写在组内可见</td></tr>
+</table>
+<p class="cs-mini">典型用法：先各线程写自己的共享内存格子 → <code>workgroupBarrier()</code> → 再读别人写的格子。少写这个屏障，就会读到还没写完的“旧数据”。</p>
+</div>
+
+<div class="cs-card cs-span">
+<h3>4.7 三个必须刻在脑子里的提醒</h3>
+<ol class="cs-rules">
+<li><b><code>clamp</code> / <code>min</code> / <code>max</code> / <code>step</code> / <code>smoothstep</code> 的参数，要么全是标量、要么全是向量，不能混。</b><br>
+<span class="cs-mini">GLSL 里随手写的 <code>clamp(color, 0.0, 1.0)</code> 在 WGSL 里报 <code>no matching call to 'clamp(vec3&lt;f32&gt;, f32, f32)'</code>，要写成 <code>clamp(color, vec3f(0.0), vec3f(1.0))</code>；<code>max(v, 0.0)</code> 写成 <code>max(v, vec3f(0.0))</code>。</span></li>
+<li><b><code>mix</code> 是这条规则的唯一例外。</b><br>
+<span class="cs-mini">WGSL 给 <code>mix</code> 专门留了一个重载：<code>mix(e1, e2, e3: T)</code> 里 e1/e2 是向量、e3 可以是标量，所以 <code>mix(a, b, 0.5)</code> 其实能编译。但本课程统一把它写成 <code>vec3f(0.5)</code> —— 因为一旦养成「随手塞标量」的习惯，换到 <code>clamp</code> / <code>min</code> / <code>max</code> 上就会直接翻车。</span></li>
+<li><b><code>select</code> 是「假值在前」，而且 WGSL 根本没有三元运算符。</b><br>
+<span class="cs-mini">把 <code>a ? b : c</code> 直译成 <code>select</code> 时最容易把两个候选值写反，写完回头看一眼：<b>第一个参数是“条件不成立时”的结果</b>。</span></li>
+</ol>
+</div>
+
+</div><!-- .cs-grid -->
+
+<hr>
+
+<h2 id="t5">⑤ WebGPU API 最小流程速查（JS 侧）</h2>
+
+<p class="cs-mini">把下面这段从 <code>navigator.gpu</code> 一路读到 <code>queue.submit</code>，你就掌握了 WebGPU 的全部骨架。真正的业务代码都是在这几行中间插入“再多建几个 buffer / 再多一个 pass”。</p>
+
+<div class="cs-grid">
+
+<div class="cs-card cs-span">
+<h3>5.1 骨架（每行都有注释）</h3>
+<pre><code>// ① 拿适配器（adapter ≈ 一块具体显卡）和逻辑设备（device ≈ 你和 GPU 的接口）
+if (!navigator.gpu) throw new Error('这个浏览器没有 WebGPU，请用 Chrome 113+');
+const adapter = await navigator.gpu.requestAdapter();   // 可能返回 null，必须判
+if (!adapter) throw new Error('没有可用的 GPU 适配器');
+const device = await adapter.requestDevice();           // 后面几乎所有对象都从它出发
+
+// ② 配置画布：告诉它往哪张纹理上画、用什么像素格式
+const canvas  = document.getElementById('c');
+const context = canvas.getContext('webgpu');
+const format  = navigator.gpu.getPreferredCanvasFormat();   // 一般是 'bgra8unorm'
+context.configure({ device, format, alphaMode: 'opaque' });
+// ★ 管线里的 format 必须与这里一模一样，写歪会报 target format does not match
+
+// ③ 把 WGSL 编成着色器模块，再用它建渲染管线（一堆固定功能的设置）
+const mod = device.createShaderModule({ code: wgslSource });
+const pipeline = device.createRenderPipeline({
+  layout: 'auto',                     // 让 WebGPU 自己推断绑定布局，入门够用
+  vertex: {
+    module: mod, entryPoint: 'vs',
+    buffers: [{                       // 顶点数据在显存里怎么排
+      arrayStride: 8,                 // 每个顶点占 8 字节 ← 必须是 4 的倍数
+      attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x2' }],
+    }],
+  },
+  fragment: { module: mod, entryPoint: 'fs', targets: [{ format }] },   // 与 ② 同一个 format
+});
+
+// ④ 建缓冲区 + 上传数据：size 必须是 4 的倍数，usage 要写清“给谁用”
+const vbo = device.createBuffer({
+  size: 6 * 4,                        // 3 个 vec2 = 6 个 float = 24 字节
+  usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+});
+device.queue.writeBuffer(vbo, 0, new Float32Array([0, 0.5, 0.5, -0.5, -0.5, -0.5]));
+
+// ⑤ 绑定组：把 buffer / texture / sampler 按 WGSL 里的 @group / @binding 挂上去
+const bindGroup = device.createBindGroup({
+  layout: pipeline.getBindGroupLayout(0),      // layout:'auto' 时从这里取
+  entries: [{ binding: 0, resource: { buffer: ubuf } }],   // 省略 size = 用整个缓冲区
+});
+
+// ⑥ 编码命令 → 提交。一个 encoder 可以录制多个 pass
+const encoder = device.createCommandEncoder();
+const pass = encoder.beginRenderPass({
+  colorAttachments: [{
+    view: context.getCurrentTexture().createView(),   // 本帧要画上去的那张纹理
+    clearValue: { r: 0.05, g: 0.05, b: 0.08, a: 1.0 },
+    loadOp: 'clear', storeOp: 'store',
+  }],
+});
+pass.setPipeline(pipeline);
+pass.setVertexBuffer(0, vbo);
+pass.setBindGroup(0, bindGroup);
+pass.draw(3);                            // 3 个顶点 = 1 个三角形
+pass.end();
+device.queue.submit([encoder.finish()]); // 到这一步 GPU 才真正开始干活
+
+// ===== 计算版：把 ⑥ 换成这个 =====
+// const pass = encoder.beginComputePass();
+// pass.setPipeline(computePipeline);
+// pass.setBindGroup(0, computeBindGroup);
+// pass.dispatchWorkgroups(64, 64);      // 派发 64×64 个工作组
+// pass.end();</code></pre>
+</div>
+
+<div class="cs-card cs-span">
+<h3>5.2 必须记住的 4 个对齐规则</h3>
+<ol class="cs-rules">
+<li><b>缓冲区 <code>size</code> 必须是 4 的倍数。</b><br>
+<span class="cs-mini">GPU 最小寻址单位是 4 字节。13 字节要向上补到 16：<code>const size = Math.ceil(13 / 4) * 4;</code>。传错报 <code>Buffer size (13) must be a multiple of 4</code>。</span></li>
+<li><b>uniform 结构体按 16 字节对齐。</b><br>
+<span class="cs-mini">结构体起始偏移要是 16 的倍数，整体大小也向上取到 16 的倍数。最稳的做法是<b>显式补齐</b>、肉眼可数。</span></li>
+<li><b><code>arrayStride</code> 必须是 4 的倍数。</b><br>
+<span class="cs-mini">写 <code>arrayStride: 18</code> 报 <code>Vertex buffer slot 0 has stride 18 which is not a multiple of 4</code>，改成 24。本课程里 <code>arrayStride</code> 和 <code>offset</code> 是所有“花屏 / 数据错位”的头号嫌疑。</span></li>
+<li><b><code>vec3</code> 占 16 字节，不是 12。</b><br>
+<span class="cs-mini">WGSL 规范规定 <code>vec3f</code> 对齐 16、大小 12，但下一个成员要从 16 的倍数处开始。JS 侧按 12 紧密排、GPU 按 16 读，<b>Chrome 不报错</b>，但整块数据全错位。</span></li>
+</ol>
+<pre><code>// ✅ 稳妥的 uniform 排布：全部 16 字节对齐，肉眼能数
+struct Params {
+  resolution: vec2f,                 // 偏移  0，占 8
+  time:       f32,                   // 偏移  8，占 4
+  param1:     f32,                   // 偏移 12，占 4   → 前 16 字节刚好排满
+  param2:     f32,                   // 偏移 16，占 4
+  pad0: f32, pad1: f32, pad2: f32,   // 补齐到 32 字节
+}
+
+// ❌ 反面教材：JS 按 4+12+4=20 字节排，GPU 却按 4+(4+12)+4=24 字节读
+// struct Params { time: f32, color: vec3f, scale: f32, }</code></pre>
+</div>
+
+</div><!-- .cs-grid -->
+
+<hr>
+
+<h2 id="t6">⑥ 常见等价写法 / 易错对照表</h2>
+
+<p class="cs-mini">从 GLSL / 其他着色器语言过来的人，前三天基本都在踩这张表。</p>
+
+<div class="cs-grid">
+
+<div class="cs-card cs-span">
+<h3>6.1 GLSL / 其他 → WGSL</h3>
+<table class="cs-table">
+<tr><th>你习惯写的（GLSL 等）</th><th>WGSL 正确写法</th><th>为什么</th></tr>
+<tr><td><code>clamp(v, 0., 1.)</code></td><td><code>clamp(v, vec3f(0.0), vec3f(1.0))</code></td><td>禁止标量 / 向量混用</td></tr>
+<tr><td><code>a ? b : c</code></td><td><code>select(c, b, a)</code></td><td>没有三元运算符；<b>假值在前</b></td></tr>
+<tr><td><code>mix(a, b, 0.5)</code></td><td><code>mix(a, b, vec3f(0.5))</code></td><td>能编译，但统一成向量写法，换到 clamp 不翻车</td></tr>
+<tr><td><code>vec3(1.0)</code></td><td><code>vec3f(1.0)</code></td><td>广播构造，一个标量铺满分量</td></tr>
+<tr><td><code>mat3(9 个数)</code></td><td><code>mat3x3f(9 个数)</code></td><td>名字显式写「列 × 行」，构造<b>列主序</b></td></tr>
+<tr><td><code>texture2D(tex, uv)</code></td><td><code>textureSample(tex, samp, uv)</code></td><td>采样器必须显式传；不能用在顶点 / 计算</td></tr>
+<tr><td><code>texture2DLod(tex, uv, lod)</code></td><td><code>textureSampleLevel(tex, samp, uv, lod)</code></td><td>分支里、计算里只能用带 Level 的这个</td></tr>
+<tr><td><code>texelFetch(tex, ivec2, lod)</code></td><td><code>textureLoad(tex, vec2u, lod)</code></td><td>整数像素坐标，不过滤</td></tr>
+<tr><td><code>gl_Position</code></td><td><code>@builtin(position)</code>（顶点输出）</td><td>裁剪空间坐标，<b>y 轴向上</b></td></tr>
+<tr><td><code>gl_VertexID</code></td><td><code>@builtin(vertex_index)</code></td><td>类型是 <code>u32</code></td></tr>
+<tr><td><code>gl_InstanceID</code></td><td><code>@builtin(instance_index)</code></td><td>类型是 <code>u32</code></td></tr>
+<tr><td><code>float(i)</code> 之类的隐式转换</td><td><code>f32(i)</code> / <code>u32(x)</code> / <code>bitcast&lt;f32&gt;(bits)</code></td><td>具体类型之间不自动转换，必须显式</td></tr>
+<tr><td><code>mod(...)</code></td><td><code>fract()</code> 组合，或整数用 <code>%</code></td><td>浮点取余自己用 <code>a - b * floor(a / b)</code> 拼</td></tr>
+<tr><td><code>discard</code></td><td><code>discard</code></td><td>一样，可放心用</td></tr>
+</table>
+</div>
+
+<div class="cs-card cs-span">
+<h3>6.2 最容易搞反的一条：<code>@builtin(position)</code> 的 y 轴方向</h3>
+<p>同一个名字，在两个阶段里意思<b>不一样</b>：</p>
+<table class="cs-table">
+<tr><th>用在哪</th><th>坐标系</th><th>y 轴方向</th></tr>
+<tr><td>顶点着色器<b>输出</b> <code>@builtin(position)</code></td><td>裁剪空间（−1 ~ 1）</td><td class="cs-key">向上为正（y 朝上）</td></tr>
+<tr><td>片元着色器<b>输入</b> <code>@builtin(position)</code></td><td>窗口像素坐标（0 ~ 宽/高）</td><td class="cs-bad">向下为正，原点在左上角</td></tr>
+</table>
+<p class="cs-mini">GLSL 的 <code>gl_FragCoord</code> 原点在<b>左下、y 向上</b>；WGSL 的片元 <code>position</code> 原点在<b>左上、y 向下</b>。做全屏后处理、屏幕空间效果时，这个差别会让整个画面上下颠倒 —— 记住要手动翻一下：</p>
+<pre><code>// 拿到“和 GLSL 一样、y 向上”的归一化屏幕坐标
+@group(0) @binding(0) var&lt;uniform&gt; u: Params;   // u.resolution: vec2f
+
+@fragment
+fn fs(@builtin(position) fragCoord: vec4f) -> @location(0) vec4f {
+  let uv = fragCoord.xy / u.resolution;                        // 原点左上，y 向下
+  let flipped = vec2f(uv.x, 1.0 - uv.y);                       // 翻成 y 向上
+  return vec4f(flipped, 0.0, 1.0);
+}</code></pre>
+</div>
+
+<div class="cs-card cs-span">
+<h3>6.3 一分钟自查清单</h3>
+<table class="cs-table">
+<tr><th>写完代码，先问自己</th><th>错了会怎样</th></tr>
+<tr><td>代码块里的 <code>&lt;</code> 都写成 <code>&lt;</code> 了吗？（本地 HTML 里）</td><td>页面显示不全，复制出来是坏语法，<b>不报错</b></td></tr>
+<tr><td>模块作用域有没有误写 <code>let</code> / 没带地址空间的 <code>var</code>？</td><td>编译报错</td></tr>
+<tr><td><code>var&lt;workgroup&gt;</code> 是不是写进函数里了？</td><td>编译报错</td></tr>
+<tr><td>顶点着色器是不是用了 <code>read_write</code> 的 storage buffer？</td><td>校验失败，拆成两个模块</td></tr>
+<tr><td>整数跨阶段传值，标了 <code>@interpolate(flat)</code> 吗？</td><td>编译报错</td></tr>
+<tr><td>要传矩阵，是不是塞进了 <code>@location</code>？</td><td>编译报错，拆成三个 <code>vec3</code></td></tr>
+<tr><td><code>clamp</code> / <code>min</code> / <code>max</code> 有没有标量向量混用？</td><td>编译报错</td></tr>
+<tr><td>有没有用 <code>? :</code>？</td><td>编译报错，改用 <code>select</code></td></tr>
+<tr><td>buffer <code>size</code>、<code>arrayStride</code> 是 4 的倍数吗？uniform 结构体 16 字节对齐吗？</td><td>不报错，但数据全错位、画面乱</td></tr>
+<tr><td>管线 <code>format</code> 和 <code>context.configure</code> 是同一个变量吗？</td><td>运行期报错</td></tr>
+</table>
+</div>
+
+</div><!-- .cs-grid -->
+
+<hr>
+
+<div class="tip-box">
+<b>找不到你要的那一条？</b>先翻 <a href="debug-cookbook.html">错误手册</a> 的「症状速查表」（按画面现象找）和「报错词典」（按控制台原文找）；概念上的困惑，那里还有 145 条卡壳点总索引。
+</div>
+
+<div class="warn-box">
+<b>想再多一层？</b>这张卡刻意只收「容易记错的事实」，不收原理和实现步骤。要真正理解每一条为什么成立，对应的章节是：类型与存储类 → 第 3、20 章；入口点与 IO → 第 21 章；内置函数 → 第 20、22 章；纹理采样 → 第 9、10、22 章；计算与共享内存 → 第 12、18、23 章；WebGPU 流程 → 第 2 章起每一章的演示代码。
+</div>

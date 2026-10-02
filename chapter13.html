@@ -5,139 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第13章：组合世界——批量渲染多个区块 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
-
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-
-  /* ===== 进度条 ===== */
-  .reading-progress {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: #18181b;
-    z-index: 100;
-  }
-  .reading-progress-bar {
-    height: 100%;
-    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-    width: 0%;
-    transition: width 0.1s;
-  }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
@@ -146,21 +15,16 @@
   h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
   h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
   h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
-  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
-  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
   .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
-  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
   .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
   .word-card h3 { color: #58a6ff; margin-top: 0; }
-  .word-card ul { list-style: none; padding: 0; }
-  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  .word-card li { padding: 6px 0; }
   pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
   code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
   p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
   .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .tip-box::before { content: "💡 "; font-size: 1.2em; }
   .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
   .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
   .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
   .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
@@ -174,62 +38,15 @@
   table { width: 100%; border-collapse: collapse; margin: 20px 0; }
   th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
   th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
-  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
-  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
-</style>
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link active"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-  </ul>
-</nav>
-
 <!-- 阅读进度条 -->
 <div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -320,8 +137,8 @@
 //    +------------------------→ cx (行方向)
 //
 // 我们用两层循环生成这9个区块：
-for (let cz = -1; cz <= 1; cz++) {      // cz 从 -1 到 1（3行）
-    for (let cx = -1; cx <= 1; cx++) {  // cx 从 -1 到 1（3列）
+for (let cz = -1; cz &lt;= 1; cz++) {      // cz 从 -1 到 1（3行）
+    for (let cx = -1; cx &lt;= 1; cx++) {  // cx 从 -1 到 1（3列）
         // 区块坐标：(cx, cz)
         // 例如：cx=0, cz=0 → 中心区块
         //       cx=1, cz=1 → 右下角区块
@@ -405,9 +222,9 @@ function generateChunkMesh(voxelData) {
     const vertices = [];  // 存储所有顶点的数组
     
     // 三重循环遍历每个体素
-    for (let y = 0; y < CHUNK_HEIGHT; y++) {        // 遍历每一层
-        for (let z = 0; z < CHUNK_SIZE; z++) {      // 遍历每一行
-            for (let x = 0; x < CHUNK_SIZE; x++) {  // 遍历每一列
+    for (let y = 0; y &lt; CHUNK_HEIGHT; y++) {        // 遍历每一层
+        for (let z = 0; z &lt; CHUNK_SIZE; z++) {      // 遍历每一行
+            for (let x = 0; x &lt; CHUNK_SIZE; x++) {  // 遍历每一列
                 const index = x + y*CHUNK_SIZE + z*CHUNK_SIZE*CHUNK_HEIGHT;
                 const isSolid = voxelData[index];    // 0 或 1
                 
@@ -463,15 +280,15 @@ const vertexBuffers = [];    // 存储每个区块的顶点缓冲区
 const vertexCounts = [];     // 存储每个区块的顶点数量
 
 // 双重循环生成9个区块
-for (let cz = -HALF_GRID; cz <= HALF_GRID; cz++) {      // cz: -1, 0, 1
-    for (let cx = -HALF_GRID; cx <= HALF_GRID; cx++) {  // cx: -1, 0, 1
+for (let cz = -HALF_GRID; cz &lt;= HALF_GRID; cz++) {      // cz: -1, 0, 1
+    for (let cx = -HALF_GRID; cx &lt;= HALF_GRID; cx++) {  // cx: -1, 0, 1
         // 1. 计算区块的世界偏移
         const offsetX = cx * CHUNK_SIZE;  // 世界X偏移（16的倍数）
         const offsetZ = cz * CHUNK_SIZE;  // 世界Z偏移（16的倍数）
         
         // 2. 生成区块的体素数据（这里用随机数据模拟）
         const voxelData = new Uint8Array(CHUNK_SIZE * CHUNK_HEIGHT * CHUNK_SIZE);
-        for (let i = 0; i < voxelData.length; i++) {
+        for (let i = 0; i &lt; voxelData.length; i++) {
             voxelData[i] = Math.random() > 0.7 ? 1 : 0;  // 30%概率是实心方块
         }
         
@@ -560,31 +377,31 @@ function updateWorldUniform(cameraPos, cameraTarget) {
 // WGSL着色器代码：
 const shaderCode = `
     // World Uniform：全局变换矩阵
-    @group(0) @binding(0) var<uniform> world: mat4x4<f32>;
+    @group(0) @binding(0) var&lt;uniform> world: mat4x4&lt;f32>;
     
     // Push Constant：区块偏移（通过顶点缓冲区传递）
-    @group(0) @binding(1) var<uniform> chunkOffset: vec3<f32>;
+    @group(0) @binding(1) var&lt;uniform> chunkOffset: vec3&lt;f32>;
     
     @vertex
-    fn vertexMain(@location(0) localPos: vec3<f32>) -> @builtin(position) vec4<f32> {
+    fn vertexMain(@location(0) localPos: vec3&lt;f32>) -> @builtin(position) vec4&lt;f32> {
         // 第1步：本地坐标 + 区块偏移 = 世界坐标
         let worldPos = localPos + chunkOffset;
         
         // 第2步：应用世界变换矩阵
-        let clipPos = world * vec4<f32>(worldPos, 1.0);
+        let clipPos = world * vec4&lt;f32>(worldPos, 1.0);
         
         return clipPos;
     }
     
     @fragment
-    fn fragmentMain() -> @location(0) vec4<f32> {
-        return vec4<f32>(0.3, 0.8, 0.2, 1.0);  // 草绿色
+    fn fragmentMain() -> @location(0) vec4&lt;f32> {
+        return vec4&lt;f32>(0.3, 0.8, 0.2, 1.0);  // 草绿色
     }
 `;
 
 // 创建 Chunk Offset Buffer
 const chunkOffsetBuffer = device.createBuffer({
-    size: 16,  // vec3<f32> 需要16字节（对齐要求）
+    size: 16,  // vec3&lt;f32> 需要16字节（对齐要求）
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
 });</code></pre>
 
@@ -615,7 +432,7 @@ function renderAllChunks() {
     pass.setBindGroup(0, worldBindGroup);  // 包含World Uniform
     
     // 5. 遍历所有区块，录制绘制命令
-    for (let i = 0; i < chunks.length; i++) {
+    for (let i = 0; i &lt; chunks.length; i++) {
         const chunk = chunks[i];
         
         // 更新 Chunk Offset
@@ -739,7 +556,7 @@ const offsetZ = cz * (CHUNK_SIZE / 2);  // 世界Z偏移（8的倍数，区块�
 //
 // 第1步：计算所有区块的总顶点数
 let totalVertices = 0;
-for (let i = 0; i < vertexCounts.length; i++) {
+for (let i = 0; i &lt; vertexCounts.length; i++) {
     totalVertices += vertexCounts[i];  // 累加每个区块的顶点数
 }
 
@@ -751,7 +568,7 @@ const mergedVertexBuffer = device.createBuffer({
 
 // 第3步：把每个区块的顶点数据复制到合并缓冲区
 let offset = 0;  // 当前写入位置
-for (let i = 0; i < chunks.length; i++) {
+for (let i = 0; i &lt; chunks.length; i++) {
     const chunkMesh = generateChunkMesh(voxelData[i]);  // 生成区块网格
     device.queue.writeBuffer(mergedVertexBuffer, offset, chunkMesh);
     offset += chunkMesh.byteLength;  // 更新写入位置
@@ -831,11 +648,11 @@ pass.draw(1000, 9);  // 绘制1000个顶点，9个实例（9个区块）</code><
 <!-- ========== 模块F：常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："为什么每个区块需要单独的顶点缓冲区？"</h3>
+<h3 id="tip-ch13-1">卡壳点 1："为什么每个区块需要单独的顶点缓冲区？"</h3>
 
 <p>因为每个区块的<strong>顶点数据不同</strong>（体素布局不同），所以需要单独的缓冲区。这就像每个区块有自己独特的"积木拼图"，不能混在一起。但我们可以<strong>优化</strong>：把所有区块的顶点数据合并到一个大的缓冲区中，减少绘制调用次数。</p>
 
-<h3>卡壳点 2："World Uniform 和 Chunk Offset 有什么区别？"</h3>
+<h3 id="tip-ch13-2">卡壳点 2："World Uniform 和 Chunk Offset 有什么区别？"</h3>
 
 <p><strong>World Uniform</strong> 是<strong>全局共享</strong>的变换矩阵，包含摄像机视角和投影，所有区块都用同一个。<strong>Chunk Offset</strong> 是<strong>每个区块独有的</strong>偏移量，告诉着色器这个区块在世界中的位置。就像：</p>
 <ul>
@@ -843,15 +660,15 @@ pass.draw(1000, 9);  // 绘制1000个顶点，9个实例（9个区块）</code><
 <li>Chunk Offset = 你家在城市里的位置（每家每户的位置不同）</li>
 </ul>
 
-<h3>卡壳点 3："为什么区块偏移要用16的倍数？"</h3>
+<h3 id="tip-ch13-3">卡壳点 3："为什么区块偏移要用16的倍数？"</h3>
 
 <p>因为区块大小是<strong>16×16</strong>。如果偏移不是16的倍数，区块就会<strong>重叠或留空隙</strong>。就像拼图：每块拼图的大小是固定的，你必须按照固定的位置摆放，才能无缝拼接。区块偏移公式 <code>cx * 16</code> 保证了每个区块都紧挨着上一个区块，没有缝隙。</p>
 
-<h3>卡壳点 4："合并缓冲区后，怎么知道每个区块的顶点在哪里？"</h3>
+<h3 id="tip-ch13-4">卡壳点 4："合并缓冲区后，怎么知道每个区块的顶点在哪里？"</h3>
 
 <p>我们需要记录<strong>每个区块在合并缓冲区中的起始位置和顶点数量</strong>。就像一本书的目录：每个章节（区块）都有起始页码和页数。绘制时，我们按顺序绘制每个区块的顶点，或者用<strong>索引缓冲区</strong>来指定绘制顺序。</p>
 
-<h3>卡壳点 5："多区块渲染时，性能瓶颈在哪里？"</h3>
+<h3 id="tip-ch13-5">卡壳点 5："多区块渲染时，性能瓶颈在哪里？"</h3>
 
 <p>性能瓶颈通常在<strong>CPU端</strong>，而不是GPU端。每次绘制调用，CPU都需要准备命令、切换状态、提交到GPU。当区块数量很多时（比如100个），CPU的准备时间会成为瓶颈。这就是为什么我们要<strong>合并缓冲区</strong>——减少绘制调用次数，降低CPU开销。GPU本身非常擅长并行处理大量顶点，所以增加顶点数量对性能影响不大。</p>
 
@@ -862,7 +679,7 @@ pass.draw(1000, 9);  // 绘制1000个顶点，9个实例（9个区块）</code><
 <h2>📝 本章自测</h2>
 <div class="exercise-box">
 <h3>看看你掌握了多少</h3>
-<div id="quiz-ch13">
+<div id="quiz-ch13" data-quiz="ch13" data-answers="b,b">
 <p><strong>1. 区块偏移的计算方法是？</strong></p>
 <label><input type="radio" name="q1_ch13" value="a"> 乘法</label><br>
 <label><input type="radio" name="q1_ch13" value="b"> 加法（原始坐标+偏移量）</label><br>
@@ -871,8 +688,8 @@ pass.draw(1000, 9);  // 绘制1000个顶点，9个实例（9个区块）</code><
 <label><input type="radio" name="q2_ch13" value="a"> 让颜色更丰富</label><br>
 <label><input type="radio" name="q2_ch13" value="b"> 减少CPU→GPU通信次数</label><br>
 <label><input type="radio" name="q2_ch13" value="c"> 让方块更大</label><br>
-<button onclick="checkQuiz_ch13()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
-<div id="quiz-result-ch13" style="margin-top:10px;"></div>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch13" class="quiz-result" style="margin-top:10px;"></div>
 </div>
 </div>
 
@@ -902,15 +719,7 @@ pass.draw(1000, 9);  // 绘制1000个顶点，9个实例（9个区块）</code><
 
 <!-- ============================================================ -->
 <script>
-function checkQuiz_ch13() {
-    var correct = 0, total = 2;
-    var ans;
-    ans = document.querySelector('input[name="q1_ch13"]:checked');
-    if (ans && ans.value === "b") correct++;
-    ans = document.querySelector('input[name="q2_ch13"]:checked');
-    if (ans && ans.value === "b") correct++;
-    document.getElementById("quiz-result-ch13").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
-}
+
 // =====================================================
 // 互动演示：多区块网格渲染（借鉴第12章实例化渲染架构）
 // =====================================================
@@ -1212,6 +1021,9 @@ function checkQuiz_ch13() {
 })();
 </script>
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

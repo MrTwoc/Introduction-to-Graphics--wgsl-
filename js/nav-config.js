@@ -1,4 +1,17 @@
-{
+/**
+ * nav-config.js —— 全站导航的唯一数据源（single source of truth）
+ *
+ * 为什么用 .js 而不是 .json：
+ *   课程要支持「双击 HTML 直接打开」（file:// 协议），此时 fetch 本地 JSON 会被
+ *   浏览器同源策略拦截，只能退回到脚本里再抄一份配置 —— 那就成了两份来源，
+ *   必然会写歪。改成 .js 直接挂到 window 上，双击也能读到，来源只有一份。
+ *
+ * 新增一章怎么做：在这里加一条 { id, num, title, file }，
+ *   侧边栏、上一章/下一章按钮会自动跟上。不要再改任何章节 HTML。
+ *
+ * 自检：node .workbuddy/nav-audit.js  （会核对每个章节文件是否都被登记）
+ */
+window.NAV_CONFIG = {
   "courseTitle": "体素世界的光影之旅",
   "courseSubtitle": "从零开始学 WGSL 与 WESL 着色器",
   "stages": [
@@ -244,15 +257,57 @@
     },
     {
       "id": "advanced-graphics",
-      "label": "🔮 图形学进阶",
+      "label": "🔮 图形学进阶（速览）",
       "chapters": [
         {
           "id": "ch30",
           "num": "30",
-          "title": "图形学进阶知识全景",
+          "title": "图形学进阶知识全景（速览·路线图）",
           "file": "chapter30.html"
+        }
+      ]
+    },
+    {
+      "id": "appendix",
+      "label": "🧰 附录与速查",
+      "chapters": [
+        {
+          "id": "paths",
+          "num": "路",
+          "title": "学习路径与前置知识自测",
+          "file": "learning-paths.html"
+        },
+        {
+          "id": "kmap",
+          "num": "图",
+          "title": "知识地图 · 概念依赖与复用",
+          "file": "knowledge-map.html"
+        },
+        {
+          "id": "spine",
+          "num": "线",
+          "title": "项目串线 · 从零搭一个体素小游戏",
+          "file": "project-spine.html"
+        },
+        {
+          "id": "cookbook",
+          "num": "错",
+          "title": "错误手册 · Debug Cookbook",
+          "file": "debug-cookbook.html"
+        },
+        {
+          "id": "cheatsheet",
+          "num": "查",
+          "title": "速查卡 · WGSL / WebGPU 备忘",
+          "file": "cheat-sheet.html"
+        },
+        {
+          "id": "glossary",
+          "num": "词",
+          "title": "术语表 · Glossary",
+          "file": "glossary.html"
         }
       ]
     }
   ]
-}
+};

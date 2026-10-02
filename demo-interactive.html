@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>互动演示组件测试 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
   .demo-layout {
     display: flex;
@@ -32,12 +33,7 @@
 </head>
 <body>
 
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-</nav>
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -401,5 +397,8 @@ var ctrl = new demo.ControlPanel(
 })();
 </script>
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/common.js"></script>
 </body>
 </html>

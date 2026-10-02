@@ -1,0 +1,217 @@
+/* ============================================================
+ * mini-linker.css —— 迷你链接器演示组件样式（深色主题）
+ * 视觉语言与 styles/playground.css 保持一致
+ * ============================================================ */
+
+.ml-container {
+  background: #0f1319;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  padding: 18px;
+  margin: 24px 0;
+  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+/* ---------- 顶部 ---------- */
+.ml-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #21262d;
+}
+.ml-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #58a6ff;
+}
+.ml-flags { display: flex; gap: 14px; }
+.ml-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #c9d1d9;
+  cursor: pointer;
+  user-select: none;
+}
+.ml-flag input { cursor: pointer; accent-color: #58a6ff; }
+.ml-flag span { font-family: "Fira Code", Consolas, monospace; font-size: 12.5px; }
+
+/* ---------- 双栏 ---------- */
+.ml-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 980px) {
+  .ml-grid { grid-template-columns: 1fr; }
+}
+
+.ml-pane {
+  background: #0d1117;
+  border: 1px solid #21262d;
+  border-radius: 8px;
+  overflow: hidden;
+  min-width: 0;
+}
+.ml-pane-title {
+  font-size: 12.5px;
+  color: #8b949e;
+  padding: 9px 12px;
+  background: #161b22;
+  border-bottom: 1px solid #21262d;
+}
+
+/* ---------- 文件标签 ---------- */
+.ml-tabbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 6px 6px 0;
+  border-bottom: 1px solid #21262d;
+  background: #10161d;
+}
+.ml-tab {
+  background: transparent;
+  border: none;
+  border-radius: 5px 5px 0 0;
+  color: #6e7681;
+  font-family: "Fira Code", Consolas, monospace;
+  font-size: 12px;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: color .15s, background .15s;
+}
+.ml-tab:hover { color: #c9d1d9; background: #161b22; }
+.ml-tab.active {
+  color: #79c0ff;
+  background: #0d1117;
+  box-shadow: inset 0 -2px 0 #58a6ff;
+}
+
+/* ---------- 代码区 ---------- */
+.ml-code {
+  margin: 0;
+  padding: 12px 14px;
+  font-family: "Fira Code", "Cascadia Code", Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #c9d1d9;
+  background: #0d1117;
+  height: 340px;
+  overflow: auto;
+  white-space: pre;
+  tab-size: 2;
+}
+.ml-code::-webkit-scrollbar { width: 8px; height: 8px; }
+.ml-code::-webkit-scrollbar-track { background: #0d1117; }
+.ml-code::-webkit-scrollbar-thumb { background: #21262d; border-radius: 4px; }
+.ml-code::-webkit-scrollbar-thumb:hover { background: #30363d; }
+
+.ml-outmeta {
+  font-size: 12px;
+  color: #8b949e;
+  padding: 7px 12px;
+  background: #10161d;
+  border-bottom: 1px solid #21262d;
+  font-family: "Fira Code", Consolas, monospace;
+}
+
+/* 语法着色 */
+.ml-c { color: #6e7681; font-style: italic; }
+.ml-a { color: #d2a8ff; }
+.ml-k { color: #ff7b72; }
+.ml-t { color: #79c0ff; }
+.ml-n { color: #a5d6ff; }
+
+/* ---------- 链接步骤 ---------- */
+.ml-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+@media (max-width: 980px) {
+  .ml-steps { grid-template-columns: 1fr 1fr; }
+}
+.ml-step {
+  background: #10161d;
+  border: 1px solid #21262d;
+  border-left: 3px solid #58a6ff;
+  border-radius: 6px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+.ml-step-wide { grid-column: 1 / -1; border-left-color: #d2a8ff; }
+.ml-step-t {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #79c0ff;
+  margin-bottom: 5px;
+  font-family: "Fira Code", Consolas, monospace;
+}
+.ml-step-wide .ml-step-t { color: #d2a8ff; }
+.ml-step-x {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #8b949e;
+  word-break: break-word;
+}
+
+.ml-rename { display: flex; flex-wrap: wrap; gap: 6px; }
+.ml-map {
+  font-family: "Fira Code", Consolas, monospace;
+  font-size: 12px;
+  background: #161b22;
+  border: 1px solid #21262d;
+  border-radius: 5px;
+  padding: 3px 8px;
+}
+.ml-map b { color: #c9d1d9; font-weight: 400; }
+.ml-map i { color: #7ee787; font-style: normal; }
+
+/* ---------- 警告 ---------- */
+.ml-warn {
+  display: none;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: #2d1b00;
+  border-left: 3px solid #d29922;
+  border-radius: 0 6px 6px 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #e3b341;
+}
+
+/* ---------- 渲染台 ---------- */
+.ml-stage {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #10161d;
+  border: 1px solid #21262d;
+  border-radius: 8px;
+  padding: 12px;
+}
+.ml-stage canvas {
+  border: 1px solid #30363d;
+  border-radius: 5px;
+  display: block;
+  background: #09090b;
+  flex-shrink: 0;
+}
+.ml-status {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #8b949e;
+  font-family: "Fira Code", Consolas, monospace;
+  word-break: break-word;
+}
+.ml-status.ok { color: #7ee787; }
+.ml-status.error { color: #f85149; }
+.ml-status.warn { color: #e3b341; }

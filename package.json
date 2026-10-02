@@ -1,0 +1,17 @@
+{
+  "name": "voxel-shader-course",
+  "version": "1.0.0",
+  "private": true,
+  "description": "《体素世界的光影之旅：WGSL 与 WebGPU 着色器》互动式教材 —— 纯静态站，双击 HTML 即可阅读。本文件只用于承载回归校验命令，课程本身零依赖。",
+  "scripts": {
+    "check": "node .workbuddy/check-all.js",
+    "check:full": "node .workbuddy/check-all.js --full",
+    "nav": "node .workbuddy/nav-audit.js",
+    "links": "node .workbuddy/link-check.js",
+    "tags": "node .workbuddy/tag-balance.js",
+    "pre": "node .workbuddy/verify-pre.js",
+    "wgsl": "node .workbuddy/wgsl-runner.js --include-func",
+    "a11y": "node .workbuddy/a11y-check.js",
+    "stats": "node .workbuddy/content-stats.js"
+  }
+}

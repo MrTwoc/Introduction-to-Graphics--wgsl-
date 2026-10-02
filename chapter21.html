@@ -5,191 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第21章：顶点着色器深入——属性与插值 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <link rel="stylesheet" href="styles/playground.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
-
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
     .container { margin-left: 280px; margin-right: 24px; }
-  }
-</style>
+  }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟡 WGSL着色器深入</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
-    <li class="nav-item"><a href="chapter21.html" class="nav-link active"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
-    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
-    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
-    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
-    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
-  </ul>
-</nav>
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -456,6 +283,26 @@ struct VertexOutput {
 <p><strong>预期结果：</strong>三角形的颜色不再平滑过渡，而是显示为某个顶点的颜色。</p>
 </div>
 
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>在顶点着色器输出的 <code>color</code> 前面加上 <code>@interpolate(flat)</code> 即可。片元着色器<strong>一个字都不用改</strong>——插值方式只由顶点端声明决定。</p>
+<pre><code>struct VertexOutput {
+    @builtin(position) position: vec4f,
+    @location(0) @interpolate(flat) color: vec3f,   // ← 只加了这一段
+    @location(1) uv: vec2f,
+}
+
+// 片元着色器保持原样
+@fragment
+fn fragmentMain(input: VertexOutput) -&gt; @location(0) vec4f {
+    return vec4f(input.color, 1.0);
+}</code></pre>
+<p><strong>为什么：</strong>三个顶点原本各带一种颜色，默认的平滑插值会让三角形内部变成渐变；加上 <code>@interpolate(flat)</code> 之后，GPU <strong>不再做任何混合</strong>，而是给整个三角形挑一个「发起顶点」的颜色，原样复制到每一个片元。所以你会看到：整块三角形变成<strong>一种</strong>纯色，而不是三个角各一个颜色。如果这个三角形是用两个三角形拼成的四边形，你会看到两块各自纯色的硬边色块。</p>
+<p><strong>一个常见误解：</strong>有人以为 <code>@interpolate(flat)</code> 只能用在整数上。其实它也可以用在 <code>f32</code> / <code>vec3f</code> 这类浮点上——只是<strong>整数跨阶段传递时它是「必须」的</strong>（整数没法插值成小数），浮点上则是「可用」的。记住这条区分，就不会在别处看到 flat 加在颜色上时感到奇怪。</p>
+</div>
+</details>
+
 <div class="exercise-box">
 <h3>练习2：实现简单的实例化渲染</h3>
 <p><strong>任务：</strong>创建一个实例化渲染，绘制100个彩色方块。</p>
@@ -470,6 +317,84 @@ struct VertexOutput {
 // - 使用 @builtin(instance_index) 获取当前实例的索引</code></pre>
 <p><strong>预期结果：</strong>能够用一次DrawCall绘制多个不同位置、颜色的方块。</p>
 </div>
+
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>核心是三件事——① 单独开一块「实例缓冲区」放每个方块的偏移和颜色；② 在顶点布局里给它设 <code>stepMode: 'instance'</code>；③ 用 <code>@builtin(instance_index)</code> 或实例属性区分每个实例。下面给出关键三处代码。</p>
+<p><strong>第一处：顶点着色器接收实例属性。</strong>注意实例属性的 <code>@location</code> 从 10 开始，和顶点属性 0~3 错开（编号只要不冲突即可，用 10 起步是为了日后加属性不打架）：</p>
+<pre><code>struct InstanceInput {
+    @location(10) offset: vec3f,   // 每个实例往哪挪
+    @location(11) color: vec3f,    // 每个实例什么颜色
+}
+
+@vertex
+fn vertexMain(
+    vertex: VertexInput,          // 每个顶点自己的属性（位置等）
+    instance: InstanceInput       // 每个实例自己的属性（偏移、颜色）
+) -&gt; VertexOutput {
+    var output: VertexOutput;
+
+    // 用实例数据把「同一个方块模板」搬到各自的位置
+    let world = vertex.position + instance.offset;
+
+    output.position = mvp.projection * mvp.view * mvp.model * vec4f(world, 1.0);
+    output.color = instance.color;   // 每个实例上自己的颜色
+
+    return output;
+}</code></pre>
+<p><strong>第二处：JS 端为实例缓冲区声明 stepMode。</strong>这是最容易漏、且漏了不报错只画错的地方——<code>stepMode: 'instance'</code> 表示「每画一个实例才前进一条数据」，默认的 <code>'vertex'</code> 是「每画一个顶点前进一条」：</p>
+<pre><code>const vertexBufferLayout = {
+    arrayStride: 12,                      // 每个顶点 3 个 f32
+    attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }],
+    // 注意上方的 shaderLocation 是 0（顶点位置）；下面是实例数据单独一块布局
+};
+
+const instanceBufferLayout = {
+    arrayStride: 24,                      // 每个实例 6 个 f32（offset 3 + color 3）
+    stepMode: 'instance',                 // ← 关键：按实例前进，不是按顶点
+    attributes: [
+        { shaderLocation: 10, offset: 0,  format: 'float32x3' },  // offset
+        { shaderLocation: 11, offset: 12, format: 'float32x3' }   // color
+    ]
+};
+
+const pipeline = device.createRenderPipeline({
+    layout: 'auto',
+    vertex: {
+        module, entryPoint: 'vertexMain',
+        buffers: [vertexBufferLayout, instanceBufferLayout]   // 两块都要列上
+    },
+    fragment: { module, entryPoint: 'fragmentMain', targets: [{ format }] },
+    primitive: { topology: 'triangle-list' }
+});</code></pre>
+<p><strong>第三处：填数据 + 一次 draw 画 100 个。</strong>用循环把 100 个方块的偏移和颜色写进同一块缓冲区，然后 <code>draw</code> 的第二个参数就是实例数量：</p>
+<pre><code>const N = 100;
+const data = new Float32Array(N * 6);   // 每个实例 6 个 f32
+for (let i = 0; i &lt; N; i++) {
+    // 排成 10×10 的方阵，间距 1.5
+    const gx = (i % 10) - 4.5;
+    const gy = Math.floor(i / 10) - 4.5;
+
+    data[i * 6 + 0] = gx;              // offset.x
+    data[i * 6 + 1] = gy;              // offset.y
+    data[i * 6 + 2] = 0.0;             // offset.z
+    data[i * 6 + 3] = (i % 10) / 10;   // color.r
+    data[i * 6 + 4] = 0.6;             // color.g
+    data[i * 6 + 5] = 1.0 - (i % 10) / 10; // color.b
+}
+device.queue.writeBuffer(instanceBuffer, 0, data);
+
+// 画的时候：pass.draw(顶点数, 实例数)
+pass.setPipeline(pipeline);
+pass.setVertexBuffer(0, cubeVertexBuffer);   // 方块模板
+pass.setVertexBuffer(1, instanceBuffer);     // 100 组偏移+颜色
+pass.draw(36, N);                            // 方块 36 个顶点 × 100 个实例
+// 如果用索引缓冲区，则写 pass.drawIndexed(索引数, N);</code></pre>
+<p><strong>为什么：</strong>普通渲染是「发 100 次画树命令、每次重新带一遍顶点数据」；实例化是「发 1 次画 100 棵树的命令，顶点数据只带一遍，另外附 100 组『每棵树往哪挪』」。<strong>GPU 端的顶点处理量其实没变</strong>（还是 100 × 36 次顶点计算），省下的是 CPU 到 GPU 之间那 99 次往返通信和 99 次管线切换。这就是《我的世界》里「一个方块模板 + 一张坐标清单」批量种植的思路——印章只有一个，盖章位置有 100 个。</p>
+<p><strong>验收方法：</strong>在 F12 的 Console 里确认只发了 1 次带实例的 draw 调用；把 <code>N</code> 从 100 改成 500，画面里方块变多而 draw 调用数不变，就说明实例化真正生效了。</p>
+</div>
+</details>
 
 <hr>
 
@@ -516,10 +441,136 @@ struct PackedVertex {
 
 <hr>
 
+<!-- ========== 模块E+：小型实战 ========== -->
+<h2>🛠️ 小型实战：插值方式对比器</h2>
+
+<p>这一章最核心的一句话是「GPU 会自动在三角形内部插值」。可是问题来了：如果你画一个普通三角形，把 <code>@interpolate(linear)</code> 加上去，会发现<strong>画面几乎没变</strong>——那还怎么学？</p>
+
+<p>原因在这里：<code>perspective</code> 和 <code>linear</code> 的差别，只有在三角形三个顶点<strong>离摄像机远近不同</strong>的时候才会露出来。普通三角形三个顶点都在同一个平面上、深度一样，两种插值算出来的结果自然一模一样。所以下面这个实战，特意造了一块「向远处延伸的地面」：近处的边宽、远处的边窄，让三个顶点的深度真的不一样，三种插值的差别立刻现形。</p>
+
+<h3>关键在第四个数字：w</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：从近到远的铁轨</strong></p>
+<p>站在《我的世界》的铁路正中央往远处看，两条铁轨在近处离得很开，越远越往中间挤，最后几乎相交。地上原本「一样宽」的枕木，在画面里却是近处稀疏、远处密密麻麻。GPU 的透视校正插值，算的就是这种「近疏远密」；而屏幕空间线性插值不管这些，它把花纹在屏幕上<strong>均匀</strong>铺开——于是远处的格子就「胖」得不对了。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：给顶点贴的标签有三份</strong></p>
+<p>每个顶点其实带着一份「投影前的坐标」，里面第四个数字 <code>w</code> 就代表「离摄像机多远」。<code>w</code> 越大越远。透视校正插值会先把每个顶点的贡献<strong>除以自己的 w</strong>，再混合，这样近处的顶点权重更大、远处的权重更小，花纹才对；线性插值则<strong>忽略 w</strong>，直接按屏幕上的位置平均。</p>
+</div>
+
+<p>说得再直白一点：<strong>perspective = 在真实的三维空间里混合；linear = 只在二维屏幕上混合。</strong>前者是默认，也是画 3D 世界时要的答案；后者只在做全屏后处理（画面已经是平的）时才偶尔用得上。</p>
+
+<h3>动手：切换三种插值，看花纹怎么变</h3>
+
+<div class="demo-box">
+<h3>🔺 插值方式对比器</h3>
+<p>同一块「向远处延伸的地面」，三种插值下花纹的疏密完全不同：透视校正的近疏远密，屏幕空间线性的上下均匀，平坦插值则整块一个色。</p>
+
+<canvas id="interpCanvas" width="640" height="400"></canvas>
+
+<div style="text-align:left; display:flex; flex-wrap:wrap; gap:20px; align-items:center; margin-bottom:10px;">
+  <label style="color:#a1a1aa;">插值方式：
+    <select id="interpMode" style="padding:6px 10px; background:#09090b; color:#e4e4e7; border:1px solid #27272a; border-radius:6px;">
+      <option value="0">perspective（透视校正，默认）</option>
+      <option value="1">linear（屏幕空间线性）</option>
+      <option value="2">flat（平坦，不插值）</option>
+    </select>
+  </label>
+  <label style="color:#a1a1aa;">格子数量：<input type="range" id="interpCells" min="2" max="16" step="1" value="8"> <b id="interpCellsOut">8</b></label>
+</div>
+
+<div class="demo-output" id="interpInfo">正在初始化 WebGPU…</div>
+</div>
+
+<div class="tip-box">
+<p><strong>建议按这个顺序试：</strong></p>
+<ol>
+<li>先把「格子数量」拉到 12 左右，让花纹足够密；</li>
+<li>在 <b>perspective</b> 和 <b>linear</b> 之间来回切——盯住远处的格子：perspective 越远越挤，linear 上下一样宽，这就是透视校正有没有生效；</li>
+<li>最后切到 <b>flat</b>——整块变成两个纯色三角形。<b>这就是 flat 的本质：一个三角形只取一个顶点的值，完全不混合。</b></li>
+</ol>
+</div>
+
+<h3>关键代码：一个顶点，三份输出</h3>
+
+<p>这个实战最巧的地方，是<strong>只跑一条管线</strong>就把三种插值全演示了。做法是：顶点着色器同时输出三份数据，各自挂上不同的 <code>@interpolate</code>，片元着色器再用一个 uniform 选择用哪一份。</p>
+
+<pre><code>struct VSOut {
+  @builtin(position) pos: vec4f,
+
+  // 不写 @interpolate = 默认的 perspective（透视校正）
+  @location(0) uvPersp: vec2f,
+
+  // 明确要求屏幕空间线性插值
+  @location(1) @interpolate(linear) uvLinear: vec2f,
+
+  // 平坦插值：整个三角形只取一个顶点的值
+  @location(2) @interpolate(flat) flatColor: vec3f,
+}
+
+@vertex
+fn vs(
+  @location(0) p: vec4f,   // 前三个数是位置，第四个数 w 就是「多远」
+  @location(1) c: vec3f,   // 这个顶点的颜色（给 flat 用）
+  @location(2) uv: vec2f   // 纹理坐标（给 smooth / linear 用）
+) -&gt; VSOut {
+  var out: VSOut;
+  out.pos = p;             // 直接把带 w 的位置交出去，GPU 会自己做透视除法
+  out.uvPersp = uv;
+  out.uvLinear = uv;
+  out.flatColor = c;
+  return out;
+}</code></pre>
+
+<p>注意 <code>out.pos = p</code> 这一行：<code>p</code> 是 <code>vec4f</code>，第四个分量我<strong>故意写成 1 或 3</strong> 来代表远近。GPU 拿到之后会自动做「除以 w」，于是 <code>w=3</code> 的远顶点在屏幕上就被拉近了。这一步不是我手动算的——<strong>透视除法是渲染管线固定功能的一部分，你不写它也在跑。</strong></p>
+
+<p>片元着色器里，用 uniform 做一次「三选一」。还记得本章卡壳点里提过的吗——WGSL 没有三元运算符，条件二选一要用 <code>select</code>：</p>
+
+<pre><code>@fragment
+fn fs(in: VSOut) -&gt; @location(0) vec4f {
+  // mode：0 = 透视，1 = 线性，2 = 平坦（由 CPU 端滑块决定）
+  if (params.mode &gt; 1.5) {
+    return vec4f(in.flatColor, 1.0);        // 平坦：整块一个色
+  }
+
+  // select(假值, 真值, 条件)：条件成立时取第二个参数
+  // 这里 mode &lt; 0.5 表示「选了透视」，于是取 uvPersp
+  let uv = select(in.uvLinear, in.uvPersp, params.mode &lt; 0.5);
+
+  // 用 uv 算出棋盘格，格子疏密会随插值方式改变
+  let cell = floor(uv * params.cells);
+  let checker = (cell.x + cell.y) % 2.0;
+
+  let colorA = vec3f(0.16, 0.19, 0.26);
+  let colorB = vec3f(0.36, 0.62, 0.98);
+  var color = mix(colorA, colorB, checker);   // mix 允许「向量 + 向量 + 标量」
+
+  // 再叠一条暖色横带，让「近疏远密」看得更清楚
+  let band = step(0.85, fract(uv.y * params.cells));
+  color = color + vec3f(band * 0.25, band * 0.12, 0.0);
+
+  return vec4f(color, 1.0);
+}</code></pre>
+
+<p>为什么这么写能在一条管线里切换？因为 <code>params.mode</code> 来自 uniform，它是<strong>所有像素都一样的值</strong>（这叫「一致控制流」），GPU 不会因为相邻像素走不同分支而算错导数。这也顺带解释了卡壳点里的另一条：<code>textureSample</code> 必须放在一致控制流里——它的道理和这里是完全相通的。</p>
+
+<div class="warn-box">
+<p><strong>为什么 flat 会变成「两个纯色三角形」？</strong>因为平坦插值对每个三角形都只挑<strong>一个「发起顶点」</strong>的颜色，整块复制过去。我们的两个三角形手动给了不同的发起顶点颜色（一个红、一个黄），于是就看到一红一黄两块硬边色块。在《我的世界》里，这正是你想要的：一片草叶的「方块类型」绝不能插值成 0.5 个草 + 0.5 个石头——所以方块类型、材质编号这类数据必须用 <code>@interpolate(flat)</code>。</p>
+</div>
+
+<div class="tip-box">
+<p><strong>一句话记住三种插值：</strong>perspective = 在三维空间里混（画世界用）；linear = 在二维屏幕上混（全屏后处理用）；flat = 根本不混（方块类型、材质编号用）。而它们能「看起来不一样」的前提，是你得让三角形的顶点有远近差别——这就是这个实战比普通三角形更有价值的地方。</p>
+<p>另外，这条 <code>@interpolate</code> 的规则属于 WGSL 语法细节，如果以后写错看到编译报错，可以对照 <a href="debug-cookbook.html">调试手册</a>里「分量名混用了两套写法」「@location 不能修饰矩阵」那几条，排查思路是一样的。</p>
+</div>
+
+<hr>
+
 <!-- ========== 模块F：常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："为什么我的颜色插值不正确？"</h3>
+<h3 id="tip-ch21-1">卡壳点 1："为什么我的颜色插值不正确？"</h3>
 
 <p>检查以下几点：</p>
 <ol>
@@ -549,7 +600,7 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
     return vec4f(input.color, 1.0);
 }</code></pre>
 
-<h3>卡壳点 2："实例化渲染和普通渲染有什么区别？"</h3>
+<h3 id="tip-ch21-2">卡壳点 2："实例化渲染和普通渲染有什么区别？"</h3>
 
 <table>
 <tr><th>特性</th><th>普通渲染</th><th>实例化渲染</th></tr>
@@ -559,7 +610,7 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
 <tr><td>适用场景</td><td>少量不同物体</td><td>大量相同物体</td></tr>
 </table>
 
-<h3>卡壳点 3："什么时候使用@interpolate(flat)？"</h3>
+<h3 id="tip-ch21-3">卡壳点 3："什么时候使用@interpolate(flat)？"</h3>
 
 <p>当你不想让GPU自动插值时使用，比如：</p>
 <ul>
@@ -622,7 +673,187 @@ window.addEventListener("scroll", function() {
 });
 </script>
 
+<script>
+/* ============================================================
+   小型实战：插值方式对比器
+   —— 一块「向远处延伸的地面」，顶点带不同的 w（深度）。
+      同一条管线里同时输出 perspective / linear / flat 三份数据，
+      片元着色器用 uniform 三选一，肉眼对比插值差别。
+   ============================================================ */
+(function () {
+  var canvas = document.getElementById('interpCanvas');
+  var info = document.getElementById('interpInfo');
+  var modeEl = document.getElementById('interpMode');
+  var cellsEl = document.getElementById('interpCells');
+  var cellsOut = document.getElementById('interpCellsOut');
+  if (!canvas || !info || !modeEl || !cellsEl) return;
+
+  var WGSL = [
+    'struct Params {',
+    '  resolution: vec2f,',
+    '  time: f32,',
+    '  mode: f32,',
+    '  cells: f32,',
+    '  pad0: f32,',
+    '  pad1: vec2f,',
+    '};',
+    '@group(0) @binding(0) var<uniform> params: Params;',
+    '',
+    'struct VSOut {',
+    '  @builtin(position) pos: vec4f,',
+    '  @location(0) uvPersp: vec2f,',              // 默认 = perspective
+    '  @location(1) @interpolate(linear) uvLinear: vec2f,',
+    '  @location(2) @interpolate(flat) flatColor: vec3f,',
+    '}',
+    '',
+    '@vertex',
+    'fn vs(@location(0) p: vec4f, @location(1) c: vec3f, @location(2) uv: vec2f) -> VSOut {',
+    '  var out: VSOut;',
+    '  out.pos = p;',
+    '  out.uvPersp = uv;',
+    '  out.uvLinear = uv;',
+    '  out.flatColor = c;',
+    '  return out;',
+    '}',
+    '',
+    '@fragment',
+    'fn fs(in: VSOut) -> @location(0) vec4f {',
+    '  if (params.mode > 1.5) {',
+    '    return vec4f(in.flatColor, 1.0);',
+    '  }',
+    '  let uv = select(in.uvLinear, in.uvPersp, params.mode < 0.5);',
+    '  let cell = floor(uv * params.cells);',
+    '  let checker = (cell.x + cell.y) % 2.0;',
+    '  let colorA = vec3f(0.16, 0.19, 0.26);',
+    '  let colorB = vec3f(0.36, 0.62, 0.98);',
+    '  var color = mix(colorA, colorB, checker);',
+    '  let band = step(0.85, fract(uv.y * params.cells));',
+    '  color = color + vec3f(band * 0.25, band * 0.12, 0.0);',
+    '  return vec4f(color, 1.0);',
+    '}'
+  ].join('\n');
+
+  // 每个顶点：位置(vec4f，第 4 个数是深度 w) + 颜色(vec3f) + uv(vec2f)
+  var V = new Float32Array([
+    // v0 近左
+    -1.2, -0.9, 0.0, 1.0,  1.00, 0.25, 0.25,  0.0, 0.0,
+    // v1 近右
+     1.2, -0.9, 0.0, 1.0,  0.25, 1.00, 0.35,  1.0, 0.0,
+    // v2 远右
+     1.5,  1.2, 0.0, 3.0,  0.30, 0.50, 1.00,  1.0, 1.0,
+    // 第二个三角形：v3, v0, v2（发起顶点是 v3，使 flat 显示另一种颜色）
+    // v3 远左
+    -1.5,  1.2, 0.0, 3.0,  1.00, 0.90, 0.30,  0.0, 1.0,
+    // v0（重复一次，凑成独立三角形）
+    -1.2, -0.9, 0.0, 1.0,  1.00, 0.25, 0.25,  0.0, 0.0,
+    // v2（重复一次）
+     1.5,  1.2, 0.0, 3.0,  0.30, 0.50, 1.00,  1.0, 1.0
+  ]);
+
+  function fail(msg) {
+    info.textContent = '⚠️ ' + msg;
+    info.className = 'demo-output demo-error';
+  }
+
+  if (!navigator.gpu) {
+    fail('这个浏览器没有 WebGPU。请用 Chrome 113+，或打开 chrome://flags/#enable-unsafe-webgpu 后重启。');
+    return;
+  }
+
+  var device, context, format, pipeline, uniformBuf, bindGroup, start = performance.now();
+
+  function modeName(m) {
+    if (m === 0) return 'perspective（透视校正，默认）';
+    if (m === 1) return 'linear（屏幕空间线性）';
+    return 'flat（平坦，不插值）';
+  }
+
+  function describe(mode, cells) {
+    var extra;
+    if (mode === 0) extra = '👉 花纹在近处稀疏、越远越密 —— 这是在三维空间里正确混合的结果。';
+    else if (mode === 1) extra = '👉 花纹在屏幕上上下一样宽 —— 因为它忽略了深度 w，只在二维屏幕上平均。';
+    else extra = '👉 整块变成两个纯色三角形 —— 平坦插值只取每个三角形一个顶点的颜色。';
+    info.textContent = '当前插值 = ' + modeName(mode) + '　|　格子数量 = ' + cells + '\n' + extra;
+    info.className = 'demo-output';
+  }
+
+  async function init() {
+    var adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) { fail('requestAdapter() 返回了 null —— 这台机器没有可用的 GPU 适配器。'); return; }
+    device = await adapter.requestDevice();
+    context = canvas.getContext('webgpu');
+    if (!context) { fail('这个浏览器没能拿到 webgpu 画布上下文。'); return; }
+    format = navigator.gpu.getPreferredCanvasFormat();
+    context.configure({ device: device, format: format, alphaMode: 'opaque' });
+
+    var module = device.createShaderModule({ code: WGSL });
+    var compInfo = await module.getCompilationInfo();
+    var errs = [];
+    compInfo.messages.forEach(function (m) { if (m.type === 'error') errs.push(m.lineNum + ': ' + m.message); });
+    if (errs.length) { fail('着色器编译失败：' + errs.join(' | ')); return; }
+
+    pipeline = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: {
+        module: module, entryPoint: 'vs',
+        buffers: [{
+          arrayStride: 36,
+          attributes: [
+            { shaderLocation: 0, offset: 0,  format: 'float32x4' },
+            { shaderLocation: 1, offset: 16, format: 'float32x3' },
+            { shaderLocation: 2, offset: 28, format: 'float32x2' }
+          ]
+        }]
+      },
+      fragment: { module: module, entryPoint: 'fs', targets: [{ format: format }] },
+      primitive: { topology: 'triangle-list' }
+    });
+
+    var vbuf = device.createBuffer({ size: V.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(vbuf, 0, V);
+    uniformBuf = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    bindGroup = device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [{ binding: 0, resource: { buffer: uniformBuf } }]
+    });
+
+    function frame() {
+      var mode = parseInt(modeEl.value, 10) || 0;
+      var cells = parseFloat(cellsEl.value) || 8;
+      var t = (performance.now() - start) / 1000;
+
+      device.queue.writeBuffer(uniformBuf, 0, new Float32Array([canvas.width, canvas.height, t, mode, cells, 0, 0, 0]));
+
+      var enc = device.createCommandEncoder();
+      var rp = enc.beginRenderPass({
+        colorAttachments: [{
+          view: context.getCurrentTexture().createView(),
+          clearValue: { r: 0.03, g: 0.03, b: 0.05, a: 1.0 },
+          loadOp: 'clear', storeOp: 'store'
+        }]
+      });
+      rp.setPipeline(pipeline);
+      rp.setBindGroup(0, bindGroup);
+      rp.setVertexBuffer(0, vbuf);
+      rp.draw(6);
+      rp.end();
+      device.queue.submit([enc.finish()]);
+
+      describe(mode, cells);
+      requestAnimationFrame(frame);
+    }
+
+    cellsEl.addEventListener('input', function () { cellsOut.textContent = cellsEl.value; });
+    requestAnimationFrame(frame);
+  }
+
+  init().catch(function (e) { fail('初始化失败：' + (e && e.message ? e.message : e)); });
+})();
+</script>
+
 <script src="js/shader-playground.js"></script>
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

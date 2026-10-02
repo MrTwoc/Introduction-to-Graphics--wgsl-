@@ -5,36 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第6章：摄像机与观察矩阵——让立方体转起来 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
   h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
   h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
   h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
-  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
-  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
   .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
-  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
   .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
   .word-card h3 { color: #58a6ff; margin-top: 0; }
-  .word-card ul { list-style: none; padding: 0; }
-  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  .word-card li { padding: 6px 0; }
   pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
   code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
   p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
   .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .tip-box::before { content: "💡 "; font-size: 1.2em; }
   .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
   .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
   .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
   .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
@@ -48,173 +33,17 @@
   table { width: 100%; border-collapse: collapse; margin: 20px 0; }
   th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
   th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
-  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
   .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  /* body样式已替换 */
-  /* .container样式已替换 */
-
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
     .container { margin-left: 280px; margin-right: 24px; }
-  }
-</style>
+  }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link active"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-  </ul>
-</nav>
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -576,16 +405,16 @@ var uniformBuffer = device.createBuffer({
 // ⚠️ Uniform 数据对齐规则（重要！）
 // WGSL 的 uniform buffer 有严格的对齐要求：
 //   - float（f32）→ 对齐 4 字节
-//   - vec2<f32>   → 对齐 8 字节
-//   - vec3<f32>   → 对齐 16 字节（不是12！）
-//   - vec4<f32>   → 对齐 16 字节
-//   - mat4x4<f32> → 对齐 16 字节，大小 64 字节
+//   - vec2&lt;f32>   → 对齐 8 字节
+//   - vec3&lt;f32>   → 对齐 16 字节（不是12！）
+//   - vec4&lt;f32>   → 对齐 16 字节
+//   - mat4x4&lt;f32> → 对齐 16 字节，大小 64 字节
 //
-// 常见坑：如果你在 uniform 中声明 vec3<f32>，
+// 常见坑：如果你在 uniform 中声明 vec3&lt;f32>，
 // 它实际占 16 字节（而不是 12 字节），后面会有 4 字节的"填充"。
 // 所以在 JS 端写入数据时，必须保证布局和 WGSL 一致。
 //
-// 建议：不确定对齐时，优先用 vec4<f32> 代替 vec3<f32>，
+// 建议：不确定对齐时，优先用 vec4&lt;f32> 代替 vec3&lt;f32>，
 // 因为 vec4 天然 16 字节对齐，不会有填充问题。
 
 // --- 渲染循环 ---
@@ -808,13 +637,13 @@ function render() {
 <!-- ========== 模块F：💡 常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："为什么叫 MVP 矩阵？"</h3>
+<h3 id="tip-ch06-1">卡壳点 1："为什么叫 MVP 矩阵？"</h3>
 <p>MVP = <strong>M</strong>odel（模型）× <strong>V</strong>iew（视图）× <strong>P</strong>rojection（投影）。GPU用这一个矩阵同时完成旋转+移动+投影。就像一个"超级附魔台"——一次搞定所有变换。</p>
 
-<h3>卡壳点 2："cos 和 sin 是什么？我需要学三角函数吗？"</h3>
+<h3 id="tip-ch06-2">卡壳点 2："cos 和 sin 是什么？我需要学三角函数吗？"</h3>
 <p>不需要深入学！<code>Math.cos(弧度)</code> 和 <code>Math.sin(弧度)</code> 是JavaScript内置函数，传入弧度返回-1到1的数字。矩阵用这两个数来算旋转后的坐标——你不需要手动算，函数帮你算好了。</p>
 
-<h3>卡壳点 3："为什么要加 vec4(pos, 1.0) 的 1.0？"</h3>
+<h3 id="tip-ch06-3">卡壳点 3："为什么要加 vec4(pos, 1.0) 的 1.0？"</h3>
 <p>4×4矩阵需要4个数才能乘。这个1.0叫"齐次坐标的w分量"：</p>
 <ul>
 <li>w=1 时矩阵能正确执行<strong>平移</strong>（移动物体）</li>
@@ -822,10 +651,10 @@ function render() {
 <li>对于模型/视图变换，总是填1.0；对于方向向量（如法线），填0.0</li>
 </ul>
 
-<h3>卡壳点 4："为什么矩阵乘法顺序是 P×V×M 而不是 M×V×P？"</h3>
+<h3 id="tip-ch06-4">卡壳点 4："为什么矩阵乘法顺序是 P×V×M 而不是 M×V×P？"</h3>
 <p>矩阵乘法<strong>从右往左</strong>应用：<code>P × V × M × 坐标</code> = 先M（旋转）→ 再V（移动）→ 最后P（投影）。就像穿衣服：先内衣(M)，再外套(V)，最后照相(P)。反了就乱套。</p>
 
-<h3>卡壳点 5："Uniform缓冲区和顶点缓冲区有什么区别？"</h3>
+<h3 id="tip-ch06-5">卡壳点 5："Uniform缓冲区和顶点缓冲区有什么区别？"</h3>
 <table>
 <tr><th></th><th>顶点缓冲区</th><th>Uniform缓冲区</th></tr>
 <tr><td><strong>数据</strong></td><td>每个顶点不同（24个顶点=24组数据）</td><td>所有顶点共享同一份数据</td></tr>
@@ -834,10 +663,10 @@ function render() {
 <tr><td><strong>类比</strong></td><td>每个人的个人资料（各不相同）</td><td>广播通知（所有人收到同样内容）</td></tr>
 </table>
 
-<h3>卡壳点 6："为什么立方体看起来变形了？"</h3>
+<h3 id="tip-ch06-6">卡壳点 6："为什么立方体看起来变形了？"</h3>
 <p>通常是<strong>宽高比</strong>设错了。检查：<code>canvas.width / canvas.height</code> 必须是"宽÷高"。如果画布500×400，宽高比=1.25。写成0.8就会变形。</p>
 
-<h3>卡壳点 7："为什么用 requestAnimationFrame 而不是 setInterval？"</h3>
+<h3 id="tip-ch06-7">卡壳点 7："为什么用 requestAnimationFrame 而不是 setInterval？"</h3>
 <ul>
 <li><strong>自动同步刷新率</strong>：通常60fps，高端显示器120/144fps</li>
 <li><strong>页面不可见时暂停</strong>：切标签页时停止渲染，节省资源</li>
@@ -850,7 +679,7 @@ function render() {
 <h2>📝 本章自测</h2>
 <div class="exercise-box">
 <h3>看看你掌握了多少</h3>
-<div id="quiz-ch06">
+<div id="quiz-ch06" data-quiz="ch06" data-answers="b,b">
 <p><strong>1. MVP矩阵中的V代表什么？</strong></p>
 <label><input type="radio" name="q1" value="a"> Vector（向量）</label><br>
 <label><input type="radio" name="q1" value="b"> View（视图）</label><br>
@@ -859,8 +688,8 @@ function render() {
 <label><input type="radio" name="q2" value="a"> 删除不需要的顶点</label><br>
 <label><input type="radio" name="q2" value="b"> 只在数据变化时才更新GPU</label><br>
 <label><input type="radio" name="q2" value="c"> 减少纹理大小</label><br>
-<button onclick="checkQuiz_ch06()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
-<div id="quiz-result-ch06" style="margin-top:10px;"></div>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch06" class="quiz-result" style="margin-top:10px;"></div>
 </div>
 </div>
 
@@ -993,16 +822,12 @@ function render() {
     } catch(e) { statusEl.textContent = "❌ " + e.message; statusEl.className = "demo-output demo-error"; }
 })();
 
-function checkQuiz_ch06() {
-    var correct = 0, total = 2;
-    var ans1 = document.querySelector('input[name="q1"]:checked');
-    var ans2 = document.querySelector('input[name="q2"]:checked');
-    if (ans1 && ans1.value === "b") correct++;
-    if (ans2 && ans2.value === "b") correct++;
-    document.getElementById("quiz-result-ch06").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
-}
+
 </script>
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

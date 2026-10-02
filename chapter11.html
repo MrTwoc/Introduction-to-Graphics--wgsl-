@@ -5,151 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第11章：构建体素世界的数据地基——区块（Chunk）结构 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
-
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
     .container { margin-left: 280px; margin-right: 24px; }
   }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.9; font-size: 17px; }
   .container { max-width: 920px; margin: 0 auto; padding: 40px 24px 100px; }
   h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
   h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
   h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
-  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
-  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
   .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
-  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
   .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
   .word-card h3 { color: #58a6ff; margin-top: 0; }
-  .word-card ul { list-style: none; padding: 0; }
-  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  .word-card li { padding: 6px 0; }
   pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
   code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
   p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
   .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .tip-box::before { content: "💡 "; font-size: 1.2em; }
   .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
   .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
   .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
   .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
@@ -163,63 +40,16 @@
   table { width: 100%; border-collapse: collapse; margin: 20px 0; }
   th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
   th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
-  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
   .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
   .color-swatch { display: inline-block; width: 18px; height: 18px; border-radius: 3px; vertical-align: middle; margin-right: 6px; border: 1px solid #30363d; }
   .chunk-3d-box { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 16px; margin: 16px 0; font-family: monospace; font-size: 14px; line-height: 1.4; color: #7ee787; white-space: pre; overflow-x: auto; }
   .legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0; font-size: 15px; }
-  .legend-item { display: flex; align-items: center; gap: 6px; }
-</style>
+  .legend-item { display: flex; align-items: center; gap: 6px; }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link active"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-  </ul>
-</nav>
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -534,8 +364,8 @@ void demo() {
 <pre><code>// ===== 平坦世界生成器 =====
 //
 // 规则：
-//   y < 6  → 石头 (STONE)
-//   y < 8  → 泥土 (DIRT)
+//   y &lt; 6  → 石头 (STONE)
+//   y &lt; 8  → 泥土 (DIRT)
 //   y == 8 → 草方块 (GRASS)   ← 地面表面
 //   y > 8  → 空气 (AIR)
 //
@@ -545,22 +375,22 @@ const int GROUND_HEIGHT = 8;  // 地面高度
 
 void generateFlatChunk(Chunk* chunk) {
     // 遍历区块中的每一个方块
-    for (int y = 0; y < CHUNK_SIZE; y++) {         // 从底到顶
-        for (int z = 0; z < CHUNK_SIZE; z++) {     // 每一层的行
-            for (int x = 0; x < CHUNK_SIZE; x++) { // 每一行的列
+    for (int y = 0; y &lt; CHUNK_SIZE; y++) {         // 从底到顶
+        for (int z = 0; z &lt; CHUNK_SIZE; z++) {     // 每一层的行
+            for (int x = 0; x &lt; CHUNK_SIZE; x++) { // 每一行的列
 
                 // 计算一维索引
                 int idx = blockIndex(x, y, z);
                 // idx = x + z×16 + y×256
 
                 // 根据高度决定方块类型
-                if (y < 6) {
-                    // y < 6：最底层——石头
+                if (y &lt; 6) {
+                    // y &lt; 6：最底层——石头
                     // 就像《我的世界》的基岩层上面是石头层
                     chunk->blocks[idx] = STONE;
                 }
-                else if (y < 8) {
-                    // 6 <= y < 8：中间层——泥土
+                else if (y &lt; 8) {
+                    // 6 &lt;= y &lt; 8：中间层——泥土
                     // 就像草方块下面的那几层土
                     chunk->blocks[idx] = DIRT;
                 }
@@ -918,17 +748,17 @@ console.log("\n=== 反向转换测试 ===");
 console.log("\n=== 内存对比 ===");
 const dense = new Uint8Array(4096);
 let nonAir = 0;
-for (let y=0;y<16;y++) for(let z=0;z<16;z++) for(let x=0;x<16;x++)
-    if (y < 8) { dense[blockIndex(x,y,z)] = 1; nonAir++; }
+for (let y=0;y&lt;16;y++) for(let z=0;z&lt;16;z++) for(let x=0;x&lt;16;x++)
+    if (y &lt; 8) { dense[blockIndex(x,y,z)] = 1; nonAir++; }
 const sparse = new Map();
-for (let i=0;i<4096;i++) if(dense[i]) sparse.set(i, dense[i]);
+for (let i=0;i&lt;4096;i++) if(dense[i]) sparse.set(i, dense[i]);
 console.log(`密集: ${dense.byteLength}B | 稀疏: ${sparse.size}条目 ≈${sparse.size*12}B`);
 console.log(`非空气:${nonAir}/4096 (${(nonAir/4096*100).toFixed(0)}%) | 空气:${4096-nonAir}个不存`);
 
 // ===== 4. 索引计算速度 =====
 const t0 = performance.now();
 let sum = 0;
-for (let y=0;y<16;y++) for(let z=0;z<16;z++) for(let x=0;x<16;x++) sum += blockIndex(x,y,z);
+for (let y=0;y&lt;16;y++) for(let z=0;z&lt;16;z++) for(let x=0;x&lt;16;x++) sum += blockIndex(x,y,z);
 console.log(`\n4096次索引计算: ${(performance.now()-t0).toFixed(3)}ms | 总和:${sum}`);</code></pre>
 
 <hr>
@@ -936,7 +766,7 @@ console.log(`\n4096次索引计算: ${(performance.now()-t0).toFixed(3)}ms | 总
 <!-- ========== 模块F：常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："为什么索引公式是 x + z×16 + y×256，而不是 x + y×16 + z×256？"</h3>
+<h3 id="tip-ch11-1">卡壳点 1："为什么索引公式是 x + z×16 + y×256，而不是 x + y×16 + z×256？"</h3>
 
 <p>两种公式都是合法的！区别在于<strong>你选择"先遍历哪个维度"</strong>：</p>
 <ul>
@@ -949,14 +779,14 @@ console.log(`\n4096次索引计算: ${(performance.now()-t0).toFixed(3)}ms | 总
 <p>一本 16 页的书，每页有 16 行，每行 16 个字。你可以"先读完一页再翻下一页"（x + z×16 + y×256），也可以"先读每页的第一行，再读每页的第二行"（x + y×16 + z×256）。前者的内存布局是"一页一页连续的"，后者是"跨页跳跃的"。通常我们一页一页读更快——因为翻页比跳跃少。</p>
 </div>
 
-<h3>卡壳点 2："为什么用 uint8_t 而不用 int？"</h3>
+<h3 id="tip-ch11-2">卡壳点 2："为什么用 uint8_t 而不用 int？"</h3>
 
 <p>方块类型只需 0~255，<code>uint8_t</code>（1字节）够用：<strong>4096×1=4KB</strong>。用 <code>int</code>（4字节）则要 <strong>4096×4=16KB</strong>，浪费 4 倍！1000 个区块就是 12MB 差距。</p>
 <div class="analogy-box">
 <p><strong>类比：</strong>装 4096 颗弹珠，用 1 字节的小盒子只要 4KB，用 4 字节的大箱子要 16KB——75% 空间浪费了。</p>
 </div>
 
-<h3>卡壳点 3："blockIndex 函数会被调用几百万次，真的快吗？"</h3>
+<h3 id="tip-ch11-3">卡壳点 3："blockIndex 函数会被调用几百万次，真的快吗？"</h3>
 
 <p>快！<code>blockIndex</code> 只有<strong>两次乘法和两次加法</strong>，没有任何除法、取模。现代 CPU 执行一次乘法只需 1 个时钟周期——总共约 <strong>1 纳秒</strong>。即使调用 100 万次也只需 <strong>1 毫秒</strong>，完全可以忽略。</p>
 
@@ -964,7 +794,7 @@ console.log(`\n4096次索引计算: ${(performance.now()-t0).toFixed(3)}ms | 总
 <p><strong>优化提示：</strong>避免在循环中重复计算常量——把 <code>16 * 16</code> 提前存为 <code>const LAYER_SIZE = 256</code>。现代编译器通常会自动优化，但养成好习惯没错。</p>
 </div>
 
-<h3>卡壳点 4："边界检查会不会拖慢性能？"</h3>
+<h3 id="tip-ch11-4">卡壳点 4："边界检查会不会拖慢性能？"</h3>
 
 <p>会有一点影响，但通常可以接受。CPU 的<strong>分支预测</strong>能很好地处理——绝大多数调用都是"在范围内"的，命中率很高。</p>
 
@@ -987,7 +817,7 @@ function getBlockSafe(chunk, x, y, z) {
 <p>边界检查像<strong>进大楼要过安检</strong>——安全但慢。在大楼里面（遍历内部）不需要每进一个房间都安检。只有从外面进来的人（跨区块访问）才需要。</p>
 </div>
 
-<h3>卡壳点 5："稀疏存储和密集数组到底该选哪个？"</h3>
+<h3 id="tip-ch11-5">卡壳点 5："稀疏存储和密集数组到底该选哪个？"</h3>
 
 <p>核心取舍：</p>
 
@@ -1001,7 +831,7 @@ function getBlockSafe(chunk, x, y, z) {
 
 <p><strong>经验法则：</strong>世界大部分实心用密集数组，大部分空气用稀疏存储。实际引擎通常 <strong>CPU 端用稀疏存储，渲染前解压成密集数组上传 GPU</strong>。</p>
 
-<h3>卡壳点 6（额外）："为什么不直接用三维坐标？"</h3>
+<h3 id="tip-ch11-6">卡壳点 6（额外）："为什么不直接用三维坐标？"</h3>
 
 <p>因为 <strong>GPU 不支持三维数组</strong>。WebGPU 的 <code>createBuffer()</code> 创建的是一个一维字节流——所有多维结构必须由我们自己"拍扁"成一维再"还原"。就像把<strong>立体书拆开压平</strong>寄快递——快递公司只接受平的包裹。</p>
 
@@ -1011,7 +841,7 @@ function getBlockSafe(chunk, x, y, z) {
 <h2>📝 本章自测</h2>
 <div class="exercise-box">
 <h3>看看你掌握了多少</h3>
-<div id="quiz-ch11">
+<div id="quiz-ch11" data-quiz="ch11" data-answers="b,b">
 <p><strong>1. 16×16×16的区块有多少个方块？</strong></p>
 <label><input type="radio" name="q1_ch11" value="a"> 256</label><br>
 <label><input type="radio" name="q1_ch11" value="b"> 4096</label><br>
@@ -1021,8 +851,8 @@ function getBlockSafe(chunk, x, y, z) {
 <label><input type="radio" name="q2_ch11" value="a"> 存储所有方块</label><br>
 <label><input type="radio" name="q2_ch11" value="b"> 只存储非空气方块，跳过空气节省内存</label><br>
 <label><input type="radio" name="q2_ch11" value="c"> 把方块压缩</label><br>
-<button onclick="checkQuiz_ch11()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
-<div id="quiz-result-ch11" style="margin-top:10px;"></div>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch11" class="quiz-result" style="margin-top:10px;"></div>
 </div>
 </div>
 
@@ -1197,17 +1027,12 @@ function getBlockSafe(chunk, x, y, z) {
 </script>
 
 <script>
-function checkQuiz_ch11() {
-    var correct = 0, total = 2;
-    var ans;
-    ans = document.querySelector('input[name="q1_ch11"]:checked');
-    if (ans && ans.value === "b") correct++;
-    ans = document.querySelector('input[name="q2_ch11"]:checked');
-    if (ans && ans.value === "b") correct++;
-    document.getElementById("quiz-result-ch11").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 全部正确！':' 再想想看～') + '</span>';
-}
+
 </script>
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

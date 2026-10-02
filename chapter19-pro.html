@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第19-Pro章：SVO与门格海绵——稀疏体素八叉树实战 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
   /* ===== 页面特有样式 ===== */
   
@@ -157,6 +158,8 @@
 </style>
 </head>
 <body>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -319,15 +322,15 @@ voxelData: array&lt;u32, 19683&gt;  // 总共 78,732 字节 ≈ 77 KB</code></pr
     var children = [];
     var childMask = 0;
     
-    for (var dz = 0; dz < 3; dz++) {
-        for (var dy = 0; dy < 3; dy++) {
-            for (var dx = 0; dx < 3; dx++) {
+    for (var dz = 0; dz &lt; 3; dz++) {
+        for (var dy = 0; dy &lt; 3; dy++) {
+            for (var dx = 0; dx &lt; 3; dx++) {
                 var childPos = { x: position.x + dx * size/3, ... };
                 var child = buildSVO(childPos, size/3, depth + 1);
                 
                 if (child !== null) {
                     var bitIndex = dx + dy * 3 + dz * 9;
-                    childMask |= (1 << bitIndex);
+                    childMask |= (1 &lt;&lt; bitIndex);
                     children.push(child);
                 }
             }
@@ -350,11 +353,16 @@ voxelData: array&lt;u32, 19683&gt;  // 总共 78,732 字节 ≈ 77 KB</code></pr
 
 <p>在构建 SVO 时，我们需要判断一个区域是否属于门格海绵。规则和第 19 章一样：</p>
 
+<div class="warn-box">
+<p><strong>⚠️ 下面是<em>伪代码</em>，不是能直接编译的 WGSL，别整段粘进着色器。</strong></p>
+<p>它没有写类型标注——<code>fn isMengerSponge(x, y, z, iterations)</code> 里的 <code>x</code> 其实应该是 <code>x: i32</code>，真 WGSL 要求每个参数都写类型。这里只求「一眼看懂算法」，所以省掉了类型，也省掉了 <code>return true;</code> 结尾。第 19 章有这份逻辑的完整可运行版本（那里的 <code>isMengerSponge</code> 是带类型的），需要抄代码请回<a href="chapter19.html">第 19 章</a>。</p>
+</div>
+
 <pre><code>// 判断一个体素是否属于门格海绵
 fn isMengerSponge(x, y, z, iterations) {
     var cx = x, cy = y, cz = z;
     
-    for (var i = 0; i < iterations; i++) {
+    for (var i = 0; i &lt; iterations; i++) {
         var localX = cx % 3;  // 在 3×3×3 中的位置
         var localY = cy % 3;
         var localZ = cz % 3;
@@ -460,7 +468,7 @@ function childIndex(dx, dy, dz) {
 
 // 辅助函数：检查 childMask 的某一位是否为 1
 function hasChild(mask, index) {
-    return (mask & (1 << index)) !== 0;
+    return (mask & (1 &lt;&lt; index)) !== 0;
 }</code></pre>
 
 <div class="analogy-box">
@@ -511,9 +519,9 @@ function buildSVO(x, y, z, size, maxIter, currentDepth) {
     var node = new SVONode();
     var childSize = size / 3;
     
-    for (var dz = 0; dz < 3; dz++) {
-        for (var dy = 0; dy < 3; dy++) {
-            for (var dx = 0; dx < 3; dx++) {
+    for (var dz = 0; dz &lt; 3; dz++) {
+        for (var dy = 0; dy &lt; 3; dy++) {
+            for (var dx = 0; dx &lt; 3; dx++) {
                 var childX = x + dx * childSize;
                 var childY = y + dy * childSize;
                 var childZ = z + dz * childSize;
@@ -527,7 +535,7 @@ function buildSVO(x, y, z, size, maxIter, currentDepth) {
                 if (child !== null) {
                     // 子节点有内容，记录到掩码中
                     var idx = childIndex(dx, dy, dz);
-                    node.childMask |= (1 << idx);
+                    node.childMask |= (1 &lt;&lt; idx);
                     node.children.push(child);
                 }
             }
@@ -561,9 +569,9 @@ function collectVoxels(node, x, y, z, size, positions) {
     var childSize = size / 3;
     var childIdx = 0;
     
-    for (var dz = 0; dz < 3; dz++) {
-        for (var dy = 0; dy < 3; dy++) {
-            for (var dx = 0; dx < 3; dx++) {
+    for (var dz = 0; dz &lt; 3; dz++) {
+        for (var dy = 0; dy &lt; 3; dy++) {
+            for (var dx = 0; dx &lt; 3; dx++) {
                 var bitIndex = childIndex(dx, dy, dz);
                 
                 // 检查这个子节点是否存在
@@ -631,17 +639,24 @@ device.queue.writeBuffer(instanceBuf, 0, instanceData);
 <p>让我们对比两种方案在不同迭代次数下的内存使用：</p>
 
 <table>
-<tr><th>迭代次数</th><th>网格大小</th><th>总格子数</th><th>实心格子数</th><th>扁平数组</th><th>SVO 节点数</th><th>节省比例</th></tr>
-<tr><td>1</td><td>3×3×3</td><td>27</td><td>20</td><td>108 B</td><td>21</td><td>~22%</td></tr>
-<tr><td>2</td><td>9×9×9</td><td>729</td><td>400</td><td>2,916 B</td><td>421</td><td>~42%</td></tr>
-<tr><td>3</td><td>27×27×27</td><td>19,683</td><td>8,000</td><td>77 KB</td><td>8,421</td><td>~57%</td></tr>
-<tr><td>4</td><td>81×81×81</td><td>531,441</td><td>160,000</td><td>2,076 KB</td><td>168,421</td><td>~64%</td></tr>
-<tr><td>5</td><td>243×243×243</td><td>14.3M</td><td>3.2M</td><td>54.7 MB</td><td>3,368,421</td><td>~55%</td></tr>
+<tr><th>迭代次数</th><th>网格大小</th><th>总格子数</th><th>实心格子数</th><th>扁平数组<br><small>(4 B / 格)</small></th><th>SVO 节点数</th><th>SVO<br><small>(8 B / 节点)</small></th><th>相比扁平数组</th></tr>
+<tr><td>1</td><td>3×3×3</td><td>27</td><td>20</td><td>108 B</td><td>21</td><td>168 B</td><td>❌ 多用 56%</td></tr>
+<tr><td>2</td><td>9×9×9</td><td>729</td><td>400</td><td>2.8 KB</td><td>421</td><td>3.3 KB</td><td>❌ 多用 16%</td></tr>
+<tr><td>3</td><td>27×27×27</td><td>19,683</td><td>8,000</td><td>76.9 KB</td><td>8,421</td><td>65.8 KB</td><td>✅ 省 14%</td></tr>
+<tr><td>4</td><td>81×81×81</td><td>531,441</td><td>160,000</td><td>2.0 MB</td><td>168,421</td><td>1.3 MB</td><td>✅ 省 37%</td></tr>
+<tr><td>5</td><td>243×243×243</td><td>14,348,907</td><td>3,200,000</td><td>54.7 MB</td><td>3,368,421</td><td>25.7 MB</td><td>✅ 省 53%</td></tr>
 </table>
+
+<div class="warn-box">
+<p><strong>⚠️ 注意前两行是"负数"——这不是笔误</strong></p>
+<p>迭代 1、2 时 SVO <em>反而更占内存</em>。原因很实在：SVO 的每个节点要占 8 字节（<code>childMask</code> + <code>childOffset</code> 各 4 字节），而扁平数组每个格子只占 4 字节。当数据还很"密"的时候，节点数并不比格子数少多少，于是"每个单位贵一倍"的劣势压过了"跳过空气"的优势。</p>
+<p>这个现象有个通用名字：<b>稀疏结构有固定开销，只有稀疏到一定程度才划算</b>。迭代 3 是这张表里的盈亏平衡点（约 27×27×27），之后优势一路扩大。</p>
+</div>
 
 <div class="tip-box">
 <p><strong>💡 为什么迭代次数越多，SVO 优势越大？</strong></p>
-<p>因为门格海绵的体积随迭代次数<strong>指数级缩小</strong>。第 19 章的扁平数组必须分配完整的 27³ 个格子，不管有多少是空的。而 SVO 只存储有内容的区域，空的区域直接跳过。迭代次数越多，空区域越多，SVO 的优势越明显。</p>
+<p>因为门格海绵的体积随迭代次数<strong>指数级缩小</strong>：每加一次迭代，总格子数 ×27，而实心格子数只 ×20。</p>
+<p>空洞在总空间里的占比是 1 − (20/27)<sup><em>n</em></sup>：迭代 3 时空洞占 41%，迭代 5 时涨到 77%。而扁平数组必须老老实实分配完整的 27<sup><em>n</em></sup> 个格子，<b>不管里面有多少是空的</b>；SVO 只走有内容的分支，空的分支整棵子树都不用建。空得越多，SVO 省得越多——这就是上表最后一列从 14% 一路涨到 53% 的原因。</p>
 </div>
 
 <h3>SVO 的额外优势</h3>
@@ -690,7 +705,7 @@ function childIndex(dx, dy, dz) {
 }
 
 function hasChild(mask, index) {
-    return (mask & (1 << index)) !== 0;
+    return (mask & (1 &lt;&lt; index)) !== 0;
 }
 
 // ----- 门格海绵判断 -----
@@ -1219,6 +1234,50 @@ console.log("各层节点数：", counts);</code></pre>
 
 <hr>
 
+<!-- ========== 第八点五部分：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-ch19pro-1">卡壳点 1："标题写着'八叉树'，可节点有 27 个孩子，是不是写错了？"</h3>
+<p>没写错，但确实要解释一下。<b>教科书里的 SVO 是 8 叉</b>：每个轴切两半，2×2×2 = 8 个孩子。本章用的是<b>每个轴切三段</b>，3×3×3 = 27 个孩子。</p>
+<p>为什么改？因为门格海绵的细分规则本来就是「每个方块切成 3×3×3，挖掉中心 7 个」。如果硬按 8 叉来，每一层细分的边界和门格海绵的边界对不上，你就得在两种尺度之间来回换算，白白多出一堆麻烦。</p>
+<p>所以这里更准确的名字是<b>"27 叉树"</b>。而 "SVO" 这个词在体素渲染圈子里经常是泛指「按空间递归细分的稀疏体素树」，不一定严格等于 8 叉 —— 本章沿用了这个宽泛的用法。<b>记住数据结构本身比记住名字重要</b>：它是「每层 27 个孩子 + 空分支不建」的稀疏树。</p>
+
+<h3 id="tip-ch19pro-2">卡壳点 2："27³ 的密集数组也就 77 KB，为什么还要费劲建树？"</h3>
+<p>27³ 确实不值一提。真正的意义在<b>趋势</b>：每加一次迭代，密集数组要 ×27，而门格海绵的实心部分只 ×20。</p>
+<p>于是空洞占比是 1 − (20/27)<sup><em>n</em></sup>：迭代 3 时 41%，迭代 5 时 77%，迭代 8 时 96%。密集数组必须老老实实分配 27<sup><em>n</em></sup> 个格子，<b>不管里面有多少是空的</b>；SVO 空的分支整棵子树都不建。</p>
+<p>换句话说：<b>这张表不是在证明"27³ 值得建树"，而是在演示"稀疏结构在什么规模上开始划算"</b>。想直观看这条曲线，拖动上面演示里的迭代次数，看两个条形图的长度关系怎么翻转（迭代 2 之前 SVO 反而更长）。</p>
+
+<h3 id="tip-ch19pro-3">卡壳点 3："节点里只有 childMask 和 childOffset，那'这个格子是什么方块'存哪儿了？"</h3>
+<p>好问题 —— <b>本章的 SVO 只存"有 / 没有"，不存"是什么"</b>。因为门格海绵全身是同一种材质，只需要回答「这一格在不在海绵里」。</p>
+<p><code>childMask</code> 的 27 个二进制位回答的正是这个问题：位是 1 表示「这个方向有东西，往下走」，位是 0 表示「这里是空的，别进去」。</p>
+<p>如果你要把 SVO 用到真正的体素游戏里（石头、泥土、玻璃、水……），做法是在<b>叶节点</b>上加一个字段存材质 ID。因为只有最底层（1×1×1）的格子才需要知道自己是哪种方块，中间层的节点只负责导航。这一个字段会让每个节点从 8 字节涨到 12 字节，但换来的是完整的世界。</p>
+
+<h3 id="tip-ch19pro-4">卡壳点 4："<code>isEntirelySolid</code> 是干什么的？它自己遍历一遍不会更慢吗？"</h3>
+<p>它是整个 SVO 「省内存」的关键动作，叫<b>区域合并</b>。</p>
+<p>没有它的话，递归会一路切到最底层，哪怕某个 9×9×9 的区域整块都是实心的 —— 那就会生成 1 + 27 + 729 = 757 个节点，而它们的答案其实完全一样：「实心」。</p>
+<p>有了它，这种情况直接返回一个 <code>isLeaf: true</code> 的节点，<b>一个节点顶 757 个</b>。上表里「SVO 节点数」之所以远小于「实心格子数」，靠的就是这个机制。</p>
+<div class="tip-box">
+<p>至于「它自己遍历一遍是不是更慢」—— 是的，<code>isEntirelySolid</code> 要扫这个区域里的所有格子，是 O(边长³)。但这是一次「花 O(n³) 换掉后面一整棵子树」的交易：<b>只要子树规模大于这个扫描成本，就赚了</b>。</p>
+<p>代价是它在<b>构建时</b>付，收益在<b>之后每一次遍历和渲染</b>里收回。这类「构建期多花一点、运行期一直省」的取舍，在第 26 章（LOD 的网格预处理）、第 28 章（GPU 剔除的预计算）里会反复出现 —— 是性能优化的通用套路。</p>
+</div>
+
+<h3 id="tip-ch19pro-5">卡壳点 5："代码里既存 <code>childMask</code> 又存 <code>children</code> 数组，真上 GPU 也能这么写吗？"</h3>
+<p>不能 —— 这是教学实现和工程实现的分界线，值得说清楚。</p>
+<p>本章的 <code>children</code> 是一个<b>对象数组</b>，每个子节点是一个 JS 对象，靠引用互相指向。人读起来很直观，调试也方便。但 GPU 完全看不懂这套东西：着色器里没有「对象引用」这回事，而且<b>在树里跳来跳去会命中完全随机的显存地址</b>，缓存命中率极低。</p>
+<p>生产做法是<b>拍平成一个大数组</b>：所有节点顺序存在一个 <code>array&lt;Node&gt;</code> 里，<code>childOffset</code> 就是这个数组里的<b>下标</b>；要去第 k 个孩子就取 <code>nodes[childOffset + k]</code>。这样内存是连续的，GPU 能预取、能批量读。</p>
+<p>课程里保留对象树，是因为<b>先用看得懂的方式把算法跑通，再谈优化</b>。等你把这一章的递归逻辑吃透了，把它改成扁平数组就是一道纯体力题。</p>
+
+<h3 id="tip-ch19pro-6">卡壳点 6："SVO 查找是 O(log n)，比扁平数组的 O(1) 慢，那不就亏了？"</h3>
+<p>单看「查一个格子在哪」，确实亏。但渲染关心的从来不是「查一个格子」，而是<b>「把整片可见的格子都画出来」</b>。这件事上 SVO 完胜：</p>
+<ul>
+<li><b>扁平数组</b>：必须遍历全部 27<sup><em>n</em></sup> 个格子，其中大部分是空气，白跑。</li>
+<li><b>SVO</b>：遇到空分支整棵子树跳过，遍历量只和<b>实心格子数</b>成正比（迭代 5 时是 1:4.5 的差距）。</li>
+</ul>
+<p>而且 SVO 还顺手白送了两样东西：<b>天然的 LOD</b>（要看远处的，就只展开上面几层，不用改数据）和<b>天然的视锥体剔除</b>（一个节点的包围盒在视野外，整个子树都不用碰）。这两条在第 26、27 章会展开讲。</p>
+<p>所以结论是：<b>SVO 是用"单点查询慢一点"换"整体遍历快很多 + 附加能力"</b>。至于 GPU 上树结构访问不连续的问题，业界后来用 SVDAG、brickmap 等更扁平的变体去解决 —— 那是后话了。</p>
+
+<hr>
+
 <!-- ========== 第九部分：本章小结 ========== -->
 <h2>📋 本章小结</h2>
 
@@ -1240,7 +1299,7 @@ console.log("各层节点数：", counts);</code></pre>
 <!-- ========== 自测题 ========== -->
 <h2>📝 本章自测</h2>
 
-<div class="exercise-box">
+<div class="exercise-box" data-quiz="ch19pro" data-answers="a,b,b">
 <h3>检验你的理解</h3>
 
 <p><strong>1. SVO 使用 27 位掩码的原因是什么？</strong></p>
@@ -1258,13 +1317,16 @@ console.log("各层节点数：", counts);</code></pre>
 <label><input type="radio" name="q3" value="b"> B. 跳过空区域，节省内存</label><br>
 <label><input type="radio" name="q3" value="c"> C. 可以直接在 GPU 上遍历</label><br>
 
-<button onclick="checkQuiz_ch19pro()" style="margin-top: 20px; padding: 10px 20px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">检查答案</button>
+<button onclick="CourseQuiz.check(this)" style="margin-top: 20px; padding: 10px 20px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">检查答案</button>
 
-<div id="quiz-result-ch19pro" style="margin-top: 16px;"></div>
+<div id="quiz-result-ch19pro" class="quiz-result" style="margin-top: 16px;"></div>
 </div>
 
 </div><!-- .container -->
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 <script src="svo-builder.js"></script>
 
@@ -1564,20 +1626,7 @@ window.addEventListener('DOMContentLoaded', async function() {
 })();
 
 // 自测题
-function checkQuiz_ch19pro() {
-    var correct = 0, total = 3;
-    var ans1 = document.querySelector('input[name="q1"]:checked');
-    var ans2 = document.querySelector('input[name="q2"]:checked');
-    var ans3 = document.querySelector('input[name="q3"]:checked');
-    
-    if (ans1 && ans1.value === "a") correct++;
-    if (ans2 && ans2.value === "b") correct++;
-    if (ans3 && ans3.value === "b") correct++;
-    
-    document.getElementById("quiz-result-ch19pro").innerHTML = '<span style="color:' + 
-        (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + 
-        (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
-}
+
 </script>
 
 </body>

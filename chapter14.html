@@ -5,139 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第14章：极速绘制——实例化渲染（Instancing） — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
-
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-
-  /* ===== 进度条 ===== */
-  .reading-progress {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: #18181b;
-    z-index: 100;
-  }
-  .reading-progress-bar {
-    height: 100%;
-    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-    width: 0%;
-    transition: width 0.1s;
-  }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
@@ -146,21 +15,16 @@
   h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
   h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
   h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
-  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
-  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
   .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
-  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
   .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
   .word-card h3 { color: #58a6ff; margin-top: 0; }
-  .word-card ul { list-style: none; padding: 0; }
-  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  .word-card li { padding: 6px 0; }
   pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
   code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
   p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
   .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .tip-box::before { content: "💡 "; font-size: 1.2em; }
   .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
   .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
   .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
   .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
@@ -174,62 +38,15 @@
   table { width: 100%; border-collapse: collapse; margin: 20px 0; }
   th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
   th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
-  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
-  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
-</style>
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link active"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-  </ul>
-</nav>
-
 <!-- 阅读进度条 -->
 <div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -347,7 +164,7 @@
 <p>在传统渲染中，如果我们想绘制100个方块，就需要调用100次 <code>draw()</code>——每次绘制一个方块。这意味着100次 DrawCall，GPU需要100次"准备→绘制→提交"的循环。</p>
 
 <pre><code>// ===== 传统方式：100次 DrawCall =====
-for (let i = 0; i < 100; i++) {
+for (let i = 0; i &lt; 100; i++) {
     // 第1步：设置这个方块的位置（通过 uniform 或 push constant）
     device.queue.writeBuffer(offsetBuffer, 0, offsets[i]);
     
@@ -399,9 +216,9 @@ pass.draw(36, 100);  // 36个顶点 × 100个实例
 <pre><code>// ===== WGSL 着色器中使用 instance_index =====
 @vertex
 fn vertexMain(
-    @location(0) pos: vec3<f32>,        // 顶点位置（所有实例共享）
+    @location(0) pos: vec3&lt;f32>,        // 顶点位置（所有实例共享）
     @builtin(instance_index) instanceId: u32  // 当前实例编号（0, 1, 2, ...）
-) -> @builtin(position) vec4<f32> {
+) -> @builtin(position) vec4&lt;f32> {
     // instanceId 是 GPU 自动分配的：
     //   绘制第1个实例时，instanceId = 0
     //   绘制第2个实例时，instanceId = 1
@@ -415,7 +232,7 @@ fn vertexMain(
     // 把顶点位置加上偏移量
     let worldPos = pos + offset;
     
-    return vec4<f32>(worldPos, 1.0);
+    return vec4&lt;f32>(worldPos, 1.0);
 }</code></pre>
 
 <div class="analogy-box">
@@ -447,8 +264,8 @@ var instanceData = new Float32Array(INSTANCE_COUNT * 3);
 //   ...
 
 let gridSize = 10;  // 10×10 的网格
-for (let i = 0; i < gridSize; i++) {        // 行（z方向）
-    for (let j = 0; j < gridSize; j++) {    // 列（x方向）
+for (let i = 0; i &lt; gridSize; i++) {        // 行（z方向）
+    for (let j = 0; j &lt; gridSize; j++) {    // 列（x方向）
         let idx = (i * gridSize + j) * 3;   // 计算在数组中的起始索引
         instanceData[idx + 0] = j * 1.5;    // x 偏移：每列间隔1.5格
         instanceData[idx + 1] = 0.0;        // y 偏移：都在同一高度
@@ -485,11 +302,11 @@ var instancingShader = `
     // ===== 顶点着色器 =====
     @vertex
     fn vertexMain(
-        @location(0) pos: vec3<f32>,              // 顶点位置（来自模型缓冲区）
-        @location(1) color: vec3<f32>,            // 顶点颜色（来自模型缓冲区）
-        @location(2) instanceOffset: vec3<f32>,   // 实例偏移（来自实例化缓冲区）
+        @location(0) pos: vec3&lt;f32>,              // 顶点位置（来自模型缓冲区）
+        @location(1) color: vec3&lt;f32>,            // 顶点颜色（来自模型缓冲区）
+        @location(2) instanceOffset: vec3&lt;f32>,   // 实例偏移（来自实例化缓冲区）
         @builtin(instance_index) instanceId: u32  // 实例编号（GPU自动分配）
-    ) -> @builtin(position) vec4<f32> {
+    ) -> @builtin(position) vec4&lt;f32> {
         // 第1步：把顶点位置加上实例偏移，得到世界坐标
         let worldPos = pos + instanceOffset;
         // pos 是方块模型的原始顶点位置（所有实例共享）
@@ -497,7 +314,7 @@ var instancingShader = `
         // worldPos 是最终的世界坐标
         
         // 第2步：返回裁剪空间坐标
-        return vec4<f32>(worldPos, 1.0);
+        return vec4&lt;f32>(worldPos, 1.0);
         // 注意：这里我们省略了投影矩阵，直接用世界坐标
         // 后面的章节会加入完整的 MVP 变换
     }
@@ -505,21 +322,21 @@ var instancingShader = `
     // ===== 片元着色器 =====
     @fragment
     fn fragmentMain(
-        @location(0) color: vec3<f32>  // 从顶点着色器传来的颜色
-    ) -> @location(0) vec4<f32> {
+        @location(0) color: vec3&lt;f32>  // 从顶点着色器传来的颜色
+    ) -> @location(0) vec4&lt;f32> {
         // 直接返回颜色，alpha=1.0（完全不透明）
-        return vec4<f32>(color, 1.0);
+        return vec4&lt;f32>(color, 1.0);
     }
 `;
 
 // 逐行解释：
-// @location(0) pos: vec3<f32>        → 从顶点缓冲区读取顶点位置
-// @location(1) color: vec3<f32>      → 从顶点缓冲区读取顶点颜色
-// @location(2) instanceOffset: vec3<f32> → 从实例化缓冲区读取偏移量
+// @location(0) pos: vec3&lt;f32>        → 从顶点缓冲区读取顶点位置
+// @location(1) color: vec3&lt;f32>      → 从顶点缓冲区读取顶点颜色
+// @location(2) instanceOffset: vec3&lt;f32> → 从实例化缓冲区读取偏移量
 // @builtin(instance_index) instanceId: u32 → GPU自动分配的实例编号
 // let worldPos = pos + instanceOffset → 顶点位置 + 实例偏移 = 世界坐标
-// return vec4<f32>(worldPos, 1.0)    → 返回4D裁剪空间坐标
-// return vec4<f32>(color, 1.0)       → 返回颜色（不透明）</code></pre>
+// return vec4&lt;f32>(worldPos, 1.0)    → 返回4D裁剪空间坐标
+// return vec4&lt;f32>(color, 1.0)       → 返回颜色（不透明）</code></pre>
 
 <h3>C5：绘制命令——draw(vertexCount, instanceCount)</h3>
 
@@ -538,7 +355,7 @@ var instancingShader = `
 pass.draw(36, 100);  // 绘制36个顶点 × 100个实例 = 总共绘制3600个顶点
 
 // GPU 内部的工作流程（伪代码）：
-// for (instanceId = 0; instanceId < 100; instanceId++) {
+// for (instanceId = 0; instanceId &lt; 100; instanceId++) {
 //     // 1. 从实例化缓冲区读取 instanceOffsets[instanceId]
 //     // 2. 对于每个顶点：
 //     //    - 读取顶点位置 pos
@@ -611,8 +428,8 @@ pass.draw(36, 100);  // 绘制36个顶点 × 100个实例 = 总共绘制3600个�
 // 新的布局：每个实例有偏移量 + 颜色（6个float = 24字节）
 
 var instanceData = new Float32Array(INSTANCE_COUNT * 6);
-for (let i = 0; i < gridSize; i++) {
-    for (let j = 0; j < gridSize; j++) {
+for (let i = 0; i &lt; gridSize; i++) {
+    for (let j = 0; j &lt; gridSize; j++) {
         let idx = (i * gridSize + j) * 6;
         // 偏移量
         instanceData[idx + 0] = j * 1.5;  // x
@@ -632,8 +449,8 @@ for (let i = 0; i < gridSize; i++) {
 <h3>🎯 任务3：修改偏移量，让方块排成一条斜线</h3>
 
 <p>找到生成偏移量的循环：</p>
-<pre><code>for (let i = 0; i < gridSize; i++) {
-    for (let j = 0; j < gridSize; j++) {
+<pre><code>for (let i = 0; i &lt; gridSize; i++) {
+    for (let j = 0; j &lt; gridSize; j++) {
         let idx = (i * gridSize + j) * 3;
         instanceData[idx + 0] = j * 1.5;  // x 偏移
         instanceData[idx + 1] = 0.0;      // y 偏移
@@ -642,7 +459,7 @@ for (let i = 0; i < gridSize; i++) {
 }</code></pre>
 
 <p>改成让所有方块排成一条45度斜线：</p>
-<pre><code>for (let i = 0; i < INSTANCE_COUNT; i++) {
+<pre><code>for (let i = 0; i &lt; INSTANCE_COUNT; i++) {
     let idx = i * 3;
     instanceData[idx + 0] = i * 1.0;  // x 偏移：每个方块往右移1格
     instanceData[idx + 1] = 0.0;      // y 偏移：保持同一高度
@@ -664,7 +481,7 @@ for (let i = 0; i < gridSize; i++) {
 <pre><code>// ===== 数据对齐规则 =====
 //
 // GPU 要求实例化缓冲区的数据满足对齐规则：
-//   - vec3<f32> 的对齐要求是 4 字节（因为 f32 是4字节）
+//   - vec3&lt;f32> 的对齐要求是 4 字节（因为 f32 是4字节）
 //   - 但更高效的对齐是 16 字节（GPU 硬件优化）
 //
 // 错误的对齐示例：
@@ -697,8 +514,8 @@ for (let i = 0; i < gridSize; i++) {
 const STRIDE = 16;  // 每个实例占16字节（12字节偏移 + 4字节 padding）
 
 var instanceData = new Float32Array(INSTANCE_COUNT * 4);  // 每实例4个float
-for (let i = 0; i < gridSize; i++) {
-    for (let j = 0; j < gridSize; j++) {
+for (let i = 0; i &lt; gridSize; i++) {
+    for (let j = 0; j &lt; gridSize; j++) {
         let idx = (i * gridSize + j) * 4;  // 每实例占4个float的索引
         instanceData[idx + 0] = j * 1.5;   // x 偏移
         instanceData[idx + 1] = 0.0;       // y 偏移
@@ -759,7 +576,7 @@ console.log("  适合场景: 大量相同物体（草方块、树木、粒子等
 <!-- ========== 模块F ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："instance_index 从几开始？"</h3>
+<h3 id="tip-ch14-1">卡壳点 1："instance_index 从几开始？"</h3>
 
 <p><code>@builtin(instance_index)</code> 从 <strong>0</strong> 开始，不是从1开始！</p>
 <pre><code>// draw(36, 100) 绘制100个实例时：
@@ -773,7 +590,7 @@ console.log("  适合场景: 大量相同物体（草方块、树木、粒子等
 let offset = instanceOffsets[instance_index];  // ✅ 正确
 let offset = instanceOffsets[instance_index - 1];  // ❌ 错误！会漏掉第1个实例</code></pre>
 
-<h3>卡壳点 2："实例化缓冲区和顶点缓冲区有什么区别？"</h3>
+<h3 id="tip-ch14-2">卡壳点 2："实例化缓冲区和顶点缓冲区有什么区别？"</h3>
 
 <p>两者的区别在于<strong>数据更新频率</strong>和<strong>stepMode</strong>：</p>
 <table>
@@ -802,7 +619,7 @@ vertex: {
     ]
 }</code></pre>
 
-<h3>卡壳点 3："为什么不直接用 uniform 缓冲区传递偏移量？"</h3>
+<h3 id="tip-ch14-3">卡壳点 3："为什么不直接用 uniform 缓冲区传递偏移量？"</h3>
 
 <p>Uniform 缓冲区有大小限制（通常64KB），而且每次更新都需要 CPU→GPU 通信。实例化缓冲区可以存储大量数据（几MB甚至几GB），而且数据可以提前上传到 GPU，绘制时不需要额外通信。</p>
 
@@ -814,7 +631,7 @@ vertex: {
 // 限制：几乎无限制（取决于 GPU 内存）
 // 数据提前上传，绘制时零通信开销</code></pre>
 
-<h3>卡壳点 4："Stride 必须是16字节吗？"</h3>
+<h3 id="tip-ch14-4">卡壳点 4："Stride 必须是16字节吗？"</h3>
 
 <p>不一定！Stride 可以是任何值，但必须满足<strong>对齐要求</strong>：</p>
 <ul>
@@ -826,7 +643,7 @@ vertex: {
 
 <p>如果你的数据是 <code>vec3</code>（12字节），Stride 可以是12字节——但添加 padding 到16字节通常性能更好。</p>
 
-<h3>卡壳点 5："draw() 的两个参数分别是什么意思？"</h3>
+<h3 id="tip-ch14-5">卡壳点 5："draw() 的两个参数分别是什么意思？"</h3>
 
 <p><code>pass.draw(vertexCount, instanceCount)</code> 的两个参数：</p>
 <ul>
@@ -844,7 +661,7 @@ pass.draw(36, 100);
 pass.draw(36);
 //   等价于 pass.draw(36, 1)——只绘制1个实例</code></pre>
 
-<h3>卡壳点 6："如何在着色器中访问实例化缓冲区的数据？"</h3>
+<h3 id="tip-ch14-6">卡壳点 6："如何在着色器中访问实例化缓冲区的数据？"</h3>
 
 <p>有两种方式：通过<strong>顶点缓冲区布局</strong>（推荐）或通过<strong>存储缓冲区</strong>。</p>
 
@@ -863,18 +680,18 @@ vertex: {
 // 在着色器中通过 @location(2) 读取
 @vertex
 fn vertexMain(
-    @location(0) pos: vec3<f32>,
-    @location(2) offset: vec3<f32>  // 从实例化缓冲区读取
-) -> @builtin(position) vec4<f32> { ... }
+    @location(0) pos: vec3&lt;f32>,
+    @location(2) offset: vec3&lt;f32>  // 从实例化缓冲区读取
+) -> @builtin(position) vec4&lt;f32> { ... }
 
 // 方式2：通过存储缓冲区（更灵活但更复杂）
-@group(0) @binding(0) var<storage, read> instanceOffsets: array<vec3<f32>>;
+@group(0) @binding(0) var&lt;storage, read> instanceOffsets: array&lt;vec3&lt;f32>>;
 
 @vertex
 fn vertexMain(
-    @location(0) pos: vec3<f32>,
+    @location(0) pos: vec3&lt;f32>,
     @builtin(instance_index) id: u32
-) -> @builtin(position) vec4<f32> {
+) -> @builtin(position) vec4&lt;f32> {
     let offset = instanceOffsets[id];  // 用 instance_index 作为索引
     ...
 }</code></pre>
@@ -885,7 +702,7 @@ fn vertexMain(
 <h2>📝 本章自测</h2>
 <div class="exercise-box">
 <h3>看看你掌握了多少</h3>
-<div id="quiz-ch14">
+<div id="quiz-ch14" data-quiz="ch14" data-answers="b,b">
 <p><strong>1. 实例化渲染可以用几次DrawCall绘制多个相同物体？</strong></p>
 <label><input type="radio" name="q1_ch14" value="a"> 每个物体一次</label><br>
 <label><input type="radio" name="q1_ch14" value="b"> 只需要1次</label><br>
@@ -894,8 +711,8 @@ fn vertexMain(
 <label><input type="radio" name="q2_ch14" value="a"> 获取顶点编号</label><br>
 <label><input type="radio" name="q2_ch14" value="b"> 获取当前实例的编号</label><br>
 <label><input type="radio" name="q2_ch14" value="c"> 获取像素位置</label><br>
-<button onclick="checkQuiz_ch14()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
-<div id="quiz-result-ch14" style="margin-top:10px;"></div>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch14" class="quiz-result" style="margin-top:10px;"></div>
 </div>
 </div>
 
@@ -925,15 +742,7 @@ fn vertexMain(
 
 <!-- ============================================================ -->
 <script>
-function checkQuiz_ch14() {
-    var correct = 0, total = 2;
-    var ans;
-    ans = document.querySelector('input[name="q1_ch14"]:checked');
-    if (ans && ans.value === "b") correct++;
-    ans = document.querySelector('input[name="q2_ch14"]:checked');
-    if (ans && ans.value === "b") correct++;
-    document.getElementById("quiz-result-ch14").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
-}
+
 // =====================================================
 // 互动演示：实例化渲染（借鉴第12章架构）
 // =====================================================
@@ -1211,6 +1020,9 @@ function checkQuiz_ch14() {
 })();
 </script>
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

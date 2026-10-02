@@ -1,0 +1,196 @@
+/**
+ * course.css —— 全站共用组件样式
+ *
+ * 这一层的职责：把「每个章节页面都要有、但和具体内容无关」的 UI 样式集中起来。
+ * 各章 HTML 里不要再复制这些规则。
+ *
+ * 依赖 styles/common.css（基础排版 + 侧边栏），本文件只补组件。
+ */
+
+/* ---------- 侧边栏加载占位（JS 未运行/加载失败时可见） ---------- */
+.nav-empty {
+  padding: 20px;
+  font-size: 13px;
+  line-height: 2;
+  color: #71717a;
+}
+.nav-empty a {
+  color: #93c5fd;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.4);
+}
+.nav-empty a:hover { border-bottom-color: #93c5fd; }
+
+/* ---------- 侧边栏学习进度 ---------- */
+.nav-progress {
+  margin-top: 12px;
+}
+.nav-progress-text {
+  font-size: 12px;
+  color: #71717a;
+  margin-bottom: 6px;
+}
+.nav-progress-text b { color: #93c5fd; font-weight: 600; }
+.nav-progress-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #1e1e22;
+  overflow: hidden;
+}
+.nav-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+  transition: width 0.3s ease;
+}
+.nav-done {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 12px;
+  color: #4ade80;
+  flex-shrink: 0;
+}
+.nav-link { position: relative; }
+
+/* ---------- 上一章 / 下一章 ---------- */
+.chapter-pager {
+  display: flex;
+  gap: 16px;
+  margin: 56px 0 24px;
+  padding-top: 28px;
+  border-top: 1px solid #27272a;
+}
+.pager-link {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid #27272a;
+  border-radius: 12px;
+  background: #111113;
+  text-decoration: none;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+.pager-link:hover {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.06);
+  transform: translateY(-1px);
+}
+.pager-dir {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #71717a;
+}
+.pager-title {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #93c5fd;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pager-link + .pager-link { text-align: right; }
+.pager-link + .pager-link .pager-title { color: #c4b5fd; }
+
+.pager-disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pager-disabled .pager-title { color: #52525b; }
+.pager-disabled:hover {
+  border-color: #27272a;
+  background: #111113;
+  transform: none;
+}
+
+/* ---------- 代码块复制按钮 ---------- */
+pre { position: relative; }
+.code-copy {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #a1a1aa;
+  background: #27272a;
+  border: 1px solid #3f3f46;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+pre:hover .code-copy,
+.code-copy:focus-visible { opacity: 1; }
+.code-copy:hover { color: #fafafa; border-color: #52525b; }
+.code-copy-done { color: #4ade80; border-color: rgba(74, 222, 128, 0.5); }
+
+/* ---------- 练习参考答案（折叠） ---------- */
+details.answer {
+  margin: 16px 0;
+  border: 1px solid #27272a;
+  border-left: 4px solid #4ade80;
+  border-radius: 0 8px 8px 0;
+  background: rgba(34, 197, 94, 0.06);
+  overflow: hidden;
+}
+details.answer > summary {
+  padding: 12px 18px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #4ade80;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+details.answer > summary::-webkit-details-marker { display: none; }
+details.answer > summary::before {
+  content: "▸ ";
+  display: inline-block;
+  transition: transform 0.15s ease;
+}
+details.answer[open] > summary::before { content: "▾ "; }
+details.answer > summary:hover { background: rgba(34, 197, 94, 0.08); }
+.answer-body {
+  padding: 4px 18px 16px;
+  border-top: 1px solid rgba(39, 39, 42, 0.8);
+}
+.answer-body > :first-child { margin-top: 12px; }
+.answer-body code {
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+}
+
+/* ---------- 目录页/正文用的「本章速览」小卡 ---------- */
+.chapter-summary-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.chapter-summary-card .cell {
+  padding: 14px 16px;
+  border: 1px solid #27272a;
+  border-radius: 10px;
+  background: #111113;
+}
+.chapter-summary-card .k {
+  display: block;
+  font-size: 12px;
+  color: #71717a;
+  margin-bottom: 4px;
+}
+.chapter-summary-card .v {
+  font-size: 14.5px;
+  color: #d4d4d8;
+}
+
+/* ---------- 打印：隐藏交互外壳 ---------- */
+@media print {
+  .sidebar-nav, .chapter-pager, .code-copy, .back-top, .toc-nav,
+  .reading-progress { display: none !important; }
+  .container { margin-left: 0 !important; }
+}

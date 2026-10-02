@@ -1,0 +1,518 @@
+<h1>知识地图</h1>
+
+<style>
+  /* 本页专用排版：依赖图、信息栏、可横向滚动的表格。其余组件样式在 common.css / course.css。 */
+  .kmap-lead { font-size: 17px; color: #c9d1d9; background: #161b22; border: 1px solid #30363d; border-left: 4px solid #58a6ff; border-radius: 0 8px 8px 0; padding: 16px 20px; }
+  .kmap-lead b { color: #f0f6fc; }
+  .kmap-lead em { color: #d2a8ff; font-style: normal; }
+  .kmap-note { color: #8b949e; font-size: 14px; margin: 10px 0; }
+  .kmap-svg-wrap { overflow-x: auto; background: #0d1117; border: 1px solid #30363d; border-radius: 10px; padding: 8px; margin: 18px 0 6px; }
+  .kmap-svg-wrap svg { display: block; }
+  .kmap-legend { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 14px 0 0; font-size: 13.5px; }
+  .kmap-legend span { display: inline-flex; align-items: center; gap: 7px; color: #c9d1d9; }
+  .kmap-legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  .kmap-info { background: #161b22; border: 1px solid #30363d; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 18px 0 10px; min-height: 104px; font-size: 15px; color: #c9d1d9; line-height: 1.8; }
+  .kmap-info strong { color: #f0f6fc; font-size: 16.5px; display: block; margin-bottom: 6px; }
+  .kmap-info a { color: #58a6ff; text-decoration: none; }
+  .kmap-info a:hover { text-decoration: underline; }
+  .kmap-read { background: #1c2333; border: 1px solid #30363d; border-radius: 8px; padding: 12px 20px; margin: 0 0 8px; color: #c9d1d9; font-size: 14.5px; }
+  .kmap-read summary { cursor: pointer; color: #79c0ff; font-weight: 700; }
+  .kmap-read pre { margin: 14px 0 6px; font-size: 13.5px; }
+  .kmap-table-wrap { overflow-x: auto; border: 1px solid #30363d; border-radius: 10px; margin: 20px 0; }
+  table.kmap-table { min-width: 960px; width: 100%; margin: 0; font-size: 14px; }
+  table.kmap-table th, table.kmap-table td { text-align: left; vertical-align: top; padding: 10px 14px; border: 1px solid #30363d; }
+  table.kmap-table th { background: #161b22; color: #79c0ff; white-space: nowrap; }
+  table.kmap-table td { background: #0d1117; color: #c9d1d9; }
+  table.kmap-table tbody tr:hover td { background: #161b22; }
+  table.kmap-table a { color: #58a6ff; text-decoration: none; white-space: nowrap; }
+  table.kmap-table a:hover { text-decoration: underline; }
+  table.kmap-table code { color: #79c0ff; background: #1c2333; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+  .kmap-dash { color: #6e7681; }
+  #reuseTable td:first-child, #stuckTable td:first-child { color: #f0f6fc; font-weight: 600; }
+  #stuckTable td:nth-child(2) { white-space: nowrap; }
+  svg [data-chapter]:focus, svg [data-chapter]:focus-visible { outline: none; }
+  svg [data-chapter]:focus rect, svg [data-chapter]:focus-visible rect { stroke: #f0f6fc; stroke-width: 3; }
+</style>
+
+<h2>这张图怎么用</h2>
+<p class="kmap-lead">这不是必读正文，而是一张<b>反查地图</b>。正常通读请从 <a href="chapter01.html">第 1 章</a> 开始，一路往下走就行；只有当你<b>卡住</b>的时候才回到这里：找到你正在学的那个概念，顺着箭头往回看，就知道自己缺的是哪一步前置，然后<em>回补那一章</em>。图里节点带章号，点一下还能看它依赖谁、被谁用。</p>
+
+<h2>一、概念依赖图</h2>
+<p class="kmap-note">箭头方向是“先学这个，才能学那个”。每个色带对应课程的一个阶段，节点框上标着引入该概念的章号；带「第 N 章」小标签的短箭头表示依赖来自上半程那张图。点击任意节点可高亮它的全部直接连线。</p>
+
+<div class="kmap-svg-wrap">
+<svg viewBox="0 0 1180 700" style="width:100%;height:auto;min-width:900px" role="img" aria-label="第 1 到 14 章概念依赖图" font-family="inherit">
+  <defs><marker id="arw0" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#58a6ff"/></marker><marker id="arw1" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#79c0ff"/></marker><marker id="arw2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#3fb950"/></marker><marker id="arw3" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#d29922"/></marker><marker id="arw4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#ffa657"/></marker><marker id="arw5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#d2a8ff"/></marker><marker id="arw6" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#f85149"/></marker><marker id="arw7" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#7ee787"/></marker><marker id="arw8" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#ff7b72"/></marker></defs>
+  <rect x="0" y="0" width="1180" height="700" fill="#0d1117"/>
+  <rect x="196" y="30" width="956" height="128" rx="14" fill="#58a6ff" fill-opacity="0.06" stroke="#58a6ff" stroke-opacity="0.22"/>
+    <text x="212" y="55" font-size="16" font-weight="700" fill="#58a6ff" font-family="inherit">🟢 基础入门</text>
+  <rect x="196" y="170" width="956" height="128" rx="14" fill="#79c0ff" fill-opacity="0.06" stroke="#79c0ff" stroke-opacity="0.22"/>
+    <text x="212" y="195" font-size="16" font-weight="700" fill="#79c0ff" font-family="inherit">🔵 3D 基础</text>
+  <rect x="196" y="310" width="956" height="128" rx="14" fill="#3fb950" fill-opacity="0.06" stroke="#3fb950" stroke-opacity="0.22"/>
+    <text x="212" y="335" font-size="16" font-weight="700" fill="#3fb950" font-family="inherit">🟣 进阶工具</text>
+  <rect x="196" y="450" width="956" height="128" rx="14" fill="#d29922" fill-opacity="0.06" stroke="#d29922" stroke-opacity="0.22"/>
+    <text x="212" y="475" font-size="16" font-weight="700" fill="#d29922" font-family="inherit">🟠 体素世界</text>
+  <rect x="24" y="310" width="148" height="108" rx="14" fill="none" stroke="#3fb950" stroke-width="1.4" stroke-dasharray="6 5" stroke-opacity="0.55"/>
+  <text x="98" y="332" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3fb950">工具层（不属于主干）</text>
+  <path data-edge="ch01->ch02" data-from="ch01" data-to="ch02" d="M 358 101 L 474 101" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw0)"/>
+  <path data-edge="ch02->ch03" data-from="ch02" data-to="ch03" d="M 622 101 L 738 101" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw0)"/>
+  <path data-edge="ch03->ch04" data-from="ch03" data-to="ch04" d="M 886 101 L 1002 101" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw0)"/>
+  <path data-edge="ch01->ch05" data-from="ch01" data-to="ch05" d="M 284 138 C 284 171, 284 171, 284 204" fill="none" stroke="#79c0ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw1)"/>
+  <path data-edge="ch03->ch05" data-from="ch03" data-to="ch05" d="M 812 138 L 812 171 L 284 171 L 284 204" fill="none" stroke="#79c0ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw1)"/>
+  <path data-edge="ch04->ch05" data-from="ch04" data-to="ch05" d="M 1076 138 L 1076 179 L 284 179 L 284 204" fill="none" stroke="#79c0ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw1)"/>
+  <path data-edge="ch04->ch06" data-from="ch04" data-to="ch06" d="M 1076 138 L 1076 163 L 548 163 L 548 204" fill="none" stroke="#79c0ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw1)"/>
+  <path data-edge="ch05->ch06" data-from="ch05" data-to="ch06" d="M 358 241 L 474 241" fill="none" stroke="#79c0ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw1)"/>
+  <path data-edge="ch03->ch06" data-from="ch03" data-to="ch06" d="M 812 138 L 812 179 L 548 179 L 548 204" fill="none" stroke="#79c0ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw1)"/>
+  <path data-edge="ch06->ch07" data-from="ch06" data-to="ch07" d="M 622 241 L 738 241" fill="none" stroke="#79c0ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw1)"/>
+  <path data-edge="ch05->ch07" data-from="ch05" data-to="ch07" d="M 358 241 L 358 310 L 738 310 L 738 241" fill="none" stroke="#79c0ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw1)"/>
+  <path data-edge="ch07->ch08" data-from="ch07" data-to="ch08" d="M 812 278 L 812 319 L 98 319 L 98 344" fill="none" stroke="#3fb950" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw2)"/>
+  <path data-edge="ch08->ch09" data-from="ch08" data-to="ch09" d="M 172 381 L 172 442 L 474 442 L 474 381" fill="none" stroke="#3fb950" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw2)"/>
+  <path data-edge="ch06->ch09" data-from="ch06" data-to="ch09" d="M 548 278 C 548 311, 548 311, 548 344" fill="none" stroke="#3fb950" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw2)"/>
+  <path data-edge="ch07->ch09" data-from="ch07" data-to="ch09" d="M 812 278 L 812 319 L 548 319 L 548 344" fill="none" stroke="#3fb950" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw2)"/>
+  <path data-edge="ch09->ch10" data-from="ch09" data-to="ch10" d="M 622 381 L 738 381" fill="none" stroke="#3fb950" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw2)"/>
+  <path data-edge="ch09->ch11" data-from="ch09" data-to="ch11" d="M 548 418 L 548 451 L 284 451 L 284 484" fill="none" stroke="#d29922" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw3)"/>
+  <path data-edge="ch10->ch11" data-from="ch10" data-to="ch11" d="M 812 418 L 812 459 L 284 459 L 284 484" fill="none" stroke="#d29922" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw3)"/>
+  <path data-edge="ch11->ch12" data-from="ch11" data-to="ch12" d="M 358 521 L 474 521" fill="none" stroke="#d29922" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw3)"/>
+  <path data-edge="ch04->ch12" data-from="ch04" data-to="ch12" d="M 1076 138 L 1076 170 L 1170 170 L 1170 442 L 548 442 L 548 484" fill="none" stroke="#d29922" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw3)"/>
+  <path data-edge="ch12->ch13" data-from="ch12" data-to="ch13" d="M 622 521 L 738 521" fill="none" stroke="#d29922" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw3)"/>
+  <path data-edge="ch13->ch14" data-from="ch13" data-to="ch14" d="M 886 521 L 1002 521" fill="none" stroke="#d29922" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw3)"/>
+  <path data-edge="ch05->ch14" data-from="ch05" data-to="ch14" d="M 284 278 L 284 310 L 1160 310 L 1160 442 L 1076 442 L 1076 484" fill="none" stroke="#d29922" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw3)"/>
+  <path data-edge="ch09->ch14" data-from="ch09" data-to="ch14" d="M 548 418 L 548 459 L 1076 459 L 1076 484" fill="none" stroke="#d29922" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw3)"/>
+  <path data-edge="ch08->ch18" data-from="ch08" data-to="ch18" d="M 98 418 L 98 464" fill="none" stroke="#3fb950" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arw2)"/>
+  <text x="98" y="486" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3fb950">至第 18 章（下半程图）</text>
+  <g data-chapter="ch01" data-concept="归一化坐标" role="button" tabindex="0" aria-label="第 1 章 认识屏幕画布与坐标：归一化坐标" style="cursor:pointer">
+      <rect x="210" y="64" width="148" height="74" rx="10" fill="#1c2333" stroke="#58a6ff" stroke-width="1.6"/>
+      <text x="284" y="92" text-anchor="middle" font-size="17" font-weight="700" fill="#58a6ff" font-family="inherit">第 1 章</text>
+      <text x="284" y="118" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">归一化坐标</text>
+    </g>
+  <g data-chapter="ch02" data-concept="第一个三角形" role="button" tabindex="0" aria-label="第 2 章 初识WGSL——绘制第一个彩色三角形：第一个三角形" style="cursor:pointer">
+      <rect x="474" y="64" width="148" height="74" rx="10" fill="#1c2333" stroke="#58a6ff" stroke-width="1.6"/>
+      <text x="548" y="92" text-anchor="middle" font-size="17" font-weight="700" fill="#58a6ff" font-family="inherit">第 2 章</text>
+      <text x="548" y="118" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">第一个三角形</text>
+    </g>
+  <g data-chapter="ch03" data-concept="变量与向量" role="button" tabindex="0" aria-label="第 3 章 WGSL基础语法——变量、向量与常量：变量与向量" style="cursor:pointer">
+      <rect x="738" y="64" width="148" height="74" rx="10" fill="#1c2333" stroke="#58a6ff" stroke-width="1.6"/>
+      <text x="812" y="92" text-anchor="middle" font-size="17" font-weight="700" fill="#58a6ff" font-family="inherit">第 3 章</text>
+      <text x="812" y="118" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">变量与向量</text>
+    </g>
+  <g data-chapter="ch04" data-concept="三类着色器" role="button" tabindex="0" aria-label="第 4 章 着色器家族三兄弟：三类着色器" style="cursor:pointer">
+      <rect x="1002" y="64" width="148" height="74" rx="10" fill="#1c2333" stroke="#58a6ff" stroke-width="1.6"/>
+      <text x="1076" y="92" text-anchor="middle" font-size="17" font-weight="700" fill="#58a6ff" font-family="inherit">第 4 章</text>
+      <text x="1076" y="118" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">三类着色器</text>
+    </g>
+  <g data-chapter="ch05" data-concept="立方体与索引" role="button" tabindex="0" aria-label="第 5 章 从三角形到立方体：立方体与索引" style="cursor:pointer">
+      <rect x="210" y="204" width="148" height="74" rx="10" fill="#1c2333" stroke="#79c0ff" stroke-width="1.6"/>
+      <text x="284" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="#79c0ff" font-family="inherit">第 5 章</text>
+      <text x="284" y="258" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">立方体与索引</text>
+    </g>
+  <g data-chapter="ch06" data-concept="摄像机与矩阵" role="button" tabindex="0" aria-label="第 6 章 摄像机与观察矩阵：摄像机与矩阵" style="cursor:pointer">
+      <rect x="474" y="204" width="148" height="74" rx="10" fill="#1c2333" stroke="#79c0ff" stroke-width="1.6"/>
+      <text x="548" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="#79c0ff" font-family="inherit">第 6 章</text>
+      <text x="548" y="258" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">摄像机与矩阵</text>
+    </g>
+  <g data-chapter="ch07" data-concept="旋转立方体" role="button" tabindex="0" aria-label="第 7 章 阶段巩固——彩色旋转立方体：旋转立方体" style="cursor:pointer">
+      <rect x="738" y="204" width="148" height="74" rx="10" fill="#1c2333" stroke="#79c0ff" stroke-width="1.6"/>
+      <text x="812" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="#79c0ff" font-family="inherit">第 7 章</text>
+      <text x="812" y="258" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">旋转立方体</text>
+    </g>
+  <g data-chapter="ch09" data-concept="纹理与采样" role="button" tabindex="0" aria-label="第 9 章 给方块穿衣服——纹理采样：纹理与采样" style="cursor:pointer">
+      <rect x="474" y="344" width="148" height="74" rx="10" fill="#1c2333" stroke="#3fb950" stroke-width="1.6"/>
+      <text x="548" y="372" text-anchor="middle" font-size="17" font-weight="700" fill="#3fb950" font-family="inherit">第 9 章</text>
+      <text x="548" y="398" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">纹理与采样</text>
+    </g>
+  <g data-chapter="ch10" data-concept="纹理图集" role="button" tabindex="0" aria-label="第 10 章 优化纹理切换——纹理图集：纹理图集" style="cursor:pointer">
+      <rect x="738" y="344" width="148" height="74" rx="10" fill="#1c2333" stroke="#3fb950" stroke-width="1.6"/>
+      <text x="812" y="372" text-anchor="middle" font-size="17" font-weight="700" fill="#3fb950" font-family="inherit">第 10 章</text>
+      <text x="812" y="398" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">纹理图集</text>
+    </g>
+  <g data-chapter="ch11" data-concept="体素数据" role="button" tabindex="0" aria-label="第 11 章 构建体素世界的数据地基：体素数据" style="cursor:pointer">
+      <rect x="210" y="484" width="148" height="74" rx="10" fill="#1c2333" stroke="#d29922" stroke-width="1.6"/>
+      <text x="284" y="512" text-anchor="middle" font-size="17" font-weight="700" fill="#d29922" font-family="inherit">第 11 章</text>
+      <text x="284" y="538" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">体素数据</text>
+    </g>
+  <g data-chapter="ch12" data-concept="计算着色器" role="button" tabindex="0" aria-label="第 12 章 并行生成世界——计算着色器：计算着色器" style="cursor:pointer">
+      <rect x="474" y="484" width="148" height="74" rx="10" fill="#1c2333" stroke="#d29922" stroke-width="1.6"/>
+      <text x="548" y="512" text-anchor="middle" font-size="17" font-weight="700" fill="#d29922" font-family="inherit">第 12 章</text>
+      <text x="548" y="538" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">计算着色器</text>
+    </g>
+  <g data-chapter="ch13" data-concept="批量渲染" role="button" tabindex="0" aria-label="第 13 章 组合世界——批量渲染：批量渲染" style="cursor:pointer">
+      <rect x="738" y="484" width="148" height="74" rx="10" fill="#1c2333" stroke="#d29922" stroke-width="1.6"/>
+      <text x="812" y="512" text-anchor="middle" font-size="17" font-weight="700" fill="#d29922" font-family="inherit">第 13 章</text>
+      <text x="812" y="538" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">批量渲染</text>
+    </g>
+  <g data-chapter="ch14" data-concept="实例化渲染" role="button" tabindex="0" aria-label="第 14 章 极速绘制——实例化渲染：实例化渲染" style="cursor:pointer">
+      <rect x="1002" y="484" width="148" height="74" rx="10" fill="#1c2333" stroke="#d29922" stroke-width="1.6"/>
+      <text x="1076" y="512" text-anchor="middle" font-size="17" font-weight="700" fill="#d29922" font-family="inherit">第 14 章</text>
+      <text x="1076" y="538" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">实例化渲染</text>
+    </g>
+  <g data-chapter="ch08" data-concept="WESL 工具层" role="button" tabindex="0" aria-label="第 8 章 WGSL的超集——WESL登场：WESL 工具层" style="cursor:pointer">
+      <rect x="24" y="344" width="148" height="74" rx="10" fill="#1c2333" stroke="#3fb950" stroke-width="1.6"/>
+      <text x="98" y="372" text-anchor="middle" font-size="17" font-weight="700" fill="#3fb950" font-family="inherit">第 8 章</text>
+      <text x="98" y="398" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">WESL 工具层</text>
+    </g>
+</svg>
+</div>
+
+<div class="kmap-svg-wrap">
+<svg viewBox="0 0 1180 780" style="width:100%;height:auto;min-width:900px" role="img" aria-label="第 15 到 30 章概念依赖图" font-family="inherit">
+  <defs><marker id="arw0" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#58a6ff"/></marker><marker id="arw1" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#79c0ff"/></marker><marker id="arw2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#3fb950"/></marker><marker id="arw3" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#d29922"/></marker><marker id="arw4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#ffa657"/></marker><marker id="arw5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#d2a8ff"/></marker><marker id="arw6" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#f85149"/></marker><marker id="arw7" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#7ee787"/></marker><marker id="arw8" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="10" refY="5.5" orient="auto"><path d="M0,0 L11,5.5 L0,11 z" fill="#ff7b72"/></marker></defs>
+  <rect x="0" y="0" width="1180" height="780" fill="#0d1117"/>
+  <rect x="118" y="30" width="1036" height="128" rx="14" fill="#ffa657" fill-opacity="0.06" stroke="#ffa657" stroke-opacity="0.22"/>
+    <text x="134" y="55" font-size="16" font-weight="700" fill="#ffa657" font-family="inherit">🔴 光照与优化</text>
+  <rect x="118" y="170" width="1036" height="128" rx="14" fill="#d2a8ff" fill-opacity="0.06" stroke="#d2a8ff" stroke-opacity="0.22"/>
+    <text x="134" y="195" font-size="16" font-weight="700" fill="#d2a8ff" font-family="inherit">⚪ 终极实战</text>
+  <rect x="118" y="310" width="1036" height="128" rx="14" fill="#f85149" fill-opacity="0.06" stroke="#f85149" stroke-opacity="0.22"/>
+    <text x="134" y="335" font-size="16" font-weight="700" fill="#f85149" font-family="inherit">🟡 WGSL着色器深入</text>
+  <rect x="118" y="450" width="1036" height="128" rx="14" fill="#7ee787" fill-opacity="0.06" stroke="#7ee787" stroke-opacity="0.22"/>
+    <text x="134" y="475" font-size="16" font-weight="700" fill="#7ee787" font-family="inherit">🟤 进阶优化技术</text>
+  <rect x="118" y="590" width="1036" height="128" rx="14" fill="#ff7b72" fill-opacity="0.06" stroke="#ff7b72" stroke-opacity="0.22"/>
+    <text x="134" y="615" font-size="16" font-weight="700" fill="#ff7b72" font-family="inherit">🔮 图形学进阶（速览）</text>
+  <path data-edge="ch15->ch16" data-from="ch15" data-to="ch16" d="M 441.2 101 L 468.4 101" fill="none" stroke="#ffa657" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw4)"/>
+  <path data-edge="ch16->ch17" data-from="ch16" data-to="ch17" d="M 616.4 101 L 643.6 101" fill="none" stroke="#ffa657" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw4)"/>
+  <path data-edge="ch18->ch19" data-from="ch18" data-to="ch19" d="M 441.2 241 L 468.4 241" fill="none" stroke="#d2a8ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw5)"/>
+  <path data-edge="ch19->ch19pro" data-from="ch19" data-to="ch19pro" d="M 616.4 241 L 643.6 241" fill="none" stroke="#d2a8ff" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw5)"/>
+  <path data-edge="ch20->ch21" data-from="ch20" data-to="ch21" d="M 266 381 L 293.2 381" fill="none" stroke="#f85149" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw6)"/>
+  <path data-edge="ch21->ch22" data-from="ch21" data-to="ch22" d="M 441.2 381 L 468.4 381" fill="none" stroke="#f85149" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw6)"/>
+  <path data-edge="ch23->ch24" data-from="ch23" data-to="ch24" d="M 791.6 381 L 818.8 381" fill="none" stroke="#f85149" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw6)"/>
+  <path data-edge="ch24->ch25" data-from="ch24" data-to="ch25" d="M 966.8 381 L 994 381" fill="none" stroke="#f85149" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw6)"/>
+  <path data-edge="ch25->ch26" data-from="ch25" data-to="ch26" d="M 1068 418 L 1068 459 L 542.4 459 L 542.4 484" fill="none" stroke="#7ee787" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw7)"/>
+  <path data-edge="ch26->ch27" data-from="ch26" data-to="ch27" d="M 616.4 521 L 643.6 521" fill="none" stroke="#7ee787" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw7)"/>
+  <path data-edge="ch27->ch28" data-from="ch27" data-to="ch28" d="M 791.6 521 L 818.8 521" fill="none" stroke="#7ee787" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw7)"/>
+  <path data-edge="ch28->ch29" data-from="ch28" data-to="ch29" d="M 966.8 521 L 994 521" fill="none" stroke="#7ee787" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw7)"/>
+  <path data-edge="ch25->ch28" data-from="ch25" data-to="ch28" d="M 1068 418 C 1068 451, 892.8 451, 892.8 484" fill="none" stroke="#7ee787" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw7)"/>
+  <path data-edge="ch25->ch29" data-from="ch25" data-to="ch29" d="M 1068 418 C 1068 451, 1068 451, 1068 484" fill="none" stroke="#7ee787" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw7)"/>
+  <path data-edge="ch22->ch29" data-from="ch22" data-to="ch29" d="M 542.4 418 L 542.4 459 L 1068 459 L 1068 484" fill="none" stroke="#7ee787" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw7)"/>
+  <path data-edge="ch17->ch26" data-from="ch17" data-to="ch26" d="M 717.6 138 L 717.6 162 L 110 162 L 110 450 L 542.4 450 L 542.4 484" fill="none" stroke="#7ee787" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw7)"/>
+  <path data-edge="ch17->ch28" data-from="ch17" data-to="ch28" d="M 717.6 138 L 717.6 170 L 1160 170 L 1160 442 L 892.8 442 L 892.8 484" fill="none" stroke="#7ee787" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw7)"/>
+  <path data-edge="ch26->ch30" data-from="ch26" data-to="ch30" d="M 542.4 558 C 542.4 591, 542.4 591, 542.4 624" fill="none" stroke="#ff7b72" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw8)"/>
+  <path data-edge="ch27->ch30" data-from="ch27" data-to="ch30" d="M 717.6 558 C 717.6 591, 542.4 591, 542.4 624" fill="none" stroke="#ff7b72" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw8)"/>
+  <path data-edge="ch28->ch30" data-from="ch28" data-to="ch30" d="M 892.8 558 L 892.8 591 L 542.4 591 L 542.4 624" fill="none" stroke="#ff7b72" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw8)"/>
+  <path data-edge="ch29->ch30" data-from="ch29" data-to="ch30" d="M 1068 558 L 1068 599 L 542.4 599 L 542.4 624" fill="none" stroke="#ff7b72" stroke-width="2" stroke-linejoin="round" marker-end="url(#arw8)"/>
+  <path data-edge="ch03->ch20" data-from="ch03" data-to="ch20" d="M 156 300 L 156 344" fill="none" stroke="#f85149" stroke-width="2" marker-end="url(#arw6)"/>
+    <text x="156" y="293" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f85149" font-family="inherit">第 3 章</text>
+  <path data-edge="ch06->ch24" data-from="ch06" data-to="ch24" d="M 856.8 300 L 856.8 344" fill="none" stroke="#f85149" stroke-width="2" marker-end="url(#arw6)"/>
+    <text x="856.8" y="293" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f85149" font-family="inherit">第 6 章</text>
+  <path data-edge="ch13->ch15" data-from="ch13" data-to="ch15" d="M 331.2 20 L 331.2 64" fill="none" stroke="#ffa657" stroke-width="2" marker-end="url(#arw4)"/>
+    <text x="331.2" y="13" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffa657" font-family="inherit">第 13 章</text>
+  <path data-edge="ch14->ch16" data-from="ch14" data-to="ch16" d="M 506.4 20 L 506.4 64" fill="none" stroke="#ffa657" stroke-width="2" marker-end="url(#arw4)"/>
+    <text x="506.4" y="13" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffa657" font-family="inherit">第 14 章</text>
+  <path data-edge="ch12->ch18" data-from="ch12" data-to="ch18" d="M 331.2 160 L 331.2 204" fill="none" stroke="#d2a8ff" stroke-width="2" marker-end="url(#arw5)"/>
+    <text x="331.2" y="153" text-anchor="middle" font-size="13.5" font-weight="700" fill="#d2a8ff" font-family="inherit">第 12 章</text>
+  <path data-edge="ch12->ch19" data-from="ch12" data-to="ch19" d="M 506.4 160 L 506.4 204" fill="none" stroke="#d2a8ff" stroke-width="2" marker-end="url(#arw5)"/>
+    <text x="506.4" y="153" text-anchor="middle" font-size="13.5" font-weight="700" fill="#d2a8ff" font-family="inherit">第 12 章</text>
+  <path data-edge="ch11->ch19pro" data-from="ch11" data-to="ch19pro" d="M 681.6 160 L 681.6 204" fill="none" stroke="#d2a8ff" stroke-width="2" marker-end="url(#arw5)"/>
+    <text x="681.6" y="153" text-anchor="middle" font-size="13.5" font-weight="700" fill="#d2a8ff" font-family="inherit">第 11 章</text>
+  <path data-edge="ch12->ch23" data-from="ch12" data-to="ch23" d="M 681.6 300 L 681.6 344" fill="none" stroke="#f85149" stroke-width="2" marker-end="url(#arw6)"/>
+    <text x="681.6" y="293" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f85149" font-family="inherit">第 12 章</text>
+  <path data-edge="ch12->ch28" data-from="ch12" data-to="ch28" d="M 856.8 440 L 856.8 484" fill="none" stroke="#7ee787" stroke-width="2" marker-end="url(#arw7)"/>
+    <text x="856.8" y="433" text-anchor="middle" font-size="13.5" font-weight="700" fill="#7ee787" font-family="inherit">第 12 章</text>
+  <g data-chapter="ch15" data-concept="法线与光照" role="button" tabindex="0" aria-label="第 15 章 光与影的数学——法线与光照：法线与光照" style="cursor:pointer">
+      <rect x="293.2" y="64" width="148" height="74" rx="10" fill="#1c2333" stroke="#ffa657" stroke-width="1.6"/>
+      <text x="367.2" y="92" text-anchor="middle" font-size="17" font-weight="700" fill="#ffa657" font-family="inherit">第 15 章</text>
+      <text x="367.2" y="118" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">法线与光照</text>
+    </g>
+  <g data-chapter="ch16" data-concept="Early-Z" role="button" tabindex="0" aria-label="第 16 章 优化渲染成本（上）——Early-Z：Early-Z" style="cursor:pointer">
+      <rect x="468.4" y="64" width="148" height="74" rx="10" fill="#1c2333" stroke="#ffa657" stroke-width="1.6"/>
+      <text x="542.4" y="92" text-anchor="middle" font-size="17" font-weight="700" fill="#ffa657" font-family="inherit">第 16 章</text>
+      <text x="542.4" y="118" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">Early-Z</text>
+    </g>
+  <g data-chapter="ch17" data-concept="Hi-Z" role="button" tabindex="0" aria-label="第 17 章 优化渲染成本（下）——Hi-Z：Hi-Z" style="cursor:pointer">
+      <rect x="643.6" y="64" width="148" height="74" rx="10" fill="#1c2333" stroke="#ffa657" stroke-width="1.6"/>
+      <text x="717.6" y="92" text-anchor="middle" font-size="17" font-weight="700" fill="#ffa657" font-family="inherit">第 17 章</text>
+      <text x="717.6" y="118" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">Hi-Z</text>
+    </g>
+  <g data-chapter="ch18" data-concept="生命游戏" role="button" tabindex="0" aria-label="第 18 章 终极实战——康威生命游戏：生命游戏" style="cursor:pointer">
+      <rect x="293.2" y="204" width="148" height="74" rx="10" fill="#1c2333" stroke="#d2a8ff" stroke-width="1.6"/>
+      <text x="367.2" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="#d2a8ff" font-family="inherit">第 18 章</text>
+      <text x="367.2" y="258" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">生命游戏</text>
+    </g>
+  <g data-chapter="ch19" data-concept="门格海绵" role="button" tabindex="0" aria-label="第 19 章 终极实战——门格海绵：门格海绵" style="cursor:pointer">
+      <rect x="468.4" y="204" width="148" height="74" rx="10" fill="#1c2333" stroke="#d2a8ff" stroke-width="1.6"/>
+      <text x="542.4" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="#d2a8ff" font-family="inherit">第 19 章</text>
+      <text x="542.4" y="258" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">门格海绵</text>
+    </g>
+  <g data-chapter="ch19pro" data-concept="SVO 八叉树" role="button" tabindex="0" aria-label="第 19-pro 章 SVO与门格海绵——稀疏体素八叉树实战：SVO 八叉树" style="cursor:pointer">
+      <rect x="643.6" y="204" width="148" height="74" rx="10" fill="#1c2333" stroke="#d2a8ff" stroke-width="1.6"/>
+      <text x="717.6" y="232" text-anchor="middle" font-size="17" font-weight="700" fill="#d2a8ff" font-family="inherit">第 19-pro 章</text>
+      <text x="717.6" y="258" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">SVO 八叉树</text>
+    </g>
+  <g data-chapter="ch20" data-concept="类型系统" role="button" tabindex="0" aria-label="第 20 章 WGSL类型系统与语法进阶：类型系统" style="cursor:pointer">
+      <rect x="118" y="344" width="148" height="74" rx="10" fill="#1c2333" stroke="#f85149" stroke-width="1.6"/>
+      <text x="192" y="372" text-anchor="middle" font-size="17" font-weight="700" fill="#f85149" font-family="inherit">第 20 章</text>
+      <text x="192" y="398" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">类型系统</text>
+    </g>
+  <g data-chapter="ch21" data-concept="属性与插值" role="button" tabindex="0" aria-label="第 21 章 顶点着色器深入——属性与插值：属性与插值" style="cursor:pointer">
+      <rect x="293.2" y="344" width="148" height="74" rx="10" fill="#1c2333" stroke="#f85149" stroke-width="1.6"/>
+      <text x="367.2" y="372" text-anchor="middle" font-size="17" font-weight="700" fill="#f85149" font-family="inherit">第 21 章</text>
+      <text x="367.2" y="398" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">属性与插值</text>
+    </g>
+  <g data-chapter="ch22" data-concept="采样与混合" role="button" tabindex="0" aria-label="第 22 章 片元着色器深入——采样与混合：采样与混合" style="cursor:pointer">
+      <rect x="468.4" y="344" width="148" height="74" rx="10" fill="#1c2333" stroke="#f85149" stroke-width="1.6"/>
+      <text x="542.4" y="372" text-anchor="middle" font-size="17" font-weight="700" fill="#f85149" font-family="inherit">第 22 章</text>
+      <text x="542.4" y="398" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">采样与混合</text>
+    </g>
+  <g data-chapter="ch23" data-concept="工作组共享" role="button" tabindex="0" aria-label="第 23 章 计算着色器进阶——工作组与共享内存：工作组共享" style="cursor:pointer">
+      <rect x="643.6" y="344" width="148" height="74" rx="10" fill="#1c2333" stroke="#f85149" stroke-width="1.6"/>
+      <text x="717.6" y="372" text-anchor="middle" font-size="17" font-weight="700" fill="#f85149" font-family="inherit">第 23 章</text>
+      <text x="717.6" y="398" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">工作组共享</text>
+    </g>
+  <g data-chapter="ch24" data-concept="缓冲区类型" role="button" tabindex="0" aria-label="第 24 章 缓冲区类型详解——uniform/storage/vertex：缓冲区类型" style="cursor:pointer">
+      <rect x="818.8" y="344" width="148" height="74" rx="10" fill="#1c2333" stroke="#f85149" stroke-width="1.6"/>
+      <text x="892.8" y="372" text-anchor="middle" font-size="17" font-weight="700" fill="#f85149" font-family="inherit">第 24 章</text>
+      <text x="892.8" y="398" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">缓冲区类型</text>
+    </g>
+  <g data-chapter="ch25" data-concept="调试与性能" role="button" tabindex="0" aria-label="第 25 章 着色器调试与性能分析：调试与性能" style="cursor:pointer">
+      <rect x="994" y="344" width="148" height="74" rx="10" fill="#1c2333" stroke="#f85149" stroke-width="1.6"/>
+      <text x="1068" y="372" text-anchor="middle" font-size="17" font-weight="700" fill="#f85149" font-family="inherit">第 25 章</text>
+      <text x="1068" y="398" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">调试与性能</text>
+    </g>
+  <g data-chapter="ch26" data-concept="LOD 技术" role="button" tabindex="0" aria-label="第 26 章 LOD技术——用距离换性能：LOD 技术" style="cursor:pointer">
+      <rect x="468.4" y="484" width="148" height="74" rx="10" fill="#1c2333" stroke="#7ee787" stroke-width="1.6"/>
+      <text x="542.4" y="512" text-anchor="middle" font-size="17" font-weight="700" fill="#7ee787" font-family="inherit">第 26 章</text>
+      <text x="542.4" y="538" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">LOD 技术</text>
+    </g>
+  <g data-chapter="ch27" data-concept="视锥体剔除" role="button" tabindex="0" aria-label="第 27 章 视锥体剔除——不画看不见的东西：视锥体剔除" style="cursor:pointer">
+      <rect x="643.6" y="484" width="148" height="74" rx="10" fill="#1c2333" stroke="#7ee787" stroke-width="1.6"/>
+      <text x="717.6" y="512" text-anchor="middle" font-size="17" font-weight="700" fill="#7ee787" font-family="inherit">第 27 章</text>
+      <text x="717.6" y="538" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">视锥体剔除</text>
+    </g>
+  <g data-chapter="ch28" data-concept="间接绘制" role="button" tabindex="0" aria-label="第 28 章 GPU端剔除——让GPU自己决定：间接绘制" style="cursor:pointer">
+      <rect x="818.8" y="484" width="148" height="74" rx="10" fill="#1c2333" stroke="#7ee787" stroke-width="1.6"/>
+      <text x="892.8" y="512" text-anchor="middle" font-size="17" font-weight="700" fill="#7ee787" font-family="inherit">第 28 章</text>
+      <text x="892.8" y="538" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">间接绘制</text>
+    </g>
+  <g data-chapter="ch29" data-concept="纹理压缩" role="button" tabindex="0" aria-label="第 29 章 纹理压缩与内存优化：纹理压缩" style="cursor:pointer">
+      <rect x="994" y="484" width="148" height="74" rx="10" fill="#1c2333" stroke="#7ee787" stroke-width="1.6"/>
+      <text x="1068" y="512" text-anchor="middle" font-size="17" font-weight="700" fill="#7ee787" font-family="inherit">第 29 章</text>
+      <text x="1068" y="538" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">纹理压缩</text>
+    </g>
+  <g data-chapter="ch30" data-concept="进阶全景" role="button" tabindex="0" aria-label="第 30 章 图形学进阶知识全景（速览·路线图）：进阶全景" style="cursor:pointer">
+      <rect x="468.4" y="624" width="148" height="74" rx="10" fill="#1c2333" stroke="#ff7b72" stroke-width="1.6"/>
+      <text x="542.4" y="652" text-anchor="middle" font-size="17" font-weight="700" fill="#ff7b72" font-family="inherit">第 30 章</text>
+      <text x="542.4" y="678" text-anchor="middle" font-size="19" font-weight="600" fill="#f0f6fc" font-family="inherit">进阶全景</text>
+    </g>
+</svg>
+</div>
+
+<div class="kmap-legend">
+      <span><i style="background:#58a6ff"></i>🟢 基础入门</span>
+      <span><i style="background:#79c0ff"></i>🔵 3D 基础</span>
+      <span><i style="background:#3fb950"></i>🟣 进阶工具</span>
+      <span><i style="background:#d29922"></i>🟠 体素世界</span>
+      <span><i style="background:#ffa657"></i>🔴 光照与优化</span>
+      <span><i style="background:#d2a8ff"></i>⚪ 终极实战</span>
+      <span><i style="background:#f85149"></i>🟡 WGSL着色器深入</span>
+      <span><i style="background:#7ee787"></i>🟤 进阶优化技术</span>
+      <span><i style="background:#ff7b72"></i>🔮 图形学进阶（速览）</span>
+</div>
+
+<div class="kmap-info" id="kmapInfo">点击任意节点查看它依赖什么、被谁依赖</div>
+
+<details class="kmap-read">
+  <summary>读图约定：节点上的三样东西分别是什么</summary>
+  <p>节点框第一行是<b>章号</b>（颜色对应阶段），第二行是这一章<b>引入的核心概念</b>。下面这段代码把三种约定一次串起来：绑定组的编号、存储缓冲区的读写标记、工作组与线程编号。</p>
+<pre>// 第 6 章：把数据打包成绑定组（第 0 组，第 0 / 1 号插槽）
+@group(0) @binding(0) var&lt;uniform&gt; camera : Camera;              // 每帧都变
+@group(0) @binding(1) var&lt;storage, read_write&gt; voxels : array&lt;u32&gt;;  // 体素数据
+
+// 第 12 章：计算着色器 + 第 11 章的一维索引公式
+@compute @workgroup_size(8, 8, 8)
+fn fill(@builtin(global_invocation_id) gid : vec3u) {
+  let idx = gid.x + gid.y * 16u + gid.z * 256u;   // 门牌号：x + z*16 + y*256
+  voxels[idx] = 1u;                                // 把这一格标记成实心
+}</pre>
+  <p class="kmap-note">上面代码里的尖括号在网页里必须写成 <code>&amp;lt;</code> / <code>&amp;gt;</code>，否则浏览器会把 <code>&lt;uniform&gt;</code> 当成未知标签直接吞掉——这是本项目真实踩过的坑。</p>
+</details>
+
+<h2>二、概念复用表</h2>
+<p class="kmap-note">每行一个概念：第 2 列是它在哪一章<b>首次出现</b>，第 3 列是它<b>后面又被哪些章用到</b>，第 4 列用一句话说明为什么那里会需要它。表格可以左右滚动。</p>
+
+<div class="kmap-table-wrap">
+  <table class="kmap-table" id="reuseTable">
+    <thead>
+      <tr><th style="min-width:180px">概念</th><th style="min-width:104px">引入章节</th><th style="min-width:260px">后续用在哪些章</th><th style="min-width:340px">为什么这里会用到它</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>归一化坐标（-1~+1）</td><td><a href="chapter01.html">第 1 章</a></td><td><a href="chapter02.html">第 2 章</a> <a href="chapter05.html">第 5 章</a> <a href="chapter06.html">第 6 章</a> <a href="chapter09.html">第 9 章</a></td><td>顶点着色器最后必须把位置换算到这套尺子上，屏幕才知道画在哪。</td></tr>
+      <tr><td>每帧重画</td><td><a href="chapter01.html">第 1 章</a></td><td><a href="chapter05.html">第 5 章</a> <a href="chapter07.html">第 7 章</a> <a href="chapter26.html">第 26 章</a></td><td>画面不会自己动，靠每一帧重新算一遍坐标才转得起来。</td></tr>
+      <tr><td>顶点缓冲</td><td><a href="chapter02.html">第 2 章</a></td><td><a href="chapter05.html">第 5 章</a> <a href="chapter06.html">第 6 章</a> <a href="chapter13.html">第 13 章</a> <a href="chapter14.html">第 14 章</a> <a href="chapter24.html">第 24 章</a></td><td>把一堆积木角点一次性交给显卡；画立方体、画区块都靠它。</td></tr>
+      <tr><td><code>@location</code> 属性位置</td><td><a href="chapter02.html">第 2 章</a></td><td><a href="chapter05.html">第 5 章</a> <a href="chapter09.html">第 9 章</a> <a href="chapter13.html">第 13 章</a> <a href="chapter14.html">第 14 章</a> <a href="chapter21.html">第 21 章</a> <a href="chapter24.html">第 24 章</a></td><td>顶点阶段“输出”和片元阶段“输入”的编号要一一对上，对错就串色。</td></tr>
+      <tr><td><code>@builtin</code> 内建变量</td><td><a href="chapter02.html">第 2 章</a></td><td><a href="chapter04.html">第 4 章</a> <a href="chapter05.html">第 5 章</a> <a href="chapter09.html">第 9 章</a> <a href="chapter12.html">第 12 章</a> <a href="chapter21.html">第 21 章</a> <a href="chapter23.html">第 23 章</a> <a href="chapter28.html">第 28 章</a></td><td>position、vertex_index、global_invocation_id 这些系统给的值，靠它接进着色器。</td></tr>
+      <tr><td>顶点着色器</td><td><a href="chapter02.html">第 2 章</a></td><td><a href="chapter05.html">第 5 章</a> <a href="chapter07.html">第 7 章</a> <a href="chapter09.html">第 9 章</a> <a href="chapter13.html">第 13 章</a> <a href="chapter15.html">第 15 章</a> <a href="chapter21.html">第 21 章</a> <a href="chapter27.html">第 27 章</a></td><td>每个顶点跑一次，负责摆位置；凡是动位置都要改它。</td></tr>
+      <tr><td>片元着色器</td><td><a href="chapter02.html">第 2 章</a></td><td><a href="chapter04.html">第 4 章</a> <a href="chapter07.html">第 7 章</a> <a href="chapter09.html">第 9 章</a> <a href="chapter15.html">第 15 章</a> <a href="chapter16.html">第 16 章</a> <a href="chapter22.html">第 22 章</a> <a href="chapter25.html">第 25 章</a></td><td>每个像素跑一次，负责上色；光照、纹理、混合都在这里。</td></tr>
+      <tr><td>颜色（vec4 小数）</td><td><a href="chapter02.html">第 2 章</a></td><td><a href="chapter07.html">第 7 章</a> <a href="chapter09.html">第 9 章</a> <a href="chapter15.html">第 15 章</a> <a href="chapter20.html">第 20 章</a> <a href="chapter22.html">第 22 章</a></td><td>颜色是 0 到 1 的小数，调亮度、做透明都要守这个约定。</td></tr>
+      <tr><td><code>const</code> / <code>let</code> / <code>var</code></td><td><a href="chapter03.html">第 3 章</a></td><td><a href="chapter07.html">第 7 章</a> <a href="chapter11.html">第 11 章</a> <a href="chapter12.html">第 12 章</a> <a href="chapter18.html">第 18 章</a> <a href="chapter20.html">第 20 章</a> <a href="chapter23.html">第 23 章</a></td><td>不会变的用 const 让 GPU 少干活，会变的用 var；写错了编译器直接拦下来。</td></tr>
+      <tr><td>向量分量（.x .y .z）</td><td><a href="chapter03.html">第 3 章</a></td><td><a href="chapter08.html">第 8 章</a> <a href="chapter09.html">第 9 章</a> <a href="chapter15.html">第 15 章</a> <a href="chapter20.html">第 20 章</a> <a href="chapter21.html">第 21 章</a> <a href="chapter24.html">第 24 章</a></td><td>拆开分量才能单独取位置、取贴图坐标、算光照方向。</td></tr>
+      <tr><td>向量加法与标量乘法</td><td><a href="chapter03.html">第 3 章</a></td><td><a href="chapter05.html">第 5 章</a> <a href="chapter06.html">第 6 章</a> <a href="chapter07.html">第 7 章</a> <a href="chapter14.html">第 14 章</a> <a href="chapter26.html">第 26 章</a></td><td>平移就是加法，缩放就是乘法，所有变换的本质就是这两件事。</td></tr>
+      <tr><td>三类着色器分工</td><td><a href="chapter04.html">第 4 章</a></td><td><a href="chapter05.html">第 5 章</a> <a href="chapter12.html">第 12 章</a> <a href="chapter20.html">第 20 章</a> <a href="chapter23.html">第 23 章</a></td><td>顶点、片元、计算各管一段，阶段选错代码根本编不过。</td></tr>
+      <tr><td>索引缓冲</td><td><a href="chapter05.html">第 5 章</a></td><td><a href="chapter06.html">第 6 章</a> <a href="chapter07.html">第 7 章</a> <a href="chapter13.html">第 13 章</a> <a href="chapter14.html">第 14 章</a> <a href="chapter24.html">第 24 章</a> <a href="chapter29.html">第 29 章</a></td><td>24 个顶点画出 12 个三角形，省内存也省带宽；区块渲染全靠它。</td></tr>
+      <tr><td>深度缓冲与深度测试</td><td><a href="chapter05.html">第 5 章</a></td><td><a href="chapter07.html">第 7 章</a> <a href="chapter09.html">第 9 章</a> <a href="chapter15.html">第 15 章</a> <a href="chapter16.html">第 16 章</a> <a href="chapter17.html">第 17 章</a> <a href="chapter29.html">第 29 章</a></td><td>近的挡住远的靠它；Early-Z 和 Hi-Z 都是在它上面做优化。</td></tr>
+      <tr><td>绕序与背面剔除</td><td><a href="chapter05.html">第 5 章</a></td><td><a href="chapter07.html">第 7 章</a> <a href="chapter16.html">第 16 章</a> <a href="chapter27.html">第 27 章</a></td><td>顶点顺序决定正反面，顺序反过来面就消失；剔除能省掉一半的面。</td></tr>
+      <tr><td>矩阵乘法</td><td><a href="chapter06.html">第 6 章</a></td><td><a href="chapter07.html">第 7 章</a> <a href="chapter15.html">第 15 章</a> <a href="chapter23.html">第 23 章</a></td><td>旋转、平移、缩放合成一次乘法；第 23 章还拿它当共享内存的练习题。</td></tr>
+      <tr><td>透视投影</td><td><a href="chapter06.html">第 6 章</a></td><td><a href="chapter07.html">第 7 章</a> <a href="chapter19.html">第 19 章</a> <a href="chapter27.html">第 27 章</a></td><td>远处的方块要变小就靠它；视锥体剔除的 6 面墙也从它来。</td></tr>
+      <tr><td>摄像机与观察矩阵</td><td><a href="chapter06.html">第 6 章</a></td><td><a href="chapter07.html">第 7 章</a> <a href="chapter26.html">第 26 章</a> <a href="chapter27.html">第 27 章</a></td><td>决定从哪看；LOD 和剔除都要先知道摄像机在哪。</td></tr>
+      <tr><td>绑定组</td><td><a href="chapter06.html">第 6 章</a></td><td><a href="chapter07.html">第 7 章</a> <a href="chapter08.html">第 8 章</a> <a href="chapter13.html">第 13 章</a> <a href="chapter18.html">第 18 章</a> <a href="chapter24.html">第 24 章</a> <a href="chapter25.html">第 25 章</a> <a href="chapter28.html">第 28 章</a></td><td>把纹理、采样器、缓冲区打包成一个“工具箱”一起交给着色器。</td></tr>
+      <tr><td>WESL 语法糖</td><td><a href="chapter08.html">第 8 章</a></td><td><a href="chapter09.html">第 9 章</a> <a href="chapter10.html">第 10 章</a> <a href="chapter18.html">第 18 章</a> <a href="chapter23.html">第 23 章</a></td><td>省掉一堆类型标注和 @ 的简化写法，后面的代码更短。</td></tr>
+      <tr><td>UV 纹理坐标</td><td><a href="chapter09.html">第 9 章</a></td><td><a href="chapter10.html">第 10 章</a> <a href="chapter21.html">第 21 章</a> <a href="chapter22.html">第 22 章</a> <a href="chapter25.html">第 25 章</a> <a href="chapter29.html">第 29 章</a></td><td>贴图靠它找“贴纸上的位置”；图集和纹理压缩都要对上 UV。</td></tr>
+      <tr><td>纹理采样 <code>textureSample</code></td><td><a href="chapter09.html">第 9 章</a></td><td><a href="chapter10.html">第 10 章</a> <a href="chapter11.html">第 11 章</a> <a href="chapter20.html">第 20 章</a> <a href="chapter21.html">第 21 章</a> <a href="chapter22.html">第 22 章</a> <a href="chapter29.html">第 29 章</a></td><td>从图片上取颜色，是“给方块穿衣服”的核心一步。</td></tr>
+      <tr><td>采样器（nearest / linear）</td><td><a href="chapter09.html">第 9 章</a></td><td><a href="chapter22.html">第 22 章</a> <a href="chapter24.html">第 24 章</a> <a href="chapter29.html">第 29 章</a> <a href="chapter30.html">第 30 章</a></td><td>决定像素之间怎么过渡；过滤模式选错就锯齿或者糊。</td></tr>
+      <tr><td>mipmap</td><td><a href="chapter09.html">第 9 章</a></td><td><a href="chapter16.html">第 16 章</a> <a href="chapter17.html">第 17 章</a> <a href="chapter18.html">第 18 章</a> <a href="chapter22.html">第 22 章</a> <a href="chapter25.html">第 25 章</a> <a href="chapter26.html">第 26 章</a> <a href="chapter28.html">第 28 章</a> <a href="chapter29.html">第 29 章</a></td><td>远处换成缩小版贴图来防止闪烁；Hi-Z 和纹理压缩跟它是一个套路。</td></tr>
+      <tr><td>纹理图集与 UV 偏移</td><td><a href="chapter10.html">第 10 章</a></td><td><a href="chapter11.html">第 11 章</a> <a href="chapter22.html">第 22 章</a> <a href="chapter25.html">第 25 章</a> <a href="chapter28.html">第 28 章</a></td><td>一张大图装下多种方块，靠加偏移跳到对应格子，少切换纹理。</td></tr>
+      <tr><td>一维索引公式（门牌号）</td><td><a href="chapter11.html">第 11 章</a></td><td><a href="chapter12.html">第 12 章</a> <a href="chapter13.html">第 13 章</a> <a href="chapter19.html">第 19 章</a> <a href="chapter19-pro.html">第 19-pro 章</a></td><td>用 x 加 z 乘 16 再加 y 乘 256 在长数组里找格子，是体素存储的地基。</td></tr>
+      <tr><td>体素数据与 struct</td><td><a href="chapter11.html">第 11 章</a></td><td><a href="chapter12.html">第 12 章</a> <a href="chapter13.html">第 13 章</a> <a href="chapter19.html">第 19 章</a> <a href="chapter19-pro.html">第 19-pro 章</a></td><td>定义方块类型和区块结构；后面生成和渲染都要读它。</td></tr>
+      <tr><td>稀疏存储</td><td><a href="chapter11.html">第 11 章</a></td><td><a href="chapter19-pro.html">第 19-pro 章</a></td><td>只记“有东西”的格子；门格海绵里绝大部分是空的，这是省内存的关键。</td></tr>
+      <tr><td>计算着色器</td><td><a href="chapter12.html">第 12 章</a></td><td><a href="chapter13.html">第 13 章</a> <a href="chapter18.html">第 18 章</a> <a href="chapter19.html">第 19 章</a> <a href="chapter19-pro.html">第 19-pro 章</a> <a href="chapter23.html">第 23 章</a> <a href="chapter27.html">第 27 章</a> <a href="chapter28.html">第 28 章</a></td><td>不画图、只算数的着色器；生成地形、剔除、生命游戏都靠它。</td></tr>
+      <tr><td>存储缓冲 <code>var&lt;storage&gt;</code></td><td><a href="chapter12.html">第 12 章</a></td><td><a href="chapter13.html">第 13 章</a> <a href="chapter18.html">第 18 章</a> <a href="chapter23.html">第 23 章</a> <a href="chapter24.html">第 24 章</a> <a href="chapter28.html">第 28 章</a> <a href="chapter30.html">第 30 章</a></td><td>GPU 的“共享黑板”，成千上万个线程把体素数据写进去。</td></tr>
+      <tr><td>工作组与线程编号</td><td><a href="chapter12.html">第 12 章</a></td><td><a href="chapter18.html">第 18 章</a> <a href="chapter19.html">第 19 章</a> <a href="chapter20.html">第 20 章</a> <a href="chapter23.html">第 23 章</a> <a href="chapter25.html">第 25 章</a> <a href="chapter28.html">第 28 章</a></td><td>派工时按工作组铺开，靠线程编号认领自己负责的那几个格子。</td></tr>
+      <tr><td><code>dispatchWorkgroups</code></td><td><a href="chapter12.html">第 12 章</a></td><td><a href="chapter18.html">第 18 章</a> <a href="chapter19.html">第 19 章</a> <a href="chapter23.html">第 23 章</a> <a href="chapter25.html">第 25 章</a> <a href="chapter28.html">第 28 章</a></td><td>告诉 GPU 派多少个工作组；算少了漏算，算多了白跑。</td></tr>
+      <tr><td>计算结果回读 <code>mapAsync</code></td><td><a href="chapter12.html">第 12 章</a></td><td><a href="chapter18.html">第 18 章</a> <a href="chapter19.html">第 19 章</a> <a href="chapter23.html">第 23 章</a> <a href="chapter28.html">第 28 章</a></td><td>GPU 算完把结果拷回 CPU，才能拿去建模或者做统计。</td></tr>
+      <tr><td>批量渲染</td><td><a href="chapter13.html">第 13 章</a></td><td><a href="chapter14.html">第 14 章</a> <a href="chapter15.html">第 15 章</a> <a href="chapter27.html">第 27 章</a> <a href="chapter28.html">第 28 章</a></td><td>把区块合并成大网格，这是画出上千方块还不太卡的省法。</td></tr>
+      <tr><td>实例化渲染</td><td><a href="chapter14.html">第 14 章</a></td><td><a href="chapter15.html">第 15 章</a> <a href="chapter16.html">第 16 章</a> <a href="chapter19.html">第 19 章</a> <a href="chapter21.html">第 21 章</a> <a href="chapter28.html">第 28 章</a></td><td>一份模型配一堆位置数据，一次画出几万个方块。</td></tr>
+      <tr><td>instance step mode</td><td><a href="chapter14.html">第 14 章</a></td><td><a href="chapter21.html">第 21 章</a></td><td>顶点缓冲按“每个实例前进一格”来读，实例位置才能对号入座。</td></tr>
+      <tr><td>点积</td><td><a href="chapter14.html">第 14 章</a></td><td><a href="chapter19.html">第 19 章</a> <a href="chapter20.html">第 20 章</a> <a href="chapter27.html">第 27 章</a> <a href="chapter28.html">第 28 章</a> <a href="chapter29.html">第 29 章</a></td><td>算方向夹角、判断范围；光照和剔除都要用它。</td></tr>
+      <tr><td>法线</td><td><a href="chapter15.html">第 15 章</a></td><td><a href="chapter16.html">第 16 章</a> <a href="chapter19.html">第 19 章</a> <a href="chapter21.html">第 21 章</a> <a href="chapter22.html">第 22 章</a> <a href="chapter24.html">第 24 章</a> <a href="chapter25.html">第 25 章</a> <a href="chapter27.html">第 27 章</a> <a href="chapter28.html">第 28 章</a> <a href="chapter29.html">第 29 章</a></td><td>每个面朝哪靠它；亮度由法线和光线方向的夹角决定。</td></tr>
+      <tr><td>漫反射光照（兰伯特）</td><td><a href="chapter15.html">第 15 章</a></td><td><a href="chapter16.html">第 16 章</a> <a href="chapter19.html">第 19 章</a> <a href="chapter30.html">第 30 章</a></td><td>亮度约等于法线和光线方向的点积，方块的“明暗面”就是这么来的。</td></tr>
+      <tr><td>Early-Z</td><td><a href="chapter16.html">第 16 章</a></td><td><a href="chapter17.html">第 17 章</a> <a href="chapter22.html">第 22 章</a> <a href="chapter25.html">第 25 章</a> <a href="chapter26.html">第 26 章</a> <a href="chapter27.html">第 27 章</a></td><td>被挡住的像素早点丢掉，省下一次片元着色器的开销。</td></tr>
+      <tr><td>Hi-Z</td><td><a href="chapter17.html">第 17 章</a></td><td><a href="chapter18.html">第 18 章</a> <a href="chapter26.html">第 26 章</a> <a href="chapter27.html">第 27 章</a> <a href="chapter28.html">第 28 章</a></td><td>用深度金字塔整片整片地比较，比 Early-Z 更快地丢掉被遮挡区域。</td></tr>
+      <tr><td><code>workgroupBarrier</code></td><td><a href="chapter18.html">第 18 章</a></td><td><a href="chapter23.html">第 23 章</a> <a href="chapter25.html">第 25 章</a></td><td>等所有队员把材料放好再一起读；不加它，结果会随机出错。</td></tr>
+      <tr><td><code>@interpolate</code> 插值方式</td><td><a href="chapter21.html">第 21 章</a></td><td><span class="kmap-dash">—</span></td><td>决定顶点数据到片元是平滑插值还是平面取值；方块这类硬边数据不该被插值。</td></tr>
+      <tr><td>插值</td><td><a href="chapter21.html">第 21 章</a></td><td><a href="chapter22.html">第 22 章</a> <a href="chapter25.html">第 25 章</a> <a href="chapter29.html">第 29 章</a></td><td>三角形内部的值靠它算出来；颜色和 UV 的平滑全靠它。</td></tr>
+      <tr><td>共享内存 <code>var&lt;workgroup&gt;</code></td><td><a href="chapter23.html">第 23 章</a></td><td><a href="chapter25.html">第 25 章</a></td><td>同一工作组内共享的“快黑板”，比反复读全局显存快很多。</td></tr>
+      <tr><td>原子操作</td><td><a href="chapter23.html">第 23 章</a></td><td><a href="chapter24.html">第 24 章</a> <a href="chapter27.html">第 27 章</a> <a href="chapter28.html">第 28 章</a></td><td>很多线程抢着改同一个数时靠它保证不打架；计数和直方图必备。</td></tr>
+      <tr><td>uniform / storage / vertex 缓冲区</td><td><a href="chapter24.html">第 24 章</a></td><td><a href="chapter25.html">第 25 章</a> <a href="chapter26.html">第 26 章</a> <a href="chapter27.html">第 27 章</a> <a href="chapter28.html">第 28 章</a> <a href="chapter29.html">第 29 章</a></td><td>分清楚哪种数据放哪种缓冲；放错就读不到或者读成乱码。</td></tr>
+      <tr><td>缓冲区内存对齐</td><td><a href="chapter24.html">第 24 章</a></td><td><a href="chapter25.html">第 25 章</a> <a href="chapter28.html">第 28 章</a></td><td>结构体字段顺序不对会多出空洞，JS 那边填的数就对不上。</td></tr>
+      <tr><td>LOD</td><td><a href="chapter26.html">第 26 章</a></td><td><a href="chapter27.html">第 27 章</a> <a href="chapter28.html">第 28 章</a> <a href="chapter29.html">第 29 章</a></td><td>远处用粗糙模型省面数；和 mipmap 是同一个思路的两种用法。</td></tr>
+      <tr><td>视锥体剔除</td><td><a href="chapter27.html">第 27 章</a></td><td><a href="chapter28.html">第 28 章</a> <a href="chapter29.html">第 29 章</a></td><td>只画摄像机视野内的箱子，视野外的直接跳过。</td></tr>
+      <tr><td>AABB 包围盒</td><td><a href="chapter27.html">第 27 章</a></td><td><a href="chapter17.html">第 17 章</a> <a href="chapter26.html">第 26 章</a> <a href="chapter28.html">第 28 章</a></td><td>用一个盒子包住物体；盒子整个在视野外就整块剔除。</td></tr>
+      <tr><td>Indirect Draw</td><td><a href="chapter28.html">第 28 章</a></td><td><a href="chapter30.html">第 30 章</a></td><td>把绘制命令也交给 GPU 写，让 GPU 自己决定画谁。</td></tr>
+      <tr><td>原子计数器</td><td><a href="chapter28.html">第 28 章</a></td><td><a href="chapter30.html">第 30 章</a></td><td>GPU 剔除完要用它数出到底有几个物体是可见的。</td></tr>
+      <tr><td>纹理压缩（BC / ASTC）</td><td><a href="chapter29.html">第 29 章</a></td><td><a href="chapter30.html">第 30 章</a></td><td>显存不够时把纹理压小，显卡直接解压采样。</td></tr>
+      <tr><td>纹理流式加载</td><td><a href="chapter29.html">第 29 章</a></td><td><span class="kmap-dash">—</span></td><td>按需加载远处和近处的纹理，别一口气全塞进显存。</td></tr>
+      <tr><td>SVO 稀疏体素八叉树</td><td><a href="chapter19-pro.html">第 19-pro 章</a></td><td><a href="chapter30.html">第 30 章</a></td><td>用树结构只存实心区域，是门格海绵内存优化的终极版。</td></tr>
+      <tr><td>门格海绵</td><td><a href="chapter19.html">第 19 章</a></td><td><a href="chapter19-pro.html">第 19-pro 章</a> <a href="chapter30.html">第 30 章</a></td><td>一路挖洞挖出来的立体分形，用来练计算着色器生成几何。</td></tr>
+      <tr><td>调试与性能分析</td><td><a href="chapter25.html">第 25 章</a></td><td><a href="chapter26.html">第 26 章</a> <a href="chapter27.html">第 27 章</a> <a href="chapter28.html">第 28 章</a> <a href="chapter29.html">第 29 章</a></td><td>先用时间戳量出瓶颈在哪，才知道该优化哪一步。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>三、常见卡住 → 回补哪一章</h2>
+<p class="kmap-note">按症状查。每条都给到具体章号，点进去直接定位。</p>
+
+<div class="kmap-table-wrap">
+  <table class="kmap-table" id="stuckTable">
+    <thead>
+      <tr><th style="min-width:230px">症状</th><th style="min-width:170px">先回这几章</th><th style="min-width:430px">具体怎么查</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>画面全黑，什么都没有</td><td><a href="chapter01.html">第 1 章</a> <a href="chapter05.html">第 5 章</a></td><td>先回第 1 章查坐标方向，再回第 5 章查三角形绕序（面朝反了会被剔除）。</td></tr>
+      <tr><td>方块缺一块 / 连成了错的形状</td><td><a href="chapter05.html">第 5 章</a> <a href="chapter11.html">第 11 章</a></td><td>回第 5 章查索引缓冲是不是少写了一个索引，再回第 11 章查一维索引公式有没有算错。</td></tr>
+      <tr><td>3D 物体压扁成一条线或突然消失</td><td><a href="chapter06.html">第 6 章</a></td><td>回第 6 章查投影矩阵和观察矩阵，多半是摄像机位置或宽高比填错了。</td></tr>
+      <tr><td>贴图全黑、全白或者糊成一团</td><td><a href="chapter09.html">第 9 章</a> <a href="chapter10.html">第 10 章</a></td><td>回第 9 章查 UV 和采样器，再回第 10 章查图集 UV 偏移的算式。</td></tr>
+      <tr><td>远处的贴图一直闪（摩尔纹）</td><td><a href="chapter09.html">第 9 章</a> <a href="chapter29.html">第 29 章</a></td><td>回第 9 章查 mipmap 有没有生成，再回第 29 章算一下 mipmap 占了多少显存。</td></tr>
+      <tr><td>计算着色器算出来全是 0</td><td><a href="chapter12.html">第 12 章</a></td><td>回第 12 章查存储缓冲区的读写标记和 dispatch 的工作组数量。</td></tr>
+      <tr><td>共享内存的结果每次都随机不一样</td><td><a href="chapter18.html">第 18 章</a> <a href="chapter23.html">第 23 章</a></td><td>回第 23 章查 workgroupBarrier 写没写，或回第 18 章看一遍实战里的同步位置。</td></tr>
+      <tr><td>很多线程计数，结果总是偏小</td><td><a href="chapter23.html">第 23 章</a> <a href="chapter28.html">第 28 章</a></td><td>回第 23 章改用原子操作，再回第 28 章看 GPU 上的原子计数器怎么用。</td></tr>
+      <tr><td>方块一面死黑、明暗不对</td><td><a href="chapter15.html">第 15 章</a></td><td>回第 15 章查法线方向，多半是法线反了或者点积算反导致亮度成了负数。</td></tr>
+      <tr><td>画一千个方块就卡成幻灯片</td><td><a href="chapter13.html">第 13 章</a> <a href="chapter14.html">第 14 章</a></td><td>回第 13 章做批量渲染合并网格，再回第 14 章改成实例化渲染。</td></tr>
+      <tr><td>被挡住的像素还在白算</td><td><a href="chapter16.html">第 16 章</a> <a href="chapter17.html">第 17 章</a></td><td>回第 16 章查深度测试能不能提前（Early-Z），再回第 17 章上 Hi-Z。</td></tr>
+      <tr><td>远处的方块白画了一大堆</td><td><a href="chapter26.html">第 26 章</a> <a href="chapter27.html">第 27 章</a> <a href="chapter28.html">第 28 章</a></td><td>回第 26 章上 LOD，回第 27 章做视锥体剔除，再回第 28 章把剔除搬到 GPU。</td></tr>
+      <tr><td>显存爆了 / 纹理装不下</td><td><a href="chapter29.html">第 29 章</a> <a href="chapter11.html">第 11 章</a></td><td>回第 29 章上纹理压缩与流式加载，回第 11 章把密集数组换成稀疏存储。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+(function () {
+  function boot() {
+    var CFG = window.NAV_CONFIG || { stages: [] };
+    var meta = {};
+    (CFG.stages || []).forEach(function (st) {
+      (st.chapters || []).forEach(function (c) {
+        meta[c.id] = { num: c.num, title: c.title, file: c.file };
+      });
+    });
+
+    var nodes = Array.prototype.slice.call(document.querySelectorAll('svg [data-chapter]'));
+    var edges = Array.prototype.slice.call(document.querySelectorAll('svg [data-edge]'));
+    var info = document.getElementById('kmapInfo');
+    if (!info || !nodes.length) return;
+    var active = null;
+
+    function el(tag, cls, text) {
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    }
+    // 用 setAttribute 建链，避免源码里出现残缺的 href 字面量（会被全站链接检查误判）
+    function chapterLink(id) {
+      var m = meta[id] || {};
+      var a = el('a', null, '第 ' + m.num + ' 章');
+      a.setAttribute('href', m.file || '#');
+      return a;
+    }
+    function chLinks(ids) {
+      if (!ids.length) return el('span', 'kmap-dash', '（无）');
+      var frag = document.createDocumentFragment();
+      ids.forEach(function (id, i) {
+        if (i) frag.appendChild(document.createTextNode('、'));
+        frag.appendChild(chapterLink(id));
+      });
+      return frag;
+    }
+    function clear() {
+      active = null;
+      nodes.forEach(function (n) { n.style.opacity = ''; });
+      edges.forEach(function (e) { e.style.opacity = ''; e.style.strokeWidth = ''; });
+      info.textContent = '点击任意节点查看它依赖什么、被谁依赖';
+    }
+    function select(node) {
+      if (active === node) { clear(); return; }
+      active = node;
+      var ch = node.getAttribute('data-chapter');
+      var linked = {}, pre = [], post = {};
+      edges.forEach(function (e) {
+        var f = e.getAttribute('data-from'), t = e.getAttribute('data-to');
+        if (f === ch || t === ch) {
+          e.style.opacity = '1'; e.style.strokeWidth = '3';
+          linked[f] = 1; linked[t] = 1;
+          if (t === ch && pre.indexOf(f) < 0) pre.push(f);
+          if (f === ch) post[t] = 1;
+        } else {
+          e.style.opacity = '0.35';
+        }
+      });
+      nodes.forEach(function (n) {
+        var c = n.getAttribute('data-chapter');
+        n.style.opacity = (linked[c] || c === ch) ? '1' : '0.35';
+      });
+      var m = meta[ch] || {};
+      info.textContent = '';
+      info.appendChild(el('strong', null, '第 ' + m.num + ' 章 · ' + m.title));
+      function line(label, content) {
+        var d = el('div');
+        d.appendChild(document.createTextNode(label));
+        if (typeof content === 'string') d.appendChild(document.createTextNode(content));
+        else d.appendChild(content);
+        info.appendChild(d);
+      }
+      line('本章引入的概念：', node.getAttribute('data-concept') || '—');
+      line('依赖的前置章：', chLinks(pre));
+      line('后续被用到的章：', chLinks(Object.keys(post)));
+    }
+
+    nodes.forEach(function (n) {
+      n.addEventListener('click', function () { select(n); });
+      n.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+          ev.preventDefault();
+          select(n);
+        }
+      });
+    });
+    clear();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+}());
+</script>

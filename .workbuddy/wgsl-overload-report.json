@@ -1,0 +1,82 @@
+[
+  {
+    "label": "clamp(vec3f, f32, f32)",
+    "ok": false,
+    "msg": "no matching call to 'clamp(vec3<f32>, abstract-float, abstract-float)' 2 candidate functions: • 'clamp(vecN<T> ✓ , vecN<T> ✗ , vecN<T> ✗ ) -> vecN<T>' where: ✓ 'T' is 'abstract-float', 'abstract-int', 'f32', 'i32', 'u32' or 'f16' • 'clamp(T ✗ , T ✗ , T ✗ ) -> T' where: ✗ 'T' is 'abstract-float', 'abstract-int', 'f32', 'i32', 'u32' or 'f16' "
+  },
+  {
+    "label": "clamp(vec3f, vec3f, vec3f)",
+    "ok": true,
+    "msg": "编译通过"
+  },
+  {
+    "label": "max(vec3f, f32)",
+    "ok": false,
+    "msg": "no matching call to 'max(vec3<f32>, abstract-float)' 2 candidate functions: • 'max(vecN<T> ✓ , vecN<T> ✗ ) -> vecN<T>' where: ✓ 'T' is 'abstract-float', 'abstract-int', 'f32', 'i32', 'u32' or 'f16' • 'max(T ✗ , T ✗ ) -> T' where: ✗ 'T' is 'abstract-float', 'abstract-int', 'f32', 'i32', 'u32' or 'f16' "
+  },
+  {
+    "label": "max(vec3f, vec3f)",
+    "ok": true,
+    "msg": "编译通过"
+  },
+  {
+    "label": "min(vec3f, f32)",
+    "ok": false,
+    "msg": "no matching call to 'min(vec3<f32>, abstract-float)' 2 candidate functions: • 'min(vecN<T> ✓ , vecN<T> ✗ ) -> vecN<T>' where: ✓ 'T' is 'abstract-float', 'abstract-int', 'f32', 'i32', 'u32' or 'f16' • 'min(T ✗ , T ✗ ) -> T' where: ✗ 'T' is 'abstract-float', 'abstract-int', 'f32', 'i32', 'u32' or 'f16' "
+  },
+  {
+    "label": "min(vec3f, vec3f)",
+    "ok": true,
+    "msg": "编译通过"
+  },
+  {
+    "label": "mix(vec3f, vec3f, f32)",
+    "ok": true,
+    "msg": "编译通过"
+  },
+  {
+    "label": "mix(vec3f, vec3f, vec3f)",
+    "ok": true,
+    "msg": "编译通过"
+  },
+  {
+    "label": "step(f32, vec3f)",
+    "ok": false,
+    "msg": "no matching call to 'step(abstract-float, vec3<f32>)' 2 candidate functions: • 'step(T ✓ , T ✗ ) -> T' where: ✓ 'T' is 'abstract-float', 'f32' or 'f16' • 'step(vecN<T> ✗ , vecN<T> ✓ ) -> vecN<T>' where: ✓ 'T' is 'abstract-float', 'f32' or 'f16' "
+  },
+  {
+    "label": "step(vec3f, vec3f)",
+    "ok": true,
+    "msg": "编译通过"
+  },
+  {
+    "label": "smoothstep(f32, f32, vec3f)",
+    "ok": false,
+    "msg": "no matching call to 'smoothstep(abstract-float, abstract-float, vec3<f32>)' 2 candidate functions: • 'smoothstep(T ✓ , T ✓ , T ✗ ) -> T' where: ✓ 'T' is 'abstract-float', 'f32' or 'f16' • 'smoothstep(vecN<T> ✗ , vecN<T> ✗ , vecN<T> ✓ ) -> vecN<T>' where: ✓ 'T' is 'abstract-float', 'f32' or 'f16' "
+  },
+  {
+    "label": "smoothstep(vec3f, vec3f, vec3f)",
+    "ok": true,
+    "msg": "编译通过"
+  },
+  {
+    "label": "pow(vec3f, f32)",
+    "ok": false,
+    "msg": "no matching call to 'pow(vec3<f32>, abstract-float)' 2 candidate functions: • 'pow(vecN<T> ✓ , vecN<T> ✗ ) -> vecN<T>' where: ✓ 'T' is 'abstract-float', 'f32' or 'f16' • 'pow(T ✗ , T ✗ ) -> T' where: ✗ 'T' is 'abstract-float', 'f32' or 'f16' "
+  },
+  {
+    "label": "pow(vec3f, vec3f)",
+    "ok": true,
+    "msg": "编译通过"
+  },
+  {
+    "label": "saturate 是否存在",
+    "ok": true,
+    "msg": "编译通过"
+  },
+  {
+    "label": "vec2f 传给 clamp(vec3f)",
+    "ok": false,
+    "msg": "no matching call to 'clamp(vec3<f32>, vec2<f32>, vec2<f32>)' 2 candidate functions: • 'clamp(vecN<T> ✓ , vecN<T> ✗ , vecN<T> ✗ ) -> vecN<T>' where: ✓ 'T' is 'abstract-float', 'abstract-int', 'f32', 'i32', 'u32' or 'f16' • 'clamp(T ✗ , T ✗ , T ✗ ) -> T' where: ✗ 'T' is 'abstract-float', 'abstract-int', 'f32', 'i32', 'u32' or 'f16' "
+  }
+]

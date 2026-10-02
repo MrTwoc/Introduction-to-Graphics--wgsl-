@@ -5,98 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第30章：图形学进阶知识全景 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
-
-  /* 左侧固定导航栏 */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
 
   .nav-section {
     padding: 12px 20px 8px;
@@ -250,12 +160,6 @@
     font-size: 14px;
   }
   tr:hover td { background: rgba(59,130,246,0.04); }
-
-  /* 列表 */
-  ul, ol {
-    margin: 16px 0;
-    padding-left: 24px;
-  }
   li {
     margin-bottom: 8px;
     color: #a1a1aa;
@@ -330,97 +234,25 @@
   .back-top:hover {
     background: #2563eb;
     transform: translateY(-2px);
-  }
-</style>
+  }</style>
 </head>
 <body>
 
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav">
-  <div class="nav-header">
-    <h2>📚 课程导航</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
-  </ul>
-
-  <div class="nav-section">🟡 WGSL着色器深入</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
-    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
-    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
-    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
-    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
-    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
-  </ul>
-
-  <div class="nav-section">🟤 进阶优化技术</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter26.html" class="nav-link"><span class="nav-num">26</span>LOD技术——用距离换性能</a></li>
-    <li class="nav-item"><a href="chapter27.html" class="nav-link"><span class="nav-num">27</span>视锥体剔除——不画看不见的东西</a></li>
-    <li class="nav-item"><a href="chapter28.html" class="nav-link"><span class="nav-num">28</span>GPU端剔除——让GPU自己决定</a></li>
-    <li class="nav-item"><a href="chapter29.html" class="nav-link"><span class="nav-num">29</span>纹理压缩与内存优化</a></li>
-  </ul>
-
-  <div class="nav-section">🔮 图形学进阶</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter30.html" class="nav-link active"><span class="nav-num">30</span>图形学进阶知识全景</a></li>
-  </ul>
-</nav>
-
 <!-- 阅读进度条 -->
 <div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
 <h1>第30章：图形学进阶知识全景</h1>
+
+<div class="warn-box">
+<p><b>📌 阅读定位：这一章是「全景速览 / 路线图」，不是线性必读的正文章。</b></p>
+<p>前 29 章是一条有依赖关系的技能链，<b>每一章都是下一章的前提</b>；本章不同 —— 它不引入任何后续章节依赖的新技能，而是把「图形学还有哪些重要领域」一次性摊开给你看，让你建立一张<b>可检索的地图</b>。</p>
+<p>因此：<b>不需要逐字读完，也不需要现在就全部学会。</b>建议先花 20 分钟通读一遍标题、概念和类比，建立索引；以后做项目时遇到具体问题，再通过 <a href="debug-cookbook.html">错误手册</a> 的症状速查表回到对应小节精读。判断标准很简单：<b>你不需要"记住"这一章，你需要"知道它存在"。</b></p>
+</div>
 
 <!-- ========== 模块A：章节导航 ========== -->
 <div class="nav-box">
@@ -526,7 +358,7 @@ struct Uniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: Uniforms;
+var&lt;uniform> uniforms: Uniforms;
 
 @fragment
 fn fs_main(
@@ -622,7 +454,7 @@ struct PBRUniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: PBRUniforms;
+var&lt;uniform> uniforms: PBRUniforms;
 
 // 法线分布函数（GGX）
 fn distributionGGX(N: vec3f, H: vec3f, roughness: f32) -> f32 {
@@ -653,7 +485,9 @@ fn geometrySmith(N: vec3f, V: vec3f, L: vec3f, roughness: f32) -> f32 {
 }
 
 // 菲涅尔方程（Schlick近似）
-fn fresnelSchlick(cosTheta: vec3f, F0: vec3f) -> vec3f {
+// 注意：cosTheta 是标量（dot 的结果），但返回值是 vec3f —— 三者类型不同，
+//       所以 clamp 的上下界只能用标量 0.0 / 1.0，不能写成 vec3f
+fn fresnelSchlick(cosTheta: f32, F0: vec3f) -> vec3f {
   return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
 }
 
@@ -893,7 +727,7 @@ struct ShadowUniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: ShadowUniforms;
+var&lt;uniform> uniforms: ShadowUniforms;
 @group(0) @binding(1)
 var shadowMap: texture_depth_2d;
 @group(0) @binding(2)
@@ -916,8 +750,8 @@ fn calculateShadow(worldPos: vec3f) -> f32 {
   var shadow = 0.0;
   let texelSize = 1.0 / vec2f(textureDimensions(shadowMap));
 
-  for (var x = -1; x <= 1; x++) {
-    for (var y = -1; y <= 1; y++) {
+  for (var x = -1; x &lt;= 1; x++) {
+    for (var y = -1; y &lt;= 1; y++) {
       let offset = vec2f(f32(x), f32(y)) * texelSize;
       // 使用比较采样器
       shadow += textureSampleCompare(
@@ -932,7 +766,7 @@ fn calculateShadow(worldPos: vec3f) -> f32 {
   shadow /= 9.0; // 3x3 PCF核
 
   // 超出阴影图范围的地方不产生阴影
-  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+  if (uv.x &lt; 0.0 || uv.x > 1.0 || uv.y &lt; 0.0 || uv.y > 1.0) {
     shadow = 1.0;
   }
 
@@ -1062,9 +896,9 @@ struct ReflRefrUniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: ReflRefrUniforms;
+var&lt;uniform> uniforms: ReflRefrUniforms;
 @group(0) @binding(1)
-var envMap: texture_cube<f32>;
+var envMap: texture_cube&lt;f32>;
 @group(0) @binding(2)
 var envSampler: sampler;
 
@@ -1076,7 +910,7 @@ fn reflectVec(I: vec3f, N: vec3f) -> vec3f {
 // 计算折射向量
 fn refractVec(I: vec3f, N: vec3f, eta: f32) -> vec3f {
   let k = 1.0 - eta * eta * (1.0 - dot(N, I) * dot(N, I));
-  if (k < 0.0) {
+  if (k &lt; 0.0) {
     return vec3f(0.0); // 全反射
   }
   return eta * I - (eta * dot(N, I) + sqrt(k)) * N;
@@ -1172,14 +1006,14 @@ struct BlurUniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: BlurUniforms;
+var&lt;uniform> uniforms: BlurUniforms;
 @group(0) @binding(1)
-var inputTexture: texture_2d<f32>;
+var inputTexture: texture_2d&lt;f32>;
 @group(0) @binding(2)
 var texSampler: sampler;
 
 // 高斯权重（5个采样点）
-const WEIGHTS: array<f32, 5> = array<f32, 5>(
+const WEIGHTS: array&lt;f32, 5> = array&lt;f32, 5>(
   0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216
 );
 
@@ -1189,7 +1023,7 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
   var result = textureSample(inputTexture, texSampler, uv).rgb * WEIGHTS[0];
 
   // 采样周围的像素
-  for (var i = 1u; i < 5u; i++) {
+  for (var i = 1u; i &lt; 5u; i++) {
     let offset = uniforms.direction * texelSize * f32(i) * uniforms.radius;
     result += textureSample(inputTexture, texSampler, uv + offset).rgb * WEIGHTS[i];
     result += textureSample(inputTexture, texSampler, uv - offset).rgb * WEIGHTS[i];
@@ -1248,9 +1082,9 @@ struct ToneMappingUniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: ToneMappingUniforms;
+var&lt;uniform> uniforms: ToneMappingUniforms;
 @group(0) @binding(1)
-var hdrTexture: texture_2d<f32>;
+var hdrTexture: texture_2d&lt;f32>;
 @group(0) @binding(2)
 var texSampler: sampler;
 
@@ -1383,9 +1217,9 @@ struct FXAAUniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: FXAAUniforms;
+var&lt;uniform> uniforms: FXAAUniforms;
 @group(0) @binding(1)
-var inputTexture: texture_2d<f32>;
+var inputTexture: texture_2d&lt;f32>;
 @group(0) @binding(2)
 var texSampler: sampler;
 
@@ -1419,7 +1253,7 @@ fn fxaa(uv: vec2f) -> vec3f {
   let contrast = maxLum - minLum;
 
   // 如果对比度太低，不需要抗锯齿
-  if (contrast < max(uniforms.contrastThreshold, maxLum * uniforms.relativeThreshold)) {
+  if (contrast &lt; max(uniforms.contrastThreshold, maxLum * uniforms.relativeThreshold)) {
     return center;
   }
 
@@ -1445,8 +1279,13 @@ fn fxaa(uv: vec2f) -> vec3f {
   }
 
   // 混合
+  // ⚠️ 这里必须用 textureSampleLevel，不能用 textureSample：
+  //    上面的 if/else 是按「每个像素」分支的（非一致控制流），
+  //    而 textureSample 会自动求导数来选 mipmap，WGSL 规定它只能出现在一致控制流里。
+  //    textureSampleLevel 把 mip 层级写死成 0.0，不需求导，任何位置都能调用。
   let blendFactor = 0.5;
-  return mix(center, textureSample(inputTexture, texSampler, uv + uvOffset * blendFactor).rgb, 0.5);
+  let offsetColor = textureSampleLevel(inputTexture, texSampler, uv + uvOffset * blendFactor, 0.0).rgb;
+  return mix(center, offsetColor, 0.5);
 }
 
 @fragment
@@ -1521,7 +1360,7 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
 //    （使用当前帧和上一帧的MVP矩阵）
 //
 // 2. 沿速度方向采样多个点
-//    for (i = 0; i < samples; i++) {
+//    for (i = 0; i &lt; samples; i++) {
 //      uv += velocity * (i / samples);
 //      color += texture(uv);
 //    }
@@ -1604,7 +1443,7 @@ struct Uniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: Uniforms;
+var&lt;uniform> uniforms: Uniforms;
 
 @vertex
 fn vs_main(
@@ -1629,11 +1468,11 @@ struct VSOutput {
 };
 
 @group(0) @binding(1)
-var albedoTexture: texture_2d<f32>;
+var albedoTexture: texture_2d&lt;f32>;
 @group(0) @binding(2)
-var normalTexture: texture_2d<f32>;
+var normalTexture: texture_2d&lt;f32>;
 @group(0) @binding(3)
-var materialTexture: texture_2d<f32>;
+var materialTexture: texture_2d&lt;f32>;
 @group(0) @binding(4)
 var texSampler: sampler;
 
@@ -1666,17 +1505,17 @@ struct LightingUniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: LightingUniforms;
+var&lt;uniform> uniforms: LightingUniforms;
 @group(0) @binding(1)
-var<storage, read> lights: array<Light>;
+var&lt;storage, read> lights: array&lt;Light>;
 @group(0) @binding(2)
-var gPosition: texture_2d<f32>;
+var gPosition: texture_2d&lt;f32>;
 @group(0) @binding(3)
-var gNormal: texture_2d<f32>;
+var gNormal: texture_2d&lt;f32>;
 @group(0) @binding(4)
-var gAlbedo: texture_2d<f32>;
+var gAlbedo: texture_2d&lt;f32>;
 @group(0) @binding(5)
-var gMaterial: texture_2d<f32>;
+var gMaterial: texture_2d&lt;f32>;
 @group(0) @binding(6)
 var texSampler: sampler;
 
@@ -1696,7 +1535,7 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
   // 累加所有光源的贡献
   var Lo = vec3f(0.0);
 
-  for (var i = 0u; i < uniforms.lightCount; i++) {
+  for (var i = 0u; i &lt; uniforms.lightCount; i++) {
     let light = lights[i];
 
     // 计算光线方向和距离
@@ -1756,7 +1595,7 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
 //    reflectDir = reflect(viewDir, normal)
 //
 // 2. 从该像素出发，沿着反射方向进行光线步进
-//    for (step = 0; step < maxSteps; step++) {
+//    for (step = 0; step &lt; maxSteps; step++) {
 //      rayPos += reflectDir * stepSize;
 //      screenPos = projectToScreen(rayPos);
 //      depth = texture(depthBuffer, screenPos);
@@ -1868,11 +1707,11 @@ struct Uniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: Uniforms;
+var&lt;uniform> uniforms: Uniforms;
 @group(0) @binding(1)
-var albedoTexture: texture_2d<f32>;
+var albedoTexture: texture_2d&lt;f32>;
 @group(0) @binding(2)
-var normalTexture: texture_2d<f32>;
+var normalTexture: texture_2d&lt;f32>;
 @group(0) @binding(3)
 var texSampler: sampler;
 
@@ -1897,7 +1736,9 @@ fn vs_main(
   let T_ortho = normalize(T - dot(T, N) * N);
   let B = cross(N, T_ortho);
 
-  output.tbn = mat3x3f(T_ortho, B, N);
+  output.tangent = T_ortho;
+  output.bitangent = B;
+  output.normal = N;
 
   return output;
 }
@@ -1906,7 +1747,11 @@ struct VSOutput {
   @builtin(position) position: vec4f,
   @location(0) worldPos: vec3f,
   @location(1) uv: vec2f,
-  @location(2) tbn: mat3x3f,
+  // ⚠️ @location 只能修饰标量/向量，不能修饰矩阵。
+  //    所以这里把 TBN 的 3 个列向量拆成 3 个 vec3 分别传递。
+  @location(2) tangent: vec3f,
+  @location(3) bitangent: vec3f,
+  @location(4) normal: vec3f,
 };
 
 @fragment
@@ -1915,7 +1760,9 @@ fn fs_main(input: VSOutput) -> @location(0) vec4f {
   let tangentNormal = textureSample(normalTexture, texSampler, input.uv).rgb * 2.0 - 1.0;
 
   // 将法线从切线空间变换到世界空间
-  let worldNormal = normalize(input.tbn * tangentNormal);
+  // 先用传过来的 3 个列向量把 TBN 矩阵拼回来（顺序必须与顶点端一致）
+  let tbn = mat3x3f(input.tangent, input.bitangent, input.normal);
+  let worldNormal = normalize(tbn * tangentNormal);
 
   // 计算光照（简化版）
   let lightDir = normalize(uniforms.lightDir);
@@ -1979,9 +1826,9 @@ struct ParallaxUniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: ParallaxUniforms;
+var&lt;uniform> uniforms: ParallaxUniforms;
 @group(0) @binding(1)
-var heightMap: texture_2d<f32>;
+var heightMap: texture_2d&lt;f32>;
 @group(0) @binding(2)
 var texSampler: sampler;
 
@@ -1998,23 +1845,29 @@ fn parallaxOcclusionMapping(uv: vec2f, viewDir: vec3f) -> vec2f {
   let deltaUV = viewDir.xy / viewDir.z * uniforms.heightScale / numLayers;
 
   // 初始UV和深度
+  // ⚠️ 必须用 textureSampleLevel(..., 0.0)，不能用 textureSample。
+  //    原因见前面「反射与折射」那一节：textureSample 靠相邻像素的 uv 差值自动选
+  //    mipmap 层级，所以 WGSL 规定它只能出现在"一致控制流"里。而下面这个循环带
+  //    break，不同像素走的圈数不同，控制流不一致，编译器会直接拒绝：
+  //      error: 'textureSample' must only be called from uniform control flow
+  //    textureSampleLevel 把层级写死成 0.0，不需要求导，任何位置都能调用。
   var currentUV = uv;
-  var currentDepth = textureSample(heightMap, texSampler, currentUV).r;
+  var currentDepth = textureSampleLevel(heightMap, texSampler, currentUV, 0.0).r;
 
   // 光线步进
-  for (var i = 0u; i < u32(numLayers); i++) {
+  for (var i = 0u; i &lt; u32(numLayers); i++) {
     if (currentLayerDepth >= currentDepth) {
       break;
     }
     currentUV -= deltaUV;
-    currentDepth = textureSample(heightMap, texSampler, currentUV).r;
+    currentDepth = textureSampleLevel(heightMap, texSampler, currentUV, 0.0).r;
     currentLayerDepth += layerDepth;
   }
 
   // 插值找到精确交点
   let prevUV = currentUV + deltaUV;
   let afterDepth = currentDepth - currentLayerDepth;
-  let beforeDepth = textureSample(heightMap, texSampler, prevUV).r - currentLayerDepth + layerDepth;
+  let beforeDepth = textureSampleLevel(heightMap, texSampler, prevUV, 0.0).r - currentLayerDepth + layerDepth;
 
   let weight = afterDepth / (afterDepth - beforeDepth);
   let finalUV = mix(currentUV, prevUV, weight);
@@ -2073,9 +1926,9 @@ struct SkyboxUniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: SkyboxUniforms;
+var&lt;uniform> uniforms: SkyboxUniforms;
 @group(0) @binding(1)
-var skyboxTexture: texture_cube<f32>;
+var skyboxTexture: texture_cube&lt;f32>;
 @group(0) @binding(2)
 var skyboxSampler: sampler;
 
@@ -2173,9 +2026,9 @@ struct SkinningUniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: SkinningUniforms;
+var&lt;uniform> uniforms: SkinningUniforms;
 @group(0) @binding(1)
-var<storage, read> boneMatrices: array<mat4x4f>;
+var&lt;storage, read> boneMatrices: array&lt;mat4x4f>;
 
 @vertex
 fn vs_main(
@@ -2192,11 +2045,11 @@ fn vs_main(
     vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0)
   );
 
-  for (var i = 0u; i < 4u; i++) {
+  for (var i = 0u; i &lt; 4u; i++) {
     let boneIndex = boneIndices[i];
     let weight = boneWeights[i];
 
-    if (boneIndex < uniforms.boneCount) {
+    if (boneIndex &lt; uniforms.boneCount) {
       skinMatrix += boneMatrices[boneIndex] * weight;
     }
   }
@@ -2305,9 +2158,9 @@ struct ParticleUniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: ParticleUniforms;
+var&lt;uniform> uniforms: ParticleUniforms;
 @group(0) @binding(1)
-var<storage, read_write> particles: array<Particle>;
+var&lt;storage, read_write> particles: array&lt;Particle>;
 
 // 伪随机数生成
 fn hash(p: u32) -> u32 {
@@ -2338,7 +2191,7 @@ fn cs_update(@builtin(global_invocation_id) gid: vec3u) {
   p.life -= uniforms.deltaTime;
 
   // 如果粒子死亡，重新生成
-  if (p.life <= 0.0) {
+  if (p.life &lt;= 0.0) {
     let seed = index + u32(uniforms.time * 1000.0);
     p.position = uniforms.emitterPos;
     p.velocity = vec3f(
@@ -2363,6 +2216,26 @@ fn cs_update(@builtin(global_invocation_id) gid: vec3u) {
 
   particles[index] = p;
 }
+</code></pre>
+
+<p><strong>⚠️ 这里必须拆成两个模块。</strong>上面负责「更新粒子」的计算着色器用 <code>var&lt;storage, read_write&gt;</code> 写缓冲区；而 WGSL 有一条硬性限制：<strong><code>read_write</code> 的存储缓冲区不能被顶点着色器使用</strong>（顶点阶段只允许只读访问）。所以计算和渲染要放在<strong>两个独立的着色器模块</strong>里——计算模块写，渲染模块只读。</p>
+
+<pre><code>// ===== 模块二：渲染粒子 =====
+// 注意：同一个 Particle 结构要再声明一遍（两个模块互不可见），
+//       但地址空间换成只读的 var&lt;storage, read>，顶点阶段才允许使用。
+
+struct Particle {
+  position: vec3f,
+  velocity: vec3f,
+  color: vec4f,
+  size: f32,
+  life: f32,
+  maxLife: f32,
+  padding: f32,
+};
+
+@group(0) @binding(0)
+var&lt;storage, read> particles: array&lt;Particle>;   // ← 只读，不能用 read_write
 
 // 顶点着色器：渲染粒子
 struct VSOutput {
@@ -2501,17 +2374,17 @@ struct VoxelUniforms {
 };
 
 @group(0) @binding(0)
-var<uniform> uniforms: VoxelUniforms;
+var&lt;uniform> uniforms: VoxelUniforms;
 @group(0) @binding(1)
-var<storage, read> voxelData: array<f32>;  // 体素密度数据
+var&lt;storage, read> voxelData: array&lt;f32>;  // 体素密度数据
 @group(0) @binding(2)
-var<storage, read_write> vertexBuffer: array<vec4f>;  // 输出顶点
+var&lt;storage, read_write> vertexBuffer: array&lt;vec4f>;  // 输出顶点
 @group(0) @binding(3)
-var<storage, read_write> indexBuffer: array<u32>;     // 输出索引
+var&lt;storage, read_write> indexBuffer: array&lt;u32>;     // 输出索引
 @group(0) @binding(4)
-var<storage, read_write> vertexCount: atomic<u32>;    // 顶点计数器
+var&lt;storage, read_write> vertexCount: atomic&lt;u32>;    // 顶点计数器
 @group(0) @binding(5)
-var<storage, read_write> indexCount: atomic<u32>;     // 索引计数器
+var&lt;storage, read_write> indexCount: atomic&lt;u32>;     // 索引计数器
 
 // 获取体素值
 fn getVoxel(x: u32, y: u32, z: u32) -> f32 {
@@ -2522,10 +2395,11 @@ fn getVoxel(x: u32, y: u32, z: u32) -> f32 {
   return voxelData[index];
 }
 
-// Marching Cubes 查找表（简化版，只展示部分）
-const EDGE_TABLE: array<u32, 256> = array<u32, 256>(
+// Marching Cubes 边表（简化版，只展示前 8 项）
+// ⚠️ 数组长度必须与初始化元素个数一致：这里给了 8 个值，就必须声明成 8
+//    （完整的 256 项边表见原论文 / 各类开源实现）
+const EDGE_TABLE: array&lt;u32, 8> = array&lt;u32, 8>(
   0x0, 0x109, 0x203, 0x30a, 0x406, 0x50f, 0x605, 0x70c,
-  // ... 完整表需要256个条目
 );
 
 @compute @workgroup_size(4, 4, 4)
@@ -2550,14 +2424,14 @@ fn cs_generate_mesh(@builtin(global_invocation_id) gid: vec3u) {
 
   // 计算cubeIndex（哪些角在等值面内）
   var cubeIndex = 0u;
-  if (v000 < uniforms.isoLevel) { cubeIndex |= 1u; }
-  if (v100 < uniforms.isoLevel) { cubeIndex |= 2u; }
-  if (v110 < uniforms.isoLevel) { cubeIndex |= 4u; }
-  if (v010 < uniforms.isoLevel) { cubeIndex |= 8u; }
-  if (v001 < uniforms.isoLevel) { cubeIndex |= 16u; }
-  if (v101 < uniforms.isoLevel) { cubeIndex |= 32u; }
-  if (v111 < uniforms.isoLevel) { cubeIndex |= 64u; }
-  if (v011 < uniforms.isoLevel) { cubeIndex |= 128u; }
+  if (v000 &lt; uniforms.isoLevel) { cubeIndex |= 1u; }
+  if (v100 &lt; uniforms.isoLevel) { cubeIndex |= 2u; }
+  if (v110 &lt; uniforms.isoLevel) { cubeIndex |= 4u; }
+  if (v010 &lt; uniforms.isoLevel) { cubeIndex |= 8u; }
+  if (v001 &lt; uniforms.isoLevel) { cubeIndex |= 16u; }
+  if (v101 &lt; uniforms.isoLevel) { cubeIndex |= 32u; }
+  if (v111 &lt; uniforms.isoLevel) { cubeIndex |= 64u; }
+  if (v011 &lt; uniforms.isoLevel) { cubeIndex |= 128u; }
 
   // 如果cubeIndex为0或255，表示没有三角形
   if (cubeIndex == 0u || cubeIndex == 255u) {
@@ -2567,6 +2441,73 @@ fn cs_generate_mesh(@builtin(global_invocation_id) gid: vec3u) {
   // 这里简化处理，实际需要根据EDGE_TABLE和TRI_TABLE生成三角形
   // 生成的顶点和索引写入输出缓冲区
 }</code></pre>
+
+<hr>
+
+<!-- ========== 常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-ch30-1">卡壳点 1："这一章一下塞了几十个知识点，每个都要学吗？"</h3>
+<p>不需要，<b>这一章的正确用法是"当地图查"，不是"当课文背"</b>。</p>
+<p>前 29 章是一条线性路径：每一章的技术都是下一章的前提，跳着读会断。本章不是 —— 六个部分之间基本独立，每个小节自己就是一个自包含的"技术名片"。<b>本章的任务是让你知道"世界上还有这么个东西、它大概长什么样、什么时候该想起它"，而不是让你现在就把它写出来。</b></p>
+<p>推荐用法：</p>
+<ul>
+<li><b>第一遍</b>：只看每节的标题 + 概念解释 + 《我的世界》类比，20 分钟通读一遍，建立"索引"。</li>
+<li><b>以后</b>：做项目时遇到"我的画面太假/太亮/太糊/太慢"，回到 <a href="debug-cookbook.html">错误手册</a> 的症状速查表，它会把你指回本章对应的小节。</li>
+<li><b>需要深入时</b>：挑一节，顺着它给的 WGSL 骨架和延伸关键词去查原始论文与实现。</li>
+</ul>
+<p>所以别被篇幅吓到：<b>这一章的价值是"覆盖度"，不是"深度"。</b>真正要动手时，你自然会回来挑那一两节。</p>
+
+<h3 id="tip-ch30-2">卡壳点 2："PBR 和我第 15 章学的 Blinn-Phong 是什么关系？要把之前学的推翻吗？"</h3>
+<p>不用推翻，是<b>升级</b>。两者的骨架完全一样：都是「环境光 + 漫反射 + 高光」三件套累加，都靠<b>法线点乘光线方向</b>这一个核心动作。区别在于每一项怎么算：</p>
+<table>
+<tr><th></th><th>第 15 章：Blinn-Phong</th><th>本章：PBR</th></tr>
+<tr><td>高光的"锐利度"</td><td>一个凭手感调的 <code>shininess</code> 数字</td><td>由材质的<b>粗糙度</b>反推出来</td></tr>
+<tr><td>能量守恒</td><td>不保证（调亮了可能"凭空造光"）</td><td>严格保证，暗的地方就是暗</td></tr>
+<tr><td>材质参数</td><td>无物理含义，靠试</td><td><code>albedo</code> / <code>metallic</code> / <code>roughness</code>，有物理含义</td></tr>
+<tr><td>换光照条件</td><td>要重新调参数</td><td>基本不用调，材质是"真"的</td></tr>
+</table>
+<p>所以你第 15 章学的东西一点没白学：<b>它让你先把"光是怎么算的"这条主线走通了</b>。PBR 只是把里面的经验参数换成有物理依据的公式。<b>如果一上手就学 PBR，你会淹没在一堆公式里，反而不知道自己在算什么。</b></p>
+
+<h3 id="tip-ch30-3">卡壳点 3："法线贴图为什么能在平面上做出凹凸感？明明没有增加任何多边形。"</h3>
+<p>因为它骗的不是「几何」，而是<b>光照</b>。</p>
+<p>回想第 15 章：一个像素看起来是亮还是暗，取决于<b>这一点的法线</b>和光线方向的夹角。法线朝光 → 亮，法线背光 → 暗。</p>
+<p>法线贴图做的事，就是<b>把每个像素的法线从一张图片里读出来，替换掉原本那根"数学上算出来的法线"</b>。于是同样一个平的四边形，不同像素用了不同的法线，算出来的明暗就变得坑坑洼洼 —— 眼睛看到明暗变化，就脑补出了凹凸。</p>
+<div class="warn-box">
+<p><b>但它骗不过三件事</b>：① <b>轮廓</b> —— 物体边缘还是直的，不会有真的起伏；② <b>阴影</b> —— 凹凸不会挡住别的物体；③ <b>掠射角</b> —— 视角压得很低时穿帮明显。所以法线贴图适合做"浅浮雕"（砖缝、布料、皮革），做不出"真台阶"。</p>
+</div>
+<p>这也是为什么会有它的进阶版本 —— <b>视差贴图</b>（本章 4.2 节）：除了改法线，还根据视线方向去"挪"采样坐标，让高点看起来真的挡住了低点，掠射角下的假象就没那么明显了。</p>
+
+<h3 id="tip-ch30-4">卡壳点 4："后处理为什么是全屏做一遍？只处理有变化的地方不行吗？"</h3>
+<p>能想到这一层，说明你已经在用优化的眼光看问题了。<b>可以，而且业界确实这么做</b> —— 但那是后期优化，第一步必须先老老实实全屏做。</p>
+<p>全屏做的理由是<b>简单且正确</b>：后处理的输入是一张已经画好的图，输出是另一张图，中间不管内容 —— 模糊、色调映射、抗锯齿全都是"每个像素只看自己和邻居"的局部运算。这段代码写成全屏的 <code>textureLoad</code> 循环，逻辑最干净，也最不容易出错。</p>
+<p>至于"只处理有变化的地方"，代价是要先<b>知道</b>哪里变了（多一整套跟踪机制），而且变化区域往往零碎，跳过省下的算力可能还不够管理开销。真要优化，更常见的做法是：</p>
+<ul>
+<li><b>降分辨率做</b>：模糊、景深这种"高频信息不重要"的效果，在半分辨率上做再放大回去，肉眼几乎看不出差别（本章 2.1 节的降采样思路）。</li>
+<li><b>分离成两趟</b>：横向模糊一趟、纵向模糊一趟，把 O(n²) 的卷积拆成 2 次 O(n) —— 这是本章 2.1 节讲的<b>可分离卷积</b>，几乎零代价的性能提升。</li>
+</ul>
+<p><b>先写对，再写快</b> —— 和第 25 章的优化顺序是一致的。</p>
+
+<h3 id="tip-ch30-5">卡壳点 5："延迟渲染和前面学的正向渲染，我到底该选哪个？"</h3>
+<p>看<b>光源数量和场景复杂度</b>，一句话判断：</p>
+<table>
+<tr><th>场景特征</th><th>选哪个</th><th>为什么</th></tr>
+<tr><td>光源少（&lt; 4 个）、场景简单</td><td><b>正向渲染</b>（前 29 章学的）</td><td>代码简单，不用额外内存，够用</td></tr>
+<tr><td>几百个动态光源、物体很多</td><td><b>延迟渲染</b></td><td>光照只算屏幕上真正可见的像素，不算被挡住的部分</td></tr>
+<tr><td>要大量半透明物体</td><td><b>务必混用</b></td><td>延迟渲染的 G-Buffer 装不下"每层都要混合"的半透明</td></tr>
+</table>
+<p>延迟渲染的核心取舍是：<b>用几张大纹理（G-Buffer）换"光照只算一次"</b>。代价也很实在 —— G-Buffer 很占显存和带宽，而且天生不擅长处理半透明（因为一个像素只能存一份几何信息）。</p>
+<p>所以现实中很少有"纯延迟"或"纯正向"的引擎，主流做法是<b>不透明物体走延迟、半透明物体走正向，最后合成</b>。理解了这一点，你就理解了 UE、Unity 那些渲染管线为什么长得那么复杂。</p>
+
+<h3 id="tip-ch30-6">卡壳点 6："阴影映射用的深度图，跟我第 16 章学的深度缓冲区是同一个东西吗？"</h3>
+<p>是<b>同一个概念，换了个视角用</b> —— 这个类比非常准。</p>
+<p>第 16 章的深度缓冲区回答的是：「<b>从摄像机看</b>，这个像素前面最近的东西是什么？」谁在后面就不画（Early-Z 就是拿这个提前剔除）。</p>
+<p>阴影映射做的第一件事，是<b>把摄像机搬到光源的位置</b>，再渲染一遍场景，把深度存进一张纹理 —— 这就叫 shadow map。然后回到真正的摄像机视角，对每个像素问一句：「<b>从光源看，我是不是最前面那个？</b>」</p>
+<ul>
+<li>是 → 光直接照到我身上，<b>这点是亮的</b></li>
+<li>不是 → 有东西挡在我前面，<b>这点是暗的（在阴影里）</b></li>
+</ul>
+<p>所以它俩共用同一套「深度比较」的机制，只是<b>谁在问、问的是谁</b>不一样。理解了这一点，本章 1.4 节里那些术语就不陌生了：shadow acne（自阴影条纹）就是深度比较精度不够，peter-panning（阴影脱离物体）就是加了偏移量导致阴影"飘"了 —— 都和你第 16 章遇到过的深度精度问题是同一类毛病。</p>
 
 <hr>
 
@@ -2671,6 +2612,8 @@ fn cs_generate_mesh(@builtin(global_invocation_id) gid: vec3u) {
 </div>
 
 <!-- 通用交互脚本 -->
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
 <script src="js/common.js"></script>
 
 </body>

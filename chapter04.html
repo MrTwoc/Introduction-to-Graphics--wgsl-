@@ -5,36 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第4章：着色器家族三兄弟 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
   h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
   h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
   h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
-  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
-  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
   .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
-  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
   .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
   .word-card h3 { color: #58a6ff; margin-top: 0; }
-  .word-card ul { list-style: none; padding: 0; }
-  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  .word-card li { padding: 6px 0; }
   pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
   code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
   p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
   .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .tip-box::before { content: "💡 "; font-size: 1.2em; }
   .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
   .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
   .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
   .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
@@ -48,177 +33,43 @@
   table { width: 100%; border-collapse: collapse; margin: 20px 0; }
   th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: left; }
   th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
-  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
   .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
   .quiz-table { width: 100%; margin: 20px 0; }
   .quiz-table td input { background: #161b22; color: #c9d1d9; border: 1px solid #30363d; border-radius: 4px; padding: 6px 10px; font-size: 15px; width: 100%; }
   .check-btn { background: #3fb950; color: #0d1117; border: none; border-radius: 6px; padding: 10px 24px; font-size: 16px; cursor: pointer; margin-top: 12px; }
   .result-correct { color: #3fb950; font-weight: bold; }
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  /* body样式已替换 */
-  /* .container样式已替换 */
 
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
+  /* ===== 三兄弟接力演示 ===== */
+  #trioCanvas { max-width: 100%; }
+  .trio-controls { margin-top: 18px; text-align: left; }
+  .trio-row {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 10px 14px; margin-bottom: 8px;
+    background: #0d1117; border: 1px solid #30363d; border-radius: 8px;
   }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
+  .trio-tag {
+    flex-shrink: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.03em;
+    padding: 4px 10px; border-radius: 999px; white-space: nowrap;
   }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
+  .tag-vs { background: rgba(88,166,255,0.14); color: #79c0ff; border: 1px solid rgba(88,166,255,0.4); }
+  .tag-cs { background: rgba(210,168,255,0.14); color: #d2a8ff; border: 1px solid rgba(210,168,255,0.4); }
+  .tag-fs { background: rgba(63,185,80,0.14); color: #7ee787; border: 1px solid rgba(63,185,80,0.4); }
+  .trio-knob { font-size: 14.5px; color: #c9d1d9; display: inline-flex; align-items: center; gap: 8px; }
+  .trio-knob input[type="range"] { width: 150px; accent-color: #58a6ff; }
+  .trio-knob input[type="checkbox"] { accent-color: #58a6ff; width: 16px; height: 16px; }
+  .trio-knob b { color: #79c0ff; font-variant-numeric: tabular-nums; min-width: 42px; }
+  .trio-hint { font-size: 13px; color: #6e7681; margin-left: auto; }
+  .trio-hint b { color: #8b949e; }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
     .container { margin-left: 280px; margin-right: 24px; }
-  }
-</style>
+  }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link active"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-  </ul>
-</nav>
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -529,7 +380,100 @@ fn computeMain(@builtin(global_invocation_id) id: vec3&lt;u32&gt;) {
 <hr>
 
 <!-- ========== 模块D ========== -->
-<h2>✏️ 动手：填写"三兄弟分工表"</h2>
+<h2>🎮 互动演示：三兄弟接力赛</h2>
+
+<p>前面那张流水线图是静态的。下面这块画布是<b>真的在跑</b>——三个着色器依次接力，才把画面画出来。关掉其中一个，你会看到画面立刻缺一块。</p>
+
+<div class="demo-box">
+<h3>🧑‍🤝‍🧑 三个着色器，一条流水线</h3>
+<p>这块画布不接收任何顶点数据——正方形是由<b>顶点着色器算出来的</b>，颜色是由<b>计算着色器先准备好</b>、再由<b>片元着色器查表取用</b>的。</p>
+
+<canvas id="trioCanvas" width="640" height="420"></canvas>
+
+<div class="trio-controls">
+  <div class="trio-row">
+    <span class="trio-tag tag-vs">1 顶点着色器</span>
+    <label class="trio-knob">正方形大小 <input type="range" id="trioScale" min="20" max="100" value="80"><b id="trioScaleOut">80%</b></label>
+    <span class="trio-hint">它只干一件事：决定顶点的<b>位置</b></span>
+  </div>
+  <div class="trio-row">
+    <span class="trio-tag tag-cs">2 计算着色器</span>
+    <label class="trio-knob"><input type="checkbox" id="trioCompute" checked> 生成 256 色调色板</label>
+    <span class="trio-hint">它<b>不画图</b>，只负责准备<b>数据</b></span>
+  </div>
+  <div class="trio-row">
+    <span class="trio-tag tag-fs">3 片元着色器</span>
+    <label class="trio-knob"><input type="checkbox" id="trioPalette" checked> 按调色板逐像素上色</label>
+    <span class="trio-hint">它决定每个像素的<b>颜色</b></span>
+  </div>
+</div>
+
+<div class="demo-output" id="trioInfo">正在初始化 WebGPU…</div>
+</div>
+
+<div class="tip-box">
+<p><b>建议按这个顺序试一遍</b>，体会三个着色器的分工：</p>
+<ol>
+<li>先<b>拖大小滑块</b>——形状变了，颜色没变。说明顶点着色器管的是「在哪」，不是「什么颜色」。</li>
+<li>再<b>关掉片元着色器的查表</b>——整块变成纯蓝，但形状还在。说明颜色确实由片元着色器说了算。</li>
+<li>最后<b>关掉计算着色器</b>（保持查表开着）——彩虹没了，变成一片深灰。<b>这就是关键：计算着色器不画任何东西，但把它关掉，画面照样会变。</b></li>
+</ol>
+</div>
+
+<h3>这三段代码各自在做什么</h3>
+
+<p><b>① 顶点着色器：算出顶点在哪</b>——注意它连顶点缓冲区都没用，靠 <code>@builtin(vertex_index)</code> 现算坐标：</p>
+
+<pre><code>@vertex
+fn vsMain(@builtin(vertex_index) vi: u32) -&gt; VSOut {
+  // 6 个顶点拼成一个正方形（两个三角形），完全不需要顶点缓冲区
+  var corners = array&lt;vec2f, 6&gt;(
+    vec2f(-1.0, -1.0), vec2f( 1.0, -1.0), vec2f(-1.0,  1.0),
+    vec2f(-1.0,  1.0), vec2f( 1.0, -1.0), vec2f( 1.0,  1.0)
+  );
+  let c = corners[vi];
+
+  var out: VSOut;
+  out.position = vec4f(c * u.scale, 0.0, 1.0);  // ← 大小就是在这里被决定的
+  out.uv = c * 0.5 + vec2f(0.5);                // 顺便算好给片元着色器用的 UV
+  return out;
+}</code></pre>
+
+<p><b>② 计算着色器：只准备数据，不碰画布</b>——它把 256 个颜色写进一块 storage 缓冲区，仅此而已：</p>
+
+<pre><code>@compute @workgroup_size(64)
+fn csMain(@builtin(global_invocation_id) gid: vec3u) {
+  let i = gid.x;
+  if (i &gt;= 256u) { return; }              // 边界检查（见第 19 章卡壳点 5）
+
+  let t = f32(i) / 256.0 + cu.time * 0.15;
+  let tau = 6.2831853;
+  // 三个相位错开的 sin，就能合成一圈彩虹
+  palette[i] = vec4f(
+    0.5 + 0.5 * sin(t * tau),
+    0.5 + 0.5 * sin(t * tau + 2.0943951),
+    0.5 + 0.5 * sin(t * tau + 4.1887902),
+    1.0
+  );
+}</code></pre>
+
+<p><b>③ 片元着色器：决定每个像素是什么颜色</b>——它去读上一段算好的那张表：</p>
+
+<pre><code>@fragment
+fn fsMain(input: VSOut) -&gt; @location(0) vec4f {
+  // 查表开关关掉时，直接返回一个纯色
+  if (u.usePalette &lt; 0.5) {
+    return vec4f(0.35, 0.55, 0.95, 1.0);
+  }
+  // 用 x 方向的 UV 当作"取第几个颜色"
+  let i = u32(clamp(input.uv.x, 0.0, 0.9999) * 256.0);
+  return palette[i];
+}</code></pre>
+
+<div class="warn-box">
+<p><b>最容易误解的一点：整个画面的"形状"从来不由颜色决定，"颜色"也从来不由形状决定。</b></p>
+<p>顶点着色器<b>不知道</b>自己画的是什么颜色——它只输出位置；片元着色器<b>不知道</b>三角形的第三个顶点在哪——它只知道「我这个像素在哪儿、UV 是多少」。两者之间唯一的桥梁，就是顶点着色器写在结构体里的那些 <code>@location</code> 输出（下一章就会看到它怎么传颜色）。</p>
+</div>
 
 <div class="exercise-box">
 <h3>🎯 任务1：判断该用哪种着色器</h3>
@@ -648,7 +592,7 @@ console.log("记住三问判断法：位置→顶点 | 颜色→片元 | 数据�
 <!-- ========== 模块F ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："顶点着色器和片元着色器是同时运行的吗？"</h3>
+<h3 id="tip-ch04-1">卡壳点 1："顶点着色器和片元着色器是同时运行的吗？"</h3>
 
 <p>不是同时。顺序是：<strong>先顶点，后片元</strong>。就像盖房子——你必须先搭好框架（确定位置），才能刷油漆（确定颜色）。你不能在柱子还没立起来之前就刷漆。</p>
 <p>更准确地说，GPU的工作流程是：</p>
@@ -659,7 +603,7 @@ console.log("记住三问判断法：位置→顶点 | 颜色→片元 | 数据�
 </ol>
 <p>步骤2是GPU硬件自动完成的，你不需要写代码。</p>
 
-<h3>卡壳点 2："一个三角形，顶点着色器运行几次？片元着色器运行几次？"</h3>
+<h3 id="tip-ch04-2">卡壳点 2："一个三角形，顶点着色器运行几次？片元着色器运行几次？"</h3>
 
 <ul>
 <li><strong>顶点着色器</strong>：运行<strong>3次</strong>（每个顶点一次）。因为三角形有3个顶点。</li>
@@ -667,20 +611,20 @@ console.log("记住三问判断法：位置→顶点 | 颜色→片元 | 数据�
 </ul>
 <p>这就是为什么片元着色器通常是性能瓶颈——它的运行次数比顶点着色器多得多。一个简单的三角形就有几百个像素，一个复杂的场景可能有几百万个像素。</p>
 
-<h3>卡壳点 3："计算着色器什么时候才会学到？"</h3>
+<h3 id="tip-ch04-3">卡壳点 3："计算着色器什么时候才会学到？"</h3>
 
 <p>📅 我们将在<strong>第12章</strong>真正动手写计算着色器的代码。在那之前，我们主要使用顶点着色器和片元着色器。计算着色器是一个"进阶工具"——等你对前两种着色器足够熟悉后，再来学它会更轻松。</p>
 
-<h3>卡壳点 4："片元和像素有什么区别？"</h3>
+<h3 id="tip-ch04-4">卡壳点 4："片元和像素有什么区别？"</h3>
 
 <p><strong>片元（Fragment）</strong>是像素的"前身"。一个片元包含了"可能成为像素"的所有信息（颜色、深度、透明度等），但还没最终确定。经过深度测试、透明度混合等步骤后，片元才会变成真正的像素写入屏幕。</p>
 <p>简单理解：<strong>片元 = 像素的候选者</strong>。大部分时候你可以把它们当作同一个东西，但在讨论"提前深度测试"（第16章）时，这个区别会变得重要。</p>
 
-<h3>卡壳点 5："为什么计算着色器不直接画图？"</h3>
+<h3 id="tip-ch04-5">卡壳点 5："为什么计算着色器不直接画图？"</h3>
 
 <p>因为计算着色器的设计目的就是"纯计算"——它不经过渲染管线的"光栅化"步骤。它没有"像素位置"的概念，所以不能直接输出颜色。但它的计算结果可以被其他着色器使用——比如计算着色器生成地形数据，顶点着色器用这些数据来放置方块，片元着色器给方块上色。</p>
 
-<h3>卡壳点 6："GPU是怎么做到同时处理成千上万个像素的？"</h3>
+<h3 id="tip-ch04-6">卡壳点 6："GPU是怎么做到同时处理成千上万个像素的？"</h3>
 
 <p>GPU内部有大量的<strong>计算核心</strong>（可以理解为"微型工人"）。一个现代GPU可能有几千个核心，它们被分成很多<strong>工作组</strong>（Workgroup）。</p>
 
@@ -696,7 +640,7 @@ console.log("记住三问判断法：位置→顶点 | 颜色→片元 | 数据�
 <h2>📝 本章自测</h2>
 <div class="exercise-box">
 <h3>看看你掌握了多少</h3>
-<div id="quiz-ch04">
+<div id="quiz-ch04" data-quiz="ch04" data-answers="b,b">
 <p><strong>1. 负责确定"每个像素显示什么颜色"的是？</strong></p>
 <label><input type="radio" name="q1" value="a"> 顶点着色器</label><br>
 <label><input type="radio" name="q1" value="b"> 片元着色器</label><br>
@@ -705,8 +649,8 @@ console.log("记住三问判断法：位置→顶点 | 颜色→片元 | 数据�
 <label><input type="radio" name="q2" value="a"> 能</label><br>
 <label><input type="radio" name="q2" value="b"> 不能，只做数据计算</label><br>
 <label><input type="radio" name="q2" value="c"> 有时候能</label><br>
-<button onclick="checkQuiz_ch04()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
-<div id="quiz-result-ch04" style="margin-top:10px;"></div>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch04" class="quiz-result" style="margin-top:10px;"></div>
 </div>
 </div>
 
@@ -754,16 +698,249 @@ function checkQuiz() {
         '<span class="result-correct">✅ 全部答案已显示！记住三问判断法：位置→顶点 | 颜色→片元 | 数据→计算</span>';
 }
 
-function checkQuiz_ch04() {
-    var correct = 0, total = 2;
-    var ans1 = document.querySelector('input[name="q1"]:checked');
-    var ans2 = document.querySelector('input[name="q2"]:checked');
-    if (ans1 && ans1.value === "b") correct++;
-    if (ans2 && ans2.value === "b") correct++;
-    document.getElementById("quiz-result-ch04").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
+/* ============================================================
+   互动演示：三兄弟接力赛
+   —— 顶点着色器算位置 / 计算着色器备数据 / 片元着色器定颜色
+   设计原则：三者各司其职，关掉任何一个都会让画面明显不同，
+   这样"分工"就不是嘴上说的，而是眼睛能看见的。
+   ============================================================ */
+(function () {
+  var canvas = document.getElementById('trioCanvas');
+  var info = document.getElementById('trioInfo');
+  var scaleEl = document.getElementById('trioScale');
+  var scaleOut = document.getElementById('trioScaleOut');
+  var computeEl = document.getElementById('trioCompute');
+  var paletteEl = document.getElementById('trioPalette');
+  if (!canvas || !info || !scaleEl) return;
+
+  var PALETTE_N = 256;
+  var PALETTE_BYTES = PALETTE_N * 16;   // 每个颜色 4 个 f32
+
+  function fail(msg) {
+    info.textContent = '⚠️ ' + msg;
+    info.className = 'demo-output demo-error';
+  }
+
+  if (!navigator.gpu) {
+    fail('这个浏览器没有 WebGPU。请用 Chrome 113+，或打开 chrome://flags/#enable-unsafe-webgpu 后重启。');
+    return;
+  }
+
+  // ---------- 三段着色器源码 ----------
+  var RENDER_WGSL = `
+struct Uniforms {
+  scale: f32,
+  usePalette: f32,
+  time: f32,
+  pad: f32,
+};
+
+@group(0) @binding(0) var<uniform> u: Uniforms;
+@group(0) @binding(1) var<storage, read> palette: array<vec4f>;
+
+struct VSOut {
+  @builtin(position) position: vec4f,
+  @location(0) uv: vec2f,
+};
+
+@vertex
+fn vsMain(@builtin(vertex_index) vi: u32) -> VSOut {
+  var corners = array<vec2f, 6>(
+    vec2f(-1.0, -1.0), vec2f( 1.0, -1.0), vec2f(-1.0,  1.0),
+    vec2f(-1.0,  1.0), vec2f( 1.0, -1.0), vec2f( 1.0,  1.0)
+  );
+  let c = corners[vi];
+
+  var out: VSOut;
+  out.position = vec4f(c * u.scale, 0.0, 1.0);
+  out.uv = c * 0.5 + vec2f(0.5);
+  return out;
 }
+
+@fragment
+fn fsMain(input: VSOut) -> @location(0) vec4f {
+  if (u.usePalette < 0.5) {
+    return vec4f(0.35, 0.55, 0.95, 1.0);
+  }
+  let i = u32(clamp(input.uv.x, 0.0, 0.9999) * 256.0);
+  return palette[i];
+}
+`;
+
+  var COMPUTE_WGSL = `
+struct CUniforms {
+  time: f32,
+  pad0: f32,
+  pad1: f32,
+  pad2: f32,
+};
+
+@group(0) @binding(0) var<uniform> cu: CUniforms;
+@group(0) @binding(1) var<storage, read_write> palette: array<vec4f>;
+
+@compute @workgroup_size(64)
+fn csMain(@builtin(global_invocation_id) gid: vec3u) {
+  let i = gid.x;
+  if (i >= 256u) { return; }
+
+  let t = f32(i) / 256.0 + cu.time * 0.15;
+  let tau = 6.2831853;
+  palette[i] = vec4f(
+    0.5 + 0.5 * sin(t * tau),
+    0.5 + 0.5 * sin(t * tau + 2.0943951),
+    0.5 + 0.5 * sin(t * tau + 4.1887902),
+    1.0
+  );
+}
+`;
+
+  var device, context, format, paletteBuf, uniformBuf, computeUniformBuf;
+  var renderPipeline, computePipeline, renderBG, computeBG;
+  var startTime = performance.now();
+
+  // 关掉计算着色器时用的"退化调色板"：一路深灰
+  var grayPalette = new Float32Array(PALETTE_N * 4);
+  for (var g = 0; g < PALETTE_N; g++) {
+    grayPalette[g * 4 + 0] = 0.22;
+    grayPalette[g * 4 + 1] = 0.22;
+    grayPalette[g * 4 + 2] = 0.26;
+    grayPalette[g * 4 + 3] = 1.0;
+  }
+
+  function describe() {
+    var on = computeEl.checked, useP = paletteEl.checked;
+    var lines = [];
+    lines.push('每帧两件事：① 计算着色器 dispatch 4 个工作组 × 64 线程 = 256 个颜色；② 渲染管线 draw(6) 画 6 个顶点。');
+    lines.push('当前状态 — 顶点着色器：大小 ' + scaleEl.value + '%　|　计算着色器：' +
+      (on ? '开（产出彩虹调色板）' : '关（调色板退化成 JS 填的深灰）') +
+      '　|　片元着色器：' + (useP ? '查表上色' : '纯色输出'));
+    if (!useP) lines.push('👉 查表已关：颜色完全由片元着色器直接给出，跟计算着色器无关 —— 但形状还在，形状是顶点着色器的事。');
+    else if (!on) lines.push('👉 注意：计算着色器虽然"不画图"，可把它关掉之后画面还是变了 —— 因为片元着色器要用的数据没了。');
+    else lines.push('👉 三个都在跑：位置来自顶点着色器，颜色来自计算着色器准备的表，最后由片元着色器取用。');
+    info.textContent = lines.join('\n');
+    info.className = 'demo-output';
+  }
+
+  async function init() {
+    var adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) { fail('requestAdapter() 返回了 null —— 这台机器没有可用的 GPU 适配器。'); return; }
+    device = await adapter.requestDevice();
+    context = canvas.getContext('webgpu');
+    format = navigator.gpu.getPreferredCanvasFormat();
+    context.configure({ device: device, format: format, alphaMode: 'opaque' });
+
+    paletteBuf = device.createBuffer({
+      size: PALETTE_BYTES,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+    uniformBuf = device.createBuffer({
+      size: 16,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+    computeUniformBuf = device.createBuffer({
+      size: 16,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+
+    var renderModule = device.createShaderModule({ code: RENDER_WGSL });
+    var computeModule = device.createShaderModule({ code: COMPUTE_WGSL });
+
+    // 编译有错就当场报出来，别让它静默失败（第 25 章会专门讲这个）
+    var infos = await Promise.all([renderModule.getCompilationInfo(), computeModule.getCompilationInfo()]);
+    var errs = [];
+    infos.forEach(function (i) {
+      i.messages.forEach(function (m) { if (m.type === 'error') errs.push(m.lineNum + ': ' + m.message); });
+    });
+    if (errs.length) { fail('着色器编译失败：' + errs.join(' | ')); return; }
+
+    renderPipeline = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: renderModule, entryPoint: 'vsMain' },
+      fragment: { module: renderModule, entryPoint: 'fsMain', targets: [{ format: format }] },
+      primitive: { topology: 'triangle-list' }
+    });
+
+    computePipeline = device.createComputePipeline({
+      layout: 'auto',
+      compute: { module: computeModule, entryPoint: 'csMain' }
+    });
+
+    renderBG = device.createBindGroup({
+      layout: renderPipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: uniformBuf } },
+        { binding: 1, resource: { buffer: paletteBuf } }
+      ]
+    });
+
+    computeBG = device.createBindGroup({
+      layout: computePipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: computeUniformBuf } },
+        { binding: 1, resource: { buffer: paletteBuf } }
+      ]
+    });
+
+    describe();
+    requestAnimationFrame(frame);
+  }
+
+  function frame() {
+    var t = (performance.now() - startTime) / 1000;
+    var scale = parseInt(scaleEl.value, 10) / 100;
+    var usePalette = paletteEl.checked ? 1 : 0;
+    var computeOn = computeEl.checked;
+
+    device.queue.writeBuffer(uniformBuf, 0, new Float32Array([scale, usePalette, t, 0]));
+    device.queue.writeBuffer(computeUniformBuf, 0, new Float32Array([t, 0, 0, 0]));
+
+    var enc = device.createCommandEncoder();
+
+    if (computeOn) {
+      // 计算着色器：只写这块 storage 缓冲区，绝不碰画布
+      var cp = enc.beginComputePass();
+      cp.setPipeline(computePipeline);
+      cp.setBindGroup(0, computeBG);
+      cp.dispatchWorkgroups(Math.ceil(PALETTE_N / 64));
+      cp.end();
+    } else {
+      // 关掉时不去 dispatch，改成 JS 直接把"退化调色板"填进去。
+      // 这样对比才干净：关 = 数据由 JS 给，开 = 数据由 GPU 算。
+      device.queue.writeBuffer(paletteBuf, 0, grayPalette);
+    }
+
+    var rp = enc.beginRenderPass({
+      colorAttachments: [{
+        view: context.getCurrentTexture().createView(),
+        clearValue: { r: 0.03, g: 0.03, b: 0.05, a: 1.0 },
+        loadOp: 'clear',
+        storeOp: 'store'
+      }]
+    });
+    rp.setPipeline(renderPipeline);
+    rp.setBindGroup(0, renderBG);
+    rp.draw(6);
+    rp.end();
+
+    device.queue.submit([enc.finish()]);
+    requestAnimationFrame(frame);
+  }
+
+  scaleEl.addEventListener('input', function () {
+    scaleOut.textContent = scaleEl.value + '%';
+    describe();
+  });
+  computeEl.addEventListener('change', describe);
+  paletteEl.addEventListener('change', describe);
+
+  init().catch(function (e) { fail('初始化失败：' + (e && e.message ? e.message : e)); });
+})();
+
 </script>
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

@@ -1,0 +1,59 @@
+=== WGSL 批量编译校验 ===
+编译块数：108   通过：56   失败：52
+  其中：可豁免 52（片段/对照/WESL/JS），真错误 0
+
+★ 可独立编译的 WGSL 模块：全部通过，无未处理错误。
+
+=== 已豁免（不参与单独编译，原因如下） ===
+  knowledge-map.html:365  →  教学片段：引用其他代码块里定义的结构体/变量
+  debug-cookbook.html:501  →  预期失败：错误手册中的 ❌ 反例（失败即正确）
+  debug-cookbook.html:620  →  预期失败：错误手册中的 ❌ 反例（失败即正确）
+  cheat-sheet.html:595  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter03.html:440  →  同块内并列多份对照写法（函数故意重名）
+  chapter03.html:583  →  同块内并列多份对照写法（函数故意重名）
+  chapter04.html:427  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter04.html:444  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter04.html:462  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter08.html:312  →  WESL 源码（含 import / @if，不是 WGSL）
+  chapter08.html:370  →  WESL 源码（含 import / @if，不是 WGSL）
+  chapter08.html:436  →  WESL 源码（含 import / @if，不是 WGSL）
+  chapter08.html:494  →  WESL 源码（含 import / @if，不是 WGSL）
+  chapter08.html:638  →  WESL 源码（含 import / @if，不是 WGSL）
+  chapter08.html:780  →  教学片段：多段代码拼在一起，缺函数外壳
+  chapter09.html:280  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter09.html:563  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter12.html:351  →  同块内并列多份对照写法（函数故意重名）
+  chapter14.html:216  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter14.html:668  →  JS / 伪代码（含 API 调用或省略号占位）
+  chapter15.html:333  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter15.html:718  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter18.html:346  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter18.html:475  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter18.html:777  →  WESL 源码（含 import / @if，不是 WGSL）
+  chapter18.html:883  →  只有属性行，没有函数体（任务是让读者自己改）
+  chapter18.html:886  →  只有属性行，没有函数体（任务是让读者自己改）
+  chapter18.html:967  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter20.html:299  →  教学片段：多段代码拼在一起，缺函数外壳
+  chapter20.html:942  →  教学片段：多段代码拼在一起，缺函数外壳
+  chapter21.html:127  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter21.html:171  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter21.html:220  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter21.html:326  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter21.html:531  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter21.html:582  →  同块内并列多份对照写法（函数故意重名）
+  chapter22.html:180  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter22.html:261  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter22.html:509  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter22.html:613  →  教学片段：多段代码拼在一起，缺函数外壳
+  chapter23.html:472  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter25.html:120  →  教学片段：多段代码拼在一起，缺函数外壳
+  chapter25.html:145  →  教学片段：多段代码拼在一起，缺函数外壳
+  chapter25.html:325  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter25.html:352  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter25.html:379  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter25.html:387  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter25.html:541  →  同块内并列多份对照写法（函数故意重名）
+  chapter28.html:370  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter28.html:503  →  同块内并列多份对照写法（函数故意重名）
+  chapter28.html:534  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter28.html:573  →  教学片段：多段代码拼在一起，缺函数外壳

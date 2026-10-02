@@ -221,3 +221,124 @@
 
 详见项目根目录 `修复清单-2026-10-01.md`。
 P0 五项全部完成（含 9 类连带发现的问题），P1 两项待用户决策（ch30 重定位、练习参考答案）。
+
+## WESL 事实红线（2026-10-02）
+
+⚠️ **第8章现有内容在 WESL 特性清单上基本是错的**，改稿前必读。详见 `WESL部分评审与优化建议.md`。
+
+**WESL 官方只加了三样东西**（wesl-lang.dev）：
+1. **imports** —— `::` 模块路径，`package::`（应用自身根前缀）/ `super::` / 嵌套 `{ }`；import 必须在文件顶部；也可内联写限定名而无需 import
+2. **conditional translation** —— **`@if(feature)` 属性**（可挂在声明、结构体成员、语句块上），支持 `&&` `||` `!`；开关由 linker 注入
+3. **packages** —— npm / cargo 双发布，如 `lygia`、`random_wgsl`
+
+**WESL 没有的东西（课程却讲了）**：
+- ❌ `println!()` —— 无任何字符串打印，issue #157 仍 Open（字符串属 milestone 3/4），WGSL 也无 string 类型
+- ❌ `#define` —— 无宏系统（最接近的是实验性 Const Injection）
+- ❌ `#ifdef` / `#endif` —— 正确写法是 `@if(...)`；规范只说"**概念上**类似 #ifdef / #[cfg]"
+
+**不是 WESL、是 WGSL 自带的东西（课程误标为 WESL 新增）**：
+- `vec2f` / `vec3f` / `vec4f` / `mat4x4f` —— **WGSL 规范的预声明类型别名**，无需编译工具
+
+**工具与生态**：
+- 包名是 `wesl`（npm 0.7.x / crate 0.4.x），`wesl-js` 只是仓库名
+- linker 可**构建期或运行期**调用，体积 < 20KB；有 Vite / Webpack / Rollup 插件
+- 工具链：`wgsl-test`（`@test`）/ `wgsl-studio` / `wgsl-play` / `wgsl-edit` / `wgsl-analyzer` / lezer-wesl
+- 扩展名 `.wesl`，已有 `.wgsl` 可原样使用
+- 实验特性：generics、eval / `@const`、`@else`；**Bevy 已采用**；另有 `wesl-go`
+- 模块打包从「应用根模块」出发，只含传递引用（天然 tree-shaking）；根模块名字保证不被 mangling，entry point / override / `@binding` 变量必须放根模块
+
+**标准化进度（时效关键）**：
+- **2026-09-15** W3C GPU Web WG 接受提案 **#7310（WGSL namespaces）**；纪要："The WESL team will also be preparing a proposal based on WESL modules."
+- WESL 官网现措辞："WESL extensions are **proposed WebGPU features that you can use today**."
+- ⇒ 课程"非标准、社区增强、可跳过"的定性已过时，应改为"社区标准超集、正在走 W3C 提案流程"
+
+## WESL 部分重写完成（2026-10-02）
+
+**第8章已整章重写**，第3章补 C5，全套文案与 prompt 已同步。详见 `WESL部分评审与优化建议.md`（内含决策、产出清单、验证结果）。
+
+### 章节顺序决策：**保持 1–30 不变，不做重排**
+- 第8章留在第 8 位。理由：问题不是"位置"而是"归属"——`vec3f` 搬到第3章，剩下的是纯工程/工具链话题，放"🟣 进阶工具"教学时机恰好
+- **不要重排章节**：重命名 ~27 个文件 + **侧边栏导航在 30 个文件里各复制一份** + 正文所有"第X章"交叉引用要重编，风险收益严重失衡
+
+### 第3章新增 C5：类型简写
+`vec2f`/`vec3f`/`vec4f`/`mat4x4f` 归位为 **WGSL 自带的预声明类型别名**。后续章节继续用简写。
+
+### mini-linker 组件（可直接复用）
+- `js/mini-linker.js` + `styles/mini-linker.css`
+- 接入方式：`<div class="ml-container" data-ml="wesl-linker"></div>`，自动挂载
+- 暴露 `window.MiniLinker = { mount, link, sources }`，`link(sources, root, flags)` 是纯函数，可在 Console 里调用
+- 支持的 WESL 子集：`package::mod::{a,b}` / `package::mod::func` / `package::mod` / `super::` / 嵌套 `{}`；`@if(cond)` 挂在声明、单条语句、语句块上；条件支持 `&& || !` `( )`
+- 名称改写规则：非根模块的**声明和引用**都加 `模块名_` 前缀；**根模块（`package::main`）一律保持原名**
+
+### 验证工具（`.workbuddy/`，均可复用）
+| 脚本 | 用途 |
+|------|------|
+| `ml-test.js` | 链接器逻辑自测，14 条断言，纯 Node 不依赖浏览器 |
+| `ml-cdp-check.js` | 第8章端到端：挂载/标签页/输出残留/WebGPU 渲染，含切换 DEBUG 复测 |
+| `page-check.js` | 通用页面检查：标题结构 / canvas / 控制台错误 |
+| `link-check.js` | 全站内部引用完整性（会跳过代码示例里被转义的 `src="..."`） |
+
+统一启动参数：`--headless=new --enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --allow-file-access-from-files`；**必须真实时间等待**。
+
+### 布局坑（已修，其他章节可能同样存在）
+章节 HTML 里常有两个 `<style>` 块，后者会覆盖前者的 `.container { margin-left }`，导致**正文压住左侧固定导航栏**。正确做法：`body { padding-left: 260px }` + `.container { max-width: 880px; margin: 0 auto }`。
+---
+
+## 课程现状（2026-10-02 收尾，以此为准）
+
+**体量**：38 个页面 = 正文课程 32（前言 + 第1-30章 + 第19-pro番外）+ 附录 6。
+全站 2.01 MB；正文课程汉字 188,739（讲解 129,635）+ 附录 43,083。口径由 `content-stats.js` 产出，**分两组统计，不要混算**。
+
+**附录六页**（登记在 `nav-config.js` 的 `appendix` 阶段，序号 路/图/线/错/查/词）：
+`learning-paths.html`（三条路线 + 15 题前置自测）、`knowledge-map.html`（概念依赖 SVG + 58 行复用表）、
+`project-spine.html`（32 演示 → 整机模块装配表）、`debug-cookbook.html`（15 症状卡 + 23 报错 + 145 条卡壳点索引）、
+`cheat-sheet.html`、`glossary.html`（186 条术语，含首次出现章节链接）。
+
+**新增页面怎么加**：`node .workbuddy/new-page.js <输出> "<标题>" <正文片段>` → 再往 `js/nav-config.js` 加一条 → 最后 `npm run check`。
+不要手抄 head/侧边栏/脚本引用。
+
+## 回归入口：`npm run check`（= `.workbuddy/check-all.js`）
+
+```
+npm run check        # 导航 / 链接 / 标签配平 / 代码块 / WGSL编译 / 可访问性  + 体量报告
+npm run check:full   # 再加 7 个 WebGPU 演示的像素级验证 + 样式指纹快照
+```
+判据：导航 0 孤儿页、链接 0 断链、标签 40/40 配平、590 个 `<pre>` 显示完整、
+592 个代码块 → 108 可编译 **真错误 0**（52 块豁免须逐条有理由）、ARIA 38/38、视觉类样式差异 0。
+
+**`check-all.js` 为什么是进程内 require 而不是 spawn**：本机沙箱内 `spawn/spawnSync` 一律返回 `EBUSY`（连 `cmd.exe` 都起不来）。
+它接管了各脚本的 `console.log` / `process.exit` / `process.exitCode`，并挂 `beforeExit` 收尾。
+注意 `process.exitCode` 在 Node 22 **不可 redefine**，只能开跑前清零、跑完再读。
+
+## 验证工具全集（`.workbuddy/`）
+
+| 脚本 | 用途 |
+|------|------|
+| `nav-audit.js` | 磁盘页面 ⇄ nav-config 登记一致性 + 孤儿页检测 |
+| `link-check.js` | 全站内部引用完整性 |
+| `tag-balance.js` | **标签配平**（少一个 `</em>` 会静默改掉后面内容的样式） |
+| `verify-pre.js` | 每个 `<pre>` 的浏览器显示文本 vs 源码逐块比对（防 `<uniform>` 被吞） |
+| `extract-code.js` | 代码块抽取分类 → `code-inventory.json` |
+| `wgsl-runner.js` | 无头 Chrome + SwiftShader 逐块真实编译 → `wgsl-report.txt` |
+| `wgsl-verdict.js` | 判定编译失败块是「豁免」还是「真错误」 |
+| `a11y-check.js` | 38 页 ARIA 逐页断言 |
+| `demo-check.js` | 把 canvas 像素读回来，统计非背景占比（证明演示真出画） |
+| `style-fingerprint.js` | 计算样式快照 + `--diff`（改公共 CSS 前后各抓一次） |
+| `content-stats.js` | 体量唯一口径 |
+| `new-page.js` | 页面骨架生成器 |
+
+## 三条硬教训（改工具/改内容前先读）
+
+1. **分类器的假阴性比不校验更危险**。给 `extract-code.js` 加「C 风格伪代码」规则时，正则被 `@location(0)` 的右括号截断，
+   把 35 个真模块判成伪代码（可编译数 93→63）= 静默丢掉 30 块校验。必须用**括号配平扫描 + 顶层逗号切分**，且先剥参数列表里的注释。
+2. **渲染结果也要当数据验**。`</em>` 写成 `</strong>` 那个 bug，chrome 不报错、verify-pre 不报警、肉眼看不出，
+   靠「某张表格颜色变了」才定位到。改公共 CSS 一律跑 `style-fingerprint` 前后比对。
+3. **章节会自相矛盾**。ch30 前文刚说「必须用 `textureSampleLevel`」，后文示例就用了 `textureSample`。
+   只有把代码丢进真编译器才会暴露 —— 所以新增内容必须过 `wgsl-runner`。
+
+## 可访问性约定（`js/nav.js` 里已固化，勿重复实现）
+
+`aria-current="page"` 当前页 ｜ 侧边栏 `aria-label="课程目录"` ｜ 装饰 emoji 一律 `aria-hidden` ｜
+进度条 `role="progressbar"` + `aria-valuetext` ｜ 复制按钮 `aria-live="polite"` ｜
+「跳到正文」链接由 `nav.js` 注入（`.skip-link` → `#mainContent`，`.container` 补 `id` + `tabindex="-1"`）。
+**不要在页面里手写 `<nav>` / skip link / 进度条**，会破坏 38 页一致性断言。

@@ -5,191 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第20章：WGSL类型系统与语法进阶 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <link rel="stylesheet" href="styles/playground.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
-
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
     .container { margin-left: 280px; margin-right: 24px; }
-  }
-</style>
+  }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟡 WGSL着色器深入</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter20.html" class="nav-link active"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
-    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
-    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
-    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
-    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
-    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
-  </ul>
-</nav>
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -690,6 +517,27 @@ var myPlayer: PlayerInfo;
 <p><strong>预期结果：</strong>能够创建一个玩家信息结构体，并设置所有属性。</p>
 </div>
 
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>四个字段按题目要求的名字、类型依次填进结构体即可。注意 <code>struct</code> 写在函数外面（模块作用域），而实例化用的 <code>var</code> 写在函数里面。</p>
+<pre><code>struct PlayerInfo {
+    nameId: u32,      // 名字编号：WGSL 没有字符串，用数字代表 Steve / Alex
+    position: vec3f,  // 站在哪个格子（x, y, z）
+    health: u32,      // 生命值，永远是整数，所以用 u32
+    color: vec4f,     // 皮肤颜色（红绿蓝 + 透明度）
+}
+
+// 在函数体内创建一个玩家实例
+var myPlayer: PlayerInfo;
+myPlayer.nameId = 1u;
+myPlayer.position = vec3f(0.0, 64.0, 0.0);
+myPlayer.health = 20u;
+myPlayer.color = vec4f(0.2, 0.8, 0.3, 1.0);</code></pre>
+<p><strong>为什么：</strong>结构体就是「把相关的数据打包成一个包裹」。它的价值不在于省事，而在于<strong>类型安全</strong>：一旦声明了 <code>PlayerInfo</code>，编译器就认得「这个名字编号一定是 u32、这个位置一定是 vec3f」，写错类型会当场报错，而不是等到运行时画面诡异。另外注意 <code>health = 20u</code> 后面的 <code>u</code>——<code>u32</code> 的字面量必须带这个后缀，写成 <code>20</code> 会被当成 <code>i32</code>，类型对不上就编译不过。这与上面「内存布局」是同一件事的两面：类型既决定语义，也决定内存怎么排。</p>
+</div>
+</details>
+
 <div class="exercise-box">
 <h3>练习2：修改结构体字段的顺序</h3>
 <p><strong>任务：</strong>创建两个结构体，字段相同但顺序不同，观察内存占用变化。</p>
@@ -710,6 +558,30 @@ struct StructB {
 // 思考：哪个结构体更省内存？为什么？</code></pre>
 <p><strong>预期结果：</strong>理解内存对齐规则，学会优化结构体字段顺序。</p>
 </div>
+
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>这两个结构体<strong>一样大，都是 48 字节</strong>。谁都没有更省内存——这题真正的收获，是要你亲手算出这个「反直觉」的结论，而不是背一句「大字段放前面」。</p>
+<p>按对齐规则（对齐 4 / 大小 4 的是 <code>u32</code>，对齐 16 / 大小 12 的是 <code>vec3f</code>，对齐 16 / 大小 16 的是 <code>vec4f</code>）逐字段计算：</p>
+<pre><code>// 结构体 A：vec3f → vec4f → u32
+// vec3f   对齐16，从 0  开始，占 [0, 12)      结束于 12
+// vec4f   对齐16，向上取整到 16，占 [16, 32)   结束于 32   （12~15 是 4 字节填充）
+// u32     对齐 4，从 32 开始，占 [32, 36)      结束于 36
+// 整体对齐 = max(16,16,4) = 16，向上取整：36 → 48
+// 总大小 = 48 字节
+
+// 结构体 B：u32 → vec3f → vec4f
+// u32     对齐 4，从 0  开始，占 [0, 4)        结束于 4
+// vec3f   对齐16，向上取整到 16，占 [16, 28)   结束于 28   （4~15 是 12 字节填充）
+// vec4f   对齐16，向上取整到 32，占 [32, 48)   结束于 48   （28~31 是 4 字节填充）
+// 整体对齐 = max(4,16,16) = 16，向上取整：48 → 48
+// 总大小 = 48 字节</code></pre>
+<p><strong>为什么：</strong>关键在于 <code>vec3f</code> 这个「怪胎」——它只占 12 字节，却硬要求对齐到 16。于是无论它在前面还是后面，都会拽着整个结构体按 16 的倍数增长，而它自己身后也总会留下 4 字节的空隙。<strong>顺序在这里之所以没差别，是因为三个字段里有两个的「对齐」已经是 16</strong>，谁来谁去都是这个结果。</p>
+<p>那「大字段放前面」这句口诀什么时候才管用？当结构体里有<strong>好几个小字段</strong>时。比如把两个 <code>u32</code> 放在 <code>vec4f</code> 前面，它们能挤进同一排 16 字节里，只浪费 8 字节；如果分开放在两个大字段之间，就可能各浪费一排。你可以切到计算器的第④个预设亲眼看看：<code>u32, u32, u32, vec4f</code> 总共只要 32 字节，只浪费 4 字节，这就是「小字段抱团」的威力。</p>
+<p><strong>结论：</strong>规则不能死记，要用「向上取整」当场算一遍。你手边这个计算器就是为了让你建立这个手感——看色块、数深灰格，比背口诀可靠得多。</p>
+</div>
+</details>
 
 <div class="exercise-box">
 <h3>练习3：创建一个数组存储10个方块类型</h3>
@@ -738,6 +610,46 @@ for (var i: u32 = 0u; i &lt; 10u; i++) {
 }</code></pre>
 <p><strong>预期结果：</strong>能够创建数组并用循环遍历它。</p>
 </div>
+
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>先填满 10 个方块类型，再用 <code>for</code> 循环逐个读出来。因为 WGSL <strong>没有打印功能</strong>（没有字符串类型），「输出不同信息」要落成<strong>颜色</strong>——这也是本课一直在用的可视化手段。</p>
+<pre><code>// 把方块类型翻译成颜色的工具函数（写在模块作用域）
+fn typeToColor(blockType: u32) -&gt; vec3f {
+    // 用 switch 比一连串 if/else 更清晰（switch 在 WGSL 里是合法的）
+    switch (blockType) {
+        case 0u: { return vec3f(0.10, 0.10, 0.12); }  // 空气：接近黑
+        case 1u: { return vec3f(0.20, 0.80, 0.30); }  // 草：绿
+        case 2u: { return vec3f(0.60, 0.42, 0.24); }  // 土：棕
+        default: { return vec3f(0.55, 0.55, 0.60); }  // 石：灰
+    }
+}
+
+@fragment
+fn fs(@builtin(position) fragCoord: vec4f) -&gt; @location(0) vec4f {
+    // 1. 创建数组，存 10 个方块类型
+    //    （数组写在函数体内；如果要在模块作用域定义，必须用 const）
+    let blockTypeArray: array&lt;u32, 10&gt; = array&lt;u32, 10&gt;(
+        1u, 1u, 2u, 2u, 3u, 3u, 1u, 0u, 2u, 3u
+    );
+
+    // 2. 用循环遍历；把屏幕横向切成 10 条，每条对应一个数组元素
+    //    先算出当前像素落在第几条（0~9）
+    let index = u32(fragCoord.x / 64.0);   // 640 宽 ÷ 64 = 10 条
+
+    // 边界保护：万一画面比 10 条宽，避免越界读数组
+    if (index &gt;= 10u) {
+        return vec4f(0.0, 0.0, 0.0, 1.0);
+    }
+
+    // 3. 读出对应类型，翻译成颜色
+    let blockType = blockTypeArray[index];
+    return vec4f(typeToColor(blockType), 1.0);
+}</code></pre>
+<p><strong>为什么：</strong>这里有两个必须记住的点。第一，<strong>数组索引从 0 开始</strong>：<code>blockTypeArray[0]</code> 是第一个元素，<code>blockTypeArray[9]</code> 才是第十个，写 <code>[10]</code> 就越界了——所以上面加了 <code>index &gt;= 10u</code> 的边界检查，这在 GPU 上尤其重要，因为线程常常会比数据多。第二，<strong>用 <code>switch</code> 而不是一串 <code>if/else</code></strong> 来做「类型 → 颜色」的映射，既清爽又贴近《我的世界》里「查方块表」的感觉。如果你把数组里某个 <code>1u</code> 改成 <code>0u</code>，对应那一条就会变黑（空气）——这就是「改一个数据、看一处变化」的直观验证。</p>
+</div>
+</details>
 
 <hr>
 
@@ -774,7 +686,12 @@ const TEXTURE_SIZE = 1024 * 1024;   // 编译时就固定了，运行时直接�
 
 // 常量表达式可以用于数组大小（数组长度必须是编译期常量）
 const ARRAY_SIZE = 256;
-var myArray: array&lt;f32, 256&gt;;
+// ⚠️ 模块作用域的 var 必须写明地址空间，所以这里要写 var&lt;private&gt;，
+//    光写 var 会报 "module-scope 'var' ... must provide an address space"。
+//    你可能会想：那我干脆写 var&lt;workgroup&gt; 行不行？不行——workgroup 是给计算
+//    着色器做组内共享用的，这里只是个普通全局变量，用 private 才对。
+//    如果这个数组只在某个函数里用，更好的做法是把它挪进函数、写成普通的 var。
+var&lt;private&gt; myArray: array&lt;f32, ARRAY_SIZE&gt;;
 
 // 也可以用于循环次数
 fn loopExample() {
@@ -798,34 +715,175 @@ fn clampHealth(health: u32) -> u32 {
 
 <hr>
 
+<!-- ========== 模块E+：小型实战 ========== -->
+<h2>🛠️ 小型实战：结构体内存布局计算器</h2>
+
+<p>这一章把标量、向量、矩阵、数组、结构体一个个拆开讲完了。现在把它们合起来，看一件平时看不见、却天天在悄悄花钱的事：<strong>一个结构体在 GPU 内存里，到底是怎么一格一格摆下来的？</strong></p>
+
+<p>你可能会想：字段有几个、各占几字节，加起来不就是总大小吗？很遗憾，不行。GPU 有一条硬规矩叫<strong>对齐（alignment）</strong>，它要求每个字段必须从一个「整齐的字节位置」开始放；位置不够，就往后挪，中间空出来的字节就这么白白浪费了。下面这个小工具，会当场把结构体的「字节地图」画出来——你换一种字段顺序，就能看见 GPU 往里塞了多少看不见的「空气」。</p>
+
+<h3>先讲人话：对齐到底在管什么</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：背包里的格子</strong></p>
+<p>想象《我的世界》的背包。背包不是随便塞的，它被划分成一排排的格子，每排固定 16 个位置。你要放一个「占 3 格」的 <code>vec3f</code>，规矩是它必须从某一排的第一格开始放；放完占掉前 3 格，第 4 格只能空着。下一个字段如果要占 4 格，就得从下一排的开头继续。空着的那 1 格，就是对齐产生的<strong>填充（padding）</strong>。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：乐高底板上的凸点</strong></p>
+<p>乐高底板上一格一格的凸点，就相当于「字节」。大块的零件（<code>vec4f</code>、<code>mat4x4f</code>）必须踩在凸点上、不能跨着放。你把一块长零件先放上去，剩下的零碎空间往往就再也塞不下第二块长零件——只好把第二块长零件另起一行。加起来的长度，总是比你手里所有零件的「净长度」要长。</p>
+</div>
+
+<p>用数字说清楚，规则只有三条，记住这三条就够了：</p>
+<ol>
+<li>每个类型有自己的「对齐要求」（这个类型必须从几的倍数位置开始）和「大小」（占几字节）。</li>
+<li>每个字段的起始位置 = 把上一个字段结束的位置，<strong>向上取整</strong>到本字段的对齐要求。</li>
+<li>整个结构体的大小 = 把最后一个字段结束的位置，向上取整到「所有字段里最大的那个对齐要求」。</li>
+</ol>
+
+<pre><code>// 常用类型的「三围」（存储缓冲区布局规则）
+//  类型        对齐   大小   说明
+//  u32 / f32    4      4     一个 4 字节的数
+//  vec2f        8      8     两个 f32
+//  vec3f       16     12     三个 f32 —— 注意：对齐是 16，不是 12！
+//  vec4f       16     16     四个 f32
+//  mat4x4f     16     64     十六个 f32（4×4）
+
+// 最大的陷阱就在 vec3f：它只占 12 字节，却要求从 16 的倍数开始。
+// 所以结构体里只要出现 vec3f，它前面通常就躲不开 4 字节的填充。</code></pre>
+
+<p>把这三条规则交给浏览器去算，就是下面这个工具。选一个预设——注意第②③个预设里那几个字段<strong>一模一样、只是顺序不同</strong>——画布会立刻把每个字段画成一个色块，把填充画成深灰格。色块越长，说明这个字段占的字节越多；深灰格越多，说明这个结构体越「漏水」。</p>
+
+<div class="demo-box">
+<h3>🧱 结构体字节地图</h3>
+<p>同一个结构体，字段顺序换一下，总大小可能差一整排。</p>
+
+<canvas id="layoutCanvas" width="640" height="260"></canvas>
+
+<div style="text-align:left; margin-bottom: 10px;">
+  <label style="display:block; margin-bottom:8px; color:#a1a1aa;">选择结构体（字段相同，顺序不同）：</label>
+  <select id="layoutPreset" style="width:100%; max-width:600px; padding:8px 10px; background:#09090b; color:#e4e4e7; border:1px solid #27272a; border-radius:6px;">
+    <option value="0">① vec4f → vec3f → u32（大字段在前，0 填充）</option>
+    <option value="1">② u32 → vec3f → vec4f（练习 2 的结构体 B）</option>
+    <option value="2">③ vec3f → vec4f → u32（练习 2 的结构体 A）</option>
+    <option value="3">④ u32 → u32 → u32 → vec4f（三个小字段抱团）</option>
+    <option value="4">⑤ mat4x4f → vec4f → vec4f（全是大块，0 填充）</option>
+    <option value="5">⑥ f32 → vec2f → vec4f（单个小字段带不动）</option>
+  </select>
+</div>
+
+<div class="demo-output" id="layoutInfo">正在初始化 WebGPU…</div>
+</div>
+
+<div class="tip-box">
+<p><strong>怎么看这张图：</strong>每一小格代表 4 个字节。彩色块是真正装数据的字段（颜色对应类型），深灰块是 GPU 为了对齐硬塞进去的「空气」——它<strong>不装任何数据</strong>，却照样占内存、照样占用总线带宽。切到第②③个预设，你会看到两个结构体大小一模一样；切到第④个预设，你会看到三个 <code>u32</code> 挤进同一排、只浪费一点点。</p>
+</div>
+
+<h3>关键代码：三条规则是怎么算出来的</h3>
+
+<p>这个工具最核心的其实不是 WebGPU 画色块，而是那段算偏移的 JavaScript。它把上面三条规则原样翻译成了代码：</p>
+
+<pre><code>function layout(fields) {
+  var align = 1, end = 0, out = [];
+
+  for (var i = 0; i &lt; fields.length; i++) {
+    var t = TYPES[fields[i]];
+
+    // 规则2：把"当前已经用到哪"向上取整到本类型的对齐
+    var off = Math.ceil(end / t.align) * t.align;
+
+    out.push({ type: fields[i], off: off, size: t.size });
+    end = off + t.size;                    // 本字段结束的位置
+    if (t.align &gt; align) align = t.align;  // 记下当前最大的对齐
+  }
+
+  // 规则3：整体大小也要向上取整到最大的对齐
+  var size = Math.ceil(end / align) * align;
+  return { fields: out, align: align, size: size };
+}</code></pre>
+
+<p>逐段看：</p>
+<ul>
+<li><code>Math.ceil(end / t.align) * t.align</code> 就是「向上取整到对齐」。比如已经用到第 12 字节，下一个是 <code>vec4f</code>（对齐 16），<code>ceil(12/16)*16 = 16</code>，于是它从第 16 字节开始，第 12~15 字节就成了填充。</li>
+<li><code>end = off + t.size</code> 记录这个字段结束后，下一个字段最早能从哪开始——注意是「最早」，不是「最终」，因为还可能被下一个字段的对齐要求再往后推一把。</li>
+<li>最后那句 <code>Math.ceil(end / align) * align</code> 最容易被忽略：如果结构体最后一个字段后面还剩一点空间、凑不满整体对齐，<strong>整个结构体也要补到整数倍</strong>。这正是为什么练习 2 里两个结构体最后都是 48 字节。</li>
+</ul>
+
+<p>算出每个色块的起点和终点后，把「第几个字节」映射成画布坐标（0~总字节数 映射到裁剪坐标的 -1~1），再折成两个三角形，就是你在画布上看到的方块：</p>
+
+<pre><code>// 把「第 a 字节到第 b 字节」映射成裁剪坐标里的一段横条（两个三角形拼成矩形）
+function pushBlock(verts, a, b, total, color, y0, y1) {
+  var x1 = -1.0 + 2.0 * (a / total);
+  var x2 = -1.0 + 2.0 * (b / total);
+
+  verts.push(x1, y0, color[0], color[1], color[2], color[3]);
+  verts.push(x2, y0, color[0], color[1], color[2], color[3]);
+  verts.push(x1, y1, color[0], color[1], color[2], color[3]);
+  verts.push(x1, y1, color[0], color[1], color[2], color[3]);
+  verts.push(x2, y0, color[0], color[1], color[2], color[3]);
+  verts.push(x2, y1, color[0], color[1], color[2], color[3]);
+}</code></pre>
+
+<p>顶点着色器极简——它不改变任何位置，只是把每个顶点自带的颜色原样递给片元着色器。这也是本章「类型即数据」的又一次印证：<strong>颜色本来就是 CPU 算好的 <code>vec4f</code>，GPU 只负责把它搬到屏幕上</strong>：</p>
+
+<pre><code>struct VSOut {
+  @builtin(position) pos: vec4f,
+  @location(0) color: vec4f,
+}
+
+@vertex
+fn vs(@location(0) p: vec2f, @location(1) c: vec4f) -&gt; VSOut {
+  var out: VSOut;
+  out.pos = vec4f(p, 0.0, 1.0);   // p 已经是裁剪坐标，直接当位置用
+  out.color = c;
+  return out;
+}
+
+@fragment
+fn fs(in: VSOut) -&gt; @location(0) vec4f {
+  return in.color;                // 每个色块是什么颜色，由 CPU 端算好
+}</code></pre>
+
+<div class="warn-box">
+<p><strong>别把「结构体布局」和「类型选择」搞混。</strong>颜色、位置这种需要精确小数的，老老实实用 <code>f32</code> / <code>vec3f</code>；索引、计数、方块类型这种永远是整数的，用 <code>u32</code>。把方块类型写成 <code>f32</code>，不但可能多占内存，还会在比较 <code>==</code> 时因为浮点误差判断错误——这类问题不会报错，只会「偶尔不对」，是最难查的一类 bug。</p>
+</div>
+
+<div class="tip-box">
+<p>关于「对齐不对会怎样」，可以翻一翻 <a href="debug-cookbook.html">调试手册</a>第二部分里那条「uniform 结构体的对齐陷阱（vec3 占 16 字节）」——它讲的正是这块知识在真实项目里翻车的现场。另外提醒：<strong>uniform 地址空间比 storage 更严格</strong>，在 uniform 里结构体成员、数组元素还必须对齐到 16 字节；本工具演示的是 storage 的规则，写 uniform 时记得多留一分余地。</p>
+</div>
+
+<hr>
+
 <!-- ========== 模块F：常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："结构体字段的顺序会影响内存占用吗？"</h3>
+<h3 id="tip-ch20-1">卡壳点 1："结构体字段的顺序会影响内存占用吗？"</h3>
 
-<p><strong>会！</strong>GPU会按照字段顺序存储数据，但可能会插入"填充字节"来对齐。建议把大字段放在前面。</p>
+<p><strong>会！</strong>GPU 按字段顺序存储数据，遇到「下一个字段的对齐要求」时会插入填充字节。下面这组结构体字段完全一样，只是顺序不同，大小差了 16 字节：</p>
 
-<pre><code>// 不好的写法：小字段在前
-struct BadStruct {
-    blockType: u32,    // 4字节
-    padding1: u32,     // 4字节（自动填充）
-    padding2: u32,     // 4字节（自动填充）
-    padding3: u32,     // 4字节（自动填充）
-    position: vec3f,   // 12字节
-    padding4: u32,     // 4字节（自动填充）
-    color: vec4f,      // 16字节
+<pre><code>// 结构体 A：小字段排在最前面
+struct StructA {
+    kind: u32,        // 偏移 0 ，占 4
+    position: vec3f,  // 偏移 16，占 12   ← 中间 4~16 白白空了 12 字节
+    color: vec4f,     // 偏移 32，占 16   ← 中间 28~32 又空了 4 字节
 }
-// 总计：4 + 12 + 12 + 16 = 44字节（有12字节浪费）
+// 总计 48 字节；实际数据只有 4+12+16 = 32 字节，填充掉了 16 字节
 
-// 好的写法：大字段在前
-struct GoodStruct {
-    color: vec4f,      // 16字节
-    position: vec3f,   // 12字节
-    blockType: u32,    // 4字节
+// 结构体 B：大字段排在最前面
+struct StructB {
+    color: vec4f,     // 偏移 0 ，占 16
+    position: vec3f,  // 偏移 16，占 12
+    kind: u32,        // 偏移 28，占 4    ← 正好把上一行剩下的 4 字节填满
 }
-// 总计：16 + 12 + 4 = 32字节（没有浪费）</code></pre>
+// 总计 32 字节，填充 0 字节</code></pre>
 
-<h3>卡壳点 2："如何选择f32、i32还是u32？"</h3>
+<div class="warn-box">
+<p><b>⚠️ 但「大字段放前面」不是万能口诀，别急着记成绝对规律。</b></p>
+<p>它只在结构体里存在<b>多个</b>对齐要求不同的字段时才管用。当一个结构体里只有一个大字段时，把它挪前挪后可能<b>完全没有区别</b> —— 本节的练习 2 就是专门设计来打破这句口诀的：那两个结构体一个「大字段在前」一个「大字段在后」，结果<b>都是 48 字节</b>。</p>
+<p>真正该记的不是口诀，而是那套算法：<b>每个字段的偏移 = 把当前位置向上取整到它自己的对齐要求</b>。会算这一步，顺序该怎么排自然就知道了。想知道具体怎么调，去上面的「结构体内存布局计算器」里切几个预设，亲眼看偏移数字怎么变。</p>
+</div>
+
+<h3 id="tip-ch20-2">卡壳点 2："如何选择f32、i32还是u32？"</h3>
 
 <table>
 <tr><th>类型</th><th>用途</th><th>示例</th></tr>
@@ -835,7 +893,7 @@ struct GoodStruct {
 <tr><td><code>bool</code></td><td>只有两种状态时使用</td><td>开关、标志</td></tr>
 </table>
 
-<h3>卡壳点 3："为什么向量用`.xyz`而不是`[0][1][2]`？"</h3>
+<h3 id="tip-ch20-3">卡壳点 3："为什么向量用`.xyz`而不是`[0][1][2]`？"</h3>
 
 <p>WGSL提供了两种访问方式：</p>
 <ul>
@@ -861,7 +919,7 @@ let z2 = position[2];  // 3.0
 let index = 1;
 let value = position[index];  // 2.0</code></pre>
 
-<h3>卡壳点 4："数组索引从0开始还是从1开始？"</h3>
+<h3 id="tip-ch20-4">卡壳点 4："数组索引从0开始还是从1开始？"</h3>
 
 <p><strong>从0开始！</strong>这是编程的通用规则，WGSL也不例外。</p>
 
@@ -877,7 +935,7 @@ let fifth = numArray[4];    // 50
 
 // 注意：numArray[5] 会出错！因为索引最大是4（5-1）</code></pre>
 
-<h3>卡壳点 5："函数可以没有返回值吗？"</h3>
+<h3 id="tip-ch20-5">卡壳点 5："函数可以没有返回值吗？"</h3>
 
 <p><strong>可以！</strong>如果函数只是执行操作、不需要返回结果，可以省略 <code>-&gt; 返回类型</code>。注意：这和 C 语言用 <code>void</code> 占位不同，WGSL 是直接不写返回类型。</p>
 
@@ -936,7 +994,207 @@ window.addEventListener("scroll", function() {
 });
 </script>
 
+<script>
+/* ============================================================
+   小型实战：结构体内存布局计算器
+   —— CPU 端按 WGSL「存储缓冲区」对齐规则算出每个字段的
+      offset / size，再把字节区间画成彩色方块；深灰块是填充。
+   ============================================================ */
+(function () {
+  var canvas = document.getElementById('layoutCanvas');
+  var info = document.getElementById('layoutInfo');
+  var select = document.getElementById('layoutPreset');
+  if (!canvas || !info || !select) return;
+
+  // 每种类型的对齐、大小、颜色
+  var TYPES = {
+    u32:     { align: 4,  size: 4,  color: [0.95, 0.62, 0.25, 1.0], label: 'u32' },
+    f32:     { align: 4,  size: 4,  color: [0.98, 0.78, 0.35, 1.0], label: 'f32' },
+    vec2f:   { align: 8,  size: 8,  color: [0.35, 0.82, 0.45, 1.0], label: 'vec2f' },
+    vec3f:   { align: 16, size: 12, color: [0.35, 0.62, 0.98, 1.0], label: 'vec3f' },
+    vec4f:   { align: 16, size: 16, color: [0.72, 0.46, 0.96, 1.0], label: 'vec4f' },
+    mat4x4f: { align: 16, size: 64, color: [0.95, 0.38, 0.48, 1.0], label: 'mat4x4f' }
+  };
+  var PAD_COLOR = [0.22, 0.22, 0.25, 1.0];
+
+  // 预设：字段相同、顺序不同的几组结构体
+  var PRESETS = [
+    ['vec4f', 'vec3f', 'u32'],
+    ['u32', 'vec3f', 'vec4f'],
+    ['vec3f', 'vec4f', 'u32'],
+    ['u32', 'u32', 'u32', 'vec4f'],
+    ['mat4x4f', 'vec4f', 'vec4f'],
+    ['f32', 'vec2f', 'vec4f']
+  ];
+
+  // 三条规则的核心：向上取整到对齐
+  function layout(fields) {
+    var align = 1, end = 0, out = [];
+    for (var i = 0; i < fields.length; i++) {
+      var t = TYPES[fields[i]];
+      var off = Math.ceil(end / t.align) * t.align;
+      out.push({ type: fields[i], off: off, size: t.size, prevEnd: (i === 0 ? 0 : end) });
+      end = off + t.size;
+      if (t.align > align) align = t.align;
+    }
+    var size = Math.ceil(end / align) * align;
+    return { fields: out, align: align, size: size, rawEnd: end };
+  }
+
+  var WGSL = [
+    'struct VSOut {',
+    '  @builtin(position) pos: vec4f,',
+    '  @location(0) color: vec4f,',
+    '}',
+    '@vertex',
+    'fn vs(@location(0) p: vec2f, @location(1) c: vec4f) -> VSOut {',
+    '  var out: VSOut;',
+    '  out.pos = vec4f(p, 0.0, 1.0);',
+    '  out.color = c;',
+    '  return out;',
+    '}',
+    '@fragment',
+    'fn fs(in: VSOut) -> @location(0) vec4f {',
+    '  return in.color;',
+    '}'
+  ].join('\n');
+
+  function fail(msg) {
+    info.textContent = '⚠️ ' + msg;
+    info.className = 'demo-output demo-error';
+  }
+
+  if (!navigator.gpu) {
+    fail('这个浏览器没有 WebGPU。请用 Chrome 113+，或打开 chrome://flags/#enable-unsafe-webgpu 后重启。');
+    return;
+  }
+
+  // 把布局画成顶点数组（位置 + 颜色）
+  function buildVerts(fields) {
+    var total = fields.size;
+    var y0 = -0.5, y1 = 0.5;
+    var verts = [];
+
+    function push(a, b, color) {
+      var x1 = -1.0 + 2.0 * (a / total);
+      var x2 = -1.0 + 2.0 * (b / total);
+      if (x2 - x1 < 0.0005) x2 = x1 + 0.0005; // 极窄的填充也留一条可见细缝
+      verts.push(x1, y0, color[0], color[1], color[2], color[3]);
+      verts.push(x2, y0, color[0], color[1], color[2], color[3]);
+      verts.push(x1, y1, color[0], color[1], color[2], color[3]);
+      verts.push(x1, y1, color[0], color[1], color[2], color[3]);
+      verts.push(x2, y0, color[0], color[1], color[2], color[3]);
+      verts.push(x2, y1, color[0], color[1], color[2], color[3]);
+    }
+
+    // 先铺一条深色底轨，让「总大小」一眼可见
+    push(0, total, [0.09, 0.09, 0.11, 1.0]);
+
+    var prevEnd = 0, padBytes = 0;
+    for (var i = 0; i < fields.fields.length; i++) {
+      var f = fields.fields[i];
+      if (f.off > prevEnd) { push(prevEnd, f.off, PAD_COLOR); padBytes += f.off - prevEnd; }
+      push(f.off, f.off + f.size, TYPES[f.type].color);
+      prevEnd = f.off + f.size;
+    }
+    if (total > prevEnd) { push(prevEnd, total, PAD_COLOR); padBytes += total - prevEnd; }
+
+    return { verts: new Float32Array(verts), count: verts.length / 6, padBytes: padBytes };
+  }
+
+  function describe(fields, padBytes) {
+    var lines = [];
+    var desc = [];
+    for (var i = 0; i < fields.fields.length; i++) {
+      var f = fields.fields[i];
+      desc.push(f.type + '：偏移 ' + f.off + '，占 ' + f.size + ' 字节');
+    }
+    lines.push('字段 → ' + desc.join('　|　'));
+    lines.push('整体对齐 = ' + fields.align + ' 字节，总大小 = ' + fields.size + ' 字节，其中填充（空气）= ' + padBytes + ' 字节');
+    info.textContent = lines.join('\n');
+    info.className = 'demo-output';
+  }
+
+  var device, context, format, pipeline, vbuf, vcount = 0;
+
+  function uploadAndDraw(fields) {
+    var built = buildVerts(fields);
+    if (!vbuf || built.verts.byteLength > vbuf.size) {
+      if (vbuf) vbuf.destroy();
+      vbuf = device.createBuffer({
+        size: Math.max(4096, built.verts.byteLength),
+        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+      });
+    }
+    device.queue.writeBuffer(vbuf, 0, built.verts);
+    vcount = built.count;
+    describe(fields, built.padBytes);
+    render();
+  }
+
+  function render() {
+    var enc = device.createCommandEncoder();
+    var rp = enc.beginRenderPass({
+      colorAttachments: [{
+        view: context.getCurrentTexture().createView(),
+        clearValue: { r: 0.03, g: 0.03, b: 0.05, a: 1.0 },
+        loadOp: 'clear', storeOp: 'store'
+      }]
+    });
+    if (pipeline && vcount > 0) {
+      rp.setPipeline(pipeline);
+      rp.setVertexBuffer(0, vbuf);
+      rp.draw(vcount);
+    }
+    rp.end();
+    device.queue.submit([enc.finish()]);
+  }
+
+  async function init() {
+    var adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) { fail('requestAdapter() 返回了 null —— 这台机器没有可用的 GPU 适配器。'); return; }
+    device = await adapter.requestDevice();
+    context = canvas.getContext('webgpu');
+    if (!context) { fail('这个浏览器没能拿到 webgpu 画布上下文。'); return; }
+    format = navigator.gpu.getPreferredCanvasFormat();
+    context.configure({ device: device, format: format, alphaMode: 'opaque' });
+
+    var module = device.createShaderModule({ code: WGSL });
+    var compInfo = await module.getCompilationInfo();
+    var errs = [];
+    compInfo.messages.forEach(function (m) { if (m.type === 'error') errs.push(m.lineNum + ': ' + m.message); });
+    if (errs.length) { fail('着色器编译失败：' + errs.join(' | ')); return; }
+
+    pipeline = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: {
+        module: module, entryPoint: 'vs',
+        buffers: [{
+          arrayStride: 24,
+          attributes: [
+            { shaderLocation: 0, offset: 0, format: 'float32x2' },
+            { shaderLocation: 1, offset: 8, format: 'float32x4' }
+          ]
+        }]
+      },
+      fragment: { module: module, entryPoint: 'fs', targets: [{ format: format }] },
+      primitive: { topology: 'triangle-list' }
+    });
+
+    function refresh() {
+      uploadAndDraw(layout(PRESETS[parseInt(select.value, 10) || 0]));
+    }
+    select.addEventListener('change', refresh);
+    refresh();
+  }
+
+  init().catch(function (e) { fail('初始化失败：' + (e && e.message ? e.message : e)); });
+})();
+</script>
+
 <script src="js/shader-playground.js"></script>
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>术语表 · Glossary — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<style>
+  /* ===== 术语表专用样式（本页特有，其余复用 common.css / course.css 与骨架里的通用类） ===== */
+  .gl-lead { font-size: 17.5px; color: #a1a1aa; }
+
+  /* 快速跳转锚点 */
+  .gl-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; padding: 0; list-style: none; }
+  .gl-jump a {
+    display: inline-block; padding: 5px 12px; border-radius: 999px;
+    background: #161b22; border: 1px solid #30363d; color: #79c0ff;
+    text-decoration: none; font-size: 13.5px;
+  }
+  .gl-jump a:hover { background: #1c2333; border-color: #388bfd; color: #e6edf3; }
+
+  /* 搜索框（sticky 吸附在顶部，参照错误手册的实现思路） */
+  .gl-search {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px; margin: 24px 0 32px;
+    background: #111113; border: 1px solid #27272a; border-radius: 12px;
+  }
+  .gl-search input {
+    flex: 1; min-width: 0;
+    background: #09090b; border: 1px solid #3f3f46; border-radius: 8px;
+    padding: 10px 14px; color: #e4e4e7; font-size: 15px; font-family: inherit; outline: none;
+  }
+  .gl-search input:focus { border-color: #3b82f6; }
+  .gl-search input::placeholder { color: #52525b; }
+  .gl-search-count { font-size: 13px; color: #71717a; white-space: nowrap; }
+  .gl-search-clear {
+    background: #27272a; border: 1px solid #3f3f46; color: #a1a1aa;
+    border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  .gl-search-clear:hover { color: #fafafa; border-color: #52525b; }
+
+  /* 分组 */
+  .gl-group { margin: 40px 0 8px; }
+  .gl-group > h2 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .gl-count {
+    font-size: 12px; font-weight: 600; color: #71717a;
+    background: #161b22; border: 1px solid #30363d; border-radius: 999px; padding: 2px 10px;
+  }
+
+  /* 单词卡 */
+  .gl-card { padding: 18px 22px; margin: 14px 0; }
+  .gl-card h3 { margin: 0 0 10px; font-size: 1.12em; color: #58a6ff; }
+  .gl-cn { color: #79c0ff; font-weight: 400; font-size: 0.92em; }
+  .gl-line { margin: 6px 0; color: #e6edf3; line-height: 1.75; }
+  .gl-tag {
+    display: inline-block; min-width: 5.2em; margin-right: 8px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-align: center;
+    color: #a1a1aa; background: #161b22; border: 1px solid #30363d;
+    border-radius: 4px; padding: 1px 8px;
+  }
+  .gl-def { color: #e6edf3; }
+  .gl-first a { color: #58a6ff; text-decoration: none; }
+  .gl-first a:hover { text-decoration: underline; }
+  .gl-analogy { color: #c4b5fd; }
+  .gl-hidden { display: none !important; }
+</style>
+
+<h1>📖 术语表 · Glossary</h1>
+
+<p class="gl-lead">这本课程里会反复冒出一堆"听起来很吓人"的词：裁剪空间、绑定组、Early-Z、SVO …… 其实每一个都能用《我的世界》讲明白。这一页把全书出现过的 <b>100 多个术语</b>按主题整理成"一句话定义 + 首次出现章节"，遇到不懂的词，直接 Ctrl+F 或按 <code>/</code> 搜就行。</p>
+
+<div class="nav-box">
+<h2>🧭 快速跳转</h2>
+<ul class="gl-jump">
+  <li><a href="#math">🔢 坐标系与数学</a></li>
+  <li><a href="#shader">🎨 着色器与管线</a></li>
+  <li><a href="#texture">🖼️ 纹理与采样</a></li>
+  <li><a href="#buffer">📦 缓冲区与内存</a></li>
+  <li><a href="#light">💡 光照与着色模型</a></li>
+  <li><a href="#perf">⚡ 性能与剔除</a></li>
+  <li><a href="#compute">🧮 计算着色器与并行</a></li>
+  <li><a href="#wesl">🧩 WESL 与工具链</a></li>
+  <li><a href="#voxel">🧱 体素世界与实战</a></li>
+  <li><a href="#general">🌐 图形学通用</a></li>
+</ul>
+</div>
+
+<div class="gl-search">
+  <input type="search" id="glSearch" placeholder="搜关键词：法线 / Early-Z / 绑定组 / mipmap / 剔除 …（按 / 聚焦，Esc 清空）" autocomplete="off">
+  <span class="gl-search-count" id="glCount"></span>
+  <button type="button" class="gl-search-clear" id="glClear" hidden>清空</button>
+</div>
+
+<section class="gl-group" id="math">
+<h2>🔢 坐标系与数学 <span class="gl-count" data-count></span></h2>
+
+<div class="word-card gl-card" data-search="Canvas 画布 网页 绘图 区域 方格纸">
+  <h3>Canvas <span class="gl-cn">（画布）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>网页上一块用来画图的矩形区域，所有图形都画在它上面。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter01.html">第 1 章 · 认识屏幕画布与坐标</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像《我的世界》里铺开的一张大方格纸，方块就标在格子上。</p>
+</div>
+
+<div class="word-card gl-card" data-search="坐标系 coordinate 方格纸 横竖 定位 二维">
+  <h3>Coordinate System <span class="gl-cn">（坐标系）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用横、竖两个数字确定一个点在哪里的规则。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter01.html">第 1 章 · 认识屏幕画布与坐标</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像地图上的"第几列、第几行"，两个数字就能定位一格。</p>
+</div>
+
+<div class="word-card gl-card" data-search="原点 origin 0,0 中心 起点">
+  <h3>Origin <span class="gl-cn">（原点）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>坐标系的中心 (0,0)，所有位置都从这里量起。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter01.html">第 1 章 · 认识屏幕画布与坐标</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="百分比归一化 归一化坐标 -1 1 NDC 百分比尺 画布">
+  <h3>Normalized Device Coordinates <span class="gl-cn">（百分比归一化坐标 / NDC）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把画布宽高都当成 100%，坐标范围是 -1 到 +1。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter01.html">第 1 章 · 认识屏幕画布与坐标</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>不说"第 300 个像素"，只说"往右 50%、往上 20%"。</p>
+</div>
+
+<div class="word-card gl-card" data-search="像素 pixel 小方块 分辨率 resolution 屏幕">
+  <h3>Pixel <span class="gl-cn">（像素）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>屏幕上一个最小的发光小方块；画布分辨率就是像素的排数。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter01.html">第 1 章 · 认识屏幕画布与坐标</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="帧 frame 每帧 requestAnimationFrame 动画">
+  <h3>Frame <span class="gl-cn">（帧）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>屏幕完整刷新一次画面，就叫一帧。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter01.html">第 1 章 · 认识屏幕画布与坐标</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像翻页动画书的一页，翻得快就动起来了。</p>
+</div>
+
+<div class="word-card gl-card" data-search="帧率 FPS frame rate 每秒 流畅">
+  <h3>FPS <span class="gl-cn">（帧率）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>每秒钟画面重画多少次，越高越流畅。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter01.html">第 1 章 · 认识屏幕画布与坐标</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="向量 vec vec2 vec3 vec4 vector 数字包">
+  <h3>Vector <span class="gl-cn">（向量）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把 2~4 个数字打包成一组，用来表示坐标或颜色。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter03.html">第 3 章 · 变量、向量与常量</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像一个写着 (x, y, z) 的小盒子，一次递三个数给 GPU。</p>
+</div>
+
+<div class="word-card gl-card" data-search="向量分量 swizzle .x .y .z .w .r .g .b .a 分量">
+  <h3>Vector Component <span class="gl-cn">（向量分量）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>从向量的"数字包"里取出某一个单独的数字。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter03.html">第 3 章 · 变量、向量与常量</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="向量加法 加法 偏移 offset">
+  <h3>Vector Addition <span class="gl-cn">（向量加法）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>两个向量对应位置的数字分别相加，得到新向量。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter03.html">第 3 章 · 变量、向量与常量</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>先往右走 3 格、再往上走 2 格，位置就是这么加出来的。</p>
+</div>
+
+<div class="word-card gl-card" data-search="标量乘法 缩放 scale 放大 缩小">
+  <h3>Scalar Multiplication <span class="gl-cn">（标量乘法）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用一个数乘以向量的每个数字，用来放大或缩小。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter03.html">第 3 章 · 变量、向量与常量</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="类型别名 vec3f vec4f mat4x4f alias 简写 f32">
+  <h3>Type Alias <span class="gl-cn">（类型别名）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>vec3&lt;f32&gt; 的简写 vec3f，少打字、更好读。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter03.html">第 3 章 · 变量、向量与常量</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="矩阵 matrix mat4x4 打包盒 变换">
+  <h3>Matrix <span class="gl-cn">（矩阵）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>4×4 的数字表格，能把坐标整体旋转、缩放、平移。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>GPU 内置的"坐标旋转打包盒"，只教输入和输出。</p>
+</div>
+
+<div class="word-card gl-card" data-search="模型矩阵 Model Matrix model 物体 摆放 旋转">
+  <h3>Model Matrix <span class="gl-cn">（模型矩阵）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>描述物体自己怎么摆、转多少、多大的矩阵。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="视图矩阵 View Matrix 摄像机 观察 camera">
+  <h3>View Matrix <span class="gl-cn">（视图矩阵）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>描述摄像机站在哪、朝哪看，把世界搬到镜头前。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="投影矩阵 Projection Matrix 透视 压扁 2D">
+  <h3>Projection Matrix <span class="gl-cn">（投影矩阵）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把三维场景压扁到二维屏幕，并实现近大远小。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="MVP 矩阵 Model View Projection 组合">
+  <h3>MVP Matrix <span class="gl-cn">（MVP 矩阵）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>模型 × 视图 × 投影三矩阵合成一个，一次算完所有变换。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>把"摆方块→架摄像机→拍照"三步合并成一次按钮。</p>
+</div>
+
+<div class="word-card gl-card" data-search="透视投影 perspective 近大远小 投影">
+  <h3>Perspective Projection <span class="gl-cn">（透视投影）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>按"近大远小"规则把三维压成二维的投影方式。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="齐次坐标 homogeneous w 第4个 平移">
+  <h3>Homogeneous Coordinates <span class="gl-cn">（齐次坐标）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>给坐标补上第 4 个数 w，方便矩阵做平移和除法。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="透视除法 perspective divide w NDC 除以">
+  <h3>Perspective Divide <span class="gl-cn">（透视除法）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用坐标第 4 个数 w 去除 x、y、z，得到屏幕坐标。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="列主序 column major 列优先 矩阵 存储 顺序">
+  <h3>Column-major <span class="gl-cn">（列主序）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>矩阵的 16 个数按"一列一列"的顺序存进数组。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="裁剪空间 clip space 投影 区间 坐标">
+  <h3>Clip Space <span class="gl-cn">（裁剪空间）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>投影之后的坐标区间，落在里面的才会被画出来。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a>（投影矩阵产生的空间；该词首次出现在第 14 章的代码注释）</p>
+</div>
+
+<div class="word-card gl-card" data-search="弧度 radian 角度 3.14 6.28">
+  <h3>Radian <span class="gl-cn">（弧度）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>GPU 用的角度单位，转一圈约等于 6.28 而不是 360。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="归一化 normalize 单位向量 长度 1">
+  <h3>Normalize <span class="gl-cn">（归一化）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把向量长度变成 1，只保留方向信息。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter15.html">第 15 章 · 法线与光照</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="点积 dot product 朝向对齐度 亮度 光照强度查询器">
+  <h3>Dot Product <span class="gl-cn">（点积 / 朝向对齐度）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>衡量两个方向有多"齐"，越齐值越大、越亮。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter15.html">第 15 章 · 法线与光照</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像问"探照灯正对着这块方块吗"，越正越亮。</p>
+</div>
+
+<div class="word-card gl-card" data-search="重心坐标 barycentric 三角形 内部 插值">
+  <h3>Barycentric Coordinates <span class="gl-cn">（重心坐标）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用"离三个角各有多近"来描述三角形内部的位置。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter21.html">第 21 章 · 属性与插值</a></p>
+</div>
+</section>
+
+<section class="gl-group" id="shader">
+<h2>🎨 着色器与管线 <span class="gl-count" data-count></span></h2>
+
+<div class="word-card gl-card" data-search="GPU 显卡 图形处理器">
+  <h3>GPU <span class="gl-cn">（图形处理器）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>显卡上的处理器，擅长同时处理成千上万个小任务。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="WebGPU 浏览器 API navigator.gpu">
+  <h3>WebGPU <span class="gl-cn">（网页 GPU 接口）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>浏览器提供给网页的官方 GPU 接口，让你直接指挥显卡。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="WGSL 着色器语言 wig-sill 语言">
+  <h3>WGSL <span class="gl-cn">（WebGPU 着色器语言）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>WebGPU 专用、写给 GPU 的小程序所用的语言。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="着色器 shader 小程序 GPU 程序">
+  <h3>Shader <span class="gl-cn">（着色器）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>运行在 GPU 上的小程序，告诉 GPU 怎么画每个点/像素。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="顶点着色器 vertex shader @vertex 位置">
+  <h3>Vertex Shader <span class="gl-cn">（顶点着色器）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>决定每个顶点画在屏幕哪里的着色器，标签是 @vertex。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像搭脚手架，负责把每个方块摆到正确格子。</p>
+</div>
+
+<div class="word-card gl-card" data-search="片元着色器 fragment shader @fragment 颜色 上色">
+  <h3>Fragment Shader <span class="gl-cn">（片元着色器）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>决定每个像素显示什么颜色的着色器，标签是 @fragment。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像刷油漆，负责给每个格子涂上最终颜色。</p>
+</div>
+
+<div class="word-card gl-card" data-search="计算着色器 compute shader @compute 纯计算">
+  <h3>Compute Shader <span class="gl-cn">（计算着色器）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>只做数据计算、不画图的着色器，标签是 @compute。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter12.html">第 12 章 · 计算着色器</a>（第 4 章已作为概念介绍）</p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像工地上的"施工图计算员"，只算规则，不搬砖。</p>
+</div>
+
+<div class="word-card gl-card" data-search="渲染管线 render pipeline 流水线 管线">
+  <h3>Render Pipeline <span class="gl-cn">（渲染管线）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>GPU 把顶点数据一步步变成像素的那条流水线。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="渲染通道 render pass 开始 结束">
+  <h3>Render Pass <span class="gl-cn">（渲染通道）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>一次完整的"开始画 → 画东西 → 结束画"过程。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="命令编码器 command encoder 记事本 录制">
+  <h3>Command Encoder <span class="gl-cn">（命令编码器）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>往里面塞绘制命令、最后打包一起交给 GPU 的记事本。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="适配器 adapter requestAdapter 显卡">
+  <h3>Adapter <span class="gl-cn">（适配器）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>浏览器挑出来的、当前能用的那块显卡。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="设备 device requestDevice 遥控器">
+  <h3>Device <span class="gl-cn">（设备）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>你和显卡对话的"遥控器"，所有资源都从它创建。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="顶点 vertex 角点 三角形">
+  <h3>Vertex <span class="gl-cn">（顶点）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>模型上的一个角点，用坐标描述它在空间里的位置。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="片元 fragment 像素前身 候选者">
+  <h3>Fragment <span class="gl-cn">（片元）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>像素的"前身"，颜色还没最终敲定的中间状态。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter04.html">第 4 章 · 着色器家族三兄弟</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="光栅化 rasterization 三角形 变像素 拆格">
+  <h3>Rasterization <span class="gl-cn">（光栅化）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>GPU 自动把三角形拆成一格一格像素的过程。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter04.html">第 4 章 · 着色器家族三兄弟</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="图元 primitive 三角形 triangle 基本单元">
+  <h3>Primitive <span class="gl-cn">（图元）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>GPU 绘制的基本单元，最常见的就是三角形。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter05.html">第 5 章 · 从三角形到立方体</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="@location location 属性 编号 attribute 对接">
+  <h3>@location <span class="gl-cn">（属性位置标记）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>给顶点输入/输出数据编号，两端按编号对接起来。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="@builtin builtin 内置 变量 position instance_index">
+  <h3>@builtin <span class="gl-cn">（内置变量标记）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>使用 GPU 内置的变量，比如屏幕位置、实例编号。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="入口点 entryPoint 入口 函数 vertexMain">
+  <h3>Entry Point <span class="gl-cn">（入口点）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>管线从哪个函数开始执行这段着色器。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="顶点属性 vertex attribute 属性 位置 颜色 UV">
+  <h3>Vertex Attribute <span class="gl-cn">（顶点属性）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>每个顶点随身携带的一类数据，比如位置、颜色、UV。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter07.html">第 7 章 · 彩色旋转立方体</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="插值 interpolation 渐变 中间值 自动">
+  <h3>Interpolation <span class="gl-cn">（插值）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>GPU 自动在三角形内部算出平滑过渡的中间值。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter07.html">第 7 章 · 彩色旋转立方体</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像自动调色机，两个角是红和蓝，中间自己调出紫色。</p>
+</div>
+
+<div class="word-card gl-card" data-search="flat 插值 平坦插值 flat interpolation 不渐变">
+  <h3>Flat Interpolation <span class="gl-cn">（平坦插值 / flat）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>不做渐变，整个三角形共用某个顶点的值。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter21.html">第 21 章 · 属性与插值</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="@interpolate interpolate 插值 方式 指定">
+  <h3>@interpolate <span class="gl-cn">（插值方式标记）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>指定两个着色器之间用哪种方式传递并插值数据。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter21.html">第 21 章 · 属性与插值</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="透视校正 perspective correction 纹理 拉歪 远近">
+  <h3>Perspective Correction <span class="gl-cn">（透视校正）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>按远近调整插值，让近处和远处的纹理都不被拉歪。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter21.html">第 21 章 · 属性与插值</a></p>
+</div>
+</section>
+
+<section class="gl-group" id="texture">
+<h2>🖼️ 纹理与采样 <span class="gl-count" data-count></span></h2>
+
+<div class="word-card gl-card" data-search="纹理 texture 图片 贴图 穿衣">
+  <h3>Texture <span class="gl-cn">（纹理）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>贴到物体表面的图片，像给方块穿上一件衣服。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter09.html">第 9 章 · 纹理采样</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="UV 坐标 uv 贴图 百分比 U V">
+  <h3>UV Coordinates <span class="gl-cn">（UV 坐标）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>贴图上的百分比位置，U 管左右、V 管上下。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter09.html">第 9 章 · 纹理采样</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="纹理采样 texture sampling 取色 采样">
+  <h3>Texture Sampling <span class="gl-cn">（纹理采样）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>按 UV 坐标从图片里取出对应颜色的过程。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter09.html">第 9 章 · 纹理采样</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="采样器 sampler 纹理采样器 怎么取色">
+  <h3>Sampler <span class="gl-cn">（采样器 / 纹理采样器）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>控制"怎么取纹理颜色"的工具，管放大缩小怎么算。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter09.html">第 9 章 · 纹理采样</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="texture_2d 2D 纹理 类型 声明">
+  <h3>texture_2d <span class="gl-cn">（二维纹理类型）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>WGSL 里表示"一张 2D 图片"的类型。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter09.html">第 9 章 · 纹理采样</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="textureSample 取颜色 函数 采样函数">
+  <h3>textureSample() <span class="gl-cn">（纹理采样函数）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>按 UV 从纹理里取出颜色的内置函数。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter09.html">第 9 章 · 纹理采样</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="nearest 最近邻 像素风 过滤">
+  <h3>nearest <span class="gl-cn">（最近邻过滤）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>取离得最近的那个像素，放大后有像素颗粒感。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter09.html">第 9 章 · 纹理采样</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像《我的世界》的像素风，放大也不糊、格子分明。</p>
+</div>
+
+<div class="word-card gl-card" data-search="linear 线性过滤 平滑 模糊">
+  <h3>linear <span class="gl-cn">（线性过滤）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>取周围几个像素混合，放大后平滑不刺眼。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter09.html">第 9 章 · 纹理采样</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="过滤模式 filter mode 过滤 放大 缩小">
+  <h3>Filter Mode <span class="gl-cn">（过滤模式）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>放大或缩小时，用哪种规则去计算颜色。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter09.html">第 9 章 · 纹理采样</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="寻址模式 address mode repeat clamp mirror 超出">
+  <h3>Address Mode <span class="gl-cn">（寻址模式）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>UV 超出 0~1 时怎么办：重复、钳制还是镜像。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter09.html">第 9 章 · 纹理采样</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="Mipmap 多级渐远纹理 缩小 远处 金字塔">
+  <h3>Mipmap <span class="gl-cn">（多级渐远纹理）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>同一张纹理预先缩小出的多级版本，远处改用小图。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter09.html">第 9 章 · 纹理采样</a>（拓展阅读；深入讲解见第 22、29 章）</p>
+</div>
+
+<div class="word-card gl-card" data-search="各向异性过滤 anisotropic filtering 斜视 地面 清晰">
+  <h3>Anisotropic Filtering <span class="gl-cn">（各向异性过滤）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>对斜着看的表面做的纹理采样优化，让地面更清晰。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter29.html">第 29 章 · 纹理压缩与内存优化</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="纹理图集 texture atlas 图集 拼图 合并">
+  <h3>Texture Atlas <span class="gl-cn">（纹理图集）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>多张小图拼成一张大图，用 UV 偏移选不同区域。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter09.html">第 9 章 · 纹理采样</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="UV 偏移 uv offset 跳 区域 图集">
+  <h3>UV Offset <span class="gl-cn">（UV 偏移）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>在 UV 上加一个小数，让采样位置跳到图集的另一块。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter10.html">第 10 章 · 纹理图集</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="材质 ID material id 编号 选图">
+  <h3>Material ID <span class="gl-cn">（材质 ID）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>一个编号，告诉着色器这个面用图集里的哪张图。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter10.html">第 10 章 · 纹理图集</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="纹理数组 texture array 层 layer 堆叠">
+  <h3>Texture Array <span class="gl-cn">（纹理数组）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>GPU 原生支持的"多层纹理叠成一摞"，比图集更高效。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter10.html">第 10 章 · 纹理图集</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="纹理过滤 texture filtering 采样 计算">
+  <h3>Texture Filtering <span class="gl-cn">（纹理过滤）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>决定采样时颜色究竟怎么算出来的规则。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter22.html">第 22 章 · 采样与混合</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="颜色混合 blending 透明 叠加 混合">
+  <h3>Blending <span class="gl-cn">（颜色混合）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把新画的颜色和屏幕上已有的颜色混在一起。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter22.html">第 22 章 · 采样与混合</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="Alpha 通道 alpha 透明度 透明">
+  <h3>Alpha Channel <span class="gl-cn">（Alpha 通道）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>颜色的第 4 个数，表示这个颜色透不透明。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter22.html">第 22 章 · 采样与混合</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="多渲染目标 MRT multiple render target G-Buffer">
+  <h3>MRT <span class="gl-cn">（多渲染目标）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>一次绘制同时把结果写进好几张纹理。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter22.html">第 22 章 · 采样与混合</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="纹理压缩 texture compression BC ASTC 省显存 显存">
+  <h3>Texture Compression <span class="gl-cn">（纹理压缩 / BC · ASTC）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用 GPU 能直接读的压缩格式存纹理，大幅省显存。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter29.html">第 29 章 · 纹理压缩与内存优化</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="纹理流式加载 texture streaming 动态加载 按需">
+  <h3>Texture Streaming <span class="gl-cn">（纹理流式加载）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>按需要一级一级加载 Mipmap，不一次全塞进显存。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter29.html">第 29 章 · 纹理压缩与内存优化</a></p>
+</div>
+</section>
+
+<section class="gl-group" id="buffer">
+<h2>📦 缓冲区与内存 <span class="gl-count" data-count></span></h2>
+
+<div class="word-card gl-card" data-search="缓冲区 buffer GPU 内存 数据块">
+  <h3>Buffer <span class="gl-cn">（缓冲区）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>GPU 内存里的一块数据存储区域。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像《我的世界》里的储物箱，专门放某一类东西。</p>
+</div>
+
+<div class="word-card gl-card" data-search="顶点缓冲区 vertex buffer 坐标 存放">
+  <h3>Vertex Buffer <span class="gl-cn">（顶点缓冲区）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>存放所有顶点坐标的那块 GPU 内存。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像一本"所有方块坐标"的巨型乐高说明书。</p>
+</div>
+
+<div class="word-card gl-card" data-search="索引缓冲区 index buffer 连接 复用 编号">
+  <h3>Index Buffer <span class="gl-cn">（索引缓冲区）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>告诉 GPU"用哪几个顶点连成三角形"的编号表。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter05.html">第 5 章 · 从三角形到立方体</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像乐高里的通用连接件，让相邻两块共用同一个点。</p>
+</div>
+
+<div class="word-card gl-card" data-search="Uniform 缓冲区 uniform buffer 公告板 共享 只读">
+  <h3>Uniform Buffer <span class="gl-cn">（Uniform 缓冲区）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>CPU 传给所有顶点/像素的同一份只读数据。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像工地门口的公告板，所有人看的是同一张纸。</p>
+</div>
+
+<div class="word-card gl-card" data-search="绑定组 bind group @group binding 打包 槽位">
+  <h3>Bind Group <span class="gl-cn">（绑定组）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把要用的缓冲区打包交给着色器的一组槽位。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="管线布局 pipeline layout Bind Group Layout 绑定布局">
+  <h3>Pipeline Layout <span class="gl-cn">（管线布局 / 绑定布局）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>声明这条管线会用哪些绑定组、各自长什么样。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a>（系统讲解见第 24 章「缓冲区类型详解」）</p>
+</div>
+
+<div class="word-card gl-card" data-search="Storage 缓冲区 storage buffer 可读写 大容量">
+  <h3>Storage Buffer <span class="gl-cn">（Storage 缓冲区）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>容量大、可读可写的 GPU 内存，计算结果写在这。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter12.html">第 12 章 · 计算着色器</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像工地的共享仓库，谁都能搬进搬出。</p>
+</div>
+
+<div class="word-card gl-card" data-search="存储类 地址空间 address space var uniform storage workgroup private">
+  <h3>Address Space <span class="gl-cn">（存储类 / 地址空间）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>变量存在哪里：uniform、storage、workgroup、private 等。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter20.html">第 20 章 · WGSL 类型系统进阶</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="动态偏移 dynamic offset 运行时 起点">
+  <h3>Dynamic Offset <span class="gl-cn">（动态偏移）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>运行时临时改变绑定缓冲区读取的起点位置。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter24.html">第 24 章 · 缓冲区类型详解</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="数据对齐 alignment 16 字节 倍数 填充">
+  <h3>Alignment <span class="gl-cn">（数据对齐）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>GPU 要求的字节数通常必须是 4 或 16 的倍数。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter14.html">第 14 章 · 实例化渲染</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="Stride 步幅 arrayStride 跨距 字节">
+  <h3>Stride <span class="gl-cn">（步幅 / 跨距）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>每读多少字节就跳到下一个顶点或下一个实例。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter14.html">第 14 章 · 实例化渲染</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="实例化缓冲区 instance buffer 每个实例 差异">
+  <h3>Instance Buffer <span class="gl-cn">（实例化缓冲区）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>专门存每个实例位置、颜色等差异数据的 GPU 缓冲区。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter14.html">第 14 章 · 实例化渲染</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="实例化渲染 instancing drawIndexed 一次画很多">
+  <h3>Instancing <span class="gl-cn">（实例化渲染）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用一次绘制命令画出很多个相同物体。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter14.html">第 14 章 · 实例化渲染</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像用复制粘贴一次种下 100 棵一样的草方块。</p>
+</div>
+
+<div class="word-card gl-card" data-search="实例 instance instance_index 复制品">
+  <h3>Instance <span class="gl-cn">（实例）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>同一个模型的"复制品"，只是摆的位置不同。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter14.html">第 14 章 · 实例化渲染</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="合并缓冲区 merged buffer 合并上传 一次提交">
+  <h3>Merged Buffer <span class="gl-cn">（合并缓冲区）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把很多小缓冲区的数据合成一大块再上传给 GPU。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter13.html">第 13 章 · 批量渲染</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="双缓冲 double buffering ping-pong 乒乓 交替读写">
+  <h3>Double Buffering <span class="gl-cn">（双缓冲 / ping-pong）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>两块内存交替读写，避免"边改边读"的冲突。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter18.html">第 18 章 · 康威生命游戏</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像两张草稿纸：一张照着看，另一张写下一版。</p>
+</div>
+
+<div class="word-card gl-card" data-search="稀疏存储 sparse storage 只存非空 跳空气">
+  <h3>Sparse Storage <span class="gl-cn">（稀疏存储）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>只记下"有东西"的位置，跳过空气节省内存。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter11.html">第 11 章 · 体素世界的数据地基</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="VRAM 显存 显存 GPU 内存">
+  <h3>VRAM <span class="gl-cn">（显存）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>显卡专用的高速内存，纹理和缓冲区都放这里。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter29.html">第 29 章 · 纹理压缩与内存优化</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="内存预算 memory budget 预算 上限">
+  <h3>Memory Budget <span class="gl-cn">（内存预算）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>给每类资源设定显存上限，别把显存用爆。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter29.html">第 29 章 · 纹理压缩与内存优化</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="显存带宽 bandwidth 搬运 每秒 GB/s">
+  <h3>Memory Bandwidth <span class="gl-cn">（显存带宽）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>每秒能在显存里搬多少数据，常是性能瓶颈。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter12.html">第 12 章 · 计算着色器</a></p>
+</div>
+</section>
+
+<section class="gl-group" id="light">
+<h2>💡 光照与着色模型 <span class="gl-count" data-count></span></h2>
+
+<div class="word-card gl-card" data-search="法线 normal 朝向 箭头 垂直">
+  <h3>Normal <span class="gl-cn">（法线）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>垂直于表面、指向表面朝向的那个箭头。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter15.html">第 15 章 · 法线与光照</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像方块六个面各贴的一个"我是朝哪边"的指示牌。</p>
+</div>
+
+<div class="word-card gl-card" data-search="漫反射 diffuse 兰伯特 Lambert 散射 亮度">
+  <h3>Diffuse <span class="gl-cn">（漫反射 / 兰伯特光照）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>光照在粗糙表面散开，朝向越对齐就越亮。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter15.html">第 15 章 · 法线与光照</a>（课程里叫「漫反射」）</p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像正午的太阳，方块朝上的面最亮、侧面偏暗。</p>
+</div>
+
+<div class="word-card gl-card" data-search="光线方向 light direction 光源 vec3 归一化">
+  <h3>Light Direction <span class="gl-cn">（光线方向）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>光射来的方向，通常归一化成一个单位向量。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter15.html">第 15 章 · 法线与光照</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="法线编码 压缩 整数 0-5 6个方向">
+  <h3>Normal Encoding <span class="gl-cn">（法线编码）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把 6 个方向的法线压成整数存，省顶点内存。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter15.html">第 15 章 · 法线与光照</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="环境光 ambient 兜底 背光 不发黑">
+  <h3>Ambient Light <span class="gl-cn">（环境光）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>不分方向的兜底亮度，让背光面不至于全黑。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter15.html">第 15 章 · 法线与光照</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="镜面反射 specular 高光 反光">
+  <h3>Specular <span class="gl-cn">（镜面反射）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>光滑表面反射出的那一小片高光斑。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="Blinn-Phong 光照模型 高光 半程向量">
+  <h3>Blinn-Phong <span class="gl-cn">（一种经典光照模型）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把漫反射和高光加起来算亮度的经典光照模型。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="菲涅尔 Fresnel 边缘 反射 斜看">
+  <h3>Fresnel <span class="gl-cn">（菲涅尔现象）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>越是斜着看，表面反射越强的物理现象。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="PBR 物理基础渲染 真实 材质">
+  <h3>PBR <span class="gl-cn">（物理基础渲染）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>按真实物理规则计算光照的现代渲染方法。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="环境光遮蔽 AO SSAO 角落 缝隙 变暗">
+  <h3>Ambient Occlusion <span class="gl-cn">（环境光遮蔽 / AO · SSAO）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>角落和缝隙被挡住光，于是显得更暗的细节。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="阴影映射 shadow mapping 影子 光源 深度图">
+  <h3>Shadow Mapping <span class="gl-cn">（阴影映射）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>先从光源视角拍一张深度图，用它来算影子。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="全局光照 GI global illumination 反弹 间接光">
+  <h3>Global Illumination <span class="gl-cn">（全局光照 / GI）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>模拟光线在场景里多次反弹的效果，更接近真实。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="切线空间 TBN tangent bitangent 局部坐标">
+  <h3>Tangent Space <span class="gl-cn">（切线空间 / TBN）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>贴着表面建立的一套局部坐标轴，用来放法线贴图。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="法线贴图 normal mapping 凹凸 细节 贴图">
+  <h3>Normal Mapping <span class="gl-cn">（法线贴图）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用图片存法线方向，让平面看起来有凹凸细节。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="视差贴图 parallax mapping 高低 起伏">
+  <h3>Parallax Mapping <span class="gl-cn">（视差贴图）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>让平面贴图看起来有高低起伏，而不只是变色。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="立方体贴图 cube map 环境映射 environment 天空盒">
+  <h3>Cube Map <span class="gl-cn">（立方体贴图 / 环境映射）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用 6 张图围成一周，让物体反射周围的景色。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="HDR 高动态范围 亮度 过曝">
+  <h3>HDR <span class="gl-cn">（高动态范围）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用超过 1.0 的亮度保存画面，留住更真实的光感。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="色调映射 tone mapping 压回 屏幕范围">
+  <h3>Tone Mapping <span class="gl-cn">（色调映射）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把 HDR 的超亮画面压回屏幕能显示的正常范围。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="后处理 post-processing 全屏 特效">
+  <h3>Post-processing <span class="gl-cn">（后处理）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>画面画完以后，再对整屏做一遍特效加工。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="抗锯齿 MSAA 锯齿 边缘 多重采样">
+  <h3>MSAA <span class="gl-cn">（抗锯齿 / 多重采样）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>每个像素多采样几次，让物体边缘不再发毛。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="延迟渲染 deferred rendering G-Buffer 先几何后光照">
+  <h3>Deferred Rendering <span class="gl-cn">（延迟渲染）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>先把几何信息写进 G-Buffer，再统一算光照。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="屏幕空间反射 SSR screen space reflection">
+  <h3>SSR <span class="gl-cn">（屏幕空间反射）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用屏幕上已经画好的画面，反推出物体的反射。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="骨骼动画 skeletal animation 骨架 蒙皮">
+  <h3>Skeletal Animation <span class="gl-cn">（骨骼动画）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用一副骨架带动模型变形，做出流畅的动作。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="曲面细分 tessellation 切细 细分">
+  <h3>Tessellation <span class="gl-cn">（曲面细分）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把粗糙的模型在 GPU 上自动切成更细的网格。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="GPU 粒子 粒子系统 particle system 火花 烟雾">
+  <h3>Particle System <span class="gl-cn">（粒子系统 / GPU 粒子）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用大量小点模拟火花、烟雾、水花等效果。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter30.html">第 30 章 · 图形学进阶全景</a></p>
+</div>
+</section>
+
+<section class="gl-group" id="perf">
+<h2>⚡ 性能与剔除 <span class="gl-count" data-count></span></h2>
+
+<div class="word-card gl-card" data-search="深度 depth 0 1 远近">
+  <h3>Depth <span class="gl-cn">（深度）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>物体离摄像机有多远：0 最近、1 最远。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter16.html">第 16 章 · Early-Z</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="深度缓冲区 depth buffer Z-buffer 备忘表">
+  <h3>Depth Buffer <span class="gl-cn">（深度缓冲区）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>和屏幕一样大的表，记录每个像素当前的最近深度。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter16.html">第 16 章 · Early-Z</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像一张"这一格目前最近放的是谁"的登记表。</p>
+</div>
+
+<div class="word-card gl-card" data-search="深度测试 depth test 谁在前面 遮挡">
+  <h3>Depth Test <span class="gl-cn">（深度测试）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>比较谁在前面，前面的留下、后面的丢掉。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter16.html">第 16 章 · Early-Z</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像解决"远处的树挡住近处的草地"谁该露出来。</p>
+</div>
+
+<div class="word-card gl-card" data-search="Early-Z 提前深度测试 像素级 丢弃片元">
+  <h3>Early-Z <span class="gl-cn">（提前深度测试）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>在片元着色器之前先做深度测试，被挡的直接不画。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter16.html">第 16 章 · Early-Z</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像细心的监工，工人干活前先检查这活用不用干。</p>
+</div>
+
+<div class="word-card gl-card" data-search="深度写入 depthWriteEnabled 写深度 记录">
+  <h3>Depth Write <span class="gl-cn">（深度写入）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>要不要把新的深度值写进深度缓冲区。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter16.html">第 16 章 · Early-Z</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="discard 丢弃 片元 手动">
+  <h3>discard <span class="gl-cn">（丢弃片元）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>着色器里手动丢掉这个片元，可能让 Early-Z 失效。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter16.html">第 16 章 · Early-Z</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="Hi-Z 层级深度测试 hierarchical Z 几何体级 金字塔">
+  <h3>Hi-Z <span class="gl-cn">（层级深度测试）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用层层缩小的深度金字塔，成批剔除被挡的物体。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter17.html">第 17 章 · Hi-Z</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像项目经理，先粗判整组活要不要干，再派人。</p>
+</div>
+
+<div class="word-card gl-card" data-search="深度金字塔 depth pyramid mipmap链 最远深度">
+  <h3>Depth Pyramid <span class="gl-cn">（深度金字塔）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>深度图逐级减半的版本，每级记该区域最远深度。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter17.html">第 17 章 · Hi-Z</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="遮挡剔除 occlusion culling 完全挡住 跳过">
+  <h3>Occlusion Culling <span class="gl-cn">（遮挡剔除）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>跳过被别的物体完全挡住的几何体，不画它们。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter17.html">第 17 章 · Hi-Z</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="视锥体 view frustum 四棱锥 视野范围">
+  <h3>View Frustum <span class="gl-cn">（视锥体）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>摄像机能看到的那块四棱锥形空间。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter27.html">第 27 章 · 视锥体剔除</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像手电筒照出去的一束光，光锥外的都看不见。</p>
+</div>
+
+<div class="word-card gl-card" data-search="近裁剪面 远裁剪面 near far clip plane 边界">
+  <h3>Clip Planes <span class="gl-cn">（近裁剪面 / 远裁剪面）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>视野的最近和最远边界，太近太远的东西都不画。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter27.html">第 27 章 · 视锥体剔除</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="AABB 轴对齐包围盒 bounding box 长方体">
+  <h3>AABB <span class="gl-cn">（轴对齐包围盒）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>边与坐标轴平行的长方体，用来把物体包起来。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter27.html">第 27 章 · 视锥体剔除</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像给一堆方块套一个方方正正的快递箱。</p>
+</div>
+
+<div class="word-card gl-card" data-search="视锥体剔除 frustum culling 看不见就不画">
+  <h3>Frustum Culling <span class="gl-cn">（视锥体剔除）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>画之前先判断物体在不在视野里，不在就直接跳过。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter27.html">第 27 章 · 视锥体剔除</a>（第 17 章已作为预告提到）</p>
+</div>
+
+<div class="word-card gl-card" data-search="背面剔除 back-face culling cullMode 背面 剔除">
+  <h3>Back-face Culling <span class="gl-cn">（背面剔除）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>背对摄像机的三角形不画，省掉大约一半工作。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter07.html">第 7 章 · 彩色旋转立方体</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="LOD 细节层次 level of detail 远处 粗模型">
+  <h3>LOD <span class="gl-cn">（细节层次）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>远处的物体换成更粗糙的模型，用距离换性能。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter26.html">第 26 章 · LOD 技术</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像《我的世界》里的远处地形，不用天天方块都画全。</p>
+</div>
+
+<div class="word-card gl-card" data-search="LOD0 最高精度 最精细">
+  <h3>LOD0 <span class="gl-cn">（最高精度档）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>最精细的那一档模型，离得最近时使用。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter26.html">第 26 章 · LOD 技术</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="Pop-in 跳变 LOD 突变 闪烁">
+  <h3>Pop-in <span class="gl-cn">（跳变）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>切换 LOD 时模型突然变形，看起来非常扎眼。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter26.html">第 26 章 · LOD 技术</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="迟滞 hysteresis 缓冲 来回切换 阈值">
+  <h3>Hysteresis <span class="gl-cn">（迟滞）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>在切换阈值旁加一点缓冲，避免来回疯狂切换。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter26.html">第 26 章 · LOD 技术</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="Dithering 抖动过渡 棋盘格 混合 LOD">
+  <h3>Dithering <span class="gl-cn">（抖动过渡）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用棋盘格把两档 LOD 逐步混合，过渡更顺滑。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter26.html">第 26 章 · LOD 技术</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="屏幕空间误差 screen space error 占多少像素">
+  <h3>Screen Space Error <span class="gl-cn">（屏幕空间误差）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>看物体在屏幕上占多少像素，而不是看真实距离。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter26.html">第 26 章 · LOD 技术</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="绘制调用 draw call 画 命令">
+  <h3>Draw Call <span class="gl-cn">（绘制调用）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>CPU 向 GPU 下达的一次"画！"命令。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter10.html">第 10 章 · 纹理图集</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像红绿灯，次数越多，路口的等待就越久。</p>
+</div>
+
+<div class="word-card gl-card" data-search="填充率 fill rate 像素 涂满 开销">
+  <h3>Fill Rate <span class="gl-cn">（填充率）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>每秒能涂满多少像素，像素太多、片元太贵就卡。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter25.html">第 25 章 · 着色器调试与性能分析</a>（课程未直接使用该词，指片元着色开销相关问题）</p>
+</div>
+
+<div class="word-card gl-card" data-search="GPU 时间 GPU time 着色器 耗时">
+  <h3>GPU Time <span class="gl-cn">（GPU 时间）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>着色器在 GPU 上跑掉的时间，是性能分析的重点。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter25.html">第 25 章 · 着色器调试与性能分析</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="间接绘制 Indirect Draw drawIndirect 参数 缓冲区">
+  <h3>Indirect Draw <span class="gl-cn">（间接绘制）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>绘制参数放在缓冲区里，由 GPU 自己去读取使用。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter28.html">第 28 章 · GPU 端剔除</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="GPU 剔除 GPU culling 计算着色器剔除 可见性">
+  <h3>GPU Culling <span class="gl-cn">（GPU 端剔除）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>在计算着色器里判断哪些物体可见，省掉 CPU 来回跑。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter28.html">第 28 章 · GPU 端剔除</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="原子计数器 Atomic Counter atomicAdd 排队领号">
+  <h3>Atomic Counter <span class="gl-cn">（原子计数器）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>GPU 上很多线程能安全地一起加 1 的计数器。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter28.html">第 28 章 · GPU 端剔除</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像排队领号机，谁进来都只会拿到一个不重复的号。</p>
+</div>
+
+<div class="word-card gl-card" data-search="Nanite 虚拟几何体 逐三角形 虚幻引擎">
+  <h3>Nanite <span class="gl-cn">（虚拟几何体）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>虚幻引擎 5 的技术，能做到逐个三角形剔除与简化。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter28.html">第 28 章 · GPU 端剔除</a></p>
+</div>
+</section>
+
+<section class="gl-group" id="compute">
+<h2>🧮 计算着色器与并行 <span class="gl-count" data-count></span></h2>
+
+<div class="word-card gl-card" data-search="工作组 workgroup 线程组 小组 并行">
+  <h3>Workgroup <span class="gl-cn">（工作组）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>GPU 把线程分成的小组，组内线程可以共享数据、同步。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter12.html">第 12 章 · 计算着色器</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像工地上的施工小队，一队人一起干一小块区域。</p>
+</div>
+
+<div class="word-card gl-card" data-search="@workgroup_size workgroup size 线程数 声明">
+  <h3>@workgroup_size <span class="gl-cn">（工作组大小）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>声明每个工作组在三个方向各有多少个线程。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter12.html">第 12 章 · 计算着色器</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="GlobalInvocationID global_invocation_id 全局线程 编号 唯一">
+  <h3>GlobalInvocationID <span class="gl-cn">（全局线程编号）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>每个线程在整个调度空间里的唯一三维编号。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter12.html">第 12 章 · 计算着色器</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="dispatch dispatchWorkgroups 启动 工作组 数量">
+  <h3>Dispatch <span class="gl-cn">（调度 / dispatchWorkgroups）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>CPU 告诉 GPU 要启动多少个工作组去执行计算。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter12.html">第 12 章 · 计算着色器</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="工作组分块 workgroup tiling 相邻数据 分块">
+  <h3>Workgroup Tiling <span class="gl-cn">（工作组分块）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>让组内线程处理相邻数据，读取更连续、更省时间。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter12.html">第 12 章 · 计算着色器</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="GPGPU 通用计算 GPU 计算 非图形">
+  <h3>GPGPU <span class="gl-cn">（GPU 通用计算）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把显卡当成通用计算器，用着色器算非图形的任务。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter12.html">第 12 章 · 计算着色器</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="数据竞争 data race 边读边写 冲突">
+  <h3>Data Race <span class="gl-cn">（数据竞争）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>有人还在读、有人已经在写，双方结果都会乱掉。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter18.html">第 18 章 · 康威生命游戏</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="工作组共享内存 shared memory var&lt;workgroup&gt; 快速通道">
+  <h3>Shared Memory <span class="gl-cn">（工作组共享内存）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>同一个工作组内大家都能用的超快内存。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter18.html">第 18 章 · 康威生命游戏</a>（系统讲解见第 23 章）</p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像施工队的一小块共享黑板，比回仓库取料快得多。</p>
+</div>
+
+<div class="word-card gl-card" data-search="同步屏障 workgroupBarrier barrier 集合 等待">
+  <h3>Barrier <span class="gl-cn">（同步屏障 / workgroupBarrier）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>让组内所有线程都到齐了，才允许继续往下执行。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter18.html">第 18 章 · 康威生命游戏</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像集合哨，队员没到齐就不发下一段任务。</p>
+</div>
+
+<div class="word-card gl-card" data-search="原子操作 atomic atomicAdd 安全 独木桥">
+  <h3>Atomic Operation <span class="gl-cn">（原子操作）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>不会互相踩踏、能安全并发进行的读写操作。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter23.html">第 23 章 · 工作组与共享内存</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="工作组投票 vote 表决 集体决策">
+  <h3>Vote <span class="gl-cn">（工作组投票）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>组内线程一起表决某个条件到底成不成立。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter23.html">第 23 章 · 工作组与共享内存</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="子组 subgroup 更小 硬件级 线程组">
+  <h3>Subgroup <span class="gl-cn">（子组）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>比工作组更小、由硬件直接管理的线程组。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter23.html">第 23 章 · 工作组与共享内存</a></p>
+</div>
+</section>
+
+<section class="gl-group" id="wesl">
+<h2>🧩 WESL 与工具链 <span class="gl-count" data-count></span></h2>
+
+<div class="word-card gl-card" data-search="WESL 超集 社区标准 模块 imports">
+  <h3>WESL <span class="gl-cn">（WGSL 的超集）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>WGSL 的社区标准超集，多了模块、条件翻译等能力。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter08.html">第 8 章 · WESL 登场</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="超集 superset 包含 原版 额外">
+  <h3>Superset <span class="gl-cn">（超集）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>包含原语言全部功能、再额外加上新功能的语言。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter08.html">第 8 章 · WESL 登场</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="模块 module 独立文件 名字">
+  <h3>Module <span class="gl-cn">（模块）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>一个独立的着色器文件，有自己的名字。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter08.html">第 8 章 · WESL 登场</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="模块路径 module path :: package:: colors">
+  <h3>Module Path <span class="gl-cn">（模块路径）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>模块的名字，用 :: 分层，比如 package::colors。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter08.html">第 8 章 · WESL 登场</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="根模块 root module package:: 顶层 入口点">
+  <h3>Root Module <span class="gl-cn">（根模块）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>你项目的最顶层模块，入口点必须写在这里。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter08.html">第 8 章 · WESL 登场</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="import 导入 引用 语法">
+  <h3>import <span class="gl-cn">（模块导入）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把另一个模块里的东西"引用"过来用。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter08.html">第 8 章 · WESL 登场</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="条件翻译 @if ifdef 开关 编译期 删除">
+  <h3>@if <span class="gl-cn">（条件翻译）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>按开关决定某段代码进不进最终结果，是链接期删除。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter08.html">第 8 章 · WESL 登场</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="特性开关 feature flag 开关 集合 linker">
+  <h3>Feature Flag <span class="gl-cn">（特性开关）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>传给 linker 的一组"开/关"，决定 @if 的结果。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter08.html">第 8 章 · WESL 登场</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="包 package npm cargo 发布 库">
+  <h3>Package <span class="gl-cn">（包）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>打包好、可以发布分享给别人用的着色器库。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter08.html">第 8 章 · WESL 登场</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="名字改写 name mangling mangling 加前缀 撞名">
+  <h3>Name Mangling <span class="gl-cn">（名字改写）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>链接时给外来名字加上模块前缀，避免撞名。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter08.html">第 8 章 · WESL 登场</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像给同名的两个人分别叫"一班小明""二班小明"。</p>
+</div>
+
+<div class="word-card gl-card" data-search="linker 迷你链接器 链接 拼成 WGSL 20KB">
+  <h3>Linker <span class="gl-cn">（迷你链接器）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把多个 WESL 模块拼成一份能交给浏览器的 WGSL。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter08.html">第 8 章 · WESL 登场</a></p>
+</div>
+</section>
+
+<section class="gl-group" id="voxel">
+<h2>🧱 体素世界与实战 <span class="gl-count" data-count></span></h2>
+
+<div class="word-card gl-card" data-search="体素 voxel 方块 格子">
+  <h3>Voxel <span class="gl-cn">（体素）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>三维世界里的一格方块，相当于体素世界里的"像素"。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter11.html">第 11 章 · 体素世界的数据地基</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="区块 chunk 16 16 16 小切块 存储单位">
+  <h3>Chunk <span class="gl-cn">（区块）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>世界的一个小切块，通常 16×16×16，是存储与渲染单位。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter11.html">第 11 章 · 体素世界的数据地基</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="一维索引 门牌号 index x+z*16+y*256 拍扁">
+  <h3>1D Index <span class="gl-cn">（一维索引 / 门牌号）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把三维坐标压成一个数字，方便在数组里找到那一格。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter11.html">第 11 章 · 体素世界的数据地基</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="结构体 struct 数据模板 字段">
+  <h3>Struct <span class="gl-cn">（结构体）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>自定义的数据模板，说明这份数据由哪些字段组成。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter11.html">第 11 章 · 体素世界的数据地基</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="方块类型 BlockType 0 空气 1 草 2 土">
+  <h3>BlockType <span class="gl-cn">（方块类型）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用整数表示不同方块：0 空气、1 草、2 土、3 石。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter11.html">第 11 章 · 体素世界的数据地基</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="HashMap 哈希映射 键值 快速查找">
+  <h3>HashMap <span class="gl-cn">（哈希映射）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用"键 → 值"的方式快速查找数据的一种结构。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter11.html">第 11 章 · 体素世界的数据地基</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="世界坐标 world coordinate 统一坐标系">
+  <h3>World Coordinate <span class="gl-cn">（世界坐标）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>整个游戏世界统一共用的那一套坐标系。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter13.html">第 13 章 · 批量渲染</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="区块偏移 chunk offset 位移 原点">
+  <h3>Chunk Offset <span class="gl-cn">（区块偏移）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>每个区块相对于世界原点 (0,0,0) 的位移量。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter13.html">第 13 章 · 批量渲染</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="康威生命游戏 Conway Game of Life 细胞 生 死">
+  <h3>Conway's Game of Life <span class="gl-cn">（康威生命游戏）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>零玩家的格子游戏，细胞按邻居数量自动生或死。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter18.html">第 18 章 · 康威生命游戏</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="细胞自动机 cellular automaton 格子 规则 更新">
+  <h3>Cellular Automaton <span class="gl-cn">（细胞自动机）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>由一圈格子和一套规则组成、能自动演化的系统。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter18.html">第 18 章 · 康威生命游戏</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="门格海绵 Menger sponge 递归 挖空 海绵">
+  <h3>Menger Sponge <span class="gl-cn">（门格海绵）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>一种不断挖空自己小块的递归立方体，越挖越像海绵。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter19.html">第 19 章 · 门格海绵</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="递归 recursion 自己调用自己 层层">
+  <h3>Recursion <span class="gl-cn">（递归）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>一个过程调用它自己，一层一层往下切分处理。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter19.html">第 19 章 · 门格海绵</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="稀疏体素八叉树 SVO sparse voxel octree 树 空间 细分">
+  <h3>SVO <span class="gl-cn">（稀疏体素八叉树）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用一棵树把空间层层细分，只保留有东西的部分。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter19-pro.html">第 19-pro 章 · 稀疏体素八叉树实战</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="八叉树 octree 分8块 树 递归">
+  <h3>Octree <span class="gl-cn">（八叉树）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>每个立方体分成 8 小块、递归往下的树形结构。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter19-pro.html">第 19-pro 章 · 稀疏体素八叉树实战</a></p>
+</div>
+</section>
+
+<section class="gl-group" id="general">
+<h2>🌐 图形学通用 <span class="gl-count" data-count></span></h2>
+
+<div class="word-card gl-card" data-search="渲染 rendering 出图 画面 流程">
+  <h3>Rendering <span class="gl-cn">（渲染）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>让计算机把一堆数据变成一幅画面的整个过程。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="着色器模块 shaderModule createShaderModule 代码 打包">
+  <h3>Shader Module <span class="gl-cn">（着色器模块）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把一段 WGSL 代码打包成 GPU 可用的模块对象。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter02.html">第 2 章 · 绘制第一个彩色三角形</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="顶点缓冲区布局 bufferLayout arrayStride offset 描述">
+  <h3>Vertex Buffer Layout <span class="gl-cn">（顶点缓冲区布局）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>描述顶点数据怎么排：步幅多大、每个属性从哪开始。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter07.html">第 7 章 · 彩色旋转立方体</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="@group @binding 组号 槽位 资源 绑定">
+  <h3>@group / @binding <span class="gl-cn">（组号 / 槽位号）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>标出某个资源在第几号绑定组、组里的第几号槽位。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="三角形绕序 winding front-face 正面 顺序">
+  <h3>Winding Order <span class="gl-cn">（三角形绕序）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>三角形三个顶点是顺时针还是逆时针排列，用来判断正反面。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter07.html">第 7 章 · 彩色旋转立方体</a></p>
+</div>
+</section>
+
+<div class="tip-box">
+<b>🧭 怎么用这份术语表？</b>
+<ul>
+<li><b>读某章卡住时回查</b>：正文里突然冒出一个没见过的词，先来这页搜一下（按 <code>/</code> 或 Ctrl+F），拿到"一句话定义 + 类比"再回去读，往往一下就通了。</li>
+<li><b>按「首次出现」往回追</b>：每条术语都标了它第一次被讲解的章节。看不懂这个词，就点那个链接去读那一章——那才是最完整、带类比和逐行代码的原始讲解，术语表只是路标。</li>
+<li><b>想系统扫一遍</b>：按左上角的「快速跳转」一个主题一个主题看下去，这本身就是一次图形学的知识盘点。</li>
+<li><b>找不到某个词</b>：说明它还没被收录，也说明你发现了一处空白——去对应的章节里确认它的叫法，再补进来。</li>
+</ul>
+</div>
+
+<div class="warn-box">
+<b>⚠️ 关于"首次出现"的诚实说明</b><br>
+绝大多数条目指向的是该词<b>第一次被完整讲解</b>的章节（以各章「📌 本章新词卡」为准）。少数几个词课程里没有统一叫法、或首次只是顺带一提，我们统一指向了讲解最完整的那一章，并在条目里加了括号说明。你要追溯最原始的出处时，以章节正文为准。
+</div>
+
+<script>
+(function () {
+  var input = document.getElementById('glSearch');
+  var count = document.getElementById('glCount');
+  var clear = document.getElementById('glClear');
+  if (!input) return;
+
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.gl-card'));
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.gl-group'));
+
+  // 填充分组条数
+  function fillTotals() {
+    groups.forEach(function (g) {
+      var n = g.querySelectorAll('.gl-card').length;
+      var badge = g.querySelector('.gl-count');
+      if (badge) badge.setAttribute('data-total', n);
+    });
+  }
+  fillTotals();
+
+  function apply() {
+    var q = input.value.trim().toLowerCase();
+    var shown = 0;
+    cards.forEach(function (el) {
+      var hay = (el.getAttribute('data-search') || '') + ' ' + el.textContent;
+      var hit = !q || hay.toLowerCase().indexOf(q) >= 0;
+      el.classList.toggle('gl-hidden', !hit);
+      if (hit) shown++;
+    });
+    groups.forEach(function (g) {
+      var visible = g.querySelectorAll('.gl-card:not(.gl-hidden)').length;
+      g.classList.toggle('gl-hidden', q.length > 0 && visible === 0);
+      var badge = g.querySelector('.gl-count');
+      if (badge) {
+        badge.textContent = q.length > 0
+          ? '命中 ' + visible + ' / ' + badge.getAttribute('data-total')
+          : badge.getAttribute('data-total') + ' 条';
+      }
+    });
+    if (!q) {
+      count.textContent = '';
+      clear.hidden = true;
+    } else {
+      count.textContent = '命中 ' + shown + ' 条';
+      clear.hidden = false;
+    }
+  }
+
+  input.addEventListener('input', apply);
+  clear.addEventListener('click', function () { input.value = ''; apply(); input.focus(); });
+
+  document.addEventListener('keydown', function (e) {
+    var tag = document.activeElement ? document.activeElement.tagName : '';
+    if (e.key === '/' && document.activeElement !== input && !/INPUT|TEXTAREA/.test(tag)) {
+      e.preventDefault(); input.focus();
+    }
+    if (e.key === 'Escape' && document.activeElement === input) { input.value = ''; apply(); }
+  });
+
+  apply();
+})();
+</script>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

@@ -5,191 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第25章：着色器调试与性能分析 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <link rel="stylesheet" href="styles/playground.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
 
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
+  /* ===== 小型实战：控件样式 ===== */
+  .demo-controls {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    justify-content: center; margin: 18px 0 4px;
   }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
+  .demo-controls button {
+    background: #21262d; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 6px;
+    padding: 8px 16px; font-size: 14px; cursor: pointer;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
   }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
+  .demo-controls button:hover { border-color: #58a6ff; color: #fff; }
+  .demo-controls button.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
     .container { margin-left: 280px; margin-right: 24px; }
-  }
-</style>
+  }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟡 WGSL着色器深入</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
-    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
-    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
-    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
-    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
-    <li class="nav-item"><a href="chapter25.html" class="nav-link active"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
-  </ul>
-</nav>
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -472,6 +313,39 @@ fn fragmentMain(input: FragmentInput) -> @location(0) vec4f {
 <p><strong>预期结果：</strong>能够找出并修复着色器代码中的错误。</p>
 </div>
 
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>这段代码有两处问题，但性质完全不同：</p>
+<ol>
+<li><strong>类型对不上（会报编译错误）</strong>：顶点着色器输出的是 <code>@location(0) color: vec3f</code>，片元着色器却把同名 location 声明成 <code>vec4f</code>。同一个 <code>@location</code> 两端类型必须<strong>逐字一致</strong>。</li>
+<li><strong><code>position</code> 从未赋值（不报错，但画面不对）</strong>：<code>vertexMain</code> 里只给 <code>output.color</code> 赋了值，<code>output.position</code> 一直是零。WGSL 会把没初始化的 <code>var</code> 自动清零，<strong>而不是报错</strong>，于是所有顶点都挤到 (0,0,0,0)，三角形直接"消失"。</li>
+</ol>
+<p><strong>为什么：</strong>第 1 条正是本节反复强调的——编译器只告诉你"哪里不行"，看到类型不匹配就去比对两端 <code>@location</code> 的类型。第 2 条更值得记住：<strong>WGSL 不会因为"忘了赋值"而拦住你</strong>，这属于"静默失败"。这类 bug 只能靠"该赋的值都赋了吗"这个习惯去防，或者靠 <a href="debug-cookbook.html#part1">调试手册 · 症状速查表</a> 里「没报错但屏幕上只有背景色」那条来反查。</p>
+<pre><code>struct VertexOutput {
+  @builtin(position) position: vec4f,
+  @location(0) color: vec3f,        // 顶点端是 vec3f
+}
+
+@vertex
+fn vertexMain(input: VertexInput) -> VertexOutput {
+  var output: VertexOutput;
+  output.position = vec4f(input.position, 1.0);   // ✅ 补上 position 的赋值
+  output.color = input.color;
+  return output;
+}
+
+struct FragmentInput {
+  @location(0) color: vec3f,        // ✅ 和顶点端保持一致：vec3f
+}
+
+@fragment
+fn fragmentMain(input: FragmentInput) -> @location(0) vec4f {
+  return vec4f(input.color, 1.0);   // 输出仍要求 vec4f，这里补上 alpha
+}</code></pre>
+</div>
+</details>
+
 <div class="exercise-box">
 <h3>练习2：优化一个性能较差的着色器</h3>
 <p><strong>任务：</strong>优化以下着色器代码，提高性能。</p>
@@ -496,6 +370,31 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
 // 3. 使用纹理代替计算</code></pre>
 <p><strong>预期结果：</strong>能够优化着色器代码，提高性能。</p>
 </div>
+
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>那个循环的结果是写死的——加 1000 次 0.001，永远是 1.0。既然每个像素算出来都一样，就不该让每个像素都跑 1000 次加法，直接提前算好一次即可。</p>
+<p><strong>为什么：</strong>片元着色器是<strong>逐像素</strong>执行的。一块 1024×768 的画面有 78 万个像素，每个像素跑 1000 次循环就是 7.8 亿次加法——而这些加法对每个像素都产生同一个结果。这是典型的"把常量计算塞进了热路径"。记住一条经验：<strong>凡是结果不随像素变化的计算，都应该提前算好（挪到 CPU，或交给 <code>const</code>），绝不放在片元着色器里。</strong></p>
+<pre><code>// ✅ 优化①：常量在编译期算好，运行时零开销
+const LOOP_SUM: f32 = 0.001 * 1000.0;   // 模块作用域只能用 const
+
+@fragment
+fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+  return vec4f(vec3f(LOOP_SUM), 1.0);
+}</code></pre>
+<p><strong>还能再快一步（把计算挪到 CPU）：</strong>如果这个值是"每帧可能会变"的参数，就干脆用 uniform 缓冲区从 JS 传进来，直接跳过 GPU 的重复计算——这正是第 24 章学的 uniform 的典型用法。</p>
+<pre><code>// 让 JS 先算好，再通过 uniform 递进去
+@group(0) @binding(0) var&lt;uniform&gt; params: Params;
+
+@fragment
+fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+  return vec4f(vec3f(params.value), 1.0);   // 一次内存读取，0 次循环
+}</code></pre>
+<p><strong>《我的世界》类比：</strong>你要的是一块"1 格石灰 + 1 格石灰 + …（一千次）"堆出来的方块。聪明的做法是先算好"总共就是一块石灰，摆好"；而不是每盖一栋房子都从头数一千遍。着色器里每一个像素都要盖一栋房子，这种浪费会被放大上百万倍。</p>
+<p><strong>顺带一提：</strong>如果循环次数真的是每像素都不同（比如按距离决定迭代次数），那就不能提前算，但可以用 <code>break</code> 让满足条件时提前退出，避免空转——优化的方向永远是"让 GPU 少做无用功"。</p>
+</div>
+</details>
 
 <hr>
 
@@ -543,10 +442,518 @@ const pipeline = device.createRenderPipeline({
 
 <hr>
 
+<!-- ========== 模块E+：小型实战 ========== -->
+<h2>🛠️ 小型实战：故意留错的着色器 + 报错解释器</h2>
+
+<p>本章前面讲的都是"怎么调优"，可真正让人卡住的往往是更早的一步：<strong>代码根本编译不过</strong>。而 WGSL 编译器和浏览器有个共同的坏脾气——<em>它只把错误丢给你，一句中文解释都没有</em>。</p>
+
+<p>所以这一节换个练法：我们<strong>不给你正确代码，直接给你三段真的会编译失败的错误代码</strong>。你点一下按钮，就能看到真实编译器吐出来的原始英文报错；我们把它翻译成人话，再给出正确的写法。练完这三段，你就掌握了"看到红字之后该怎么办"这个技能本身。</p>
+
+<h3>这个实战在验证哪条理论</h3>
+
+<p>验证本章 C3 那一节说的：<strong>查编译错误只有一条正路——让程序把 <code>getCompilationInfo()</code> 的原文打出来。</strong>具体是三个动作：</p>
+
+<ol>
+<li><strong>拿到原文。</strong>自己写代码时用 <code>shaderModule.getCompilationInfo()</code>；在 Console 里则直接看红字。</li>
+<li><strong>看行号。</strong>每条消息都带 <code>lineNum</code> 和 <code>linePos</code>，先跳过去看那一行。</li>
+<li><strong>读懂第一个错误。</strong>编译器常常"一错引发十报"——第一行错误修好了，后面九行往往一起消失。<strong>永远先修第一条。</strong></li>
+</ol>
+
+<pre><code>// 让报错原文浮出水面的标准写法
+device.pushErrorScope('validation');
+const module = device.createShaderModule({ code: shaderCode });
+
+const info = await module.getCompilationInfo();
+for (const m of info.messages) {
+  if (m.type === 'error') {
+    console.log('第 ' + m.lineNum + ' 行第 ' + m.linePos + ' 列：' + m.message);
+  }
+}
+// 把这一条 scope 弹掉，避免错误继续冒泡污染后面
+device.popErrorScope().then(() => {});</code></pre>
+
+<p>注意 <code>pushErrorScope</code> / <code>popErrorScope</code> 这一对：它像在代码外面罩了一个"只收集这一段错误"的盒子。没有它，一段坏着色器产生的验证错误会以"未捕获错误"的形式飘到全局，让 Console 里全是噪音。</p>
+
+<h3>真实案例：为什么 <code>clamp(v, 0.0, 1.0)</code> 会挂？</h3>
+
+<p>这是从 C、GLSL、JavaScript 转过来的人踩得最多的坑。本项目专门用真实编译器把一批"标量 / 向量混用"的写法跑了一遍，结论清清楚楚（原始数据见 <code>.workbuddy/wgsl-overload-report.json</code>）：</p>
+
+<table>
+<tr><th>你写的</th><th>编译器裁定</th></tr>
+<tr><td><code>clamp(vec3f, f32, f32)</code></td><td><strong>报错</strong>：no matching call</td></tr>
+<tr><td><code>clamp(vec3f, vec3f, vec3f)</code></td><td>✔ 通过</td></tr>
+<tr><td><code>max(vec3f, f32)</code> / <code>min(vec3f, f32)</code></td><td><strong>报错</strong>：no matching call</td></tr>
+<tr><td><code>step(f32, vec3f)</code> / <code>smoothstep(f32, f32, vec3f)</code></td><td><strong>报错</strong>：no matching call</td></tr>
+<tr><td><code>pow(vec3f, f32)</code></td><td><strong>报错</strong>：no matching call</td></tr>
+<tr><td><code>mix(vec3f, vec3f, f32)</code></td><td>✔ 通过（<strong>唯一例外</strong>）</td></tr>
+</table>
+
+<p>编译器原话长这样（这就是你在 Console 里会看到的）：</p>
+
+<pre><code>no matching call to 'clamp(vec3&lt;f32&gt;, abstract-float, abstract-float)'
+  2 candidate functions:
+  • 'clamp(vecN&lt;T&gt; , vecN&lt;T&gt; , vecN&lt;T&gt; ) -&gt; vecN&lt;T&gt;'
+  • 'clamp(T , T , T ) -&gt; T'</code></pre>
+
+<p>翻译成人话：<strong>"clamp 只有两种版本——要么三个参数全是向量，要么三个参数全是标量。你现在是'一个向量 + 两个标量'，我找不到匹配的版本。"</strong>看到 <code>no matching call</code> 这五个字，第一反应就该是"参数类型对不上（标量/向量混了，或者数字精度串了）"。</p>
+
+<h3>三段"故意留错"的代码，等着你来认</h3>
+
+<p>下面这个练习台里放着三段<strong>真的会编译失败</strong>的 WGSL。点按钮，看真实报错，再看右侧画布——画布上显示的，是<strong>把错误改对之后应该看到的样子</strong>。</p>
+
+<div class="demo-box">
+<h3>🐞 报错解释器：点一下，看编译器怎么说</h3>
+<p>画布是真实 WebGPU 渲染的"修改后的正确结果"；底部信息栏会给出<strong>真实编译器的原始英文报错</strong>以及对应的中文解释。</p>
+
+<div class="demo-controls">
+  <button id="errBtn0" type="button">错误 1：三元运算符 ? :</button>
+  <button id="errBtn1" type="button">错误 2：clamp 标量向量混用</button>
+  <button id="errBtn2" type="button">错误 3：var&lt;workgroup&gt; 写进函数</button>
+</div>
+
+<canvas id="errLabCanvas" width="512" height="512"></canvas>
+
+<div class="demo-output" id="errLabInfo">正在初始化 WebGPU…</div>
+</div>
+
+<h3>三段错误，到底错在哪</h3>
+
+<p><strong>错误 1：用了三元运算符。</strong>从 JavaScript 过来的人闭着眼就会写 <code>条件 ? A : B</code>。可 WGSL 里根本没有这个运算符，它会在 <code>?</code> 处直接断掉。正确的写法是内置函数 <code>select(假值, 真值, 条件)</code>。</p>
+
+<pre><code>// ❌ 错误
+let c = odd ? vec3f(0.95, 0.55, 0.25) : vec3f(0.20, 0.45, 0.90);
+
+// ✅ 正确：注意参数顺序是「假值在前」
+let c = select(vec3f(0.20, 0.45, 0.90), vec3f(0.95, 0.55, 0.25), odd);</code></pre>
+
+<p><strong>为什么顺序相反？</strong>这不是故意为难人，而是 <code>select</code> 的定义本来就是"如果不满足条件，取第二个参数"。背不下来也没关系——写成 <code>select(假, 真, 条件)</code>，读三遍就顺了。还有一个隐藏好处：<code>select</code> 的两个候选值<em>都会被算出来</em>，不会像 <code>? :</code> 那样只算一边，所以整数溢出反而是安全的。</p>
+
+<p><strong>错误 2：clamp 标量向量混用。</strong>就是上一节那张表里的头号选手。</p>
+
+<pre><code>// ❌ 错误：前面是向量，后面两个是标量
+let glow = clamp(vec3f(1.0 - d), 0.0, 1.0);
+
+// ✅ 正确：三个参数统一成向量
+let glow = clamp(vec3f(1.0 - d), vec3f(0.0), vec3f(1.0));</code></pre>
+
+<p><strong>错误 3：<code>var&lt;workgroup&gt;</code> 写进了函数。</strong>共享内存是"整个工作组共用一整块"，它的寿命必须和工作组一样长，所以只能放在<strong>模块作用域</strong>（函数外面）。判断方法很简单：只要看到 <code>var&lt;workgroup&gt;</code> 缩进在某个 <code>fn</code> 的大括号<em>里面</em>，就是错的。</p>
+
+<pre><code>// ❌ 错误：共享内存声明在函数体里
+@compute @workgroup_size(64)
+fn csMain(@builtin(local_invocation_id) lid: vec3u) {
+  var&lt;workgroup&gt; tile: array&lt;f32, 64&gt;;   // 这一行会报 function-scope 错
+}
+
+// ✅ 正确：搬到模块作用域（函数外面）
+var&lt;workgroup&gt; tile: array&lt;f32, 64&gt;;
+
+@compute @workgroup_size(64)
+fn csMain(@builtin(local_invocation_id) lid: vec3u) {
+  // 直接使用 tile 即可
+}</code></pre>
+
+<h3>读懂报错原文：拆一条消息，只用三个动作</h3>
+
+<p>英文报错看着吓人，其实每一句都有固定结构。拿上面那条最长的来拆：</p>
+
+<pre><code>no matching call to 'clamp(vec3&lt;f32&gt;, abstract-float, abstract-float)'
+  2 candidate functions:
+  • 'clamp(vecN&lt;T&gt; , vecN&lt;T&gt; , vecN&lt;T&gt; ) -&gt; vecN&lt;T&gt;'
+  • 'clamp(T , T , T ) -&gt; T'</code></pre>
+
+<ol>
+<li><strong>第一段是"我找不到合适的函数"。</strong><code>no matching call to</code> = "没有能匹配上的调用"。看到这几个词，别急着改算法，问题一定出在<em>参数类型</em>上。</li>
+<li><strong>括号里是"你实际传进去的类型"。</strong><code>clamp(vec3&lt;f32&gt;, abstract-float, abstract-float)</code> 坦白交代了：你给的是"一个三浮点向量 + 两个还没定性的小数"。<code>vec3f</code> 在这里被展开写成 <code>vec3&lt;f32&gt;</code>——两者是同一样东西，别被写法骗了。<code>abstract-float</code> 是"暂未定性"的小数（你写 <code>0.0</code> 时编译器先这么记着），它并不等于 <code>f32</code>。</li>
+<li><strong>后面两张"候选函数"是"我手上只有这两把钥匙"。</strong>一把要求三个参数<em>全是向量</em>，一把要求<em>全是标量</em>。你给的组合两把都插不进去——于是它干脆把两把钥匙都亮出来，意思是"你自己看看缺哪把"。</li>
+</ol>
+
+<p>于是改法一目了然：<strong>把两个 <code>0.0</code> / <code>1.0</code> 包装成 <code>vec3f(0.0)</code> / <code>vec3f(1.0)</code>，去凑第一把钥匙。</strong>整个过程不需要看懂任何缩写，只需要读懂"它说你给了什么、它说有哪几种"。</p>
+
+<div class="tip-box">
+<p><strong>📋 编译不过时的四步排查清单</strong>（建议记下来）：</p>
+<ol>
+<li><strong>看行号，直奔那一行。</strong>错误信息里的 <code>[行:列]</code> 是最有价值的部分。</li>
+<li><strong>只修第一条。</strong>一条真错误常常连着报出十几条"下游错误"，修好第一条再看剩下那些还在不在。</li>
+<li><strong>抓关键词。</strong>看到 <code>no matching call</code> → 查参数类型；看到 <code>invalid character</code> → 查是不是写了 WGSL 不认识的符号（比如 <code>?</code>、全角标点）；看到 <code>must use ... address space</code> → 查 <code>var</code> 的位置和地址空间；看到 <code>expected ';'</code> → 查上一行括号有没有配平。</li>
+<li><strong>实在看不懂，就把那一行注释掉再编译一次。</strong>错误消失，说明找对了人；错误还在，说明真凶在别处，继续往上找。</li>
+</ol>
+</div>
+
+<h3>用《我的世界》再讲一遍</h3>
+
+<p>把编译器想成《我的世界》里那位<strong>说话很冲、但从不撒谎的施工监理</strong>：</p>
+
+<ul>
+<li><strong>他只会说行话。</strong>"no matching call to clamp" 在他嘴里已经是"标准普通话"了——他不会讲"你是不是把标量和向量混啦"。所以你得自己去查他说的那个词。</li>
+<li><strong>他一次报一长串，但第一条才是真病根。</strong>就像 Minecraft 的红石一断，后面几十个装置全不亮——先找到第一个不亮的，别一上来就去修最后一个。</li>
+<li><strong>他不告诉你"为什么"，只告诉你"哪里不行"。</strong>所以"为什么"要靠你自己懂规则——这正是这一节要练的：把三段错误看一遍，你就记住了三条规则。</li>
+<li><strong>行号是路牌。</strong>他在说"第 12 行"，你就直奔第 12 行。本页的练习台就是这么把行号换算回来的。</li>
+</ul>
+
+<div class="tip-box">
+<p><strong>📚 还有一大类错误，这个练习台没放进来</strong>——比"编译不通过"更阴的那种：<em>不报错，但结果不对</em>。比如代码里的 <code>&lt;</code> 被 HTML 吃掉、uniform 结构体对齐错位、纹理不显示。这些"静默失败"分成三组整理在 <a href="debug-cookbook.html#part2">调试手册 · 报错词典</a> 里，按 Console 原文就能查到解法；其中 <b>C 组第 1 条「代码里的 <code>&amp;lt;</code> 被 HTML 吃掉」</b> 是本项目真实踩过的坑，值得单独看一遍。</p>
+</div>
+
+<h3>三个错误的共同点：都不是"打错字"，而是"不知道规则"</h3>
+
+<p>回头看这三段代码，会发现一个共同点：<strong>没有一段是"手滑打错了"，全都是"从别的语言带过来的习惯"。</strong></p>
+
+<ul>
+<li><code>? :</code> 来自 JavaScript 和 C 的条件表达式；</li>
+<li><code>clamp(v, 0.0, 1.0)</code> 来自 GLSL 允许的偷懒写法；</li>
+<li><code>var&lt;workgroup&gt;</code> 写进函数，来自"局部变量当然写在函数里"的直觉。</li>
+</ul>
+
+<p>编译器的态度很一致：<strong>它不关心你的理由，只关心规则。</strong>所以学一门新的着色语言，最省时间的办法不是背 API 清单，而是<strong>先记住它和最熟悉的那门语言"差在哪"</strong>。这也是本课程要把这几条连同其它坑一起收进 <a href="debug-cookbook.html#part2">调试手册 · 报错词典</a> 的原因——那张表本质上就是一份"WGSL 与其它语言的差异清单"。</p>
+
+<div class="tip-box">
+<p><strong>🔗 和前面两章的呼应：</strong>第 23 章讲共享内存、第 24 章讲缓冲区布局、本章讲"出错之后怎么办"。这三章合起来才是"着色器深入"的完整闭环——<strong>会写、写对、出错能查</strong>。你在第 23、24 章练习台里看到的"结果自检"，用的正是本章这套 <code>getCompilationInfo()</code> 加上回读验证的思路。</p>
+</div>
+
+<h3>上手之前，先自己判断一下</h3>
+
+<div class="exercise-box">
+<h3>🎯 小测：这一段能不能编译过？</h3>
+<p>不要点运行，先在脑子里过一遍下面三段，判断哪些能编译、哪些会报错。</p>
+<ol>
+<li><code>let v = select(vec3f(0.0), vec3f(1.0), 2.0 &gt; 1.0);</code></li>
+<li><code>let v = max(vec3f(0.5), 0.0);</code></li>
+<li><code>var&lt;workgroup&gt; s: array&lt;u32, 8&gt;;</code>（写在函数外面）</li>
+</ol>
+</div>
+
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>① 通过　② 报错　③ 通过</p>
+<p><strong>为什么：</strong></p>
+<ol>
+<li><code>select(vec3f(0.0), vec3f(1.0), 2.0 &gt; 1.0)</code>——三个参数分别是向量、向量、布尔，正好凑齐 <code>select</code> 要求的形状。最后一个参数必须是<em>布尔值</em>，而 <code>2.0 &gt; 1.0</code> 的结果正是 <code>true</code>，所以合法。顺便再记一次参数顺序：<em>假值在前</em>，所以条件为真时取到的是 <code>vec3f(1.0)</code>。</li>
+<li><code>max(vec3f(0.5), 0.0)</code>——第一个是向量、第二个是标量。除了 <code>mix</code> 之外，<code>max / min / clamp / step / smoothstep / pow</code> 都要求参数类型一致，所以它会抛出 <code>no matching call to 'max(vec3&lt;f32&gt;, abstract-float)'</code>。改成 <code>max(vec3f(0.5), vec3f(0.0))</code> 就对了。</li>
+<li><code>var&lt;workgroup&gt; s: array&lt;u32, 8&gt;;</code> 写在函数外面——这正是 <code>var&lt;workgroup&gt;</code> <strong>唯一正确的位置</strong>。只要它在模块作用域，函数里就随便用。</li>
+</ol>
+<p><strong>一句话总结：</strong>凡是看到"向量"和"标量"同时出现在一个内置函数的参数列表里，先停下来想一想——除了 <code>mix</code>，几乎都是错的。</p>
+</div>
+</details>
+
+<script>
+(function () {
+  'use strict';
+  var canvas = document.getElementById('errLabCanvas');
+  var info = document.getElementById('errLabInfo');
+  if (!canvas || !info) return;
+
+  var BTN = [
+    document.getElementById('errBtn0'),
+    document.getElementById('errBtn1'),
+    document.getElementById('errBtn2')
+  ];
+
+  function fail(msg) {
+    info.textContent = '⚠️ ' + msg;
+    info.className = 'demo-output demo-error';
+  }
+
+  if (!navigator.gpu) {
+    fail('这个浏览器没有 WebGPU。请用 Chrome 113+，或打开 chrome://flags/#enable-unsafe-webgpu 后重启。');
+    return;
+  }
+
+  var RENDER_HEAD = [
+    'struct U { resX: f32, resY: f32, time: f32, pad: f32 };',
+    '@group(0) @binding(0) var<uniform> u: U;',
+    '',
+    '@vertex',
+    'fn vsMain(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4f {',
+    '  var p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));',
+    '  return vec4f(p[vi], 0.0, 1.0);',
+    '}',
+    ''
+  ];
+
+  var COMPUTE_HEAD = [
+    'const N: u32 = 65536u;',
+    '',
+    '@group(0) @binding(0) var<storage, read_write> pixels: array<vec4f>;',
+    ''
+  ];
+
+  var CASES = [
+    {
+      kind: 'render',
+      name: '错误 1 · 三元运算符 ? :',
+      note: 'WGSL 没有 a ? b : c，连 ? 这个字符都不认识，所以报错很短、只有 invalid character found。条件二选一必须用 select(条件为假时的值, 条件为真时的值, 条件)。',
+      broken: RENDER_HEAD.concat([
+        '@fragment',
+        'fn fsMain(@builtin(position) fc: vec4f) -> @location(0) vec4f {',
+        '  let uv = fc.xy / vec2f(u.resX, u.resY);',
+        '  let band = floor(uv.x * 8.0 + u.time);',
+        '  let odd = (band % 2.0) == 1.0;',
+        '  // 下面这行用了 WGSL 不存在的三元运算符',
+        '  let c = odd ? vec3f(0.95, 0.55, 0.25) : vec3f(0.20, 0.45, 0.90);',
+        '  return vec4f(c, 1.0);',
+        '}'
+      ]).join('\n'),
+      fixed: RENDER_HEAD.concat([
+        '@fragment',
+        'fn fsMain(@builtin(position) fc: vec4f) -> @location(0) vec4f {',
+        '  let uv = fc.xy / vec2f(u.resX, u.resY);',
+        '  let band = floor(uv.x * 8.0 + u.time);',
+        '  let odd = (band % 2.0) == 1.0;',
+        '  // 改对：select(假值, 真值, 条件)',
+        '  let c = select(vec3f(0.20, 0.45, 0.90), vec3f(0.95, 0.55, 0.25), odd);',
+        '  return vec4f(c, 1.0);',
+        '}'
+      ]).join('\n')
+    },
+    {
+      kind: 'render',
+      name: '错误 2 · clamp 标量向量混用',
+      note: 'clamp / min / max / step / smoothstep / pow 都要求参数类型一致；唯一例外是 mix。',
+      broken: RENDER_HEAD.concat([
+        '@fragment',
+        'fn fsMain(@builtin(position) fc: vec4f) -> @location(0) vec4f {',
+        '  let uv = (fc.xy / vec2f(u.resX, u.resY)) * 2.0 - vec2f(1.0);',
+        '  let d = length(uv);',
+        '  // 第一个参数是向量，后面两个是标量，类型对不上',
+        '  let glow = clamp(vec3f(1.0 - d), 0.0, 1.0);',
+        '  return vec4f(glow * vec3f(0.30, 0.70, 1.0), 1.0);',
+        '}'
+      ]).join('\n'),
+      fixed: RENDER_HEAD.concat([
+        '@fragment',
+        'fn fsMain(@builtin(position) fc: vec4f) -> @location(0) vec4f {',
+        '  let uv = (fc.xy / vec2f(u.resX, u.resY)) * 2.0 - vec2f(1.0);',
+        '  let d = length(uv);',
+        '  // 改对：三个参数统一成向量',
+        '  let glow = clamp(vec3f(1.0 - d), vec3f(0.0), vec3f(1.0));',
+        '  return vec4f(glow * vec3f(0.30, 0.70, 1.0), 1.0);',
+        '}'
+      ]).join('\n')
+    },
+    {
+      kind: 'compute',
+      name: '错误 3 · var<workgroup> 写进函数',
+      note: '共享内存必须声明在模块作用域（函数外面），写进函数体会报 function-scope 错误。',
+      broken: COMPUTE_HEAD.concat([
+        '@compute @workgroup_size(64)',
+        'fn csMain(',
+        '  @builtin(global_invocation_id) gid: vec3u,',
+        '  @builtin(local_invocation_id) lid: vec3u',
+        ') {',
+        '  // 共享内存被写进了函数体里',
+        '  var<workgroup> tile: array<f32, 64>;',
+        '  let li = lid.x;',
+        '  tile[li] = f32(gid.x % 256u) / 256.0;',
+        '  workgroupBarrier();',
+        '  let s = tile[63u - li];',
+        '  let uv = vec2f(f32(gid.x % 256u) / 256.0, f32(gid.x / 256u) / 256.0);',
+        '  let d = length(uv - vec2f(0.5));',
+        '  let glow = clamp(1.0 - d * 2.0, 0.0, 1.0);',
+        '  pixels[gid.x] = vec4f(glow * (0.3 + 0.6 * s), glow * 0.65, glow * (0.9 - 0.3 * s) + 0.1, 1.0);',
+        '}'
+      ]).join('\n'),
+      fixed: COMPUTE_HEAD.concat([
+        '// 改对：共享内存搬到模块作用域',
+        'var<workgroup> tile: array<f32, 64>;',
+        '',
+        '@compute @workgroup_size(64)',
+        'fn csMain(',
+        '  @builtin(global_invocation_id) gid: vec3u,',
+        '  @builtin(local_invocation_id) lid: vec3u',
+        ') {',
+        '  let li = lid.x;',
+        '  tile[li] = f32(gid.x % 256u) / 256.0;',
+        '  workgroupBarrier();',
+        '  let s = tile[63u - li];',
+        '  let uv = vec2f(f32(gid.x % 256u) / 256.0, f32(gid.x / 256u) / 256.0);',
+        '  let d = length(uv - vec2f(0.5));',
+        '  let glow = clamp(1.0 - d * 2.0, 0.0, 1.0);',
+        '  pixels[gid.x] = vec4f(glow * (0.3 + 0.6 * s), glow * 0.65, glow * (0.9 - 0.3 * s) + 0.1, 1.0);',
+        '}'
+      ]).join('\n')
+    }
+  ];
+
+  // 计算模式的结果展示着色器（这一份不出现在页面上，只用来把 storage 画出来）
+  var DISPLAY_WGSL = [
+    '@group(0) @binding(0) var<storage, read> pixels: array<vec4f>;',
+    '',
+    '@vertex',
+    'fn vsMain(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4f {',
+    '  var p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));',
+    '  return vec4f(p[vi], 0.0, 1.0);',
+    '}',
+    '',
+    '@fragment',
+    'fn fsMain(@builtin(position) fc: vec4f) -> @location(0) vec4f {',
+    '  let c = vec2u(fc.xy / 2.0);',
+    '  let idx = min(c.y, 255u) * 256u + min(c.x, 255u);',
+    '  return pixels[idx];',
+    '}'
+  ].join('\n');
+
+  var PIXELS = 256 * 256;
+  var device, context, format, uBuf, pixelBuf;
+  var mode = 'render';
+  var renderPipeline, renderBG, computePipeline, computeBG, displayPipeline, displayBG;
+  var startTime = performance.now();
+
+  function truncate(s, n) {
+    s = String(s).replace(/\s+/g, ' ').trim();
+    return s.length > n ? s.slice(0, n) + '…' : s;
+  }
+
+  async function selectCase(idx) {
+    var c = CASES[idx];
+    for (var b = 0; b < BTN.length; b++) {
+      if (BTN[b]) { BTN[b].className = (b === idx) ? 'active' : ''; }
+    }
+    info.className = 'demo-output';
+    info.textContent = '正在把这段代码丢给真实编译器……';
+
+    // ① 故意留错的版本：拿真实报错原文
+    device.pushErrorScope('validation');
+    var brokenModule = device.createShaderModule({ code: c.broken });
+    var bi = await brokenModule.getCompilationInfo();
+    device.popErrorScope().then(function () {}).catch(function () {});
+    var errs = bi.messages.filter(function (m) { return m.type === 'error'; });
+
+    // ② 修好的版本：编译并建管线
+    var fixedModule = device.createShaderModule({ code: c.fixed });
+    var fi = await fixedModule.getCompilationInfo();
+    var fixedErrs = fi.messages.filter(function (m) { return m.type === 'error'; });
+
+    mode = c.kind;
+    if (mode === 'compute') {
+      computePipeline = device.createComputePipeline({
+        layout: 'auto',
+        compute: { module: fixedModule, entryPoint: 'csMain' }
+      });
+      computeBG = device.createBindGroup({
+        layout: computePipeline.getBindGroupLayout(0),
+        entries: [{ binding: 0, resource: { buffer: pixelBuf } }]
+      });
+    } else {
+      renderPipeline = device.createRenderPipeline({
+        layout: 'auto',
+        vertex: { module: fixedModule, entryPoint: 'vsMain' },
+        fragment: { module: fixedModule, entryPoint: 'fsMain', targets: [{ format: format }] },
+        primitive: { topology: 'triangle-list' }
+      });
+      renderBG = device.createBindGroup({
+        layout: renderPipeline.getBindGroupLayout(0),
+        entries: [{ binding: 0, resource: { buffer: uBuf } }]
+      });
+    }
+
+    var lines = [];
+    lines.push(c.name);
+    lines.push('');
+    if (errs.length) {
+      lines.push('真实编译器原话（' + errs.length + ' 条 error）：');
+      for (var i = 0; i < errs.length && i < 3; i++) {
+        lines.push('  [' + errs[i].lineNum + ':' + errs[i].linePos + '] ' + truncate(errs[i].message, 220));
+      }
+      if (errs.length > 3) { lines.push('  …（其余 ' + (errs.length - 3) + ' 条多为连带报错，先修第一条）'); }
+    } else {
+      lines.push('（这一段在本浏览器上居然编译过了——换一个按钮试试）');
+    }
+    lines.push('');
+    lines.push('中文解释：' + c.note);
+    lines.push(fixedErrs.length
+      ? '⚠️ 修好的版本也有 ' + fixedErrs.length + ' 条错误，请反馈。'
+      : '画布上显示的，就是「改对之后」的真实输出。');
+    info.textContent = lines.join('\n');
+  }
+
+  function frame() {
+    var enc = device.createCommandEncoder();
+    if (mode === 'compute' && computePipeline) {
+      var cp = enc.beginComputePass();
+      cp.setPipeline(computePipeline);
+      cp.setBindGroup(0, computeBG);
+      cp.dispatchWorkgroups(PIXELS / 64);
+      cp.end();
+    } else if (mode === 'render') {
+      device.queue.writeBuffer(uBuf, 0, new Float32Array([canvas.width, canvas.height, (performance.now() - startTime) / 1000, 0]));
+    }
+
+    var rp = enc.beginRenderPass({
+      colorAttachments: [{
+        view: context.getCurrentTexture().createView(),
+        clearValue: { r: 0.03, g: 0.03, b: 0.05, a: 1.0 },
+        loadOp: 'clear',
+        storeOp: 'store'
+      }]
+    });
+    if (mode === 'compute') {
+      rp.setPipeline(displayPipeline);
+      rp.setBindGroup(0, displayBG);
+    } else {
+      rp.setPipeline(renderPipeline);
+      rp.setBindGroup(0, renderBG);
+    }
+    rp.draw(3);
+    rp.end();
+    device.queue.submit([enc.finish()]);
+    requestAnimationFrame(frame);
+  }
+
+  async function init() {
+    var adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) { fail('requestAdapter() 返回 null —— 这台机器没有可用的 GPU 适配器。'); return; }
+    device = await adapter.requestDevice();
+    context = canvas.getContext('webgpu');
+    format = navigator.gpu.getPreferredCanvasFormat();
+    context.configure({ device: device, format: format, alphaMode: 'opaque' });
+
+    uBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    pixelBuf = device.createBuffer({
+      size: PIXELS * 16,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+
+    var displayModule = device.createShaderModule({ code: DISPLAY_WGSL });
+    var di = await displayModule.getCompilationInfo();
+    var derr = di.messages.filter(function (m) { return m.type === 'error'; });
+    if (derr.length) { fail('展示着色器编译失败：' + derr[0].message); return; }
+
+    displayPipeline = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: displayModule, entryPoint: 'vsMain' },
+      fragment: { module: displayModule, entryPoint: 'fsMain', targets: [{ format: format }] },
+      primitive: { topology: 'triangle-list' }
+    });
+    displayBG = device.createBindGroup({
+      layout: displayPipeline.getBindGroupLayout(0),
+      entries: [{ binding: 0, resource: { buffer: pixelBuf } }]
+    });
+
+    for (var i = 0; i < BTN.length; i++) {
+      (function (k) {
+        if (BTN[k]) {
+          BTN[k].addEventListener('click', function () {
+            selectCase(k).catch(function (e) { fail('切换失败：' + (e && e.message ? e.message : e)); });
+          });
+        }
+      })(i);
+    }
+
+    await selectCase(0);
+    requestAnimationFrame(frame);
+  }
+
+  init().catch(function (e) { fail('初始化失败：' + (e && e.message ? e.message : e)); });
+})();
+</script>
+
+<hr>
+
 <!-- ========== 模块F：常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："如何查看着色器的编译错误？"</h3>
+<h3 id="tip-ch25-1">卡壳点 1："如何查看着色器的编译错误？"</h3>
 
 <p>有几种方法：</p>
 <ol>
@@ -570,7 +977,7 @@ for (const message of compilationInfo.messages) {
 // 安装Chrome扩展：WebGPU Inspector
 // 在扩展中查看着色器的编译状态和错误信息</code></pre>
 
-<h3>卡壳点 2："如何测量着色器的性能？"</h3>
+<h3 id="tip-ch25-2">卡壳点 2："如何测量着色器的性能？"</h3>
 
 <p>有几种方法：</p>
 <ol>
@@ -599,7 +1006,7 @@ console.log("渲染时间:", end - start, "毫秒");
 // 3. 分析着色器性能
 // 4. 查看GPU时间</code></pre>
 
-<h3>卡壳点 3："为什么我的着色器很慢？"</h3>
+<h3 id="tip-ch25-3">卡壳点 3："为什么我的着色器很慢？"</h3>
 
 <p>可能的原因：</p>
 <ol>
@@ -681,6 +1088,8 @@ window.addEventListener("scroll", function() {
 </script>
 
 <script src="js/shader-playground.js"></script>
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

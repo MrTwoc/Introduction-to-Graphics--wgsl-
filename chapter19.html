@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第19章：终极实战——用计算着色器构建门格海绵 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
   /* ===== 页面特有样式 ===== */
   
@@ -103,6 +104,8 @@
 </style>
 </head>
 <body>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -1331,9 +1334,9 @@ async function generateMengerSponge(iterations) {
     
     // 10. 收集可见方块
     const instances = [];
-    for (let y = 0; y < GRID_SIZE; y++) {
-        for (let z = 0; z < GRID_SIZE; z++) {
-            for (let x = 0; x < GRID_SIZE; x++) {
+    for (let y = 0; y &lt; GRID_SIZE; y++) {
+        for (let z = 0; z &lt; GRID_SIZE; z++) {
+            for (let x = 0; x &lt; GRID_SIZE; x++) {
                 const idx = x + y * GRID_SIZE + z * GRID_SIZE * GRID_SIZE;
                 if (data[idx] === 1) {
                     instances.push(x, y, z);  // 记录方块位置
@@ -1479,6 +1482,58 @@ function renderScene() {
 
 <hr>
 
+<!-- ========== 第五点五部分：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-ch19-1">卡壳点 1："网格大小为什么必须是 3 的幂？27、81 我理解，但 30 不行吗？"</h3>
+<p>因为门格海绵的每一步都是「把每个方块切成 3×3×3」。切一次边长 ×3，切两次 ×9，切 <em>n</em> 次就是 3<sup><em>n</em></sup>。所以 3、9、27、81 都能整除到底，30 会在第一层就变成 10、3.33……，最后那些「半格」既不属于实心也不属于空气，画出来就是一层毛边。</p>
+<p>这条规则也解释了一个实践中的取舍：想在 27² 的画面里塞更多细节，不能把网格调到 30，只能跳到 81（3<sup>4</sup>）——代价是体素数量从 1.9 万涨到 53 万。</p>
+
+<h3 id="tip-ch19-2">卡壳点 2："27³ 也就 19683 个格子，CPU 算一下不行吗？为什么非要上 GPU？"</h3>
+<p>27³ 确实不多，CPU 也能跑。但门格海绵的有趣之处在于「迭代次数」是个指数开关：</p>
+<table>
+<tr><th>迭代次数</th><th>网格边长</th><th>体素总数</th><th>大致体感</th></tr>
+<tr><td>2</td><td>9</td><td>729</td><td>瞬间</td></tr>
+<tr><td>3</td><td>27</td><td>19,683</td><td>瞬间（本课演示用的就是这个）</td></tr>
+<tr><td>4</td><td>81</td><td>531,441</td><td>CPU 开始有感觉</td></tr>
+<tr><td>5</td><td>243</td><td>14,348,907</td><td>CPU 要几秒，GPU 几十毫秒</td></tr>
+<tr><td>6</td><td>729</td><td>387,420,489</td><td>CPU 别想了</td></tr>
+</table>
+<p>关键不是「现在够不够用」，而是<b>这个算法天生并行</b>——每个体素自己判断自己，互相不依赖。这种算法搬上 GPU 是几乎零成本的加速，属于「顺手就该做」的优化。</p>
+
+<h3 id="tip-ch19-3">卡壳点 3："为什么每个体素都要自己跑一遍完整递归？不能先算出要挖哪些格子再标记吗？"</h3>
+<p>可以，但那是「CPU 思维」。GPU 最喜欢的是<b>所有线程执行同一套代码、同样的循环次数</b>（这个特性叫 SIMT）。</p>
+<p>看演示里的 <code>isMengerSponge</code>：每个体素都老老实实跑满 <code>iterations</code> 次循环，没有任何提前跳出。这样一万九千个线程步伐完全一致，GPU 的调度器可以满负载流水线执行。</p>
+<p>反过来，如果写成「先找出一批要挖的格子，再让线程去取任务」，就会出现有的线程干活、有的线程在等（叫「分支发散」），GPU 反而变慢。这就是并行编程里那句老话：<b>让每个线程做同样多的「笨事」，比让少数线程做「聪明事」快得多</b>。</p>
+
+<h3 id="tip-ch19-4">卡壳点 4："<code>middleCount &gt;= 2</code> 这条规则，怎么就等于'挖掉中心 7 个'了？"</h3>
+<p>把 3×3×3 的 27 格里每个格子的位置记成「在三个方向上是前/中/后」：</p>
+<ul>
+<li><b>三个方向都在中间</b>（中间数 = 3）→ 就是正中心那 1 个</li>
+<li><b>两个方向在中间</b>（中间数 = 2）→ 正好是 6 个面的中心格</li>
+<li><b>只有一个方向在中间</b>（中间数 = 1）→ 是 12 条棱的中点，<b>要保留</b></li>
+<li><b>没有方向在中间</b>（中间数 = 0）→ 是 8 个角，<b>要保留</b></li>
+</ul>
+<p>1 + 6 = 7，正好是「挖掉中心 7 个」。所以 <code>&gt;= 2</code> 不是拼凑出来的数字，它就是那句话的直接翻译。<b>写错成 <code>&gt;= 1</code> 会把 12 条棱的中点也挖掉，结果是一个完全不同的分形。</b></p>
+
+<h3 id="tip-ch19-5">卡壳点 5："<code>workgroup_size(4, 4, 4)</code> 而网格是 27，27 ÷ 4 除不尽，会不会漏格子？"</h3>
+<p>不会，但需要一道「边界检查」兜住。</p>
+<p>27 ÷ 4 = 6.75，所以 JS 侧用 <code>Math.ceil(27 / 4) = 7</code> 派发 7×7×7 个工作组。7 × 4 = 28 &gt; 27 —— 也就是说确实会<b>多派发一圈线程</b>，多出来的那些线程算出来的坐标是 27，落在网格外面。</p>
+<p>这就是着色器里这段的作用：</p>
+<pre><code>if (x &gt;= gridSize || y &gt;= gridSize || z &gt;= gridSize) {
+    return;   // 越界的线程直接返回，什么都不写
+}</code></pre>
+<p><b>结论：<code>ceil</code> 向上取整负责「不漏」，边界检查负责「不多写」。这两件事必须成对出现</b>——只写 ceil 不写检查，就会越界写坏内存；只写检查不写 ceil，就会漏掉最后几行格子。</p>
+
+<h3 id="tip-ch19-6">卡壳点 6："GPU 明明算完了，为什么还要把结果拷回 CPU 再建模？"</h3>
+<p>因为本课演示走的是「先看清楚，再优化」的路线：<b>GPU 判断每个格子是实心还是空气 → 拷回 CPU → CPU 遍历一边生成立方体网格 → 送进渲染管线画</b>。</p>
+<p>这样写的好处是<b>结果肉眼可验证</b>：你能在 JS 里 <code>console.log</code> 出体素数组，一个个数是不是 20 的倍数地往下掉。如果一上来就让计算着色器直接生成顶点数据，出问题时你连「是判断错了还是建模错了」都分不清。</p>
+<div class="tip-box">
+<p>想再进一步，可以看看第 13、14 章的替代路线：<b>批量渲染</b>（计算着色器直接往顶点缓冲区填 6 个面）和<b>实例化渲染</b>（一个立方体画 N 遍）。两者都能省掉这一趟回读，代价是调试难度上一个台阶。</p>
+</div>
+
+<hr>
+
 <!-- ========== 第六部分：本章小结 ========== -->
 <h2>📋 本章小结</h2>
 
@@ -1500,7 +1555,7 @@ function renderScene() {
 <!-- ========== 自测题 ========== -->
 <h2>📝 本章自测</h2>
 
-<div class="exercise-box">
+<div class="exercise-box" data-quiz="ch19" data-answers="b,b">
 <h3>检验你的理解</h3>
 
 <p><strong>1. 门格海绵的判断规则中，一个方块被"挖掉"的条件是什么？</strong></p>
@@ -1513,13 +1568,16 @@ function renderScene() {
 <label><input type="radio" name="q2" value="b"> B. 3 次</label><br>
 <label><input type="radio" name="q2" value="c"> C. 9 次</label><br>
 
-<button onclick="checkQuiz_ch19()" style="margin-top: 20px; padding: 10px 20px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">检查答案</button>
+<button onclick="CourseQuiz.check(this)" style="margin-top: 20px; padding: 10px 20px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">检查答案</button>
 
-<div id="quiz-result-ch19" style="margin-top: 16px;"></div>
+<div id="quiz-result-ch19" class="quiz-result" style="margin-top: 16px;"></div>
 </div>
 
 </div><!-- .container -->
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 
 <script>
@@ -1964,18 +2022,7 @@ window.addEventListener('DOMContentLoaded', async function() {
 });
 
 // 自测题
-function checkQuiz_ch19() {
-    var correct = 0, total = 2;
-    var ans1 = document.querySelector('input[name="q1"]:checked');
-    var ans2 = document.querySelector('input[name="q2"]:checked');
-    
-    if (ans1 && ans1.value === "b") correct++;
-    if (ans2 && ans2.value === "b") correct++;
-    
-    document.getElementById("quiz-result-ch19").innerHTML = '<span style="color:' + 
-        (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + 
-        (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
-}
+
 </script>
 
 </body>

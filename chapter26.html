@@ -5,139 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第26章：LOD技术——用距离换性能 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
-
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-
-  /* ===== 进度条 ===== */
-  .reading-progress {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: #18181b;
-    z-index: 100;
-  }
-  .reading-progress-bar {
-    height: 100%;
-    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-    width: 0%;
-    transition: width 0.1s;
-  }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
@@ -146,21 +15,16 @@
   h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
   h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
   h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
-  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
-  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
   .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
-  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
   .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
   .word-card h3 { color: #58a6ff; margin-top: 0; }
-  .word-card ul { list-style: none; padding: 0; }
-  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  .word-card li { padding: 6px 0; }
   pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
   code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
   p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
   .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .tip-box::before { content: "💡 "; font-size: 1.2em; }
   .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
   .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
   .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
   .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
@@ -174,69 +38,15 @@
   table { width: 100%; border-collapse: collapse; margin: 20px 0; }
   th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
   th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
-  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
-  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
-</style>
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">🟤 进阶优化技术</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter26.html" class="nav-link active"><span class="nav-num">26</span>LOD技术——用距离换性能</a></li>
-    <li class="nav-item"><a href="chapter27.html" class="nav-link"><span class="nav-num">27</span>视锥体剔除——不画看不见的东西</a></li>
-    <li class="nav-item"><a href="chapter28.html" class="nav-link"><span class="nav-num">28</span>GPU端剔除——让GPU自己决定</a></li>
-    <li class="nav-item"><a href="chapter29.html" class="nav-link"><span class="nav-num">29</span>纹理压缩与内存优化</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-  </ul>
-</nav>
-
 <!-- 阅读进度条 -->
 <div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -667,15 +477,15 @@ console.log("  LOD2 (远处): " + farChunks + "个区块, " + vertsLOD2.toFixed(
 <!-- ========== 模块F：常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："LOD0是最精细的还是最粗糙的？"</h3>
+<h3 id="tip-ch26-1">卡壳点 1："LOD0是最精细的还是最粗糙的？"</h3>
 
 <p><strong>LOD0是最精细的</strong>——数字越小越精细。这是一个行业标准约定：LOD0=最高精度，LOD1=次高，LOD2=再次。就像《我的世界》的难度等级——Easy(0)、Normal(1)、Hard(2)，数字越大越"简化"。</p>
 
-<h3>卡壳点 2："体素世界需要LOD吗？每个方块不都一样吗？"</h3>
+<h3 id="tip-ch26-2">卡壳点 2："体素世界需要LOD吗？每个方块不都一样吗？"</h3>
 
 <p>虽然单个方块的模型一样，但<strong>远处的区块</strong>可以简化：把2×2×2的小方块合并为1个大方块，顶点数减少87.5%。《我的世界》就是这么做的——远处的山看起来"糊"，就是因为区块被简化了。</p>
 
-<h3>卡壳点 3："LOD切换时的'跳变'会影响游戏体验吗？"</h3>
+<h3 id="tip-ch26-3">卡壳点 3："LOD切换时的'跳变'会影响游戏体验吗？"</h3>
 
 <p>会！这就是为什么大作都花大量精力优化LOD过渡。常见方案：</p>
 <ul>
@@ -685,15 +495,15 @@ console.log("  LOD2 (远处): " + farChunks + "个区块, " + vertsLOD2.toFixed(
 <li><strong>距离雾</strong>：远处加雾，遮盖LOD切换的突变</li>
 </ul>
 
-<h3>卡壳点 4："LOD模型怎么生成？手动建模吗？"</h3>
+<h3 id="tip-ch26-4">卡壳点 4："LOD模型怎么生成？手动建模吗？"</h3>
 
 <p>对于规则体素方块，LOD可以用<strong>程序化生成</strong>（如2×2×2合并）。对于复杂模型（角色、建筑），通常使用<strong>自动简化算法</strong>（如Quadric Error Metrics）。Blender的"Decimate"修改器就是做这个的。在WebGPU课程中，我们用程序化方式就够了。</p>
 
-<h3>卡壳点 5："为什么不用连续LOD（只有一个模型，动态简化）？"</h3>
+<h3 id="tip-ch26-5">卡壳点 5："为什么不用连续LOD（只有一个模型，动态简化）？"</h3>
 
 <p>连续LOD（如ROAM、CDLOD）在概念上更优雅，但实现复杂且在GPU上不够高效。离散LOD虽然"笨"，但<strong>简单、可预测、GPU友好</strong>——工业界99%的项目都用离散LOD。简单方案能做到极致，比复杂方案做到及格更有价值。</p>
 
-<h3>卡壳点 6："LOD和Mipmap有什么关系？"</h3>
+<h3 id="tip-ch26-6">卡壳点 6："LOD和Mipmap有什么关系？"</h3>
 
 <p>两者思想完全一样——<strong>"远处用低精度"</strong>。区别在于：</p>
 <ul>
@@ -709,7 +519,7 @@ console.log("  LOD2 (远处): " + farChunks + "个区块, " + vertsLOD2.toFixed(
 <h2>📝 本章自测</h2>
 <div class="exercise-box">
 <h3>看看你掌握了多少</h3>
-<div id="quiz-ch26">
+<div id="quiz-ch26" data-quiz="ch26" data-answers="b,b">
 <p><strong>1. LOD0代表什么？</strong></p>
 <label><input type="radio" name="q1_ch26" value="a"> 最粗糙的模型</label><br>
 <label><input type="radio" name="q1_ch26" value="b"> 最精细的模型</label><br>
@@ -718,8 +528,8 @@ console.log("  LOD2 (远处): " + farChunks + "个区块, " + vertsLOD2.toFixed(
 <label><input type="radio" name="q2_ch26" value="a"> 为了让GPU更忙</label><br>
 <label><input type="radio" name="q2_ch26" value="b"> 为了解决边界处LOD反复抖动的问题</label><br>
 <label><input type="radio" name="q2_ch26" value="c"> 为了增加三角形数量</label><br>
-<button onclick="checkQuiz_ch26()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
-<div id="quiz-result-ch26" style="margin-top:10px;"></div>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch26" class="quiz-result" style="margin-top:10px;"></div>
 </div>
 </div>
 
@@ -751,15 +561,7 @@ console.log("  LOD2 (远处): " + farChunks + "个区块, " + vertsLOD2.toFixed(
 
 <!-- ============================================================ -->
 <script>
-function checkQuiz_ch26() {
-    var correct = 0, total = 2;
-    var ans;
-    ans = document.querySelector('input[name="q1_ch26"]:checked');
-    if (ans && ans.value === "b") correct++;
-    ans = document.querySelector('input[name="q2_ch26"]:checked');
-    if (ans && ans.value === "b") correct++;
-    document.getElementById("quiz-result-ch26").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
-}
+
 // =====================================================
 // 互动演示：LOD可视化
 // =====================================================
@@ -1045,6 +847,9 @@ function checkQuiz_ch26() {
 })();
 </script>
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

@@ -207,6 +207,34 @@
     background: #58a6ff; color: #0d1117; border: none; border-radius: 50%;
     width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none;
   }
+
+  /* ===== 可访问性 =====
+     本页是自包含的（不引用 styles/common.css），所以这几条要在这里再写一份。
+     改 common.css 里对应的段时，记得同步这里。 */
+
+  /* 键盘焦点必须看得见 —— 鼠标点击时不画框，Tab 过来时才画 */
+  *:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+  }
+
+  /* 尊重系统的「减少动态效果」 */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* 系统要求更高对比度时，只提高「弱化色」，不整体反色 */
+  @media (prefers-contrast: more) {
+    body { color: #f0f6fc; }
+    .ch-desc, .ch-tag, small { color: #d0d7de; }
+    .chapter-list li { border-color: #8b949e; }
+    a { text-decoration: underline; }
+  }
 </style>
 </head>
 <body>
@@ -370,8 +398,8 @@
     <span class="ch-num">8</span>
     <div class="ch-info">
       <div class="ch-title">WGSL 的超集 —— WESL 登场</div>
-      <div class="ch-desc">WESL 特性 · 调试宏 println! · 条件编译 #ifdef · WGSL vs WESL 逐行对比</div>
-      <div class="ch-tags"><span class="ch-tag">WESL</span><span class="ch-tag">调试宏</span></div>
+      <div class="ch-desc">WESL 模块系统 import · 条件翻译 @if · 着色器库 package · 迷你链接器演示</div>
+      <div class="ch-tags"><span class="ch-tag">WESL</span><span class="ch-tag">模块化</span></div>
     </div>
     <a class="ch-link" href="chapter08.html">打开 →</a>
   </li>
@@ -475,7 +503,7 @@
     <span class="ch-num">18</span>
     <div class="ch-info">
       <div class="ch-title">终极实战 —— 用计算着色器实现《康威生命游戏》</div>
-      <div class="ch-desc">双缓冲 · storage buffer 读写 · workgroup 共享内存 · WGSL + WESL 双版本</div>
+      <div class="ch-desc">双缓冲 · storage buffer 读写 · workgroup 共享内存 · 拆成 WESL 模块会是什么样</div>
       <div class="ch-tags"><span class="ch-tag new">终极实战</span><span class="ch-tag">生命游戏</span><span class="ch-tag">全书总结</span></div>
     </div>
     <a class="ch-link" href="chapter18.html">打开 →</a>
@@ -606,12 +634,71 @@
   <li>
     <span class="ch-num">30</span>
     <div class="ch-info">
-      <div class="ch-title">图形学进阶知识全景</div>
-      <div class="ch-desc">高级光照模型（PBR、AO、GI、阴影映射）· 后处理效果（色调映射、抗锯齿、景深）· 延迟渲染 · 法线贴图 · 骨骼动画 · 粒子系统</div>
+      <div class="ch-title">图形学进阶知识全景 <span style="color:#71717a;font-size:0.86em;font-weight:400;">（全景速览 · 路线图）</span></div>
+      <div class="ch-desc"><strong>这一章不是线性必读</strong>，而是可检索的知识地图：高级光照模型（PBR、AO、GI、阴影映射）· 后处理效果（色调映射、抗锯齿、景深）· 延迟渲染 · 法线贴图 · 骨骼动画 · 粒子系统。建议先通读建立索引，以后按需回来精读。</div>
       <div class="ch-tag new">综合参考</div>
       <div class="ch-tags"><span class="ch-tag new">PBR</span><span class="ch-tag">延迟渲染</span><span class="ch-tag">后处理</span><span class="ch-tag">动画</span></div>
     </div>
     <a class="ch-link" href="chapter30.html">打开 →</a>
+  </li>
+</ul>
+
+<!-- 第十阶段：附录与速查 -->
+<h3 style="color:#8b949e;">第十阶段：附录与速查（随时可查）</h3>
+<ul class="chapter-list">
+  <li>
+    <span class="ch-num">路</span>
+    <div class="ch-info">
+      <div class="ch-title">学习路径与前置知识自测</div>
+      <div class="ch-desc">三条路线（速通 / 正统 / 两条专精支线）· 15 道前置知识单选题（含答案与「答错回补第几章」）· 「我该选哪条」决策表</div>
+      <div class="ch-tags"><span class="ch-tag new">先看这个</span><span class="ch-tag">选路线</span></div>
+    </div>
+    <a class="ch-link" href="learning-paths.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">图</span>
+    <div class="ch-info">
+      <div class="ch-title">知识地图 · 概念依赖与复用</div>
+      <div class="ch-desc">概念依赖图（谁是谁的前置）· 40+ 概念的「引入章 / 后续用在哪」复用表 · 常见卡住 → 回补哪一章</div>
+      <div class="ch-tags"><span class="ch-tag new">反查前置</span><span class="ch-tag">SVG 可点击</span></div>
+    </div>
+    <a class="ch-link" href="knowledge-map.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">线</span>
+    <div class="ch-info">
+      <div class="ch-title">项目串线 · 从零搭一个体素小游戏</div>
+      <div class="ch-desc">把 32 个独立演示映射成一台「体素游戏主机」的模块清单 · 三个里程碑检查点 · 最小可玩章节清单</div>
+      <div class="ch-tags"><span class="ch-tag new">知道每章在整机的哪个位置</span></div>
+    </div>
+    <a class="ch-link" href="project-spine.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">错</span>
+    <div class="ch-info">
+      <div class="ch-title">错误手册 · Debug Cookbook</div>
+      <div class="ch-desc">看到的现象 → 30 秒判断路径 · WGSL 编译错误 / WebGPU 运行时报错 / 本项目特有的坑 · 145 条「卡壳点」索引</div>
+      <div class="ch-tags"><span class="ch-tag new">报错先查这里</span><span class="ch-tag">可搜索</span></div>
+    </div>
+    <a class="ch-link" href="debug-cookbook.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">查</span>
+    <div class="ch-info">
+      <div class="ch-title">速查卡 · WGSL / WebGPU 备忘</div>
+      <div class="ch-desc">类型与别名 · 地址空间 · 入口点与输入输出 · 内置函数 · WebGPU 最小流程 · GLSL → WGSL 对照表</div>
+      <div class="ch-tags"><span class="ch-tag">写代码时对照</span><span class="ch-tag">表格化</span></div>
+    </div>
+    <a class="ch-link" href="cheat-sheet.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">词</span>
+    <div class="ch-info">
+      <div class="ch-title">术语表 · Glossary</div>
+      <div class="ch-desc">186 条术语（中英对照 + 一句话定义 + 首次出现章节链接）· 按数学 / 着色器 / 纹理 / 缓冲区 / 光照 / 性能 / 计算 / WESL / 体素分组</div>
+      <div class="ch-tags"><span class="ch-tag new">186 条</span><span class="ch-tag">可搜索</span></div>
+    </div>
+    <a class="ch-link" href="glossary.html">打开 →</a>
   </li>
 </ul>
 
@@ -635,7 +722,10 @@
   <tr><td>🟡 WGSL着色器深入</td><td>第 20-25 章</td><td>类型系统、顶点/片元/计算着色器深入、缓冲区、调试优化</td><td>4-5 小时</td></tr>
   <tr><td>🟤 进阶优化技术</td><td>第 26-29 章</td><td>LOD、视锥体剔除、GPU端剔除、纹理压缩</td><td>3-4 小时</td></tr>
   <tr><td>🔮 图形学进阶</td><td>第 30 章</td><td>高级光照、后处理、延迟渲染、法线贴图、动画、粒子系统</td><td>2-3 小时</td></tr>
+  <tr><td>🧰 附录与速查</td><td>6 个附录页</td><td>选路线、查前置、查报错、查语法、查术语</td><td>随用随查</td></tr>
 </table>
+
+<p class="tip-box"><strong>不知道从哪开始？</strong>先打开 <a href="learning-paths.html">学习路径与前置知识自测</a> 做 15 道题——它会告诉你该走哪条路线、以及需要回补哪几章。<strong>中途卡住了？</strong>打开 <a href="debug-cookbook.html">错误手册</a> 按现象找原因，或用 <a href="knowledge-map.html">知识地图</a> 反查「我缺哪个前置」。</p>
 
 <!-- ===== 课程涵盖的技术 ===== -->
 <h2>🔧 课程涵盖的技术</h2>
@@ -645,7 +735,7 @@
   <tr><td><strong>WGSL</strong>（WebGPU Shading Language）</td><td>GPU 着色器语言（全书主线）</td><td>第 2-30 章</td></tr>
   <tr><td><strong>JavaScript</strong></td><td>CPU 端控制与数据准备</td><td>第 1-30 章</td></tr>
   <tr><td><strong>WebGPU API</strong></td><td>浏览器 GPU 接口</td><td>第 2-30 章</td></tr>
-  <tr><td><strong>WESL</strong>（WGSL 超集）</td><td>调试宏、条件编译、模块导入</td><td>第 8 章</td></tr>
+  <tr><td><strong>WESL</strong>（WGSL 超集）</td><td>模块导入 import、条件翻译 @if、着色器库 package</td><td>第 8 章</td></tr>
   <tr><td><strong>Canvas 2D API</strong></td><td>CPU 端基础绘图</td><td>第 1 章</td></tr>
   <tr><td><strong>HTML / CSS</strong></td><td>页面容器与样式</td><td>全部 30 章</td></tr>
 </table>
@@ -774,6 +864,8 @@
 
 <!-- ===== 术语速查表 ===== -->
 <h2>📖 术语速查表</h2>
+
+<p>下表只是常考的一部分；<strong>完整术语表（100+ 条，含搜索与分组）见 <a href="glossary.html">术语表 · Glossary</a></strong>。</p>
 
 <table>
   <tr><th>术语</th><th>英文</th><th>含义</th><th>首次出现</th></tr>

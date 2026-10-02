@@ -5,139 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第28章：GPU端剔除——让GPU自己决定 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
-
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-
-  /* ===== 进度条 ===== */
-  .reading-progress {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: #18181b;
-    z-index: 100;
-  }
-  .reading-progress-bar {
-    height: 100%;
-    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-    width: 0%;
-    transition: width 0.1s;
-  }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
@@ -146,21 +15,16 @@
   h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
   h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
   h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
-  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
-  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
   .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
-  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
   .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
   .word-card h3 { color: #58a6ff; margin-top: 0; }
-  .word-card ul { list-style: none; padding: 0; }
-  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  .word-card li { padding: 6px 0; }
   pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
   code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
   p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
   .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .tip-box::before { content: "💡 "; font-size: 1.2em; }
   .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
   .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
   .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
   .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
@@ -174,78 +38,15 @@
   table { width: 100%; border-collapse: collapse; margin: 20px 0; }
   th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
   th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
-  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
-  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
-</style>
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">🟡 WGSL着色器深入</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>深入理解着色器类型</a></li>
-    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>函数与内存模型</a></li>
-    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>内置函数大全</a></li>
-    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>性能优化技巧</a></li>
-    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>调试与错误处理</a></li>
-    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>实战项目——粒子系统</a></li>
-  </ul>
-  <div class="nav-section">🟤 进阶优化技术</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter26.html" class="nav-link"><span class="nav-num">26</span>LOD技术——用距离换性能</a></li>
-    <li class="nav-item"><a href="chapter27.html" class="nav-link"><span class="nav-num">27</span>视锥体剔除——不画看不见的东西</a></li>
-    <li class="nav-item"><a href="chapter28.html" class="nav-link active"><span class="nav-num">28</span>GPU端剔除——让GPU自己决定</a></li>
-    <li class="nav-item"><a href="chapter29.html" class="nav-link"><span class="nav-num">29</span>纹理压缩与内存优化</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-  </ul>
-</nav>
-
 <!-- 阅读进度条 -->
 <div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -333,7 +134,7 @@
 // 判断一个点在面的哪一侧：
 //   把点坐标代入方程: result = A*x + B*y + C*z + D
 //   result > 0 → 点在面的正面（可见侧）
-//   result < 0 → 点在面的背面（不可见侧）
+//   result &lt; 0 → 点在面的背面（不可见侧）
 //   result = 0 → 点刚好在面上
 //
 // 判断一个包围盒（AABB）是否在面的正面：
@@ -464,7 +265,7 @@ fn isOnPositiveSide(plane: vec4&lt;f32&gt;, center: vec3&lt;f32&gt;, extent: vec
 
     // 把正向点代入平面方程
     // result > 0 → 正向点在面的正面 → AABB至少部分在面的正面
-    // result < 0 → 正向点在面的背面 → AABB完全在面的背面 → 可剔除！
+    // result &lt; 0 → 正向点在面的背面 → AABB完全在面的背面 → 可剔除！
     return dot(plane.xyz, positivePoint) + plane.w >= 0.0;
 }
 
@@ -872,31 +673,31 @@ for (var i = 0; i &lt; objectCounts.length; i++) {
 <!-- ========== 模块F：常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："drawIndirect和draw有什么区别？"</h3>
+<h3 id="tip-ch28-1">卡壳点 1："drawIndirect和draw有什么区别？"</h3>
 
 <p><code>draw(vertexCount, instanceCount)</code>的参数由CPU在代码里写死。而<code>drawIndirect(buffer, offset)</code>的参数从GPU缓冲区里读取——这个缓冲区可以被计算着色器修改。这就是"间接"的含义：CPU不直接指定参数，而是通过GPU缓冲区"间接"传递。</p>
 
-<h3>卡壳点 2："atomicAdd是什么？为什么需要它？"</h3>
+<h3 id="tip-ch28-2">卡壳点 2："atomicAdd是什么？为什么需要它？"</h3>
 
 <p>当几千个GPU线程同时要往数组里写数据时，它们需要知道"我该写到第几个位置"。如果直接递增一个计数器，两个线程可能同时读到相同的值——产生冲突。atomicAdd保证<strong>读取和递增是不可分割的</strong>：一个线程做atomicAdd时，其他线程必须等待。就像银行的取号机——两个人同时按按钮，绝不会拿到同一个号码。</p>
 
-<h3>卡壳点 3："GPU剔除的间接缓冲区大小怎么定？"</h3>
+<h3 id="tip-ch28-3">卡壳点 3："GPU剔除的间接缓冲区大小怎么定？"</h3>
 
 <p>间接缓冲区需要<strong>预先分配足够大</strong>——至少能装下所有可能可见物体的绘制参数。通常直接分配"物体总数"大小。比如场景有10万个物体，间接缓冲区就分配10万个DrawIndirectArgs的大小。虽然浪费点内存（实际可见的可能只有1万个），但避免了运行时动态分配的开销。</p>
 
-<h3>卡壳点 4："GPU剔除后怎么知道有多少个物体可见？"</h3>
+<h3 id="tip-ch28-4">卡壳点 4："GPU剔除后怎么知道有多少个物体可见？"</h3>
 
 <p>用<strong>原子计数器</strong>！计算着色器每发现一个可见物体，就用atomicAdd给计数器加1。着色器运行完后，计数器的值就是可见物体的总数。然后用<code>drawIndirect(buffer, 0)</code>绘制时，GPU会读取缓冲区里的instanceCount来决定画多少个实例。</p>
 
-<h3>卡壳点 5："GPU剔除能和实例化渲染结合吗？"</h3>
+<h3 id="tip-ch28-5">卡壳点 5："GPU剔除能和实例化渲染结合吗？"</h3>
 
 <p>可以！而且是<strong>最佳组合</strong>。原理是：计算着色器把所有可见物体的实例信息（位置、旋转、缩放）写入一个"可见实例缓冲区"，然后用一次<code>drawIndirect</code>绘制所有可见实例。10万个物体中只有1万个可见？那就画1万个实例——1次DrawCall搞定。</p>
 
-<h3>卡壳点 6："Nanite为什么能做到逐三角形剔除？"</h3>
+<h3 id="tip-ch28-6">卡壳点 6："Nanite为什么能做到逐三角形剔除？"</h3>
 
 <p>Nanite把模型预处理成<strong>簇（Cluster）</strong>，每簇约128个三角形，然后构建多层金字塔（类似Mipmap）。运行时从金字塔顶层开始，逐层判断每个簇是否可见、是否够精细。不可见的簇直接跳过，不够精细的簇展开为子簇继续判断。这就像"二分查找"——不是逐一检查每个三角形，而是成批地排除大量不可见的三角形。</p>
 
-<h3>卡壳点 7："在WebGPU中能实现Nanite吗？"</h3>
+<h3 id="tip-ch28-7">卡壳点 7："在WebGPU中能实现Nanite吗？"</h3>
 
 <p>完整的Nanite在WebGPU中很难实现，因为它需要Mesh Shader（WebGPU目前不支持）和一些硬件特性。但<strong>核心思想</strong>是可以借鉴的：用计算着色器做簇级剔除+LOD选择，然后用间接绘制渲染可见簇。在我们的体素世界中，可以按区块分簇，每个区块作为一个"簇"来做GPU剔除——效果已经很好了。</p>
 
@@ -907,7 +708,7 @@ for (var i = 0; i &lt; objectCounts.length; i++) {
 <h2>📝 本章自测</h2>
 <div class="exercise-box">
 <h3>看看你掌握了多少</h3>
-<div id="quiz-ch28">
+<div id="quiz-ch28" data-quiz="ch28" data-answers="b,b">
 <p><strong>1. drawIndirect和draw的最大区别是什么？</strong></p>
 <label><input type="radio" name="q1_ch28" value="a"> drawIndirect画得更快</label><br>
 <label><input type="radio" name="q1_ch28" value="b"> drawIndirect的绘制参数从GPU缓冲区读取，而非CPU指定</label><br>
@@ -916,8 +717,8 @@ for (var i = 0; i &lt; objectCounts.length; i++) {
 <label><input type="radio" name="q2_ch28" value="a"> 为了让GPU着色器更复杂</label><br>
 <label><input type="radio" name="q2_ch28" value="b"> 因为多个线程同时发现可见物体时，需要安全地分配不同的写入位置</label><br>
 <label><input type="radio" name="q2_ch28" value="c"> 为了计算物体的数量</label><br>
-<button onclick="checkQuiz_ch28()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
-<div id="quiz-result-ch28" style="margin-top:10px;"></div>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch28" class="quiz-result" style="margin-top:10px;"></div>
 </div>
 </div>
 
@@ -950,15 +751,7 @@ for (var i = 0; i &lt; objectCounts.length; i++) {
 
 <!-- ============================================================ -->
 <script>
-function checkQuiz_ch28() {
-    var correct = 0, total = 2;
-    var ans;
-    ans = document.querySelector('input[name="q1_ch28"]:checked');
-    if (ans && ans.value === "b") correct++;
-    ans = document.querySelector('input[name="q2_ch28"]:checked');
-    if (ans && ans.value === "b") correct++;
-    document.getElementById("quiz-result-ch28").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
-}
+
 // =====================================================
 // 互动演示：GPU剔除 vs CPU剔除 对比
 // =====================================================
@@ -1452,6 +1245,9 @@ function checkQuiz_ch28() {
 })();
 </script>
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

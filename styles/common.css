@@ -868,3 +868,64 @@ li::marker { color: #52525b; }
   border-radius: 2px;
 }
 
+/* ===== 「跳到正文」链接（由 js/nav.js 注入） =====
+   侧边栏在 DOM 里排在正文前面，有 38 个链接。键盘用户在到达正文之前必须 Tab 38 次，
+   所以需要一个默认隐藏、获得焦点才出现的跳转入口。 */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 9999;
+  background: #58a6ff;
+  color: #0d1117;
+  font-weight: 700;
+  padding: 12px 22px;
+  border-radius: 0 0 8px 0;
+  text-decoration: none;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  left: 0;
+  outline: 3px solid #f0f6fc;
+  outline-offset: -6px;
+}
+/* 正文容器是 tabindex="-1" 的跳转落点，被聚焦时不该画一个突兀的框 */
+.container:focus { outline: none; }
+
+/* ===== 尊重系统的「减少动态效果」设置 =====
+   前庭功能敏感的用户会因为侧边栏滑动、进度条动画、按钮缩放而难受。
+   这里统一把过渡与动画压到接近 0，但**不**动 scroll-behavior，避免影响定位。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ===== 系统要求更高对比度时（Windows 高对比度 / macOS 增强对比度） =====
+   本课程是深色主题，正文 #c9d1d9 在 #0d1117 上对比度约 12:1，本来就够。
+   真正不够的是那些「弱化色」——说明文字、禁用态、代码块里的注释、边框。
+   这里只提高这几类，不整体反色，避免把课程配色搞乱。 */
+@media (prefers-contrast: more) {
+  body { color: #f0f6fc; }
+  .sidebar-nav,
+  .chapter-pager { border-color: #8b949e; }
+  .nav-link,
+  .pager-title { color: #e6edf3; }
+  .nav-link.active {
+    background: #1f6feb;
+    color: #ffffff;
+    outline: 2px solid #f0f6fc;
+    outline-offset: -2px;
+  }
+  .nav-num { color: #f0f6fc; border-color: #8b949e; }
+  pre, .demo-output { border-color: #8b949e; }
+  code { color: #ffffff; }
+  .code-copy { border-color: #8b949e; color: #f0f6fc; }
+  .pager-disabled { color: #8b949e; }
+  .ch-desc, .ch-tag, small { color: #d0d7de; }
+  a { text-decoration: underline; }
+}
+

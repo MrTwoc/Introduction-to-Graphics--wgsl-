@@ -5,139 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第18章：终极实战——用计算着色器实现《康威生命游戏》 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
-
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-
-  /* ===== 进度条 ===== */
-  .reading-progress {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: #18181b;
-    z-index: 100;
-  }
-  .reading-progress-bar {
-    height: 100%;
-    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-    width: 0%;
-    transition: width 0.1s;
-  }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
@@ -146,21 +15,16 @@
   h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
   h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
   h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
-  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
-  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
   .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
-  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
   .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
   .word-card h3 { color: #58a6ff; margin-top: 0; }
-  .word-card ul { list-style: none; padding: 0; }
-  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  .word-card li { padding: 6px 0; }
   pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
   code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
   p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
   .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .tip-box::before { content: "💡 "; font-size: 1.2em; }
   .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
   .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
   .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
   .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
@@ -174,67 +38,20 @@
   table { width: 100%; border-collapse: collapse; margin: 20px 0; }
   th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
   th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
-  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
   .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
   .finale-box { background: linear-gradient(135deg, #1a1e2e 0%, #0d2818 100%); border: 2px solid #d2a8ff; border-radius: 12px; padding: 32px; margin: 32px 0; text-align: center; }
   .finale-box h2 { border-left: none; padding-left: 0; margin-top: 0; color: #d2a8ff; }
   .chapter-list { text-align: left; max-width: 680px; margin: 0 auto; }
   .chapter-list li { padding: 4px 0; color: #8b949e; }
-  .chapter-list li strong { color: #c9d1d9; }
-</style>
+  .chapter-list li strong { color: #c9d1d9; }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link active"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-  </ul>
-</nav>
-
 <!-- 阅读进度条 -->
 <div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -355,8 +172,8 @@
 var neighborCount = 0u;  // 邻居计数器，初始化为0
 
 // 遍历3×3的小窗口（包含自己）
-for (var dy = -1; dy <= 1; dy++) {        // dy: -1, 0, +1（行偏移）
-    for (var dx = -1; dx <= 1; dx++) {    // dx: -1, 0, +1（列偏移）
+for (var dy = -1; dy &lt;= 1; dy++) {        // dy: -1, 0, +1（行偏移）
+    for (var dx = -1; dx &lt;= 1; dx++) {    // dx: -1, 0, +1（列偏移）
         // 跳过自己（dx=0 且 dy=0 时）
         if (dx == 0 && dy == 0) {
             continue;  // "我不算自己的邻居"
@@ -367,7 +184,7 @@ for (var dy = -1; dy <= 1; dy++) {        // dy: -1, 0, +1（行偏移）
         let ny = cy + dy;  // 邻居的y坐标
         
         // 检查边界（超出网格的不算）
-        if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+        if (nx >= 0 && nx &lt; width && ny >= 0 && ny &lt; height) {
             // 把2D坐标压平成1D索引
             let idx = ny * width + nx;
             // 如果这个邻居是活的，计数+1
@@ -501,9 +318,9 @@ else {
 // ===== WGSL中的双缓冲声明 =====
 // 奇数帧：读 binding(0)，写 binding(1)
 // 偶数帧：读 binding(1)，写 binding(0)
-@group(0) @binding(0) var<storage, read>        gridA: array<u32>;  // 缓冲区A
-@group(0) @binding(1) var<storage, read_write>  gridB: array<u32>;  // 缓冲区B
-@group(0) @binding(2) var<uniform>              params: Params;      // 参数（网格宽度、当前帧号等）
+@group(0) @binding(0) var&lt;storage, read>        gridA: array&lt;u32>;  // 缓冲区A
+@group(0) @binding(1) var&lt;storage, read_write>  gridB: array&lt;u32>;  // 缓冲区B
+@group(0) @binding(2) var&lt;uniform>              params: Params;      // 参数（网格宽度、当前帧号等）
 
 struct Params {
     width: u32,       // 网格宽度（列数）
@@ -536,7 +353,7 @@ struct Params {
 
 @compute @workgroup_size(8, 8)
 fn computeMain(
-    @builtin(global_invocation_id) id: vec3<u32>  // 全局线程ID
+    @builtin(global_invocation_id) id: vec3&lt;u32>  // 全局线程ID
 ) {
     // id.x = 这个线程在全局网格中的列号
     // id.y = 这个线程在全局网格中的行号
@@ -558,8 +375,8 @@ fn computeMain(
     
     // === 计算邻居数量 ===
     var neighbors = 0u;
-    for (var dy = -1; dy <= 1; dy++) {
-        for (var dx = -1; dx <= 1; dx++) {
+    for (var dy = -1; dy &lt;= 1; dy++) {
+        for (var dx = -1; dx &lt;= 1; dx++) {
             if (dx == 0 && dy == 0) { continue; }  // 跳过自己
             
             // 用模运算实现环绕边界
@@ -611,14 +428,14 @@ fn computeMain(
 //   - 容量小（通常 ≤ 64KB，即 16384 个 u32）
 //   - 只能读，不能在着色器中写入
 //   - 适合：少量参数（矩阵、颜色、时间等）
-//   - 声明：var<uniform> params: Params;
+//   - 声明：var&lt;uniform> params: Params;
 //
 // storage buffer:
 //   - 容量大（通常 ≤ 128MB 或更多）
 //   - 可以读也可以写！
 //   - 适合：大量数据（网格、粒子、顶点等）
-//   - 声明：var<storage, read> data: array<u32>;        // 只读
-//           var<storage, read_write> data: array<u32>;   // 可读写
+//   - 声明：var&lt;storage, read> data: array&lt;u32>;        // 只读
+//           var&lt;storage, read_write> data: array&lt;u32>;   // 可读写
 //
 // 在《我的世界》中的类比：
 //   uniform buffer → 你口袋里的指南针（小而快，只读）
@@ -664,14 +481,14 @@ fn computeMain(
 //   用 triangle-strip 方式绘制，自动生成两个三角形
 
 @vertex
-fn vertMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
+fn vertMain(@location(0) pos: vec2&lt;f32>) -> @builtin(position) vec4&lt;f32> {
     // 直接返回 NDC 坐标，覆盖整个屏幕 [-1,1]
-    return vec4<f32>(pos, 0.0, 1.0);
+    return vec4&lt;f32>(pos, 0.0, 1.0);
 }
 
 // 片元着色器：根据像素位置查找格子状态
 @fragment
-fn fragMain(@builtin(position) fragPos: vec4<f32>) -> @location(0) vec4<f32> {
+fn fragMain(@builtin(position) fragPos: vec4&lt;f32>) -> @location(0) vec4&lt;f32> {
     // fragPos 是像素在屏幕上的坐标（像素单位，如 512.0, 256.0）
     
     // 把屏幕坐标映射到网格坐标
@@ -680,7 +497,7 @@ fn fragMain(@builtin(position) fragPos: vec4<f32>) -> @location(0) vec4<f32> {
     
     // 确保不越界
     if (gridX >= params.width || gridY >= params.height) {
-        return vec4<f32>(0.05, 0.05, 0.08, 1.0);  // 边界外：深色背景
+        return vec4&lt;f32>(0.05, 0.05, 0.08, 1.0);  // 边界外：深色背景
     }
     
     // 查找格子状态
@@ -690,10 +507,10 @@ fn fragMain(@builtin(position) fragPos: vec4<f32>) -> @location(0) vec4<f32> {
     // 根据状态选择颜色
     if (state == 1u) {
         // 活细胞：绿色（像《我的世界》的草方块）
-        return vec4<f32>(0.3, 0.9, 0.2, 1.0);
+        return vec4&lt;f32>(0.3, 0.9, 0.2, 1.0);
     } else {
         // 死细胞：深色背景
-        return vec4<f32>(0.05, 0.05, 0.08, 1.0);
+        return vec4&lt;f32>(0.05, 0.05, 0.08, 1.0);
     }
 }
 
@@ -717,9 +534,9 @@ struct Params {
 };
 
 // ---- 绑定组 ----
-@group(0) @binding(0) var<storage, read>       gridIn:  array<u32>;  // 输入网格（只读）
-@group(0) @binding(1) var<storage, read_write> gridOut: array<u32>; // 输出网格（可读写）
-@group(0) @binding(2) var<uniform>             params:  Params;     // 参数
+@group(0) @binding(0) var&lt;storage, read>       gridIn:  array&lt;u32>;  // 输入网格（只读）
+@group(0) @binding(1) var&lt;storage, read_write> gridOut: array&lt;u32>; // 输出网格（可读写）
+@group(0) @binding(2) var&lt;uniform>             params:  Params;     // 参数
 
 // ---- 计算着色器入口 ----
 @compute @workgroup_size(8, 8)
@@ -729,7 +546,7 @@ struct Params {
 //   8×8=64恰好匹配一次wavefront，效率最高
 
 fn computeMain(
-    @builtin(global_invocation_id) globalId: vec3<u32>
+    @builtin(global_invocation_id) globalId: vec3&lt;u32>
     // ↑ globalId = 这个线程在整个网格中的"门牌号"
     //   globalId.x = 列号（0, 1, 2, ...）
     //   globalId.y = 行号（0, 1, 2, ...）
@@ -755,9 +572,9 @@ fn computeMain(
     var neighbors = 0u;  // 邻居计数器，初始化为0
     
     // 遍历3×3窗口（从左上到右下）
-    for (var dy: i32 = -1; dy <= 1; dy = dy + 1) {
+    for (var dy: i32 = -1; dy &lt;= 1; dy = dy + 1) {
         // dy = -1（上一行），0（当前行），+1（下一行）
-        for (var dx: i32 = -1; dx <= 1; dx = dx + 1) {
+        for (var dx: i32 = -1; dx &lt;= 1; dx = dx + 1) {
             // dx = -1（左一列），0（当前列），+1（右一列）
             
             // 跳过自己：dx=0 且 dy=0 时是中心格子，不是邻居
@@ -839,8 +656,8 @@ const bufferB = device.createBuffer({
 
 // --- 第4步：初始化网格数据（随机或预设图案）---
 const initData = new Uint32Array(CELL_COUNT);
-for (let i = 0; i < CELL_COUNT; i++) {
-    initData[i] = Math.random() < 0.3 ? 1 : 0;  // 30%概率活，70%概率死
+for (let i = 0; i &lt; CELL_COUNT; i++) {
+    initData[i] = Math.random() &lt; 0.3 ? 1 : 0;  // 30%概率活，70%概率死
 }
 device.queue.writeBuffer(bufferA, 0, initData);  // 写入bufferA
 device.queue.writeBuffer(bufferB, 0, initData);  // bufferB也初始化一下
@@ -953,52 +770,76 @@ tick();  // 启动！</code></pre>
 <p>自动农场每过一段时间收割一次——活塞推动、水流冲刷、漏斗收集。生命游戏也一样：每帧是一个"收割周期"，计算着色器检查每个格子（庄稼）的邻居情况，决定它是继续生长还是枯萎。双缓冲就像两个轮换的农田——这一季种A田、休息B田，下一季反过来。</p>
 </div>
 
-<h3>C8（可选）：WESL版本对比</h3>
+<h3>C8（可选）：拆成 WESL 模块会是什么样</h3>
 
-<p>如果你在用WESL（WebGPU Enhanced Shading Language），语法会有一些差异：</p>
+<p>如果你在用 WESL，生命游戏的"规则"可以单独拆成一个模块，主模块只负责调度。下面左边是 3 个 WESL 模块，右边是 linker 拼出来的结果：</p>
 
-<pre><code>// ===== WESL vs 标准WGSL 对比 =====
+<pre><code>//   package::life   ← 生命游戏规则      }
+//   package::grid   ← 邻居计数          }  linker  →  一份 WGSL
+//   package::main   ← 入口点与调度      }
 
-// --- 标准WGSL版本 ---
-@compute @workgroup_size(8, 8)
-fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {
-    let idx = id.y * params.width + id.x;
-    // ...
-    gridOut[idx] = newState;
+// ---------------------------------------------------------------
+// 文件：life.wesl        模块路径 package::life
+// ---------------------------------------------------------------
+// 注意：WESL 里没有 export 关键字——
+//       一个模块里所有顶层声明，默认就可以被别的模块 import。
+
+fn applyLifeRule(current: u32, neighbors: u32) -&gt; u32 {
+    if (current == 1u) {
+        // 活着：邻居正好 2 或 3 个，才继续活
+        return select(0u, 1u, neighbors == 2u || neighbors == 3u);
+    } else {
+        // 死的：邻居正好 3 个，才繁殖
+        return select(0u, 1u, neighbors == 3u);
+    }
 }
 
-// --- WESL版本（如果有模块系统支持）---
-// WESL允许把代码拆分成多个模块文件，用 import 引入
-// 比如把生命游戏规则单独放在 life_rules.wesl 中：
-//
-// // life_rules.wesl
-// export fn applyLifeRule(current: u32, neighbors: u32) -> u32 {
-//     if (current == 1u) {
-//         return select(0u, 1u, neighbors == 2u || neighbors == 3u);
-//     } else {
-//         return select(0u, 1u, neighbors == 3u);
-//     }
-// }
-//
-// // main.wesl
-// import { applyLifeRule } from "./life_rules.wesl";
-//
-// @compute @workgroup_size(8, 8)
-// fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {
-//     // ... 计算邻居 ...
-//     gridOut[idx] = applyLifeRule(gridIn[idx], neighbors);
-// }
-//
-// WESL的优势：代码可以模块化，更易维护
-// WGSL的现状：所有代码必须在同一个字符串中
+// ---------------------------------------------------------------
+// 文件：main.wesl        模块路径 package::main（根模块）
+// ---------------------------------------------------------------
+// import 必须放在文件最顶部
 
-// WGSL中的 select() 函数（内联替代方案）：
-// select(falseValue, trueValue, condition)
-// 如果 condition 为 true，返回 trueValue；否则返回 falseValue
-// 例子：
-//   select(0u, 1u, neighbors == 3u)  →  neighbors==3时返回1，否则返回0
-// 等价于：
-//   if (neighbors == 3u) { 1u } else { 0u }</code></pre>
+import package::life::applyLifeRule;
+
+@group(0) @binding(0) var&lt;uniform&gt; params: Params;
+@group(0) @binding(1) var&lt;storage, read&gt;       gridIn:  array&lt;u32&gt;;
+@group(0) @binding(2) var&lt;storage, read_write&gt; gridOut: array&lt;u32&gt;;
+
+@compute @workgroup_size(8, 8)
+fn computeMain(@builtin(global_invocation_id) id: vec3u) {
+    let idx = id.y * params.width + id.x;
+
+    // …… 这里省略 8 个邻居的计数代码 ……
+    var neighbors = 0u;
+
+    // 直接调用导入进来的函数，
+    // 用起来就像它本来就写在这个文件里一样
+    gridOut[idx] = applyLifeRule(gridIn[idx], neighbors);
+}
+
+// ---------------------------------------------------------------
+// linker 处理之后（节选）
+// ---------------------------------------------------------------
+// 1. applyLifeRule 来自「非根模块」，会被加上模块前缀：
+//        applyLifeRule  →  life_applyLifeRule
+//    所有调用点也会一起被改掉：
+//        gridOut[idx] = life_applyLifeRule(gridIn[idx], neighbors);
+//
+// 2. 根模块里的 computeMain 名字保持不变 ——
+//    因为 JavaScript 那边要按这个名字找到入口点。
+//
+// 3. 输出里不再有 import，也没有任何 @if 残留。
+
+// WGSL 内置的 select() 函数（本就需要理解，顺便复习）：
+//   select(falseValue, trueValue, condition)
+//   condition 为 true 时返回 trueValue，否则返回 falseValue
+//   例子：select(0u, 1u, neighbors == 3u)
+//        → 邻居正好 3 个时返回 1，否则返回 0</code></pre>
+
+<div class="tip-box">
+<p><strong>为什么这对生命游戏特别有用？</strong>因为这个计算着色器里其实混着两块<strong>互不相干</strong>的逻辑："邻居计数"是空间问题，"状态规则"是规则问题。拆成两个模块之后，想换一套规则（比如改成 HighLife 规则）只需要动 <code>life.wesl</code> 一个文件，完全不用担心手滑把邻居计数也改坏。</p>
+<p>这就是"模块化"最朴素的好处：<strong>改一处，只影响一处。</strong></p>
+</div>
 
 <hr>
 
@@ -1081,9 +922,9 @@ let age = gridIn[idx];
 if (age > 0u) {
     // 年龄越大，颜色越亮（从暗绿到亮绿到白色）
     let brightness = min(f32(age) / 20.0, 1.0);
-    return vec4<f32>(0.1 + brightness * 0.9, 0.3 + brightness * 0.7, 0.1, 1.0);
+    return vec4&lt;f32>(0.1 + brightness * 0.9, 0.3 + brightness * 0.7, 0.1, 1.0);
 } else {
-    return vec4<f32>(0.05, 0.05, 0.08, 1.0);
+    return vec4&lt;f32>(0.05, 0.05, 0.08, 1.0);
 }</code></pre>
 
 <p><strong>预期效果：</strong>新出生的细胞是暗绿色，存活时间长的细胞越来越亮，最终变成亮绿色甚至白色。这样你可以一眼看出哪些区域是"老居民区"！</p>
@@ -1125,22 +966,26 @@ if (gridIn[idx] == 1u) {
 
 <pre><code>// ===== 使用共享内存优化邻居读取 =====
 
+// ⚠️ 共享内存必须声明在「模块作用域」，不能写在函数体里面。
+//    写在函数里会报错：function-scope 'var' declaration must use 'function' address space
+// 大小是 10×10（8×8的工作组 + 每边1圈边界）
+// 为什么是10×10？因为8×8的格子，每个格子要读周围8个邻居，
+// 最外圈的格子需要读到"组外"的数据，所以要多加载1圈
+var&lt;workgroup> tile: array&lt;array&lt;u32, 10>, 10>;
+// ↑ var&lt;workgroup> = 工作组共享内存
+//   同一个工作组内的所有64个线程都能读写这块内存
+//   访问速度比全局内存（storage buffer）快10~100倍！
+//   每次 dispatch 开始时，它的内容是"未初始化"的，所以必须自己先填数据
+
 @compute @workgroup_size(8, 8)
 fn computeMain(
-    @builtin(global_invocation_id) globalId: vec3<u32>,
-    @builtin(local_invocation_id) localId: vec3<u32>
+    @builtin(global_invocation_id) globalId: vec3&lt;u32>,
+    @builtin(local_invocation_id) localId: vec3&lt;u32>
     // ↑ localId = 这个线程在工作组内的"门牌号"
     //   localId.x = 0~7（组内列号）
     //   localId.y = 0~7（组内行号）
 ) {
-    // === 第1步：声明共享内存 ===
-    // 大小是 10×10（8×8的工作组 + 每边1圈边界）
-    // 为什么是10×10？因为8×8的格子，每个格子要读周围8个邻居，
-    // 最外圈的格子需要读到"组外"的数据，所以要多加载1圈
-    var<workgroup> tile: array<array<u32, 10>, 10>;
-    // ↑ var<workgroup> = 工作组共享内存
-    //   同一个工作组内的所有64个线程都能读写这块内存
-    //   访问速度比全局内存（storage buffer）快10~100倍！
+    // === 第1步：共享内存已在上方（模块作用域）声明好了 ===
     
     // === 第2步：协作加载数据到共享内存 ===
     // 每个线程加载1个格子到共享内存
@@ -1163,7 +1008,7 @@ fn computeMain(
     let loadX = baseX + lx;  // 全局x坐标
     let loadY = baseY + ly;  // 全局y坐标
     
-    if (loadX < params.width && loadY < params.height) {
+    if (loadX &lt; params.width && loadY &lt; params.height) {
         tile[lx + 1][ly + 1] = gridIn[loadY * params.width + loadX];
         // ↑ +1 是因为共享内存的 (0,0) 对应的是工作组外1圈的边界
     } else {
@@ -1173,15 +1018,17 @@ fn computeMain(
     // 第二轮：由边缘线程加载边界圈
     // 上边界（ly==0 的线程加载 y-1 的行）
     if (ly == 0u) {
-        let bY = (baseY == 0u) ? params.height - 1u : baseY - 1u;  // 环绕
-        if (loadX < params.width) {
+        // ⚠️ WGSL 没有 C/JS 那样的三元运算符 a ? b : c，
+        //    要按条件二选一，统一用内置函数 select(假值, 真值, 条件)
+        let bY = select(baseY - 1u, params.height - 1u, baseY == 0u);  // 环绕
+        if (loadX &lt; params.width) {
             tile[lx + 1][0] = gridIn[bY * params.width + loadX];
         } else {
             tile[lx + 1][0] = 0u;
         }
         // 下边界（ly==0 的线程也帮忙加载底部边界）
-        let bY2 = (baseY + 8u >= params.height) ? 0u : baseY + 8u;
-        if (loadX < params.width) {
+        let bY2 = select(baseY + 8u, 0u, baseY + 8u >= params.height);
+        if (loadX &lt; params.width) {
             tile[lx + 1][9] = gridIn[bY2 * params.width + loadX];
         } else {
             tile[lx + 1][9] = 0u;
@@ -1189,14 +1036,14 @@ fn computeMain(
     }
     // 左右边界（lx==0 的线程加载 x-1 的列）
     if (lx == 0u) {
-        let bX = (baseX == 0u) ? params.width - 1u : baseX - 1u;
-        if (loadY < params.height) {
+        let bX = select(baseX - 1u, params.width - 1u, baseX == 0u);
+        if (loadY &lt; params.height) {
             tile[0][ly + 1] = gridIn[loadY * params.width + bX];
         } else {
             tile[0][ly + 1] = 0u;
         }
-        let bX2 = (baseX + 8u >= params.width) ? 0u : baseX + 8u;
-        if (loadY < params.height) {
+        let bX2 = select(baseX + 8u, 0u, baseX + 8u >= params.width);
+        if (loadY &lt; params.height) {
             tile[9][ly + 1] = gridIn[loadY * params.width + bX2];
         } else {
             tile[9][ly + 1] = 0u;
@@ -1206,14 +1053,14 @@ fn computeMain(
     // 四个角（由 (0,0) 线程加载）
     if (lx == 0u && ly == 0u) {
         // 左上角
-        let cX = (baseX == 0u) ? params.width - 1u : baseX - 1u;
-        let cY = (baseY == 0u) ? params.height - 1u : baseY - 1u;
+        let cX = select(baseX - 1u, params.width - 1u, baseX == 0u);
+        let cY = select(baseY - 1u, params.height - 1u, baseY == 0u);
         tile[0][0] = gridIn[cY * params.width + cX];
         // 右上角
-        let cX2 = (baseX + 8u >= params.width) ? 0u : baseX + 8u;
+        let cX2 = select(baseX + 8u, 0u, baseX + 8u >= params.width);
         tile[9][0] = gridIn[cY * params.width + cX2];
         // 左下角
-        let cY2 = (baseY + 8u >= params.height) ? 0u : baseY + 8u;
+        let cY2 = select(baseY + 8u, 0u, baseY + 8u >= params.height);
         tile[0][9] = gridIn[cY2 * params.width + cX];
         // 右下角
         tile[9][9] = gridIn[cY2 * params.width + cX2];
@@ -1228,8 +1075,8 @@ fn computeMain(
     
     // === 第4步：从共享内存读取邻居并计算 ===
     var neighbors = 0u;
-    for (var dy = 0u; dy < 3u; dy++) {
-        for (var dx = 0u; dx < 3u; dx++) {
+    for (var dy = 0u; dy &lt; 3u; dy++) {
+        for (var dx = 0u; dx &lt; 3u; dx++) {
             if (dx == 1u && dy == 1u) { continue; }  // 跳过自己
             // 注意：tile的索引是 (lx+dx, ly+dy)，因为 +1 的偏移
             if (tile[lx + dx][ly + dy] == 1u) {
@@ -1240,7 +1087,7 @@ fn computeMain(
     
     // === 第5步：应用规则（和之前一样）===
     let idx = globalId.y * params.width + globalId.x;
-    if (globalId.x < params.width && globalId.y < params.height) {
+    if (globalId.x &lt; params.width && globalId.y &lt; params.height) {
         var newState = 0u;
         if (gridIn[idx] == 1u) {
             if (neighbors == 2u || neighbors == 3u) { newState = 1u; }
@@ -1307,7 +1154,7 @@ function measureFPS() {
 <!-- ========== 模块F：常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："双缓冲读反了怎么办？"</h3>
+<h3 id="tip-ch18-1">卡壳点 1："双缓冲读反了怎么办？"</h3>
 
 <p>最常见的bug之一：把"读"和"写"的缓冲区搞反了。症状是网格要么不动，要么每一帧都"翻转"。</p>
 
@@ -1326,7 +1173,7 @@ function measureFPS() {
 
 <p><strong>类比：</strong>就像《我的世界》里你有两个箱子，你把"取东西"和"放东西"的箱子搞反了——你从空箱子里取，放到满箱子里。结果当然不对！记住：<strong>读旧的，写新的，帧后交换角色</strong>。</p>
 
-<h3>卡壳点 2："邻居计数多了或少了"</h3>
+<h3 id="tip-ch18-2">卡壳点 2："邻居计数多了或少了"</h3>
 
 <p>如果生命游戏的行为异常（比如所有细胞都死了，或者无限增长），很可能是邻居计数有bug。</p>
 
@@ -1343,7 +1190,7 @@ function measureFPS() {
 // 预期：周围的8个格子各有1个邻居（中央那个）
 // 如果邻居数不对，检查循环和索引计算</code></pre>
 
-<h3>卡壳点 3："共享内存加载后结果是错的"</h3>
+<h3 id="tip-ch18-3">卡壳点 3："共享内存加载后结果是错的"</h3>
 
 <p>共享内存是本章最容易出错的部分。常见问题：</p>
 
@@ -1355,7 +1202,7 @@ function measureFPS() {
 
 <p><strong>类比：</strong>就像《我的世界》里多人合作搬箱子。如果有人说"我搬完了！"但其实还在搬，其他人就开始用箱子里的东西——结果用了空箱子或者一半的材料。<code>workgroupBarrier()</code> 就是确保<strong>所有人都搬完了</strong>才开始用！</p>
 
-<h3>卡壳点 4："计算着色器跑完了但屏幕上什么都没有"</h3>
+<h3 id="tip-ch18-4">卡壳点 4："计算着色器跑完了但屏幕上什么都没有"</h3>
 
 <p>计算着色器不会自动把结果显示到屏幕上——你需要<strong>额外的渲染步骤</strong>。常见遗漏：</p>
 
@@ -1378,7 +1225,7 @@ const data = new Uint32Array(readBuf.getMappedRange());
 console.log("前10个格子状态:", Array.from(data));
 readBuf.unmap();</code></pre>
 
-<h3>卡壳点 5："dispatchWorkgroups 的参数搞不清"</h3>
+<h3 id="tip-ch18-5">卡壳点 5："dispatchWorkgroups 的参数搞不清"</h3>
 
 <p><code>dispatchWorkgroups(x, y, z)</code> 的参数是<strong>工作组数量</strong>，不是线程数量！</p>
 
@@ -1404,7 +1251,7 @@ computePass.dispatchWorkgroups(workgroupsX, workgroupsY);
 // 总共派出了4096个工人去处理4096个格子
 // 如果格子不是8的倍数，有些工人会"闲着"（边界检查 return）</code></pre>
 
-<h3>卡壳点 6："Uniform buffer 数据对齐问题"</h3>
+<h3 id="tip-ch18-6">卡壳点 6："Uniform buffer 数据对齐问题"</h3>
 
 <p>WebGPU对 <code>var&lt;uniform&gt;</code> 的数据对齐有严格要求。结构体大小必须是16字节的倍数：</p>
 
@@ -1435,7 +1282,7 @@ device.queue.writeBuffer(paramsBuffer, 0, paramsData);</code></pre>
 <h2>📝 本章自测</h2>
 <div class="exercise-box">
 <h3>看看你掌握了多少</h3>
-<div id="quiz-ch18">
+<div id="quiz-ch18" data-quiz="ch18" data-answers="b,b">
 <p><strong>1. 康威生命游戏中，死细胞复活需要几个活邻居？</strong></p>
 <label><input type="radio" name="q1_ch18" value="a"> 2个</label><br>
 <label><input type="radio" name="q1_ch18" value="b"> 恰好3个</label><br>
@@ -1444,8 +1291,8 @@ device.queue.writeBuffer(paramsBuffer, 0, paramsData);</code></pre>
 <label><input type="radio" name="q2_ch18" value="a"> 让画面更清晰</label><br>
 <label><input type="radio" name="q2_ch18" value="b"> 两个缓冲区交替读写，保证所有细胞基于同一帧数据计算</label><br>
 <label><input type="radio" name="q2_ch18" value="c"> 减少内存</label><br>
-<button onclick="checkQuiz_ch18()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
-<div id="quiz-result-ch18" style="margin-top:10px;"></div>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch18" class="quiz-result" style="margin-top:10px;"></div>
 </div>
 </div>
 
@@ -1515,15 +1362,7 @@ GPU编程也是如此——用简单的着色器规则，渲染出令人惊叹�
 
 <!-- ============================================================ -->
 <script>
-function checkQuiz_ch18() {
-    var correct = 0, total = 2;
-    var ans;
-    ans = document.querySelector('input[name="q1_ch18"]:checked');
-    if (ans && ans.value === "b") correct++;
-    ans = document.querySelector('input[name="q2_ch18"]:checked');
-    if (ans && ans.value === "b") correct++;
-    document.getElementById("quiz-result-ch18").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
-}
+
 // =====================================================
 // 互动演示：康威生命游戏
 // 使用Canvas 2D实现（CPU版本，概念与GPU版本一致）
@@ -1817,6 +1656,9 @@ function checkQuiz_ch18() {
 })();
 </script>
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

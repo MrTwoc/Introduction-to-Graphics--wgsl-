@@ -5,191 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第22章：片元着色器深入——采样与混合 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <link rel="stylesheet" href="styles/playground.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
-
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
     .container { margin-left: 280px; margin-right: 24px; }
-  }
-</style>
+  }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟡 WGSL着色器深入</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
-    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
-    <li class="nav-item"><a href="chapter22.html" class="nav-link active"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
-    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
-    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
-    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
-  </ul>
-</nav>
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -406,6 +233,55 @@ fn fragmentMain(input: VertexOutput) -> FragmentOutput {
 <p><strong>预期结果：</strong>最近邻过滤会有锯齿，双线性过滤会平滑过渡。</p>
 </div>
 
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>创建<strong>两个采样器</strong>（一个最近邻、一个双线性），把它们分别绑到不同的采样器槽位，在片元着色器里各采一次、再各画一半屏幕来对比。注意：过滤模式写在采样器上，不在着色器里。</p>
+<pre><code>// 1. 创建两个采样器，唯一区别就是过滤模式
+const nearestSampler = device.createSampler({
+    magFilter: 'nearest',   // 放大：取最近的一个纹素，硬边
+    minFilter: 'nearest',   // 缩小：同上
+    mipmapFilter: 'nearest'
+});
+const linearSampler = device.createSampler({
+    magFilter: 'linear',    // 放大：把周围 4 个纹素按距离加权平均
+    minFilter: 'linear',
+    mipmapFilter: 'nearest'
+});
+
+// 2. 两种采样器分别占一个 binding（0、1 放纹理和第一个采样器，2 放第二个）
+const bindGroup = device.createBindGroup({
+    layout: pipeline.getBindGroupLayout(0),
+    entries: [
+        { binding: 0, resource: myTexture.createView() },
+        { binding: 1, resource: nearestSampler },
+        { binding: 2, resource: linearSampler }
+    ]
+});</code></pre>
+<pre><code>// 3. 着色器里：坐标 &lt; 0.5 用最近邻，&gt;= 0.5 用双线性
+@group(0) @binding(0) var tex: texture_2d&lt;f32&gt;;
+@group(0) @binding(1) var sampNearest: sampler;
+@group(0) @binding(2) var sampLinear: sampler;
+
+@fragment
+fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
+    let uv = fc.xy / params.resolution;
+    // 把 UV 坐标放大，让过滤差异更明显（相当于把贴图放大）
+    let zoomed = (uv - 0.5) * 0.3 + 0.5;
+
+    // 用 select 二选一（WGSL 没有三元运算符）
+    let color = select(
+        textureSample(tex, sampLinear,  zoomed),
+        textureSample(tex, sampNearest, zoomed),
+        uv.x &lt; 0.5
+    );
+    return color;
+}</code></pre>
+<p><strong>为什么：</strong>关键在于<strong>过滤发生在采样器硬件里</strong>。<code>magFilter: 'nearest'</code> 让每个像素直接抄最近那个纹素的颜色，放大后相邻像素抄到的是同一个纹素，于是出现一颗颗方块；<code>'linear'</code> 则把周围 4 个纹素按「离得多近」加权平均，于是出现平滑过渡。把 UV 乘 0.3 是故意的——它把贴图放大，让差异从「几乎看不见」变成「一眼分明」。这也解释了一个常见困惑：<strong>为什么我在着色器里算颜色看不出过滤效果？</strong>因为算出来的颜色根本不经过过滤单元，只有 <code>textureSample</code> 才会触发它。</p>
+<p><strong>小提醒：</strong>两个 <code>textureSample</code> 虽然写在一个表达式里，但都在一致控制流中（没有按像素分支），这是合法的；如果把其中一个塞进 <code>if (uv.x &lt; 0.5)</code> 里，就会违反「textureSample 必须在一致控制流」的规则、直接编译报错。</p>
+</div>
+</details>
+
 <div class="exercise-box">
 <h3>练习2：修改混合模式，观察透明效果变化</h3>
 <p><strong>任务：</strong>修改颜色混合模式，实现不同的透明效果。</p>
@@ -418,6 +294,49 @@ fn fragmentMain(input: VertexOutput) -> FragmentOutput {
 // 修改渲染管线的混合配置</code></pre>
 <p><strong>预期结果：</strong>不同的混合模式会产生不同的视觉效果。</p>
 </div>
+
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>混合模式是写在<strong>渲染管线的 <code>targets[].blend</code> 里</strong>，而不是写着色器里。同一个片元着色器、同一个输出颜色，换一套 blend 配置，效果就完全不同。下面是三种模式的配置。</p>
+<pre><code>// ① Alpha 混合：标准半透明（新色 × alpha + 底色 × (1 - alpha)）
+const blendAlpha = {
+    color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+    alpha: { srcFactor: 'one',       dstFactor: 'one-minus-src-alpha', operation: 'add' }
+};
+
+// ② 加法混合：发光效果（新色 + 底色，越叠越亮，适合火焰、光晕）
+const blendAdd = {
+    color: { srcFactor: 'one', dstFactor: 'one', operation: 'add' },
+    alpha: { srcFactor: 'one', dstFactor: 'one', operation: 'add' }
+};
+
+// ③ 乘法混合：阴影/染色（新色 × 底色，越叠越暗，适合彩色玻璃）
+const blendMultiply = {
+    color: { srcFactor: 'dst', dstFactor: 'zero', operation: 'add' },
+    alpha: { srcFactor: 'one', dstFactor: 'zero', operation: 'add' }
+};
+
+// 把选中的 blend 塞进管线
+const pipeline = device.createRenderPipeline({
+    layout: 'auto',
+    vertex:   { module, entryPoint: 'vs' },
+    fragment: {
+        module, entryPoint: 'fs',
+        targets: [{ format, blend: blendAlpha }]   // ← 换这里
+    },
+    primitive: { topology: 'triangle-list' }
+});</code></pre>
+<p>片元着色器本身完全不动，让它输出一个固定的半透明色即可：</p>
+<pre><code>@fragment
+fn fs() -> @location(0) vec4f {
+    // 颜色一样，alpha = 0.6，靠不同的 blend 状态产生不同叠加效果
+    return vec4f(1.0, 0.85, 0.35, 0.6);
+}</code></pre>
+<p><strong>为什么：</strong>混合的数学就一个公式——<strong>结果 = 源颜色 × 源因子 + 目标颜色 × 目标因子</strong>。三种模式只是换了两个因子：Alpha 混合用 <code>src-alpha</code> 和 <code>one-minus-src-alpha</code>，于是「越透明透出越多底色」；加法混合两个因子都是 <code>one</code>，于是颜色直接相加、越叠越亮；乘法混合让源因子取 <code>dst</code>、目标因子取 <code>zero</code>，于是变成「新色 × 底色」、越叠越暗。</p>
+<p><strong>两个必踩的坑：</strong>第一，<strong>透明物体必须从远到近绘制</strong>，因为公式里的「目标颜色」是缓冲区里已经画好的内容，顺序错了透出来的颜色就错。第二，<strong>别忘了 <code>alpha</code> 那一行</strong>——很多人只写 <code>color</code> 不写 <code>alpha</code>，结果颜色叠对了，但写入画布的 alpha 通道不对，后面再做后处理就会出问题。要验证有没有真的生效，最直接的办法就是像本章实战那样，开一个「不透明/混合」的开关来回切，肉眼一对比就知道。</p>
+</div>
+</details>
 
 <hr>
 
@@ -457,10 +376,214 @@ fn fragmentMain(input: VertexOutput) -> FragmentOutput {
 
 <hr>
 
+<!-- ========== 模块E+：小型实战 ========== -->
+<h2>🛠️ 小型实战：采样模式对比器</h2>
+
+<p>这一章讲了两件「片元着色器说了算」的事：<strong>怎么从纹理里取颜色（采样）</strong>，和<strong>取回来的颜色怎么叠上去（混合）</strong>。可这两件事平时都藏在硬件里，肉眼很难分辨。所以下面这个实战，把一张<strong>真正的纹理</strong>交给 GPU——不是算出来的假格子，而是带 Mipmap 链的真实贴图——让你亲手切换过滤模式、缩放倍率和混合开关，把差别一次看个够。</p>
+
+<h3>为什么非要用「真纹理」？</h3>
+
+<div class="analogy-box">
+<p><strong>类比1：放大镜与马赛克</strong></p>
+<p>给《我的世界》的草方块贴一张 8×8 的小图，然后把它放大到整屏。</p>
+<ul>
+<li><strong>最近邻（nearest）</strong>：每个屏幕像素直接取离它最近的那一个纹素，放大后是一颗颗硬边的大方块，像马赛克。</li>
+<li><strong>双线性（linear）</strong>：每个像素把它周围 4 个纹素按距离加权平均，放大后是平滑的过渡，有点糊但不断层。</li>
+<li><strong>三线性（trilinear）</strong>：在双线性基础上，再把相邻两层 Mipmap 也混合起来——专门解决「远处纹理闪个不停」的老毛病。</li>
+</ul>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：地图缩放</strong></p>
+<p>手机地图放大地图时是「最近邻」——街道名字是硬邦邦的方块；卫星图缩小时是「三线性」——它会把很多像素的信息先平均成一张小图（这就是 Mipmap），再画上去，所以不会像电视雪花那样乱闪。</p>
+</div>
+
+<p>为什么要专门强调「真纹理」？因为<strong>过滤是显卡里专门的硬件单元干的活儿</strong>。如果你在着色器里用加减乘除「算」一个颜色，那只是数学，绕过了过滤单元，你根本看不到 nearest 和 linear 的区别。必须把一张<code>texture_2d</code>和<code>sampler</code>绑上去，过滤才会真正发生。</p>
+
+<h3>动手：四种开关，一次看全</h3>
+
+<div class="demo-box">
+<h3>🔎 采样模式与混合对比器</h3>
+<p>一张 64×64 的棋盘格纹理（四周一圈绿边）。放大看颗粒、缩小看锯齿，再切混合看叠色。</p>
+
+<canvas id="samplerCanvas" width="640" height="400"></canvas>
+
+<div style="text-align:left; display:flex; flex-wrap:wrap; gap:20px; align-items:center; margin-bottom:10px;">
+  <label style="color:#a1a1aa;">过滤模式：
+    <select id="sampleFilter" style="padding:6px 10px; background:#09090b; color:#e4e4e7; border:1px solid #27272a; border-radius:6px;">
+      <option value="nearest">nearest（最近邻）</option>
+      <option value="linear">linear（双线性）</option>
+      <option value="trilinear" selected>linear-mipmap-linear（三线性）</option>
+    </select>
+  </label>
+  <label style="color:#a1a1aa;">缩放倍率：<input type="range" id="sampleZoom" min="0.25" max="40" step="0.05" value="1"> <b id="sampleZoomOut">1.00</b></label>
+  <label style="color:#a1a1aa;">每像素采样次数：
+    <select id="sampleTaps" style="padding:6px 10px; background:#09090b; color:#e4e4e7; border:1px solid #27272a; border-radius:6px;">
+      <option value="1" selected>1（单次）</option>
+      <option value="4">4（2×2 超采样）</option>
+      <option value="16">16（4×4 超采样）</option>
+    </select>
+  </label>
+  <label style="color:#a1a1aa;"><input type="checkbox" id="sampleBlend"> 开启 alpha 混合（半透明叠色）</label>
+</div>
+
+<div class="demo-output" id="samplerInfo">正在初始化 WebGPU…</div>
+</div>
+
+<div class="tip-box">
+<p><strong>建议这样玩一遍：</strong></p>
+<ol>
+<li><b>把缩放倍率拉到 2 以下</b>（贴图被放大），在 nearest 和 linear 之间切——nearest 是硬边马赛克，linear 是平滑过渡。</li>
+<li><b>把缩放倍率拉到 20~40</b>（贴图被缩小，画面里同时出现几百个格子），在 nearest 和 trilinear 之间切——nearest 会疯狂闪烁、出现摩尔纹，trilinear 因为启用了 Mipmap，明显更干净稳定。</li>
+<li><b>把采样次数从 1 改成 16</b>，保持倍率 40、模式 nearest——你会看到摩尔纹被「手动超采样」抹平了一部分。这条解释了为什么真实项目宁可让 GPU 自动选 Mipmap，也不愿每个像素硬算 16 次。</li>
+<li><b>勾上「alpha 混合」</b>：右侧那块半透明的黄色挡板，从「实心黄」变成「透出底纹的黄」，这就是 <code>src-alpha / one-minus-src-alpha</code> 在做的事。</li>
+</ol>
+</div>
+
+<h3>关键代码：纹理、Mipmap、采样器</h3>
+
+<p><strong>第一件事：造一张带 Mipmap 链的纹理。</strong>Mipmap 不是显卡自动生成的神奇东西——在 WebGPU 里，你得自己把每一层算好、再一层层传上去。这就是「金字塔」，每层是上一层的一半：</p>
+
+<pre><code>// JS 端：64×64 原始纹理 → 32×32 → 16×16 → …… → 1×1，共 7 层
+const tex = device.createTexture({
+    size: [64, 64, 1],
+    mipLevelCount: 7,                    // 开启 Mipmap 链（64 → 32 → … → 1）
+    format: 'rgba8unorm',
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
+});
+
+// 把每一层都写进去（level 0 是原图，level 1 是它的一半……）
+for (let level = 0; level &lt; 7; level++) {
+    const lv = mipChain[level];          // { w, h, data }：这一层的尺寸和像素
+    const bpr = 256;                     // 每行字节数按 256 对齐，避免拷贝出错
+    // ……把 lv.data 按 bpr 的间距摆进 buf，再 writeTexture……
+    device.queue.writeTexture(
+        { texture: tex, mipLevel: level },
+        buf,
+        { bytesPerRow: bpr, rowsPerImage: lv.h },
+        { width: lv.w, height: lv.h }
+    );
+}</code></pre>
+
+<p><strong>第二件事：三个采样器。</strong>过滤模式不是写在着色器里的，而是<strong>写在你创建的<code>GPUSampler</code>上</strong>。同一张纹理，配不同的采样器，结果就完全不同：</p>
+
+<pre><code>function makeSampler(mag, min, mip) {
+    return device.createSampler({
+        magFilter: mag,      // 放大时怎么过滤（"nearest" / "linear"）
+        minFilter: min,      // 缩小时怎么过滤
+        mipmapFilter: mip,   // 层与层之间怎么混合（"nearest" / "linear"）
+        addressModeU: 'repeat',
+        addressModeV: 'repeat'
+    });
+}
+
+const nearestSampler   = makeSampler('nearest', 'nearest', 'nearest'); // 硬边
+const linearSampler    = makeSampler('linear',  'linear',  'nearest'); // 平滑但不混合层
+const trilinearSampler = makeSampler('linear',  'linear',  'linear');  // 平滑 + 混合层</code></pre>
+
+<p>这张对照表值得记牢——它就是「nearest / linear / linear-mipmap-linear」这三个名字的来源：</p>
+
+<table>
+<tr><th>模式</th><th>magFilter</th><th>minFilter</th><th>mipmapFilter</th><th>体感</th></tr>
+<tr><td>nearest</td><td>nearest</td><td>nearest</td><td>nearest</td><td>硬边、马赛克、远处闪</td></tr>
+<tr><td>linear</td><td>linear</td><td>linear</td><td>nearest</td><td>平滑，但层与层之间会「跳」</td></tr>
+<tr><td>linear-mipmap-linear</td><td>linear</td><td>linear</td><td>linear</td><td>平滑且稳定，代价稍高</td></tr>
+</table>
+
+<h3>为什么缩小会「闪」——Mipmap 到底救了什么</h3>
+
+<p>把一张 8×8 的小图缩小到屏幕上只占 8 个像素来画，会出现一件怪事：屏幕上的每一个像素，其实要对应原图里一整片纹素。可是采样的规矩是「一个像素只能去问一个位置」，它到底该问这一片里的哪一个？显卡只能随便挑一个——它每次挑到的纹素可能都不一样，于是画面就出现一格一格乱跳的噪点，这种噪声有个专门的名字，叫<strong>摩尔纹</strong>。</p>
+
+<p>用加减乘除就能看懂问题出在哪。假设原图宽 8 个纹素，要画到屏幕上只占 2 个像素：</p>
+
+<pre><code>8 个纹素 ÷ 2 个像素 = 每个像素摊到 4 个纹素
+// 一个像素只能采样 1 次，却要对 4 个纹素负责
+// 它挑中哪一个，画面就是哪一个；下次渲染挑中另一个，就"闪"了</code></pre>
+
+<p>Mipmap 的做法很朴素：与其临时乱挑，不如<strong>提前把「一片」平均好</strong>。64×64 先平均成 32×32，再平均成 16×16……一路平均到 1×1，一共 7 层。缩小到只要画很少几个像素时，GPU 直接去取那层已经算过平均的小图，一个像素正好对应一个平均好的纹素，不再乱挑，也就不闪了。这就像《我的世界》里做地图：远处的地形不需要一个方块一个方块地画，先合并成「区块缩略图」再画，既快又稳。</p>
+
+<p>那「双线性」和「三线性」差在哪？双线性只在<strong>同一层里</strong>做平均，如果 GPU 从第 2 层切到第 3 层，两层之间的过渡会「跳」一下，仔细看能看出界线；三线性额外把<strong>相邻两层</strong>也混一混，过渡就彻底平滑了。代价是要多读一层，所以它最贵——但在纹理密集、远近同时出现的场景里，这点代价通常值得花。反过来，如果你的画面永远只有近处的方块、根本不会缩小纹理，那用 nearest 反而又快又清晰，没必要上三线性。</p>
+
+<p><strong>第三件事：片元着色器里的采样与超采样。</strong>注意 <code>textureSample</code> 一定要放在最前面，没有任何分支的位置——这就是卡壳点里说的「一致控制流」要求：</p>
+
+<pre><code>@fragment
+fn fs(@builtin(position) fc: vec4f) -&gt; @location(0) vec4f {
+  // 把像素坐标变成 UV，再按缩放倍率伸缩（倍率越大，画面里重复的格子越多）
+  let uv = (fc.xy / params.resolution - 0.5) * params.zoom + 0.5;
+
+  // textureSample 必须待在一致控制流里 —— 放在最前面最安全
+  let baseCol = textureSample(tex, samp, uv).rgb;
+
+  let taps = i32(params.taps);
+  var color = baseCol;
+  if (taps &gt; 1) {
+    // 手动超采样：在一个像素范围内多取几次，取平均
+    let side = i32(sqrt(f32(taps)));         // 每个方向取几次（4 → 2，16 → 4）
+    let stepPix = 1.5 / params.resolution;   // 采样偏移的范围
+    var acc = vec3f(0.0);
+    var cnt = 0.0;
+    for (var y = 0; y &lt; side; y++) {
+      for (var x = 0; x &lt; side; x++) {
+        let off = (vec2f(f32(x), f32(y)) / f32(side) - 0.5) * stepPix;
+        acc = acc + textureSampleLevel(tex, samp, uv + off, 0.0).rgb;
+        cnt = cnt + 1.0;
+      }
+    }
+    color = acc / cnt;                       // 平均，得到更干净的颜色
+  }
+
+  return vec4f(color, 1.0);
+}</code></pre>
+
+<p>这里有个刻意的对比：<code>textureSample</code> 让 GPU <strong>自动</strong>根据导数挑 Mipmap 层，而 <code>textureSampleLevel(..., 0.0)</code> 是我<strong>手动写死</strong>「只要第 0 层」。超采样之所以要写死层数，正是因为它要靠「多次取样再平均」来自己完成抗锯齿，不需要 GPU 再替它挑层。</p>
+
+<h3>混合：同一块挡板，两种命运</h3>
+
+<p>混合是另一条独立的路线。它不由着色器控制，而是写在<strong>渲染管线的混合状态</strong>里：</p>
+
+<pre><code>// 不透明管线：完全忽略 alpha，挡板直接盖住底下的纹理
+const opaquePipeline = device.createRenderPipeline({
+    layout: 'auto',
+    vertex:   { module: overlayModule, entryPoint: 'ovs' },
+    fragment: { module: overlayModule, entryPoint: 'ofs', targets: [{ format }] },
+    primitive: { topology: 'triangle-list' }
+    // 注意：这里没有写任何 blend 字段 —— 默认就是「不混合」
+});
+
+// alpha 混合管线：结果 = 源色 × 源alpha + 底色 × (1 - 源alpha)
+const blendPipeline = device.createRenderPipeline({
+    layout: 'auto',
+    vertex:   { module: overlayModule, entryPoint: 'ovs' },
+    fragment: {
+        module: overlayModule, entryPoint: 'ofs',
+        targets: [{
+            format,
+            blend: {
+                color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+                alpha: { srcFactor: 'one',       dstFactor: 'one-minus-src-alpha', operation: 'add' }
+            }
+        }]
+    },
+    primitive: { topology: 'triangle-list' }
+});</code></pre>
+
+<p>那块挡板固定输出 <code>vec4f(1.0, 0.85, 0.35, 0.5)</code>——<strong>颜色一模一样，只有管线不同</strong>。不透明管线把它当实心黄块；混合管线读出 alpha=0.5，于是画成「一半黄 + 一半底纹」。这就是《我的世界》里玻璃和水能透出背后方块的原理：不是着色器干了什么，而是<strong>管线告诉 GPU「请把新颜色和旧颜色加起来」</strong>。</p>
+
+<div class="warn-box">
+<p><strong>半透明顺序不能乱。</strong>混合公式里的「底色」是缓冲区里<strong>已经画上去</strong>的颜色。所以透明物体必须<strong>从远到近</strong>画：先画远的，后画近的。如果顺序反了，近处的半透明先画上去，远处的又覆盖上来，透出来的颜色就完全不对了——这也是第 16 章 Early-Z 必须先讲清「绘制顺序」的原因。</p>
+</div>
+
+<div class="tip-box">
+<p><strong>一句话总结这个实战：</strong>采样器决定「一个像素怎么问纹理要颜色」，混合状态决定「要到颜色之后怎么跟已有颜色叠加」。前者写在 <code>GPUSampler</code> 里，后者写在渲染管线的 <code>blend</code> 里——<strong>两者都和你在片元着色器里写的代码无关</strong>，这就是很多人第一次学采样时最容易搞混的地方。</p>
+<p>如果切换过滤模式时画面没变化，先检查是不是<strong>采样器创建错了</strong>（比如三个采样器写成了同一个），或者纹理根本没有 <code>mipLevelCount</code>。这类「不报错但不对」的问题，可以对照 <a href="debug-cookbook.html">调试手册</a>第一部分「纹理显示不出来」和「边缘锯齿 / 摩尔纹」两条来排查。</p>
+</div>
+
+<hr>
+
 <!-- ========== 模块F：常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："为什么我的纹理采样出现锯齿？"</h3>
+<h3 id="tip-ch22-1">卡壳点 1："为什么我的纹理采样出现锯齿？"</h3>
 
 <p>可能是以下原因：</p>
 <ol>
@@ -478,7 +601,7 @@ let samplerDescriptor = {
     addressModeV: "repeat",
 };</code></pre>
 
-<h3>卡壳点 2："如何实现半透明效果？"</h3>
+<h3 id="tip-ch22-2">卡壳点 2："如何实现半透明效果？"</h3>
 
 <p>需要以下步骤：</p>
 <ol>
@@ -514,7 +637,7 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
     return color;
 }</code></pre>
 
-<h3>卡壳点 3："什么是Mipmap？"</h3>
+<h3 id="tip-ch22-3">卡壳点 3："什么是Mipmap？"</h3>
 
 <p>Mipmap是纹理的"金字塔"，每一层是上一层的一半大小。远处的物体使用小的Mipmap，节省带宽和提高性能。</p>
 
@@ -575,7 +698,290 @@ window.addEventListener("scroll", function() {
 });
 </script>
 
+<script>
+/* ============================================================
+   小型实战：采样模式对比器
+   —— 一张 8×8 真实纹理（含 4 层 Mipmap 链）+ 三个采样器，
+      配一个可切换 blend 状态的半透明挡板。
+   ============================================================ */
+(function () {
+  var canvas = document.getElementById('samplerCanvas');
+  var info = document.getElementById('samplerInfo');
+  var filterEl = document.getElementById('sampleFilter');
+  var zoomEl = document.getElementById('sampleZoom');
+  var zoomOut = document.getElementById('sampleZoomOut');
+  var tapsEl = document.getElementById('sampleTaps');
+  var blendEl = document.getElementById('sampleBlend');
+  if (!canvas || !info || !filterEl || !zoomEl || !tapsEl || !blendEl) return;
+
+  // ---------- WGSL ----------
+  var MAIN_WGSL = [
+    'struct Params {',
+    '  resolution: vec2f,',
+    '  time: f32,',
+    '  zoom: f32,',
+    '  taps: f32,',
+    '  pad0: f32,',
+    '  pad1: vec2f,',
+    '};',
+    '@group(0) @binding(0) var<uniform> params: Params;',
+    '@group(0) @binding(1) var tex: texture_2d<f32>;',
+    '@group(0) @binding(2) var samp: sampler;',
+    '',
+    '@vertex',
+    'fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4f {',
+    '  var pos = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));',
+    '  return vec4f(pos[vi], 0.0, 1.0);',
+    '}',
+    '',
+    '@fragment',
+    'fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {',
+    '  let uv = (fc.xy / params.resolution - 0.5) * params.zoom + 0.5;',
+    '  let baseCol = textureSample(tex, samp, uv).rgb;',
+    '  let taps = i32(params.taps);',
+    '  var color = baseCol;',
+    '  if (taps > 1) {',
+    '    let side = i32(sqrt(f32(taps)));',
+    '    let stepPix = 1.5 / params.resolution;',
+    '    var acc = vec3f(0.0);',
+    '    var cnt = 0.0;',
+    '    for (var y = 0; y < side; y++) {',
+    '      for (var x = 0; x < side; x++) {',
+    '        let off = (vec2f(f32(x), f32(y)) / f32(side) - 0.5) * stepPix;',
+    '        acc = acc + textureSampleLevel(tex, samp, uv + off, 0.0).rgb;',
+    '        cnt = cnt + 1.0;',
+    '      }',
+    '    }',
+    '    color = acc / cnt;',
+    '  }',
+    '  return vec4f(color, 1.0);',
+    '}'
+  ].join('\n');
+
+  var OVERLAY_WGSL = [
+    '@vertex',
+    'fn ovs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4f {',
+    '  var pos = array<vec2f, 6>(',
+    '    vec2f(-0.2, -1.0), vec2f(1.0, -1.0), vec2f(-0.2, 1.0),',
+    '    vec2f(-0.2,  1.0), vec2f(1.0, -1.0), vec2f(1.0,  1.0)',
+    '  );',
+    '  return vec4f(pos[vi], 0.0, 1.0);',
+    '}',
+    '',
+    '@fragment',
+    'fn ofs() -> @location(0) vec4f {',
+    '  return vec4f(1.0, 0.85, 0.35, 0.5);',   // 半透明黄
+    '}'
+  ].join('\n');
+
+  // ---------- 纹理：64×64 棋盘格 + 绿边 ----------
+  function makeLevel0() {
+    var w = 64, h = 64, d = new Uint8Array(w * h * 4);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var i = (y * w + x) * 4;
+        var border = (x === 0 || y === 0 || x === w - 1 || y === h - 1);
+        var c = border ? [90, 217, 115] : (((x + y) % 2 === 0) ? [230, 77, 82] : [77, 107, 235]);
+        d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+      }
+    }
+    return { w: w, h: h, data: d };
+  }
+  function downsample(lv) {
+    var w = lv.w / 2, h = lv.h / 2, d = new Uint8Array(w * h * 4);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        for (var ch = 0; ch < 4; ch++) {
+          var s = lv.data[((y * 2) * lv.w + (x * 2)) * 4 + ch]
+                + lv.data[((y * 2) * lv.w + (x * 2 + 1)) * 4 + ch]
+                + lv.data[((y * 2 + 1) * lv.w + (x * 2)) * 4 + ch]
+                + lv.data[((y * 2 + 1) * lv.w + (x * 2 + 1)) * 4 + ch];
+          d[(y * w + x) * 4 + ch] = Math.round(s / 4);
+        }
+      }
+    }
+    return { w: w, h: h, data: d };
+  }
+
+  function fail(msg) {
+    info.textContent = '⚠️ ' + msg;
+    info.className = 'demo-output demo-error';
+  }
+
+  if (!navigator.gpu) {
+    fail('这个浏览器没有 WebGPU。请用 Chrome 113+，或打开 chrome://flags/#enable-unsafe-webgpu 后重启。');
+    return;
+  }
+
+  var device, context, format, mainPipeline, overlayOpaque, overlayBlend, overlayModule;
+  var uniformBuf, tex, bindGroups = {}, samplers = {}, start = performance.now();
+
+  function makeSampler(mag, min, mip) {
+    return device.createSampler({
+      magFilter: mag, minFilter: min, mipmapFilter: mip,
+      addressModeU: 'repeat', addressModeV: 'repeat'
+    });
+  }
+
+  function filterName(f) {
+    if (f === 'nearest') return 'nearest（最近邻，硬边）';
+    if (f === 'linear') return 'linear（双线性，平滑）';
+    return 'linear-mipmap-linear（三线性，平滑且稳定）';
+  }
+
+  function describe(f, zoom, taps, blend) {
+    var hint;
+    if (zoom < 0.6) hint = '👉 现在是把贴图放大：nearest 应该看到硬边马赛克，linear/trilinear 应该是平滑过渡。';
+    else if (zoom > 3) hint = '👉 现在是把贴图缩小：nearest 容易出现摩尔纹，trilinear 因为有 Mipmap 会明显更干净。';
+    else hint = '👉 把缩放倍率往两边拉，过滤模式的差别才会明显。';
+    var lines = [
+      '过滤 = ' + filterName(f) + '　|　缩放 = ' + zoom.toFixed(2) + '　|　每像素采样 = ' + taps + ' 次　|　alpha 混合 = ' + (blend ? '开' : '关'),
+      hint
+    ];
+    if (taps > 1) lines.push('本次是多点手动超采样（用 textureSampleLevel 固定取第 0 层，再取平均）。');
+    info.textContent = lines.join('\n');
+    info.className = 'demo-output';
+  }
+
+  async function init() {
+    var adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) { fail('requestAdapter() 返回了 null —— 这台机器没有可用的 GPU 适配器。'); return; }
+    device = await adapter.requestDevice();
+    context = canvas.getContext('webgpu');
+    if (!context) { fail('这个浏览器没能拿到 webgpu 画布上下文。'); return; }
+    format = navigator.gpu.getPreferredCanvasFormat();
+    context.configure({ device: device, format: format, alphaMode: 'opaque' });
+
+    // ---------- 纹理 + Mipmap 链 ----------
+    tex = device.createTexture({
+      size: [64, 64, 1],
+      mipLevelCount: 7,
+      format: 'rgba8unorm',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
+    });
+    var levels = [];
+    var lv = makeLevel0();
+    for (var L = 0; L < 7; L++) { levels.push(lv); lv = downsample(lv); }
+    for (var lv2 = 0; lv2 < 7; lv2++) {
+      var cur = levels[lv2];
+      var bpr = 256;
+      var buf = new Uint8Array(bpr * cur.h);
+      for (var row = 0; row < cur.h; row++) {
+        buf.set(cur.data.subarray(row * cur.w * 4, row * cur.w * 4 + cur.w * 4), row * bpr);
+      }
+      device.queue.writeTexture(
+        { texture: tex, mipLevel: lv2 },
+        buf,
+        { bytesPerRow: bpr, rowsPerImage: cur.h },
+        { width: cur.w, height: cur.h }
+      );
+    }
+
+    // ---------- 三个采样器 ----------
+    samplers.nearest = makeSampler('nearest', 'nearest', 'nearest');
+    samplers.linear = makeSampler('linear', 'linear', 'nearest');
+    samplers.trilinear = makeSampler('linear', 'linear', 'linear');
+
+    // ---------- 主管线（全屏三角 + 采样）----------
+    var mainModule = device.createShaderModule({ code: MAIN_WGSL });
+    var mainInfo = await mainModule.getCompilationInfo();
+    var errs = [];
+    mainInfo.messages.forEach(function (m) { if (m.type === 'error') errs.push(m.lineNum + ': ' + m.message); });
+    if (errs.length) { fail('着色器编译失败：' + errs.join(' | ')); return; }
+
+    mainPipeline = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: mainModule, entryPoint: 'vs' },
+      fragment: { module: mainModule, entryPoint: 'fs', targets: [{ format: format }] },
+      primitive: { topology: 'triangle-list' }
+    });
+
+    uniformBuf = device.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    var view = tex.createView();
+    ['nearest', 'linear', 'trilinear'].forEach(function (k) {
+      bindGroups[k] = device.createBindGroup({
+        layout: mainPipeline.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: uniformBuf } },
+          { binding: 1, resource: view },
+          { binding: 2, resource: samplers[k] }
+        ]
+      });
+    });
+
+    // ---------- 挡板管线（不混合 / alpha 混合）----------
+    overlayModule = device.createShaderModule({ code: OVERLAY_WGSL });
+    var ovInfo = await overlayModule.getCompilationInfo();
+    ovInfo.messages.forEach(function (m) { if (m.type === 'error') errs.push('overlay ' + m.lineNum + ': ' + m.message); });
+    if (errs.length) { fail('着色器编译失败：' + errs.join(' | ')); return; }
+
+    overlayOpaque = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: overlayModule, entryPoint: 'ovs' },
+      fragment: { module: overlayModule, entryPoint: 'ofs', targets: [{ format: format }] },
+      primitive: { topology: 'triangle-list' }
+    });
+    overlayBlend = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: overlayModule, entryPoint: 'ovs' },
+      fragment: {
+        module: overlayModule, entryPoint: 'ofs',
+        targets: [{
+          format: format,
+          blend: {
+            color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+            alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' }
+          }
+        }]
+      },
+      primitive: { topology: 'triangle-list' }
+    });
+
+    function frame() {
+      var f = filterEl.value;
+      var zoom = parseFloat(zoomEl.value) || 1;
+      var taps = parseInt(tapsEl.value, 10) || 1;
+      var blend = blendEl.checked;
+      var t = (performance.now() - start) / 1000;
+
+      device.queue.writeBuffer(uniformBuf, 0, new Float32Array([canvas.width, canvas.height, t, zoom, taps, 0, 0, 0]));
+
+      var enc = device.createCommandEncoder();
+      var rp = enc.beginRenderPass({
+        colorAttachments: [{
+          view: context.getCurrentTexture().createView(),
+          clearValue: { r: 0.05, g: 0.05, b: 0.07, a: 1.0 },
+          loadOp: 'clear', storeOp: 'store'
+        }]
+      });
+
+      // 1) 先画纹理（不混合）
+      rp.setPipeline(mainPipeline);
+      rp.setBindGroup(0, bindGroups[f]);
+      rp.draw(3);
+
+      // 2) 再画半透明挡板，按开关选管线
+      rp.setPipeline(blend ? overlayBlend : overlayOpaque);
+      rp.draw(6);
+
+      rp.end();
+      device.queue.submit([enc.finish()]);
+
+      describe(f, zoom, taps, blend);
+      requestAnimationFrame(frame);
+    }
+
+    zoomEl.addEventListener('input', function () { zoomOut.textContent = (parseFloat(zoomEl.value) || 1).toFixed(2); });
+    requestAnimationFrame(frame);
+  }
+
+  init().catch(function (e) { fail('初始化失败：' + (e && e.message ? e.message : e)); });
+})();
+</script>
+
 <script src="js/shader-playground.js"></script>
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

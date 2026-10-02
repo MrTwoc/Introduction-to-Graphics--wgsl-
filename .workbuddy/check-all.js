@@ -1,0 +1,208 @@
+/**
+ * check-all.js —— 全站回归总入口
+ *
+ * 之前这套校验散在七八个脚本里，每次都得记住「跑哪几个、按什么顺序、哪些要带参数」。
+ * 结果就是：改完东西只跑了最顺手的那一个，剩下的悄悄烂掉。
+ * 这个脚本把「一条命令跑完全部」固化下来。
+ *
+ * 用法：
+ *   node .workbuddy/check-all.js           # 快速回归
+ *   node .workbuddy/check-all.js --full    # 加上样式指纹与逐个 WebGPU 演示
+ *
+ * 相当于 npm run check / npm run check:full（见 package.json）。
+ *
+ * ⚠️ 为什么是 require 而不是 spawn 子进程：
+ *    本机在这个环境下 spawn / spawnSync 一律返回 EBUSY（连 cmd.exe 都起不来），
+ *    换成子进程方案整个脚本会「全部失败但看不出原因」。所以改成在同一个进程里
+ *    require 各个校验脚本，并把它们的 console.log 与 process.exit 接管过来。
+ *    下面 async 标记就是干这个用的：
+ *      async:false —— 脚本是同步的，require 返回即结束（nav-audit / link-check …）
+ *      async:true  —— 脚本是异步 IIFE，跑完会调 process.exit(code)，以此收尾
+ *
+ * 每一项的判据：
+ *   nav-audit     磁盘上的章节必须全部登记且仅登记一次
+ *   link-check    站内链接与资源引用 0 断链
+ *   verify-pre    每个 <pre> 的显示文本必须与源码一致（防 <uniform> 被 HTML 吞掉）
+ *   wgsl-runner   可独立编译的 WGSL 必须 0 真错误（豁免项必须有理由）
+ *   a11y-check    38 个页面的 ARIA 断言
+ *   demo-check    关键 WebGPU 演示必须真的往画布上画了像素
+ *   fingerprint   改动公共 CSS 后，33 个页面的计算样式必须逐字节不变
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const FULL = process.argv.includes('--full');
+const s = ms => (ms / 1000).toFixed(1) + 's';
+
+/** 要逐个验证「真的出画了」的演示。格式：[页面, canvasId, infoId] */
+const DEMOS = [
+  ['chapter04.html', 'trioCanvas', 'trioInfo'],
+  ['chapter20.html', 'layoutCanvas', 'layoutInfo'],
+  ['chapter21.html', 'interpCanvas', 'interpInfo'],
+  ['chapter22.html', 'samplerCanvas', 'samplerInfo'],
+  ['chapter23.html', 'smemBenchCanvas', 'smemBenchInfo'],
+  ['chapter24.html', 'layoutCanvas', 'layoutInfo'],
+  ['chapter25.html', 'errLabCanvas', 'errLabInfo']
+];
+
+/**
+ * 在同一个进程里跑一个校验脚本，接管它的输出、退出码与结束时机。
+ *
+ * 结束时机为什么这么绕：这套脚本有两种收尾习惯 ——
+ *   · 一部分调 process.exit(code)
+ *   · 另一部分只在失败时写 process.exitCode = 1，成功就让它自然跑完
+ * 后者如果不做处理，会出现「脚本跑完了但 runner 还以为它在跑」的假死：
+ * 事件循环一空，整个进程就静默退出了。
+ * 所以这里同时做两件事：接管 process.exit / process.exitCode，
+ * 并挂一个 beforeExit —— 脚本的异步活干完、循环即将空掉时，那就是它结束的信号。
+ *
+ * @param {string} file  相对项目根目录的脚本路径
+ * @param {string[]} args  伪装成命令行参数（脚本里的 process.argv[2..]）
+ * @param {boolean} async  是否是异步脚本（需要等 beforeExit / process.exit）
+ */
+function runInProcess(file, args, async) {
+  return new Promise(resolve => {
+    const util = require('util');
+    const realLog = console.log;
+    const realExit = process.exit;
+    const realArgv = process.argv;
+    const realWrite = process.stdout.write.bind(process.stdout);
+    const realExitCodeDesc = Object.getOwnPropertyDescriptor(process, 'exitCode');
+    void realExitCodeDesc;   // Node 里 exitCode 不可 redefine，只能「先清零、跑完再读」
+
+    let out = '';
+    let settled = false;
+
+    /** 每个脚本开跑前清零，否则上一项的失败码会漏给下一项 */
+    function resetExitCode() {
+      try { process.exitCode = undefined; } catch (e) { /* 老版本 Node 可能不接受 */ }
+    }
+    function readExitCode() {
+      const v = process.exitCode;
+      return typeof v === 'number' && v !== 0 ? v : 0;
+    }
+
+    const capture = (...a) => {
+      out += a.map(x => (typeof x === 'string' ? x : util.inspect(x))).join(' ') + '\n';
+    };
+
+    const onBeforeExit = () => finish(readExitCode());
+    const cleanup = () => {
+      console.log = realLog;
+      process.exit = realExit;
+      process.argv = realArgv;
+      process.stdout.write = realWrite;
+      process.removeListener('beforeExit', onBeforeExit);
+    };
+    function finish(code) {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve({ code: code == null ? 0 : code, out: out.trim() });
+    }
+
+    console.log = capture;
+    process.stdout.write = chunk => { out += String(chunk); return true; };
+    process.argv = [realArgv[0], path.join(ROOT, file)].concat(args || []);
+    process.exit = code => finish(code == null ? readExitCode() : code);
+    resetExitCode();
+
+    const abs = path.join(ROOT, file);
+    try {
+      delete require.cache[require.resolve(abs)];
+      require(abs);
+      if (!async) {
+        finish(readExitCode());            // 同步脚本：require 返回即结束
+      } else {
+        process.on('beforeExit', onBeforeExit);
+      }
+    } catch (e) {
+      out += '\n' + (e && e.stack ? e.stack : String(e));
+      finish(1);
+    }
+  });
+}
+
+const results = [];
+
+async function step(label, file, args, async, digest) {
+  process.stdout.write('▶ ' + label + ' … ');
+  const t0 = Date.now();
+  const r = await runInProcess(file, args, async);
+  r.ms = Date.now() - t0;
+  r.label = label;
+  r.ok = r.code === 0;
+  results.push(r);
+  console.log(r.ok ? '✅  ' + s(r.ms) : '❌  ' + s(r.ms));
+  if (digest) {
+    const line = digest(r.out);
+    if (line) String(line).split('\n').forEach(l => console.log('    ' + l));
+  }
+  if (!r.ok) {
+    console.log('    ── 输出末尾 ──');
+    r.out.split('\n').slice(-20).forEach(l => console.log('    ' + l));
+  }
+  return r;
+}
+
+(async function () {
+  console.log('=== 全站回归 ===' + (FULL ? '（--full）' : '') + '\n');
+
+  await step('导航一致性 nav-audit', '.workbuddy/nav-audit.js', [], false,
+    o => (o.match(/★.*/) || [''])[0]);
+
+  await step('站内链接 link-check', '.workbuddy/link-check.js', [], false,
+    o => (o.match(/失效引用：.*/) || [''])[0]);
+
+  await step('标签配平 tag-balance', '.workbuddy/tag-balance.js', [], false,
+    o => (o.match(/★.*|检查文件：.*/) || [''])[0]);
+
+  await step('代码块未被 HTML 吞掉 verify-pre', '.workbuddy/verify-pre.js', [], true,
+    o => (o.match(/✅.*/) || [''])[0]);
+
+  // 先重抽代码清单再编译，保证校验的是当前磁盘内容
+  await step('代码块抽取 extract-code', '.workbuddy/extract-code.js', [], false,
+    o => (o.match(/文件数：.*/) || [''])[0]);
+
+  await step('WGSL 编译校验 wgsl-runner', '.workbuddy/wgsl-runner.js', ['--include-func'], true, () => {
+    const rep = path.join(__dirname, 'wgsl-report.txt');
+    if (!fs.existsSync(rep)) return '';
+    const t = fs.readFileSync(rep, 'utf8');
+    return [(t.match(/编译块数：.*/) || [''])[0], (t.match(/其中：可豁免.*/) || [''])[0]].join('\n');
+  });
+
+  await step('可访问性 a11y-check', '.workbuddy/a11y-check.js', [], true, o => {
+    const a = (o.match(/检查页面：.*/) || [''])[0];
+    const b = (o.match(/★.*/) || [''])[0];
+    return a + '   ' + b;
+  });
+
+  if (FULL) {
+    for (const [page, canvas, info] of DEMOS) {
+      await step('演示出画 ' + page + ' #' + canvas, '.workbuddy/demo-check.js', [page, canvas, info], true,
+        o => {
+          const m = o.match(/非背景像素：(\d+) \/ (\d+)\s+\(([\d.]+)%\)/);
+          return m ? '非背景 ' + m[3] + '%' : '';
+        });
+    }
+    await step('样式指纹快照', '.workbuddy/style-fingerprint.js', ['.workbuddy/fp-check.json'], true,
+      () => '已输出 .workbuddy/fp-check.json（内容改动会带来坐标位移属正常，重点看颜色/字体/背景是否变化）');
+  }
+
+  console.log('\n=== 汇总 ===');
+  const pass = results.filter(r => r.ok).length;
+  results.forEach(r => console.log((r.ok ? '  ✅ ' : '  ❌ ') + r.label.padEnd(36) + s(r.ms).padStart(8)));
+  console.log('\n通过 ' + pass + ' / ' + results.length);
+
+  // 内容体量始终报告（不参与判定）
+  console.log('\n--- 内容体量实测 ---');
+  const cs = await runInProcess('.workbuddy/content-stats.js', [], false);
+  const lines = cs.out.split('\n');
+  const pct = lines.filter(l => /【|总字节|汉字总数（|正文汉字（去|讲解汉字（再/.test(l));
+  pct.forEach(l => console.log(l));
+  if (!cs.out) console.log('（无输出）');
+
+  process.exit(pass === results.length ? 0 : 1);
+})();

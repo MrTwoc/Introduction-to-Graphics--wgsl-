@@ -5,36 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第3章：WGSL基础语法——变量、向量与常量 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
   h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
   h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
   h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
-  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
-  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
   .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
-  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
   .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
   .word-card h3 { color: #58a6ff; margin-top: 0; }
-  .word-card ul { list-style: none; padding: 0; }
-  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  .word-card li { padding: 6px 0; }
   pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
   code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
   p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
   .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .tip-box::before { content: "💡 "; font-size: 1.2em; }
   .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
   .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
   .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
   .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
@@ -48,173 +33,17 @@
   table { width: 100%; border-collapse: collapse; margin: 20px 0; }
   th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
   th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
-  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
   .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  /* body样式已替换 */
-  /* .container样式已替换 */
-
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
     .container { margin-left: 280px; margin-right: 24px; }
-  }
-</style>
+  }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link active"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-  </ul>
-</nav>
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -232,6 +61,7 @@
 <li>学习 <strong>向量</strong>的"拆包"——怎么从一个 vec3 中取出第1个、第2个、第3个数字</li>
 <li>用<strong>向量加法</strong>移动三角形的位置——"先向右走几步，再向上走几步"</li>
 <li>用<strong>标量乘法</strong>缩放三角形——"把物体放大或缩小"</li>
+<li>认识 <strong>类型简写</strong>——<code>vec3f</code> 和 <code>vec3&lt;f32&gt;</code> 是同一个东西</li>
 </ol>
 </div>
 
@@ -246,6 +76,7 @@
 <li><strong>向量分量</strong>——向量"包"里的每一个单独的数字，用 .x .y .z .w 来取</li>
 <li><strong>向量加法</strong>——两个向量对应位置的数字分别相加，结果是一个新向量</li>
 <li><strong>标量乘法</strong>——向量的每个分量都乘以同一个数，用于缩放</li>
+<li><strong>类型简写</strong>——WGSL 预声明的别名，<code>vec3f</code> 就是 <code>vec3&lt;f32&gt;</code>，少打字但完全等价</li>
 </ul>
 </div>
 
@@ -390,36 +221,53 @@ var myVec4 = vec4&lt;f32&gt;(1.0, 2.0, 3.0, 4.0);
 <tr><td><strong>什么时候确定值？</strong></td><td>程序运行时（每帧都可能变）</td><td>函数运行时（确定后不变）</td><td>程序编译时（运行之前）</td></tr>
 <tr><td><strong>GPU怎么处理？</strong></td><td>每帧都要从内存读取</td><td>函数内计算一次</td><td>编译时直接把数字嵌入代码</td></tr>
 <tr><td><strong>速度</strong></td><td>较慢（要从内存读取）</td><td>较快（函数内局部）</td><td>最快（数字已经在代码里）</td></tr>
-<tr><td><strong>声明位置</strong></td><td>函数内外都行</td><td>只能在函数内部</td><td>通常在函数外部（全局）</td></tr>
+<tr><td><strong>声明位置</strong></td><td>只能在函数内部</td><td>只能在函数内部</td><td>函数内外都行（写在函数外，整个着色器都能看到）</td></tr>
 <tr><td><strong>类比</strong></td><td>玩家背包（随时可以换东西）</td><td>写在纸条上的数字（看过就定了）</td><td>刻在石碑上的规则（永远不变）</td></tr>
 </table>
 
+<div class="warn-box">
+<p><strong>⚠️ 一条极容易踩的硬性规定：<code>var</code> 和 <code>let</code> 只能写在函数里面。</strong></p>
+<p>WGSL 规定：<strong>写在所有函数外面的那一层（叫"模块作用域"）只允许出现 <code>const</code></strong>。如果你把 <code>var</code> 或 <code>let</code> 写到函数外面，编译器会直接报错：</p>
+<pre><code>error: module-scope 'var' is invalid
+       var offset = vec2&lt;f32&gt;(0.0, 0.0);
+       ^^^</code></pre>
+<p>怎么记？<strong>想象《我的世界》的地图边界</strong>：<code>const</code> 是"游戏规则"，写在地图外面（谁都要遵守，所以放在外面）；<code>var</code> 和 <code>let</code> 是"玩家的背包和纸条"，只能带在玩家身上（也就是函数里面）。你把背包扔到地图外面，系统就找不到它了。</p>
+<p>同理，这两种写法也都不合法：<code>let x = 1.0;</code> 直接裸写在文件里、<code>var&lt;uniform&gt;</code> 之外的裸 <code>var</code> 写在文件里——都会报 <em>module-scope is invalid</em>。</p>
+</div>
+
 <pre><code>// ===== var（变量）：可以改变的值 =====
-var offset = vec2&lt;f32&gt;(0.0, 0.0);
-// "offset 目前是 (0, 0)，但后面可能会变。"
-// 就像玩家的位置——每时每刻都在变化。
+// ⚠️ var 必须写在函数内部（见上面的黄框）。下面用一个函数把它包起来，
+//    只是为了让这段代码合法。真正的着色器里，这些语句会写在
+//    @vertex / @fragment 这类入口函数里面。
+fn varDemo() {
+    var offset = vec2&lt;f32&gt;(0.0, 0.0);
+    // "offset 目前是 (0, 0)，但后面可能会变。"
+    // 就像玩家的位置——每时每刻都在变化。
 
-offset = vec2&lt;f32&gt;(0.5, 0.3);
-// "把 offset 改成 (0.5, 0.3)。"
-// 这是合法的，因为 offset 是 var（可变的）。
-// 就像玩家走了一步，位置变了。
+    offset = vec2&lt;f32&gt;(0.5, 0.3);
+    // "把 offset 改成 (0.5, 0.3)。"
+    // 这是合法的，因为 offset 是 var（可变的）。
+    // 就像玩家走了一步，位置变了。
 
-offset = vec2&lt;f32&gt;(0.8, 0.1);
-// "再把 offset 改成 (0.8, 0.1)。"
-// 又改了一次——var 可以无限次修改。
+    offset = vec2&lt;f32&gt;(0.8, 0.1);
+    // "再把 offset 改成 (0.8, 0.1)。"
+    // 又改了一次——var 可以无限次修改。
+}
 
 // ===== let（局部常量）：确定后不能改 =====
-fn myFunction() {
+// let 同样必须写在函数内部。
+fn letDemo() {
     let tempPos = vec2&lt;f32&gt;(0.3, 0.2);
     // "tempPos 就是 (0.3, 0.2)，之后不能再改。"
     // 就像你在纸上记下一个数字——记下来就不能涂改了。
-    
+
     // tempPos = vec2&lt;f32&gt;(0.5, 0.5);
-    // ❌ 这行会报错！不能修改 let！
+    // ❌ 如果取消这一行的注释，编译就会报错！不能修改 let！
     // 就像你不能涂改已经写在纸上的数字。
 }
 
 // ===== const（编译常量）：写死的数字，永远不变 =====
+// const 是唯一可以写在函数外面的声明——它就写在这里，不在任何函数里。
 const PI = 3.14159;
 // "PI 就是 3.14159，永远不变。"
 // 就像《我的世界》里一天永远是20分钟——这是游戏规则，改不了。
@@ -431,6 +279,11 @@ const MY_COLOR = vec3&lt;f32&gt;(0.3, 0.8, 0.2);
 // MY_COLOR = vec3&lt;f32&gt;(1.0, 0.0, 0.0);
 // ❌ 这行会报错！不能修改 const！
 // 就像你不能修改游戏规则——一天不能变成30分钟。</code></pre>
+
+<div class="tip-box">
+<p><strong>✅ 这张代码是能真的编译通过的。</strong>注意区分两种写法：<code>varDemo</code> / <code>letDemo</code> 是<strong>自己造的函数</strong>（只是为了演示语法，实际着色器里不会这么写）；<code>const PI</code> 和 <code>const MY_COLOR</code> 则<strong>真的写在函数外面</strong>——这是唯一允许裸写在文件里的声明方式。</p>
+<p>你可以在 <a href="chapter25.html">第25章</a> 的调试实验室里亲手试一遍：把 <code>var</code> 从函数里挪到函数外，看编译器给出的真实报错。</p>
+</div>
 
 <div class="analogy-box">
 <p><strong>类比1：《我的世界》的三种存储方式</strong></p>
@@ -533,31 +386,31 @@ fn vertexMain(@location(0) pos: vec2&lt;f32&gt;) -> @builtin(position) vec4&lt;f
 var shaderCode = `
     // 顶点着色器
     @vertex
-    fn vertexMain(@location(0) pos: vec2<f32>) -> @builtin(position) vec4<f32> {
+    fn vertexMain(@location(0) pos: vec2&lt;f32>) -> @builtin(position) vec4&lt;f32> {
         // 缩放比例（0.5 = 缩小到一半）
         let scale = 0.5;
         
         // 偏移量（往右0.3，往上0.2）
-        let offset = vec2<f32>(0.3, 0.2);
+        let offset = vec2&lt;f32>(0.3, 0.2);
         
         // 先缩放，再偏移
         let newPos = pos * scale + offset;
         
         // 返回4D坐标
-        return vec4<f32>(newPos.x, newPos.y, 0.0, 1.0);
+        return vec4&lt;f32>(newPos.x, newPos.y, 0.0, 1.0);
     }
     
     // 片元着色器
     @fragment
-    fn fragmentMain() -> @location(0) vec4<f32> {
+    fn fragmentMain() -> @location(0) vec4&lt;f32> {
         // 草绿色——《我的世界》草地的颜色
-        return vec4<f32>(0.3, 0.8, 0.2, 1.0);
+        return vec4&lt;f32>(0.3, 0.8, 0.2, 1.0);
     }
 `;
 // 逐行解释：
 // @vertex                    → "这是顶点着色器"
 // fn vertexMain(...)         → 定义顶点着色器函数
-// @location(0) pos: vec2<f32> → 从第0号通道读取顶点坐标
+// @location(0) pos: vec2&lt;f32> → 从第0号通道读取顶点坐标
 // let scale = 0.5            → 定义缩放比例（let不可变）
 // let offset = vec2(...)     → 定义偏移量（let不可变）
 // let newPos = pos*scale+offset → 先缩放再偏移
@@ -565,6 +418,69 @@ var shaderCode = `
 // @fragment                  → "这是片元着色器"
 // fn fragmentMain()          → 定义片元着色器函数
 // return vec4(0.3,0.8,0.2,1.0) → 返回草绿色</code></pre>
+
+<h3>C5：类型简写——vec2&lt;f32&gt; 的"小明"</h3>
+
+<p>你有没有觉得 <code>vec4&lt;f32&gt;(newPos.x, newPos.y, 0.0, 1.0)</code> 这种写法有点啰嗦？尖括号里的 <code>&lt;f32&gt;</code> 每写一次就要多敲 5 个字符，而且我们到目前为止<strong>所有</strong>向量用的都是 f32（32 位小数），根本没换过。</p>
+
+<p>好消息是：<strong>WGSL 语言本身早就替你想到了这件事</strong>——它预先给常用类型准备了"小明"，写在语言规范里，任何浏览器都认识。</p>
+
+<table>
+<tr><th>完整写法（你一直在用的）</th><th>简写（WGSL 自带的）</th><th>含义</th></tr>
+<tr><td><code>vec2&lt;f32&gt;</code></td><td><code>vec2f</code></td><td>2 个小数组成的向量</td></tr>
+<tr><td><code>vec3&lt;f32&gt;</code></td><td><code>vec3f</code></td><td>3 个小数组成的向量</td></tr>
+<tr><td><code>vec4&lt;f32&gt;</code></td><td><code>vec4f</code></td><td>4 个小数组成的向量</td></tr>
+<tr><td><code>vec3&lt;u32&gt;</code></td><td><code>vec3u</code></td><td>3 个无符号整数组成的向量</td></tr>
+<tr><td><code>vec3&lt;i32&gt;</code></td><td><code>vec3i</code></td><td>3 个有符号整数组成的向量</td></tr>
+<tr><td><code>mat4x4&lt;f32&gt;</code></td><td><code>mat4x4f</code></td><td>4×4 的小数矩阵</td></tr>
+</table>
+
+<p>规律很好记：<strong>末尾的字母就是元素类型的缩写</strong>——<code>f</code> = float（小数）、<code>u</code> = unsigned int（非负整数）、<code>i</code> = int（整数）。</p>
+
+<pre><code>// ===== 两种写法完全等价 =====
+
+// 完整写法
+var a: vec3&lt;f32&gt; = vec3&lt;f32&gt;(1.0, 2.0, 3.0);
+
+// 简写——意思一模一样，只是更短
+var b: vec3f = vec3f(1.0, 2.0, 3.0);
+
+// a 和 b 在 GPU 眼里是同一个东西，编译出来的结果也完全相同
+
+// 完整写法
+@vertex
+fn vertexMain(@location(0) pos: vec2&lt;f32&gt;) -> @builtin(position) vec4&lt;f32&gt; {
+    let offset = vec2&lt;f32&gt;(0.3, 0.2);
+    let newPos = pos * 0.5 + offset;
+    return vec4&lt;f32&gt;(newPos.x, newPos.y, 0.0, 1.0);
+}
+
+// 简写——同样的功能，少敲 30 多个字符
+@vertex
+fn vertexMain(@location(0) pos: vec2f) -> @builtin(position) vec4f {
+    let offset = vec2f(0.3, 0.2);
+    let newPos = pos * 0.5 + offset;
+    return vec4f(newPos.x, newPos.y, 0.0, 1.0);
+}</code></pre>
+
+<div class="analogy-box">
+<p><strong>类比1：方块的全名和昵称</strong></p>
+<p>在《我的世界》里，草方块的全名是 <code>minecraft:grass_block</code>，但你在聊天框里只打 <code>grass_block</code> 就够了。简写就像这个"游戏内昵称"——指的是同一个方块，只是打字更省事。</p>
+</div>
+
+<div class="analogy-box">
+<p><strong>类比2：菜单操作 vs 快捷键</strong></p>
+<p>保存文件，你可以点菜单"文件 → 保存"（完整写法 <code>vec2&lt;f32&gt;</code>），也可以直接按 Ctrl+S（简写 <code>vec2f</code>）。结果完全一样，但快捷键更快。简写就是向量类型的"Ctrl+S"。</p>
+</div>
+
+<div class="tip-box">
+<p><strong>那为什么前面几章都写完整版？</strong>因为 <code>vec2&lt;f32&gt;</code> 把"这是一个装小数的包"写得更明白，初学时看得清楚。<strong>两种写法都对</strong>，你在练习里用哪种都不会报错。</p>
+<p>从这一章往后，本课程会逐步改用 <code>vec3f</code> / <code>vec4f</code> 这类简写——你会发现代码一下子清爽了不少。</p>
+</div>
+
+<div class="warn-box">
+<p><strong>一个常见误会：</strong>简写是 <strong>WGSL 语言自己规定的</strong>，不是某个第三方工具或框架发明的功能。你在任何支持 WebGPU 的浏览器里都能直接用，不需要安装任何东西。看到别人说"这是某个增强语言的新特性"时，可以放心纠正他。</p>
+</div>
 
 <hr>
 
@@ -705,7 +621,7 @@ console.log("  需要在运行时修改的值 → var（较慢但灵活）");</c
 <!-- ========== 模块F ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："let 和 const 有什么区别？用哪个？"</h3>
+<h3 id="tip-ch03-1">卡壳点 1："let 和 const 有什么区别？用哪个？"</h3>
 
 <p>在WGSL中：</p>
 <ul>
@@ -715,7 +631,7 @@ console.log("  需要在运行时修改的值 → var（较慢但灵活）");</c
 <p>简单记忆：<strong>如果值在写代码时就知道了，用 const；如果值要运行时算出来但之后不变，用 let。</strong></p>
 <p>就像《我的世界》里：<strong>游戏规则</strong>用 const（写代码时就定好了），<strong>玩家当前位置</strong>用 let（运行时才知道，但某个时刻是确定的）。</p>
 
-<h3>卡壳点 2："向量加法和普通加法有什么不同？"</h3>
+<h3 id="tip-ch03-2">卡壳点 2："向量加法和普通加法有什么不同？"</h3>
 
 <p>没有不同！只是"对应位置分别加"而已：</p>
 <pre><code>// vec2 加法：
@@ -728,7 +644,7 @@ console.log("  需要在运行时修改的值 → var（较慢但灵活）");</c
 // 从(3,5)出发，再往右走1格、往上走2格，到达(4,7)</code></pre>
 <p>唯一需要注意的是：<strong>两个向量的大小必须一样</strong>。vec2只能和vec2加，vec3只能和vec3加。就像你不能把"2个苹果"和"3个橘子"直接相加——类型不同，不能混着来。</p>
 
-<h3>卡壳点 3："pos * scale + offset 的顺序很重要吗？"</h3>
+<h3 id="tip-ch03-3">卡壳点 3："pos * scale + offset 的顺序很重要吗？"</h3>
 
 <p>是的！就像数学中的"先乘除后加减"：</p>
 <ul>
@@ -737,7 +653,7 @@ console.log("  需要在运行时修改的值 → var（较慢但灵活）");</c
 </ul>
 <p>如果你先偏移再缩放，偏移量也会被放大——比如偏移0.3，缩放2倍后就变成了0.6。通常我们<strong>先缩放再偏移</strong>。</p>
 
-<h3>卡壳点 4："为什么 vec3 的分量叫 .x .y .z，而颜色叫 .r .g .b？"</h3>
+<h3 id="tip-ch03-4">卡壳点 4："为什么 vec3 的分量叫 .x .y .z，而颜色叫 .r .g .b？"</h3>
 
 <p>它们是<strong>同一个东西的两个名字</strong>！GPU不会因为你用 .x 还是 .r 而做不同的处理——取出来的值完全一样。只是为了方便程序员理解：</p>
 <ul>
@@ -746,7 +662,7 @@ console.log("  需要在运行时修改的值 → var（较慢但灵活）");</c
 </ul>
 <p>就像同一个人在家叫"小明"，在学校叫"同学"——名字不同，但指的是同一个人。</p>
 
-<h3>卡壳点 5："WGSL里的数字后面为什么有时加 .0，有时不加？"</h3>
+<h3 id="tip-ch03-5">卡壳点 5："WGSL里的数字后面为什么有时加 .0，有时不加？"</h3>
 
 <p>在WGSL中，<code>3</code> 和 <code>3.0</code> 是<strong>不同类型</strong>：</p>
 <ul>
@@ -761,7 +677,7 @@ console.log("  需要在运行时修改的值 → var（较慢但灵活）");</c
 <h2>📝 本章自测</h2>
 <div class="exercise-box">
 <h3>看看你掌握了多少</h3>
-<div id="quiz-ch03">
+<div id="quiz-ch03" data-quiz="ch03" data-answers="b,b">
 <p><strong>1. var和const的主要区别是？</strong></p>
 <label><input type="radio" name="q1" value="a"> 没有区别</label><br>
 <label><input type="radio" name="q1" value="b"> var可以修改，const不能修改</label><br>
@@ -770,8 +686,8 @@ console.log("  需要在运行时修改的值 → var（较慢但灵活）");</c
 <label><input type="radio" name="q2" value="a"> (3,2)</label><br>
 <label><input type="radio" name="q2" value="b"> (4,3)</label><br>
 <label><input type="radio" name="q2" value="c"> (4,2)</label><br>
-<button onclick="checkQuiz_ch03()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
-<div id="quiz-result-ch03" style="margin-top:10px;"></div>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch03" class="quiz-result" style="margin-top:10px;"></div>
 </div>
 </div>
 
@@ -784,6 +700,7 @@ console.log("  需要在运行时修改的值 → var（较慢但灵活）");</c
 <li><strong>向量分量</strong>——用.x/.y/.z从向量中取单个数字</li>
 <li><strong>向量加法</strong>——"先向右走几步，再向上走几步"，用于偏移</li>
 <li><strong>标量乘法</strong>——每个方向放大/缩小，用于缩放</li>
+<li><strong>类型简写</strong>——<code>vec2f</code>/<code>vec3f</code>/<code>vec4f</code>/<code>mat4x4f</code>，WGSL 自带，与完整写法完全等价</li>
 </ul>
 </div>
 
@@ -983,16 +900,12 @@ console.log("  需要在运行时修改的值 → var（较慢但灵活）");</c
     }
 })();
 
-function checkQuiz_ch03() {
-    var correct = 0, total = 2;
-    var ans1 = document.querySelector('input[name="q1"]:checked');
-    var ans2 = document.querySelector('input[name="q2"]:checked');
-    if (ans1 && ans1.value === "b") correct++;
-    if (ans2 && ans2.value === "b") correct++;
-    document.getElementById("quiz-result-ch03").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
-}
+
 </script>
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

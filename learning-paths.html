@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学习路径与前置知识自测 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<style>
+  /* ===== 学习路径页专用样式（本页特有；table / h2 / code 等通用样式在骨架里） ===== */
+  .lp-lead { font-size: 17.5px; color: #a1a1aa; line-height: 1.85; }
+  .lp-lead b { color: #f0f6fc; }
+
+  /* 路径卡片 */
+  .route-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 26px 0; }
+  .route-card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 10px;
+    padding: 20px 22px; min-width: 0; border-top-width: 4px;
+  }
+  .route-card h3 { margin: 0 0 4px; font-size: 1.22em; }
+  .route-card.route-a  { border-top-color: #3fb950; }
+  .route-card.route-a h3 { color: #3fb950; }
+  .route-card.route-b  { border-top-color: #58a6ff; }
+  .route-card.route-b h3 { color: #58a6ff; }
+  .route-card.route-c1 { border-top-color: #d2a8ff; }
+  .route-card.route-c1 h3 { color: #d2a8ff; }
+  .route-card.route-c2 { border-top-color: #ffa657; }
+  .route-card.route-c2 h3 { color: #ffa657; }
+  .route-sub { margin: 0 0 14px; font-size: 13.5px; color: #8b949e; }
+
+  .route-tag {
+    display: inline-block; min-width: 62px; margin-right: 6px;
+    padding: 1px 8px; border-radius: 999px; font-size: 12px;
+    background: #1c2333; border: 1px solid #30363d; color: #79c0ff; text-align: center;
+  }
+  .route-card p { margin: 8px 0; }
+  .route-card ul { margin: 6px 0 12px; }
+  .route-card li { margin-bottom: 6px; line-height: 1.7; }
+  .route-block { margin-top: 14px; }
+  .route-block > b { display: block; margin-bottom: 4px; color: #e6edf3; }
+  .route-skip { border-left: 3px solid #d29922; background: #2d1b0022; border-radius: 0 6px 6px 0; padding: 10px 12px; }
+  .route-skip > b { color: #d29922; }
+  .route-skip li { color: #c9d1d9; }
+
+  /* 章号序列 */
+  .route-seq { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0 14px; }
+  .route-seq a {
+    display: inline-block; min-width: 26px; text-align: center;
+    padding: 3px 9px; border-radius: 6px; font-size: 14px; font-weight: 600;
+    background: #1c2333; border: 1px solid #30363d; color: #79c0ff; text-decoration: none;
+  }
+  .route-seq a:hover { background: #263049; border-color: #388bfd; color: #e6edf3; }
+  .route-seq .arrow { color: #6e7681; font-size: 13px; }
+
+  /* 正统线的阶段列表（9 个阶段，各为一个 li） */
+  .stage-list { list-style: none; padding-left: 0; margin: 6px 0 14px; }
+  .stage-list li {
+    padding: 9px 12px; margin-bottom: 8px;
+    background: #0d1117; border: 1px solid #30363d; border-radius: 8px;
+    line-height: 1.9;
+  }
+  .stage-list .stage-label { display: block; color: #79c0ff; font-weight: 600; margin-bottom: 2px; }
+  .stage-list a {
+    display: inline-block; min-width: 22px; text-align: center; margin: 0 2px;
+    padding: 1px 7px; border-radius: 5px; font-size: 13px; font-weight: 600;
+    background: #1c2333; border: 1px solid #30363d; color: #79c0ff; text-decoration: none;
+  }
+  .stage-list a:hover { border-color: #388bfd; color: #e6edf3; }
+
+  /* ===== 自测区 ===== */
+  .quiz-banner {
+    background: #1c2333; border: 1px solid #388bfd; border-radius: 10px;
+    padding: 18px 22px; margin: 24px 0 28px;
+  }
+  .quiz-banner p { margin: 0 0 12px; line-height: 1.8; }
+  .grade-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .grade-btn {
+    padding: 10px 20px; font-size: 15px; font-weight: 600; font-family: inherit;
+    color: #0d1117; background: #58a6ff; border: none; border-radius: 8px; cursor: pointer;
+  }
+  .grade-btn:hover { background: #79c0ff; }
+  .grade-result { font-size: 15px; line-height: 1.7; }
+  .grade-result a { color: #79c0ff; }
+  .grade-ok  { color: #3fb950; }
+  .grade-mid { color: #ffa657; }
+  .grade-bad { color: #f85149; }
+
+  .quiz-item {
+    background: #161b22; border: 1px solid #30363d; border-radius: 10px;
+    padding: 18px 22px; margin: 16px 0;
+  }
+  .quiz-q { font-size: 16.5px; color: #f0f6fc; margin: 0 0 12px; line-height: 1.8; }
+  .quiz-q .qnum {
+    display: inline-block; min-width: 30px; height: 24px; line-height: 24px;
+    margin-right: 8px; padding: 0 8px; border-radius: 6px; font-size: 13px; font-weight: 700;
+    background: #1c2333; border: 1px solid #30363d; color: #58a6ff; text-align: center;
+  }
+  .quiz-options label {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 12px; margin-bottom: 6px; border-radius: 8px;
+    border: 1px solid transparent; cursor: pointer; line-height: 1.7;
+  }
+  .quiz-options label:hover { background: #1c2333; }
+  .quiz-options input[type="radio"] { margin-top: 5px; accent-color: #58a6ff; flex: none; }
+  .opt-key { flex: none; font-weight: 700; color: #79c0ff; }
+  .quiz-item details { margin-top: 12px; border-top: 1px dashed #30363d; padding-top: 10px; }
+  .quiz-item summary {
+    cursor: pointer; color: #d2a8ff; font-weight: 600; font-size: 14.5px; outline: none;
+  }
+  .quiz-item summary:hover { color: #e6edf3; }
+  .answer-body { margin-top: 10px; font-size: 14.5px; line-height: 1.85; color: #c9d1d9; }
+  .answer-body .ok { color: #3fb950; font-weight: 600; }
+  .answer-body .no { color: #f85149; }
+  .answer-body .back { color: #ffa657; }
+  .answer-body a { color: #79c0ff; }
+
+  /* ===== 决策表 ===== */
+  #decisionTable td { text-align: left; vertical-align: top; line-height: 1.75; }
+  #decisionTable th { text-align: left; }
+  #decisionTable td:first-child { color: #f0f6fc; width: 38%; }
+  #decisionTable td:last-child { color: #ffa657; }
+
+  .converge-box {
+    background: #0d2818; border: 1px solid #3fb950; border-radius: 10px;
+    padding: 18px 22px; margin: 24px 0;
+  }
+  .converge-box h3 { color: #3fb950; margin-top: 0; }
+  .converge-box p { line-height: 1.85; }
+
+  .lp-footnote { font-size: 13.5px; color: #8b949e; margin-top: 10px; }
+</style>
+
+<p class="lp-lead">这门课一共 <b>30 章</b>加一篇前言，从"屏幕上一个点"一直走到"带光照的体素世界 + 各种优化"。但没人规定必须按顺序一章不落地读完。下面是三条经过验证的学习路径——<b>先选一条走到底，再回来补课</b>，比"每章都读一遍但都停在第三章"有用得多。三条路径都没有外部依赖，双击 HTML 就能开跑。</p>
+
+<h2 id="routes">一、三条学习路径</h2>
+
+<p class="lp-lead">卡片里的章号都可以直接点。带绿边的是"最小可跑"，蓝边的是默认推荐，紫边和橙边是两条专精支线（<b>任选其一</b>，不要同时开）。</p>
+
+<div class="route-grid">
+
+  <!-- ============ A. 速通线 ============ -->
+  <section class="route-card route-a">
+    <h3>A · 速通线</h3>
+    <p class="route-sub">最小可跑：用最少的章节，先让一个体素世界转起来。</p>
+
+    <p><span class="route-tag">适合谁</span>完全零基础、只想先看到"能跑的东西"，不追求搞懂每个细节的人。</p>
+
+    <p><span class="route-tag">章号序列</span></p>
+    <nav class="route-seq" aria-label="速通线章号序列">
+      <a href="chapter01.html" title="认识屏幕画布与坐标">1</a><span class="arrow">→</span>
+      <a href="chapter02.html" title="初识WGSL——绘制第一个彩色三角形">2</a><span class="arrow">→</span>
+      <a href="chapter03.html" title="WGSL基础语法——变量、向量与常量">3</a><span class="arrow">→</span>
+      <a href="chapter05.html" title="从三角形到立方体">5</a><span class="arrow">→</span>
+      <a href="chapter09.html" title="给方块穿衣服——纹理采样">9</a><span class="arrow">→</span>
+      <a href="chapter11.html" title="构建体素世界的数据地基">11</a><span class="arrow">→</span>
+      <a href="chapter12.html" title="并行生成世界——计算着色器">12</a><span class="arrow">→</span>
+      <a href="chapter14.html" title="极速绘制——实例化渲染">14</a>
+    </nav>
+
+    <p><span class="route-tag">大概投入</span>约 8~12 小时。</p>
+
+    <div class="route-block">
+      <b>走完之后你应该能做出</b>
+      <ul>
+        <li>在浏览器里看到一个由 GPU 并行生成、贴了纹理、用<b>一次 draw 命令</b>画出来的方块地形（几十到上千个方块）。</li>
+        <li>能自己改一下区块里方块的数量或地形的高低起伏，重新打开页面就能看到形状变了。</li>
+        <li>能一句话说清"一次画很多方块"和"逐个方块画"在代码上的区别。</li>
+      </ul>
+    </div>
+
+    <div class="route-block route-skip">
+      <b>跳过的内容 + 代价</b>
+      <ul>
+        <li>跳过 <a href="chapter04.html">第 4 章</a>（三类着色器的分工）：不会系统理解"这段代码该写在顶点还是片元里"，后面只能靠猜。</li>
+        <li>跳过 <a href="chapter06.html">第 6 章</a>、<a href="chapter07.html">第 7 章</a>（摄像机与观察矩阵、阶段巩固）：画面<b>视角固定</b>，方块不能随鼠标转，也没有综合练习帮你查漏。</li>
+        <li>跳过 <a href="chapter08.html">第 8 章</a>（WESL）：不影响开跑，但读别人的 WESL 示例会觉得陌生。</li>
+        <li>跳过 <a href="chapter10.html">第 10 章</a>（纹理图集）：方块少的时候看不出问题，方块一多就频繁切换纹理、变慢。</li>
+        <li>跳过 <a href="chapter13.html">第 13 章</a>（批量渲染）与 <a href="chapter15.html">第 15</a>~<a href="chapter17.html">17 章</a>（光照、Early-Z、Hi-Z）：画面"扁"、没有明暗立体感；方块堆多之后会卡，而且你不知道卡在哪里。</li>
+        <li>跳过 <a href="chapter18.html">第 18 章</a>之后的全部：不懂计算着色器的进阶用法（共享内存、同步），也拿不到 LOD、视锥剔除这些压箱底的优化手段。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ B. 正统线 ============ -->
+  <section class="route-card route-b">
+    <h3>B · 正统线（默认推荐）</h3>
+    <p class="route-sub">按官方目录的 9 个阶段，1 到 30 章顺序走完。</p>
+
+    <p><span class="route-tag">适合谁</span>第一次接触图形学、愿意按部就班把地基打牢的人；也适合想留一份"完整参考"随时回来查的人。</p>
+
+    <p><span class="route-tag">章号序列</span>全 30 章，按下面 9 个阶段依次走（点章号直达）：</p>
+    <ul class="stage-list" id="orthodoxPath">
+      <li>
+        <span class="stage-label">🟢 基础入门</span>
+        <a href="chapter01.html">1</a> → <a href="chapter02.html">2</a> → <a href="chapter03.html">3</a> → <a href="chapter04.html">4</a>
+        <span class="lp-footnote">　屏幕、坐标与第一个三角形。</span>
+      </li>
+      <li>
+        <span class="stage-label">🔵 3D 基础</span>
+        <a href="chapter05.html">5</a> → <a href="chapter06.html">6</a> → <a href="chapter07.html">7</a>
+        <span class="lp-footnote">　立方体、摄像机、旋转巩固。</span>
+      </li>
+      <li>
+        <span class="stage-label">🟣 进阶工具</span>
+        <a href="chapter08.html">8</a> → <a href="chapter09.html">9</a> → <a href="chapter10.html">10</a>
+        <span class="lp-footnote">　WESL、纹理采样、纹理图集。</span>
+      </li>
+      <li>
+        <span class="stage-label">🟠 体素世界</span>
+        <a href="chapter11.html">11</a> → <a href="chapter12.html">12</a> → <a href="chapter13.html">13</a> → <a href="chapter14.html">14</a>
+        <span class="lp-footnote">　数据地基、计算着色器、批量与实例化。</span>
+      </li>
+      <li>
+        <span class="stage-label">🔴 光照与优化</span>
+        <a href="chapter15.html">15</a> → <a href="chapter16.html">16</a> → <a href="chapter17.html">17</a>
+        <span class="lp-footnote">　法线光照、Early-Z、Hi-Z。</span>
+      </li>
+      <li>
+        <span class="stage-label">⚪ 终极实战</span>
+        <a href="chapter18.html">18</a> → <a href="chapter19.html">19</a> → <a href="chapter19-pro.html">19-pro</a>
+        <span class="lp-footnote">　生命游戏、门格海绵、SVO 稀疏体素。</span>
+      </li>
+      <li>
+        <span class="stage-label">🟡 WGSL着色器深入</span>
+        <a href="chapter20.html">20</a> → <a href="chapter21.html">21</a> → <a href="chapter22.html">22</a> → <a href="chapter23.html">23</a> → <a href="chapter24.html">24</a> → <a href="chapter25.html">25</a>
+        <span class="lp-footnote">　类型系统、插值、采样混合、工作组、缓冲区、调试。</span>
+      </li>
+      <li>
+        <span class="stage-label">🟤 进阶优化技术</span>
+        <a href="chapter26.html">26</a> → <a href="chapter27.html">27</a> → <a href="chapter28.html">28</a> → <a href="chapter29.html">29</a>
+        <span class="lp-footnote">　LOD、视锥剔除、GPU 端剔除、纹理压缩。</span>
+      </li>
+      <li>
+        <span class="stage-label">🔮 图形学进阶（速览）</span>
+        <a href="chapter30.html">30</a>
+        <span class="lp-footnote">　下一步要去哪的全景路线图。</span>
+      </li>
+    </ul>
+
+    <p><span class="route-tag">大概投入</span>约 40~55 小时。</p>
+
+    <div class="route-block">
+      <b>走完之后你应该能做出</b>
+      <ul>
+        <li>从零写出一个能自由旋转的 3D 立方体，并一路升级到带光照、纹理和体素地形的完整小场景（第 18 / 19 / 19-pro 章的实战）。</li>
+        <li>能亲手开关 Early-Z、Hi-Z、LOD、视锥剔除、GPU 端剔除，对比优化前后的帧率差异，并说清各自省下了什么。</li>
+        <li>能独立读懂并改写第 20~29 章的 WGSL 着色器，遇到报错会用第 25 章的调试方法定位。</li>
+      </ul>
+    </div>
+
+    <div class="route-block route-skip">
+      <b>跳过的内容 + 代价</b>
+      <ul>
+        <li>不跳章节——这是唯一的"全部走完"路径。代价是<b>前 10 章都看不到体素世界</b>，需要有耐心，别因为前期没成品就停在第 3 章。</li>
+        <li>可以按需缓一缓：<a href="chapter19-pro.html">19-pro（SVO）</a>和 <a href="chapter30.html">30 章（路线图）</a>属于"选读"。缓一缓的代价是——日后想做超大世界的稀疏存储、或想规划下一步学什么时会缺一块拼图。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ C1. 着色器向 ============ -->
+  <section class="route-card route-c1">
+    <h3>C1 · 专精线：着色器向</h3>
+    <p class="route-sub">把 WGSL 本身写扎实：属性、插值、采样、工作组、缓冲区、调试。</p>
+
+    <p><span class="route-tag">适合谁</span>已经能跑起例子、但一写着色器就报错的人；想彻底搞懂"顶点 / 片元 / 计算"三类着色器怎么写的人。</p>
+
+    <p><span class="route-tag">章号序列</span></p>
+    <nav class="route-seq" aria-label="专精线着色器向章号序列">
+      <a href="chapter04.html" title="着色器家族三兄弟">4</a><span class="arrow">→</span>
+      <a href="chapter20.html" title="WGSL类型系统与语法进阶">20</a><span class="arrow">→</span>
+      <a href="chapter21.html" title="顶点着色器深入——属性与插值">21</a><span class="arrow">→</span>
+      <a href="chapter22.html" title="片元着色器深入——采样与混合">22</a><span class="arrow">→</span>
+      <a href="chapter23.html" title="计算着色器进阶——工作组与共享内存">23</a><span class="arrow">→</span>
+      <a href="chapter24.html" title="缓冲区类型详解——uniform/storage/vertex">24</a><span class="arrow">→</span>
+      <a href="chapter25.html" title="着色器调试与性能分析">25</a><span class="arrow">→</span>
+      <a href="chapter26.html" title="LOD技术——用距离换性能">26</a>
+    </nav>
+
+    <p><span class="route-tag">大概投入</span>约 12~16 小时。</p>
+
+    <div class="route-block">
+      <b>走完之后你应该能做出</b>
+      <ul>
+        <li>写出带自定义顶点属性、并会用插值方式控制顶点的着色器，说出每种插值方式适合什么数据。</li>
+        <li>写出用工作组共享内存加同步的并行计算着色器，并解释共享内存为什么比全局内存快。</li>
+        <li>按数据类型正确地在 uniform 与 storage 缓冲区之间做选择，而不是"随手挑一个能跑就行"。</li>
+      </ul>
+    </div>
+
+    <div class="route-block route-skip">
+      <b>跳过的内容 + 代价</b>
+      <ul>
+        <li>跳过 <a href="chapter01.html">第 1</a>~<a href="chapter03.html">3 章</a>（坐标与 WebGPU 初始化）：<b>自己搭不起一个能跑的最小例子</b>，得边读 20 章边回补第 2 章，否则连管线都建不起来。</li>
+        <li>跳过 <a href="chapter05.html">第 5</a>~<a href="chapter19.html">19 章</a>（渲染主线）：没有从三角形到体素世界的动手经验，"为什么要这么插值、缓冲区为什么要对齐"会变成纯背诵；也不会写实例化和 SVO。</li>
+        <li>跳过 <a href="chapter27.html">第 27</a>~<a href="chapter29.html">29 章</a>（剔除与压缩）：会写着色器但不一定会优化，方块一多还是要靠别人救场。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ C2. 体素渲染向 ============ -->
+  <section class="route-card route-c2">
+    <h3>C2 · 专精线：体素渲染向</h3>
+    <p class="route-sub">目标只有一个：方块再多也不卡。</p>
+
+    <p><span class="route-tag">适合谁</span>想做《我的世界》那种方块世界、并且真正在意"方块一多就卡"这个痛点的人。</p>
+
+    <p><span class="route-tag">章号序列</span></p>
+    <nav class="route-seq" aria-label="专精线体素渲染向章号序列">
+      <a href="chapter11.html" title="构建体素世界的数据地基">11</a><span class="arrow">→</span>
+      <a href="chapter12.html" title="并行生成世界——计算着色器">12</a><span class="arrow">→</span>
+      <a href="chapter13.html" title="组合世界——批量渲染">13</a><span class="arrow">→</span>
+      <a href="chapter14.html" title="极速绘制——实例化渲染">14</a><span class="arrow">→</span>
+      <a href="chapter19.html" title="终极实战——门格海绵">19</a><span class="arrow">→</span>
+      <a href="chapter19-pro.html" title="SVO与门格海绵——稀疏体素八叉树实战">19-pro</a><span class="arrow">→</span>
+      <a href="chapter26.html" title="LOD技术——用距离换性能">26</a><span class="arrow">→</span>
+      <a href="chapter27.html" title="视锥体剔除——不画看不见的东西">27</a><span class="arrow">→</span>
+      <a href="chapter28.html" title="GPU端剔除——让GPU自己决定">28</a><span class="arrow">→</span>
+      <a href="chapter29.html" title="纹理压缩与内存优化">29</a>
+    </nav>
+
+    <p><span class="route-tag">大概投入</span>约 16~22 小时。</p>
+
+    <div class="route-block">
+      <b>走完之后你应该能做出</b>
+      <ul>
+        <li>搭出区块化的体素世界，并用批量 / 实例化渲染一次画出大量方块。</li>
+        <li>用 SVO（第 19-pro 章）组织稀疏体素，并解释它相比"一整块稠密数组"到底省在哪里。</li>
+        <li>叠加 LOD、视锥剔除、GPU 端剔除之后，把方块数量拉高，帧率仍然保持流畅。</li>
+      </ul>
+    </div>
+
+    <div class="route-block route-skip">
+      <b>跳过的内容 + 代价</b>
+      <ul>
+        <li>跳过 <a href="chapter01.html">第 1</a>~<a href="chapter10.html">10 章</a>（基础与纹理）：能画方块但画面偏简单，纹理图集、UV 细节要现查现补。</li>
+        <li>跳过 <a href="chapter15.html">第 15</a>~<a href="chapter18.html">18 章</a>（光照与实战）：方块<b>没有明暗立体感</b>，且少了 Early-Z 这条逐像素优化，性能会先亏一截。</li>
+        <li>跳过 <a href="chapter20.html">第 20</a>~<a href="chapter25.html">25 章</a>（着色器深入与调试）：遇到着色器编译报错时缺少排查方法，尤其是 23 章的同步问题很容易踩坑。</li>
+      </ul>
+    </div>
+  </section>
+
+</div>
+
+<hr>
+
+<h2 id="quiz">二、前置知识自测（15 题）</h2>
+
+<p class="lp-lead">这 15 题全部来自课程原文，没有任何"超纲"内容。建议先<b>自己算一遍</b>——把每题的选项选好，再点下面的按钮批改，看看你对了几题。每题下面都有"查看答案"，里面写清楚了正确答案、其他选项错在哪、以及答错该回补哪一章。</p>
+
+<div class="quiz-banner">
+  <p><b>我对了几题？</b>选完之后点这个按钮，它会统计你的选择和正确答案的匹配数量，并列出需要回补的章节。<span class="lp-footnote">（也可以不看答案自己先数；按钮只是帮你省事。）</span></p>
+  <div class="grade-bar">
+    <button id="gradeBtn" class="grade-btn" type="button">批改，看看我对了几题</button>
+    <span id="gradeResult" class="grade-result" role="status" aria-live="polite"></span>
+  </div>
+</div>
+
+<!-- ============ Q1 ============ -->
+<div class="quiz-item" data-quiz-id="q1" data-correct="b" data-review="chapter01.html" data-review-label="第 1 章">
+  <p class="quiz-q"><span class="qnum">1</span>在归一化设备坐标里，屏幕最上边对应的数字是多少？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq1" value="a"><span class="opt-key">A</span><span>最上边是 0，因为屏幕原点在左上角。</span></label>
+    <label><input type="radio" name="lpq1" value="b"><span class="opt-key">B</span><span>最上边是 +1；整块屏幕统一成从 -1 到 +1，上下也是 -1 到 +1，向上为正。</span></label>
+    <label><input type="radio" name="lpq1" value="c"><span class="opt-key">C</span><span>最上边是 -1，因为屏幕坐标系的向下方向才是正方向。</span></label>
+    <label><input type="radio" name="lpq1" value="d"><span class="opt-key">D</span><span>最上边是 100，范围是从 0 到 100 的百分比。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：B。</span>第 1 章把整个屏幕"归一化"成 -1 到 +1：-1 是最左、也是最低；+1 是最右、也是最高；0 是正中间。所以屏幕最上边对应 +1。</p>
+      <p><span class="no">A 错</span>：把画布的像素坐标（原点在左上角、向下为正）和归一化坐标搞混了。<span class="no">C 错</span>：归一化坐标里向上是正方向，题目问的正是这个坐标系。<span class="no">D 错</span>：范围不是 0 到 100，而是 -1 到 +1。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter01.html">第 1 章 · 认识屏幕画布与坐标</a>（重点看"百分制归一化"那一节）。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q2 ============ -->
+<div class="quiz-item" data-quiz-id="q2" data-correct="c" data-review="chapter04.html" data-review-label="第 4 章">
+  <p class="quiz-q"><span class="qnum">2</span>按"着色器三兄弟"的分工，负责决定"每个像素显示什么颜色"的是哪一个？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq2" value="a"><span class="opt-key">A</span><span>顶点着色器。</span></label>
+    <label><input type="radio" name="lpq2" value="b"><span class="opt-key">B</span><span>计算着色器。</span></label>
+    <label><input type="radio" name="lpq2" value="c"><span class="opt-key">C</span><span>片元着色器。</span></label>
+    <label><input type="radio" name="lpq2" value="d"><span class="opt-key">D</span><span>索引缓冲区。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：C。</span>第 4 章的比喻是"盖房子"：顶点着色器是搭脚手架的工人，负责"点画在哪"；片元着色器是刷油漆的工人，负责"每个像素什么颜色"。</p>
+      <p><span class="no">A 错</span>：顶点着色器只定位置，不决定颜色。<span class="no">B 错</span>：计算着色器只做数据计算，不直接画图。<span class="no">D 错</span>：索引缓冲区根本不是着色器，它只是一份"用哪几个顶点连成三角形"的指令表。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter04.html">第 4 章 · 着色器家族三兄弟</a>。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q3 ============ -->
+<div class="quiz-item" data-quiz-id="q3" data-correct="a" data-review="chapter20.html" data-review-label="第 20 章">
+  <p class="quiz-q"><span class="qnum">3</span>为什么 <code>let</code> 不能写在函数外面（模块作用域）？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq3" value="a"><span class="opt-key">A</span><span>因为 <code>let</code> 的值要等函数运行时才能确定，它只能写在函数内部；模块作用域放的是 <code>const</code> 这种编译期就定好的常量。</span></label>
+    <label><input type="radio" name="lpq3" value="b"><span class="opt-key">B</span><span>因为 <code>let</code> 写起来太长，WGSL 嫌麻烦。</span></label>
+    <label><input type="radio" name="lpq3" value="c"><span class="opt-key">C</span><span>因为 <code>let</code> 只能存整数，而模块作用域里要存小数。</span></label>
+    <label><input type="radio" name="lpq3" value="d"><span class="opt-key">D</span><span>因为 <code>let</code> 和 <code>var</code> 完全一样，随便放在哪都行。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：A。</span>第 3 章的表格写明：<code>let</code> 只能在函数内部声明，它的值在"函数运行时"确定，确定后不能改；而模块作用域里只写 <code>const</code>——第 20 章的原话是"模块作用域只能写 <code>const</code>"。</p>
+      <p><span class="no">B 错</span>：这是纯粹瞎说。<span class="no">C 错</span>：<code>let</code> 能存小数（<code>let f: f32 = 3.14;</code> 完全合法），限制和"整数/小数"无关。<span class="no">D 错</span>：<code>let</code> 确定后不能改，<code>var</code> 可以改，两者不一样；而且第 3 章的表格里 <code>var</code> 的声明位置是"函数内外都行"，所以"和 let 完全一样"这句话两头都不对。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter03.html">第 3 章 · 变量、向量与常量</a>，再对照 <a href="chapter20.html">第 20 章 · 类型系统与语法进阶</a>。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q4 ============ -->
+<div class="quiz-item" data-quiz-id="q4" data-correct="d" data-review="chapter03.html" data-review-label="第 3 章">
+  <p class="quiz-q"><span class="qnum">4</span>有一个 <code>vec3&lt;f32&gt;</code> 变量 <code>p</code>，<code>p.x</code> 和 <code>p.xy</code> 分别返回什么？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq4" value="a"><span class="opt-key">A</span><span>两个都返回一个单独的数字。</span></label>
+    <label><input type="radio" name="lpq4" value="b"><span class="opt-key">B</span><span><code>p.x</code> 返回 <code>vec2</code>，<code>p.xy</code> 返回一个单独的数字。</span></label>
+    <label><input type="radio" name="lpq4" value="c"><span class="opt-key">C</span><span>两个都返回 <code>vec4</code>。</span></label>
+    <label><input type="radio" name="lpq4" value="d"><span class="opt-key">D</span><span><code>p.x</code> 返回一个单独的数字；<code>p.xy</code> 返回把两个分量打包在一起的新向量 <code>vec2&lt;f32&gt;</code>。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：D。</span>第 3 章：<code>.x</code> <code>.y</code> <code>.z</code> 取出的是"包里某一个单独的数字"。第 20 章补充了重新排列分量的写法（swizzle）：<code>point3d.xy</code> 得到 <code>vec2f(1.0, 2.0)</code>，<code>point3d.yzx</code> 得到 <code>vec3f(2.0, 3.0, 1.0)</code>——取几个字母就返回几个数的向量。</p>
+      <p><span class="no">A 错</span>：<code>.xy</code> 返回的是向量不是单个数。<span class="no">B 错</span>：说反了。<span class="no">C 错</span>：原向量是 3 个分量，怎么也取不出 4 个数。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter03.html">第 3 章 · 变量、向量与常量</a>（"向量的分量"一节）。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q5 ============ -->
+<div class="quiz-item" data-quiz-id="q5" data-correct="b" data-review="chapter21.html" data-review-label="第 21 章">
+  <p class="quiz-q"><span class="qnum">5</span>什么情况下<b>必须</b>用 <code>@interpolate(flat)</code>（平坦插值）？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq5" value="a"><span class="opt-key">A</span><span>颜色需要在三角形内部平滑渐变的时候。</span></label>
+    <label><input type="radio" name="lpq5" value="b"><span class="opt-key">B</span><span>要跨阶段传递整数类数据（比如方块类型、纹理索引）的时候。</span></label>
+    <label><input type="radio" name="lpq5" value="c"><span class="opt-key">C</span><span>想让画面更亮的时候。</span></label>
+    <label><input type="radio" name="lpq5" value="d"><span class="opt-key">D</span><span>只要用了纹理就必须用。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：B。</span>第 21 章的原话：整数跨阶段传递时 <code>flat</code> 是"必须"的——因为整数没法插值成小数，总不能让"方块类型"变成 1.5。典型场景就是方块类型、纹理索引、布尔标志。</p>
+      <p><span class="no">A 错</span>：需要平滑过渡（颜色、法线、UV）应该用默认的 perspective 插值，<code>flat</code> 反而会让整块三角形只剩一个颜色。<span class="no">C 错</span>：插值方式和亮度没有任何关系。<span class="no">D 错</span>：纹理坐标 UV 恰恰需要平滑插值，用的是默认方式。</p>
+      <p>第 21 章给的写法长这样（<code>@interpolate(flat)</code> 只写在顶点端，片元端一个字都不用改）：</p>
+      <pre><code>@location(1) @interpolate(flat) blockType: u32,   // 整数：必须 flat
+@location(2) uv: vec2&lt;f32&gt;,                      // UV：默认平滑插值</code></pre>
+      <p><span class="back">答错就回补：</span><a href="chapter21.html">第 21 章 · 顶点着色器深入——属性与插值</a>。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q6 ============ -->
+<div class="quiz-item" data-quiz-id="q6" data-correct="c" data-review="chapter21.html" data-review-label="第 21 章">
+  <p class="quiz-q"><span class="qnum">6</span><code>@location(0)</code> 和 <code>@builtin(position)</code> 的区别是什么？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq6" value="a"><span class="opt-key">A</span><span>没有区别，随便写哪个都行。</span></label>
+    <label><input type="radio" name="lpq6" value="b"><span class="opt-key">B</span><span><code>@location</code> 只能用在片元着色器，<code>@builtin</code> 只能用在顶点着色器。</span></label>
+    <label><input type="radio" name="lpq6" value="c"><span class="opt-key">C</span><span><code>@location</code> 是自己给数据编号，让 JS 端的顶点布局按编号对接；<code>@builtin</code> 用的是 GPU 已经规定好的内置变量。</span></label>
+    <label><input type="radio" name="lpq6" value="d"><span class="opt-key">D</span><span><code>@builtin</code> 用来指定颜色，<code>@location</code> 用来指定位置。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：C。</span>术语表的定义：<code>@location</code> 是"属性位置标记"——给顶点输入/输出数据编号，两端按编号对接起来；<code>@builtin</code> 是"内置变量标记"——使用 GPU 内置的变量，比如屏幕位置、实例编号。第 21 章里 <code>@builtin(position)</code>、<code>@builtin(vertex_index)</code>、<code>@builtin(instance_index)</code> 的名字和含义都是 GPU 规定死的，不需要你去对齐 JS 布局。</p>
+      <p><span class="no">A 错</span>：两者不能互换——把 <code>@builtin(position)</code> 写成 <code>@location(0)</code> 会直接编译不通过。<span class="no">B 错</span>：<code>@location</code> 在顶点和片元两端都用（两端编号成对出现），<code>@builtin(global_invocation_id)</code> 还用在计算着色器里。<span class="no">D 错</span>：恰好说反了，屏幕位置是内置的 <code>@builtin(position)</code>。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter21.html">第 21 章 · 顶点着色器深入——属性与插值</a>，配合 <a href="glossary.html">术语表</a>里的 @location / @builtin 两条。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q7 ============ -->
+<div class="quiz-item" data-quiz-id="q7" data-correct="a" data-review="chapter09.html" data-review-label="第 9 章">
+  <p class="quiz-q"><span class="qnum">7</span>纹理坐标 (0, 0) 对应图片的哪个角？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq7" value="a"><span class="opt-key">A</span><span>左上角。</span></label>
+    <label><input type="radio" name="lpq7" value="b"><span class="opt-key">B</span><span>左下角。</span></label>
+    <label><input type="radio" name="lpq7" value="c"><span class="opt-key">C</span><span>右上角。</span></label>
+    <label><input type="radio" name="lpq7" value="d"><span class="opt-key">D</span><span>正中间。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：A。</span>第 9 章画得很清楚：U 是"从左到右百分之几"，V 是"从上到下百分之几"。(0, 0) 是左上角，(1, 0) 是右上角，(0, 1) 是左下角，(1, 1) 是右下角，(0.5, 0.5) 是正中间。</p>
+      <p><span class="no">B 错</span>：左下角是 (0, 1)，V 向下变大——这正是最容易和"数学方格纸"搞混的地方。<span class="no">C 错</span>：右上角是 (1, 0)。<span class="no">D 错</span>：正中间是 (0.5, 0.5)。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter09.html">第 9 章 · 给方块穿衣服——纹理采样</a>（"UV 坐标"一节）。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q8 ============ -->
+<div class="quiz-item" data-quiz-id="q8" data-correct="d" data-review="chapter09.html" data-review-label="第 9 章">
+  <p class="quiz-q"><span class="qnum">8</span>采样器的 <code>filter</code> 和 <code>addressMode</code> 分别管什么？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq8" value="a"><span class="opt-key">A</span><span><code>filter</code> 管 UV 超出 0 到 1 怎么办，<code>addressMode</code> 管怎么插值。</span></label>
+    <label><input type="radio" name="lpq8" value="b"><span class="opt-key">B</span><span>两个都只影响性能，不影响画面。</span></label>
+    <label><input type="radio" name="lpq8" value="c"><span class="opt-key">C</span><span><code>filter</code> 管纹理的大小，<code>addressMode</code> 管纹理的格式。</span></label>
+    <label><input type="radio" name="lpq8" value="d"><span class="opt-key">D</span><span><code>filter</code> 管放大缩小时怎么"取颜色"（最近邻 / 线性），<code>addressMode</code> 管 UV 超出 0 到 1 范围时怎么办（重复 / 钳制 / 镜像）。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：D。</span>第 9 章有一句原话："超出 0~1 的行为由寻址模式决定（重复 / 钳制 / 镜像）"；第 22 章的采样器配置里，<code>magFilter</code> / <code>minFilter</code> / <code>mipmapFilter</code> 控制过滤方式，<code>addressModeU</code> / <code>addressModeV</code> 控制寻址方式。</p>
+      <p><span class="no">A 错</span>：两者说反了。<span class="no">B 错</span>：都会直接影响画面——<code>filter</code> 决定是《我的世界》那样的像素颗粒感还是平滑模糊，<code>addressMode</code> 决定边缘是重复铺还是被拉伸。<span class="no">C 错</span>：纹理大小和格式是由创建纹理时决定的，不归采样器管。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter09.html">第 9 章 · 纹理采样</a>，再对照 <a href="chapter22.html">第 22 章 · 片元着色器深入</a>。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q9 ============ -->
+<div class="quiz-item" data-quiz-id="q9" data-correct="c" data-review="chapter29.html" data-review-label="第 9 / 29 章">
+  <p class="quiz-q"><span class="qnum">9</span>mipmap（多级纹理）为什么能同时让画面更好看、又让 GPU 更快？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq9" value="a"><span class="opt-key">A</span><span>因为它把图片压成了更小的文件放在硬盘上。</span></label>
+    <label><input type="radio" name="lpq9" value="b"><span class="opt-key">B</span><span>因为它自动把纹理换成了纯色。</span></label>
+    <label><input type="radio" name="lpq9" value="c"><span class="opt-key">C</span><span>因为它预先为纹理准备好 1/2、1/4、1/8…… 的缩小版本，远处用小版本：既减少远处纹理挤在一起产生的锯齿，又少读很多像素、省带宽。</span></label>
+    <label><input type="radio" name="lpq9" value="d"><span class="opt-key">D</span><span>因为它把纹理删掉了，不用采样自然就快。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：C。</span>第 9 章的拓展阅读原话：mipmap 是"预生成的缩小版纹理链"——GPU 自动生成 1/2、1/4、1/8…… 大小的版本，"远处用小版本，近处用大版本…… 既省 GPU 带宽又减少锯齿"。质量变好是因为远处不再硬挤细节，速度变快是因为读的像素更少。</p>
+      <p><span class="no">A 错</span>：那是通用文件压缩（第 29 章的 JPEG/PNG）做的事，和 mipmap 不是一回事。<span class="no">B / D 错</span>：mipmap 不会把纹理换成纯色、更不会删掉纹理，只是多准备了几档"缩小照片"。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter09.html">第 9 章 · 纹理采样</a>（"拓展阅读：Mipmap"），再对照 <a href="chapter29.html">第 29 章 · 纹理压缩与内存优化</a>（mipmap 会多占约 33% 内存）。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q10 ============ -->
+<div class="quiz-item" data-quiz-id="q10" data-correct="a" data-review="chapter24.html" data-review-label="第 24 章">
+  <p class="quiz-q"><span class="qnum">10</span>uniform 缓冲区和 storage 缓冲区最主要的三个差别是什么？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq10" value="a"><span class="opt-key">A</span><span>大小上限（uniform 只有 64KB，storage 基本不限）、读写权限（uniform 只读，storage 可读可写）、速度和用途（uniform 小而快，放变换/光照参数；storage 大而慢，放粒子/地形等大量数据）。</span></label>
+    <label><input type="radio" name="lpq10" value="b"><span class="opt-key">B</span><span>颜色不同、大小相同、用途相同。</span></label>
+    <label><input type="radio" name="lpq10" value="c"><span class="opt-key">C</span><span>uniform 在 CPU 上，storage 在硬盘上。</span></label>
+    <label><input type="radio" name="lpq10" value="d"><span class="opt-key">D</span><span>uniform 只能给顶点着色器用，storage 只能给片元着色器用。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：A。</span>第 24 章的对比表格：uniform 大小限制 64KB、只读、用途是"变换矩阵、光照参数"；storage 大小"无明确上限（受显存限制）"、可读写（<code>read</code> / <code>read_write</code>）、用途是"粒子系统、地形数据"；并且明确写了 storage"比 uniform 慢"。</p>
+      <p><span class="no">B 错</span>：缓冲区没有"颜色"这回事，三者大小也不同。<span class="no">C 错</span>：两种缓冲区都在显存里，都由 CPU 把数据写进去。<span class="no">D 错</span>：可见性由绑定布局里的 <code>visibility</code> 决定，两类缓冲区都能给计算着色器或渲染着色器用，不存在这种硬绑定。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter24.html">第 24 章 · 缓冲区类型详解</a>（"缓冲区类型全景图"）。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q11 ============ -->
+<div class="quiz-item" data-quiz-id="q11" data-correct="b" data-review="chapter23.html" data-review-label="第 23 章">
+  <p class="quiz-q"><span class="qnum">11</span>为什么共享内存 <code>var&lt;workgroup&gt;</code> 必须写在模块作用域（函数外面）？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq11" value="a"><span class="opt-key">A</span><span>因为写在函数里 GPU 会报错，但结果其实是一样的。</span></label>
+    <label><input type="radio" name="lpq11" value="b"><span class="opt-key">B</span><span>因为它要在同一个工作组的所有线程之间共享；写进函数里就变成每个线程自己私有的了，别的线程看不到。</span></label>
+    <label><input type="radio" name="lpq11" value="c"><span class="opt-key">C</span><span>因为它只能是 <code>const</code>，而 <code>const</code> 只能写在函数里。</span></label>
+    <label><input type="radio" name="lpq11" value="d"><span class="opt-key">D</span><span>因为写在函数里就不能调用同步屏障了。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：B。</span>第 23 章写得很直白："共享内存（模块级声明，工作组内所有线程共享）"。它的意义就是"一个工作组共用一块黑板"——写在模块作用域，才是"每个工作组一份、组内所有线程都看得到"；写进函数里就成了那一个线程的局部量，别的线程读不到，"共享"也就无从谈起。</p>
+      <p><span class="no">A 错</span>：位置换不来"结果一样"，语义完全不同。<span class="no">C 错</span>：共享内存是会变的（要往里写数据），不可能是 <code>const</code>；而且 <code>const</code> 恰恰通常声明在模块作用域。<span class="no">D 错</span>：同步屏障本身是函数里的一个调用，和共享内存声明在哪没有这层因果关系。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter23.html">第 23 章 · 计算着色器进阶——工作组与共享内存</a>。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q12 ============ -->
+<div class="quiz-item" data-quiz-id="q12" data-correct="c" data-review="chapter12.html" data-review-label="第 12 章">
+  <p class="quiz-q"><span class="qnum">12</span>计算着色器声明 <code>@workgroup_size(8, 8, 8)</code>，CPU 又调用 <code>dispatchWorkgroups(2, 2, 2)</code>，一共会启动多少个线程？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq12" value="a"><span class="opt-key">A</span><span>8 个。</span></label>
+    <label><input type="radio" name="lpq12" value="b"><span class="opt-key">B</span><span>8 × 8 × 8 = 512 个。</span></label>
+    <label><input type="radio" name="lpq12" value="c"><span class="opt-key">C</span><span>512 × 8 = 4096 个（每组 512 个线程，一共 8 个组）。</span></label>
+    <label><input type="radio" name="lpq12" value="d"><span class="opt-key">D</span><span>4096 × 4096 个。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：C。</span>第 12 章：<code>dispatchWorkgroups(2, 2, 2)</code> 派出 2×2×2 = 8 个工作组，每组 <code>@workgroup_size(8, 8, 8)</code> = 512 个线程，总共 512 × 8 = 4096 个线程同时干活——正好覆盖一个 16×16×16 = 4096 格的区块。第 23 章把关系写成：全局编号 = 工作组编号 × 工作组大小 + 组内线程编号。</p>
+      <p><span class="no">A 错</span>：8 是"工作组的个数"，不是线程数。<span class="no">B 错</span>：512 只是"每组"的线程数，忘了乘组的个数。<span class="no">D 错</span>：把两个维度做了乘法，实际上每一维是相加/各自相乘的关系（2×8 得到每维 16，共 16×16×16）。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter12.html">第 12 章 · 并行生成世界——计算着色器</a>，再对照 <a href="chapter23.html">第 23 章 · 工作组与共享内存</a>。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q13 ============ -->
+<div class="quiz-item" data-quiz-id="q13" data-correct="d" data-review="chapter06.html" data-review-label="第 6 章">
+  <p class="quiz-q"><span class="qnum">13</span>为什么平移、旋转、缩放三个矩阵相乘的顺序不能随便换？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq13" value="a"><span class="opt-key">A</span><span>因为矩阵乘法就是普通加法，换不换都无所谓。</span></label>
+    <label><input type="radio" name="lpq13" value="b"><span class="opt-key">B</span><span>因为 GPU 会随机挑一个顺序，为了保证每次一样才要管。</span></label>
+    <label><input type="radio" name="lpq13" value="c"><span class="opt-key">C</span><span>因为一旦换顺序，坐标数字就会变成负数。</span></label>
+    <label><input type="radio" name="lpq13" value="d"><span class="opt-key">D</span><span>因为相乘的顺序决定了"先做哪个变换、后做哪个变换"，先平移再旋转和先旋转再平移会得到不同结果。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：D。</span>第 6 章：矩阵乘法 <code>C = B × A</code> 意味着"先做 A 变换，再做 B 变换"（从右往左读），所以 MVP 必须写成 <code>P × V × M</code>，从右到左依次是"先旋转、再移动、最后投影"，原文一句话："顺序反了画面就乱了"。直观理解：先平移再旋转，方块会绕着原点画圈；先旋转再平移，方块只是原地转完后被搬到新位置——两者的结果完全不同。</p>
+      <p><span class="no">A 错</span>：矩阵乘法不是加法，而且不满足"交换顺序结果不变"。<span class="no">B 错</span>：GPU 不会随机挑，顺序完全按你写的来。<span class="no">C 错</span>："变成负数"和顺序没有这种必然联系。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter06.html">第 6 章 · 摄像机与观察矩阵</a>（"矩阵乘法"一节），基础概念也可回看 <a href="chapter05.html">第 5 章</a>。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q14 ============ -->
+<div class="quiz-item" data-quiz-id="q14" data-correct="b" data-review="chapter15.html" data-review-label="第 15 章">
+  <p class="quiz-q"><span class="qnum">14</span>为什么光照计算里要用到法线，而且法线必须是"长度等于 1"的？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq14" value="a"><span class="opt-key">A</span><span>因为法线决定物体的颜色，长度越大越亮。</span></label>
+    <label><input type="radio" name="lpq14" value="b"><span class="opt-key">B</span><span>因为亮度由"法线方向和光线方向的对齐度"决定，而算对齐度要求两个方向长度都是 1，否则结果会超过 1、变得不合理。</span></label>
+    <label><input type="radio" name="lpq14" value="c"><span class="opt-key">C</span><span>因为法线其实是一种纹理坐标，必须压缩到 0 到 1。</span></label>
+    <label><input type="radio" name="lpq14" value="d"><span class="opt-key">D</span><span>因为归一化能把方块整体放大。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：B。</span>第 15 章：法线是表面的"朝向箭头"，亮度取决于它和光线方向的"对齐度"，算法就是"两个方向对应数字相乘再相加"。第 15 章的卡壳点讲得很清楚：如果光线方向是 <code>(2, 2, 0)</code> 没归一化，对齐度会算成 2.0——"大于 1 了！不合理"，归一化后才是合理的 0 到 1，所以方向向量（光照用的是光线方向，法线本身也是方向）长度都取 1。</p>
+      <p><span class="no">A 错</span>：法线决定的是"面朝哪、能接多少光"，不是颜色本身；长度也不是"越大越亮"。<span class="no">C 错</span>：法线是和 UV 完全不同的东西——UV 是 0 到 1 的贴图坐标，法线是长度 1 的三维方向。<span class="no">D 错</span>：归一化只改方向、不改方块大小。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter15.html">第 15 章 · 光与影的数学——法线与光照</a>。</p>
+    </div>
+  </details>
+</div>
+
+<!-- ============ Q15 ============ -->
+<div class="quiz-item" data-quiz-id="q15" data-correct="a" data-review="chapter16.html" data-review-label="第 16 章">
+  <p class="quiz-q"><span class="qnum">15</span>Early-Z（提前深度测试）在什么情况下会失效？</p>
+  <div class="quiz-options">
+    <label><input type="radio" name="lpq15" value="a"><span class="opt-key">A</span><span>片元着色器里用了 <code>discard</code>（手动丢弃片元）的时候——GPU 没法提前知道这个片元会不会被丢掉，只能先执行着色器。</span></label>
+    <label><input type="radio" name="lpq15" value="b"><span class="opt-key">B</span><span>场景里方块很多的时候。</span></label>
+    <label><input type="radio" name="lpq15" value="c"><span class="opt-key">C</span><span>只要开了深度缓冲区就会失效。</span></label>
+    <label><input type="radio" name="lpq15" value="d"><span class="opt-key">D</span><span>只要用了纹理就会失效。</span></label>
+  </div>
+  <details>
+    <summary>查看答案</summary>
+    <div class="answer-body">
+      <p><span class="ok">正确答案：A。</span>第 16 章专门有一处实验：在片元着色器里写 <code>if (color.a &lt; 0.1) { discard; }</code>，注释直接标着"Early-Z 会失效！GPU 无法提前知道 alpha 是否小于 0.1"。本章小结也把它归结为"局限性——依赖绘制顺序，discard 会失效"。</p>
+      <p><span class="no">B 错</span>：方块越多、遮挡越严重，Early-Z 反而越能省下大量工作（第 16 章说遮挡严重时性能提升可达 50% 以上）。<span class="no">C 错</span>：深度缓冲区正是 Early-Z 能工作的前提，不是失效原因。<span class="no">D 错</span>：用不用纹理和 Early-Z 没有这层关系。</p>
+      <p><span class="back">答错就回补：</span><a href="chapter16.html">第 16 章 · 优化渲染成本（上）——Early-Z</a>。</p>
+    </div>
+  </details>
+</div>
+
+<hr>
+
+<h2 id="decision">三、我该选哪条？</h2>
+
+<p class="lp-lead">照着自己最像的那一行走，不要纠结。</p>
+
+<table id="decisionTable">
+  <thead>
+    <tr><th>如果你的情况是……</th><th>就这么走</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>我完全没接触过图形学，连"着色器"是什么都不知道。</td>
+      <td>走正统线，老老实实从<a href="chapter01.html">第 1 章</a>开始。</td>
+    </tr>
+    <tr>
+      <td>我下周就要交作业，只求它能跑起来、能截图。</td>
+      <td>走速通线，8 章拿下"最小可跑"。</td>
+    </tr>
+    <tr>
+      <td>我已经能跑起例子，但一写着色器就报错，想把它写扎实。</td>
+      <td>走 C1 着色器向。</td>
+    </tr>
+    <tr>
+      <td>我想做方块世界，最头疼的是"方块一多就卡"。</td>
+      <td>走 C2 体素渲染向。</td>
+    </tr>
+    <tr>
+      <td>我暂时不急着做东西，只想要一份能随时回来查的完整参考。</td>
+      <td>走正统线，把<a href="cheat-sheet.html">速查卡</a>和<a href="debug-cookbook.html">错误手册</a>当工具书随手翻。</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="converge-box">
+  <h3>三条路最后都会汇合</h3>
+  <p>速通线让你先拿到"能跑的东西"，代价是欠了一堆前置知识；C1 让你把着色器写扎实，代价是缺少从零搭场景的动手经验；C2 让你把方块推到性能极限，代价是画面和调试手段都偏薄。它们看起来是三条路，其实最后都通向同一个地方——<b>一套完整的光照 + 体素 + 优化能力</b>。</p>
+  <p>所以不必把选路径当成"一次定终身"：速通线跑到终点后，走一遍 <a href="chapter04.html">第 4 章</a>、<a href="chapter06.html">第 6 章</a>、<a href="chapter15.html">第 15 章</a> 就能把欠下的账补回来；C1 和 C2 走完，也一定会回头把剩下的章节翻一遍。真正的顺序不是"必须 1 到 30"，而是<b>先有一条能走通的路，再慢慢把地图补全</b>。</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var btn = document.getElementById('gradeBtn');
+  var out = document.getElementById('gradeResult');
+  if (!btn || !out) return;
+
+  btn.addEventListener('click', function () {
+    var items = document.querySelectorAll('[data-quiz-id]');
+    var total = items.length;
+    var correct = 0, blank = 0, wrong = [];
+
+    Array.prototype.forEach.call(items, function (item) {
+      var key = item.getAttribute('data-correct');
+      var picked = item.querySelector('input[type="radio"]:checked');
+      if (!picked) { blank++; return; }
+      if (picked.value === key) {
+        correct++;
+      } else {
+        wrong.push({
+          review: item.getAttribute('data-review'),
+          label: item.getAttribute('data-review-label')
+        });
+      }
+    });
+
+    out.textContent = '';
+    var strong = document.createElement('b');
+    strong.textContent = '你对了几题：' + correct + ' / ' + total;
+    out.appendChild(strong);
+
+    if (blank) {
+      out.appendChild(document.createTextNode(' 还有 ' + blank + ' 题没选。'));
+    }
+
+    if (wrong.length) {
+      out.appendChild(document.createTextNode(' 需要回补：'));
+      wrong.forEach(function (w, i) {
+        if (i) out.appendChild(document.createTextNode('、'));
+        var a = document.createElement('a');
+        a.setAttribute('href', w.review);
+        a.textContent = w.label;
+        out.appendChild(a);
+      });
+      out.appendChild(document.createTextNode('。'));
+    } else if (!blank) {
+      out.appendChild(document.createTextNode(' 全对，可以直接进入下一节。'));
+    }
+
+    out.className = 'grade-result ' +
+      (correct === total && !blank ? 'grade-ok' : (correct >= Math.ceil(total * 0.6) ? 'grade-mid' : 'grade-bad'));
+  });
+})();
+</script>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

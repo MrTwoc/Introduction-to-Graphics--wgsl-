@@ -5,191 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第23章：计算着色器进阶——工作组与共享内存 — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <link rel="stylesheet" href="styles/playground.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
 
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
+  /* ===== 小型实战：控件样式 ===== */
+  .demo-controls {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    justify-content: center; margin: 18px 0 4px;
   }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
+  .demo-controls button {
+    background: #21262d; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 6px;
+    padding: 8px 16px; font-size: 14px; cursor: pointer;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
   }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
+  .demo-controls button:hover { border-color: #58a6ff; color: #fff; }
+  .demo-controls button.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
     .container { margin-left: 280px; margin-right: 24px; }
-  }
-</style>
+  }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟡 WGSL着色器深入</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
-    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
-    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
-    <li class="nav-item"><a href="chapter23.html" class="nav-link active"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
-    <li class="nav-item"><a href="chapter24.html" class="nav-link"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
-    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
-  </ul>
-</nav>
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -423,6 +264,36 @@ workgroupBarrier();
 <p><strong>预期结果：</strong>能够统计图像中每个亮度值的出现次数。</p>
 </div>
 
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>把直方图的 256 个格子声明成<strong>原子</strong>数组，每个线程读出自己那个像素的亮度、当成桶号，用 <code>atomicAdd</code> 给对应格子加一。</p>
+<p><strong>为什么：</strong>普通写法 <code>count[b] = count[b] + 1</code> 其实是"读出来、加一、写回去"三步。当两个线程<em>同时</em>读到 5、各自加 1、再都写回 6 时，其中一次就被吃掉了——这叫竞态。<code>atomicAdd</code> 把这三步变成不可分割的一个动作，多个线程自动排队，一次都不会丢。另外注意"亮度"的范围：8 位灰度一共 256 档，桶就正好是 256 个，用 <code>值 &amp; 255u</code> 就能把任意像素值安全地折进 0~255。</p>
+<pre><code>// 亮度一共 256 档，所以数组长度是 256
+@group(0) @binding(0) var&lt;storage, read&gt; pixels: array&lt;u32&gt;;
+@group(0) @binding(1) var&lt;storage, read_write&gt; histogram: array&lt;atomic&lt;u32&gt;, 256&gt;;
+
+@compute @workgroup_size(256)
+fn histogramMain(@builtin(global_invocation_id) gid: vec3u) {
+  if (gid.x &gt;= arrayLength(&amp;pixels)) { return; }
+
+  // 亮度当桶号；atomicAdd 保证多个线程同时加也不会丢计数
+  let bucket = pixels[gid.x] &amp; 255u;
+  atomicAdd(&amp;histogram[bucket], 1u);
+}</code></pre>
+<p><strong>进阶写法（减少争抢）：</strong>如果让 6 万多个线程都去抢同一个全局原子变量，它们会排成一条长队。先把一段像素的统计落到<em>本组</em>的共享内存里，同步后再合并到全局，竞争次数能从几万降到几十——这正是本节实战"先搬小黑板"的思路用在原子操作上的样子。</p>
+<pre><code>// 每个工作组自己的一块黑板（同样必须放在模块作用域）
+var&lt;workgroup&gt; localHist: array&lt;atomic&lt;u32&gt;, 256&gt;;
+
+// 第一步：先加到本组的共享直方图里
+atomicAdd(&amp;localHist[bucket], 1u);
+workgroupBarrier();   // 吹哨：等全组都加完
+
+// 第二步：256 个线程每人负责一个桶，一次性合并到全局
+atomicAdd(&amp;histogram[lid.x], atomicLoad(&amp;localHist[lid.x]));</code></pre>
+</div>
+</details>
+
 <div class="exercise-box">
 <h3>练习2：优化矩阵乘法（使用共享内存）</h3>
 <p><strong>任务：</strong>使用共享内存优化矩阵乘法。</p>
@@ -436,6 +307,48 @@ workgroupBarrier();
 // - 共享内存比全局内存快100倍</code></pre>
 <p><strong>预期结果：</strong>矩阵乘法的性能显著提升。</p>
 </div>
+
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>把"每算一次乘加就去全局内存取两个数"改成"先把一小块 A 和一小块 B 搬进共享内存，再从共享内存里取"。骨架就三句话：<strong>协作加载 → <code>workgroupBarrier()</code> → 用共享内存里的分块做乘加</strong>。</p>
+<p><strong>为什么：</strong>先算一笔账。假设矩阵是 16×16，一个线程算一个结果：不共享时，每个结果要读 A 的一整行（16 个数）和 B 的一整列（16 个数），全矩阵就是 256 × 32 = <strong>8192 次</strong>全局内存访问。用共享内存后，A、B 各只加载一次，总共 512 次——<strong>少了 16 倍</strong>。省下来的正是上一节说的"跑腿费"。那声哨依然不能省：如果不等大家搬完就开算，你会读到别的线程还没写上的空白格子。</p>
+<pre><code>const N: u32 = 16u;
+
+// 两块共享内存：正好装下 16×16 的分块
+var&lt;workgroup&gt; tileA: array&lt;f32, 256&gt;;
+var&lt;workgroup&gt; tileB: array&lt;f32, 256&gt;;
+
+@group(0) @binding(0) var&lt;storage, read&gt; matA: array&lt;f32&gt;;
+@group(0) @binding(1) var&lt;storage, read&gt; matB: array&lt;f32&gt;;
+@group(0) @binding(2) var&lt;storage, read_write&gt; matC: array&lt;f32&gt;;
+
+@compute @workgroup_size(16, 16)
+fn matMul(
+  @builtin(local_invocation_id) lid: vec3u,
+  @builtin(workgroup_id) wid: vec3u
+) {
+  let row = lid.y;
+  let col = lid.x;
+
+  // ① 协作加载：256 个线程一人搬一格
+  tileA[row * 16u + col] = matA[wid.y * 16u * N + wid.x * 16u + row * N + col];
+  tileB[row * 16u + col] = matB[wid.y * 16u * N + wid.x * 16u + row * N + col];
+
+  // ② 吹哨：等全组都搬完，才能开始取用
+  workgroupBarrier();
+
+  // ③ 从共享内存里做乘加，不再碰全局内存
+  var acc = 0.0;
+  for (var k: u32 = 0u; k &lt; 16u; k = k + 1u) {
+    acc = acc + tileA[row * 16u + k] * tileB[k * 16u + col];
+  }
+
+  matC[wid.y * 16u * N + wid.x * 16u + row * N + col] = acc;
+}</code></pre>
+<p><strong>《我的世界》类比：</strong>就像给一整队工人盖房子——砖和木料如果每人各自跑仓库去取，路上就把一天耗光了；队长先在工地门口码好这一小段要用的料（共享内存），大家伸手就拿，仓库只跑很少几趟。<strong>注意共享内存天生很小，装不下整座建筑</strong>，所以真实矩阵乘法是一块一块（tile）循环接力算的，这也是"分块"这个词的来历。</p>
+</div>
+</details>
 
 <hr>
 
@@ -477,10 +390,573 @@ for (var i = 0; i &lt; 256; i++) {
 
 <hr>
 
+<!-- ========== 模块E+：小型实战 ========== -->
+<h2>🛠️ 小型实战：共享内存 vs 全局内存——亲手测出"快在哪"</h2>
+
+<p>"共享内存比全局内存快 100 倍"——这句话你在上一节已经看过一遍了。可是它到底<strong>快在哪</strong>？是数字变小了，还是别的东西变了？光背结论记不住，这一节我们换个办法：<strong>让同一份计算跑两遍</strong>。第一遍老老实实每次都去全局内存取数，第二遍先把一整块数据搬进共享内存、再从共享内存里取数。然后把两次的真实耗时并排画在屏幕上，让眼睛替你下结论。</p>
+
+<h3>这个实战在验证哪条理论</h3>
+
+<p>前面"优化时刻"那句话的完整版其实是：<strong>共享内存快，不是因为它这块存储器"更高级"，而是因为"访问全局内存"这个动作本身很贵，而共享内存能让我们少做很多次这个动作。</strong></p>
+
+<p>"贵"贵在哪？把显卡想成《我的世界》里的一座巨型仓库村：</p>
+
+<ul>
+<li><strong>全局内存 = 村子最边上那座大仓库</strong>。里面什么都有、容量几乎没有上限，但从施工队走过去要花不少时间。全村的队伍都往那儿跑，容易挤。</li>
+<li><strong>共享内存 = 每个施工队门口那块小黑板</strong>。面积很小（几 KB 而已，还没这块画布大），可它就在手边，伸手就能拿。</li>
+<li><strong>全局线程 = 一个工人</strong>。他每次要一块材料，都得亲自跑一趟仓库；但如果材料已经先抄到小黑板上，他只需要转身看一眼。</li>
+<li><strong>同步屏障 <code>workgroupBarrier()</code> = 队长吹哨</strong>。抄黑板是大家分工合作的：有人抄第 1 行、有人抄第 2 行。必须等所有人都抄完，"吹一声哨"之后，才能开始从小黑板取数据。否则你取到的可能是别人还没写上的一格空白。</li>
+</ul>
+
+<p>于是有了一个很关键的推论：<strong>共享内存省下的不是"计算"，而是"跑仓库的次数"。</strong>如果一份数据每个线程只用一次、用完就扔，那搬进共享内存毫无意义，反而多了一道搬运工。只有当同一份数据被反复使用时（比如"一个像素要问它周围的邻居"），共享内存才划算。</p>
+
+<h3>第一步：准备一张 512×512 的"灰度地图"</h3>
+
+<p>我们要做的计算叫<strong>九点模糊</strong>：对图上每一个像素，把它自己和周围一圈（上下左右 + 四个斜角，一共 9 个邻居）的亮度取平均，写回去。用我们已经在第 15、16 章熟悉的说法，就是"把每个格子染成它和邻居的平均颜色"——《我的世界》里给一整片草地做柔化处理，用的就是这个套路。</p>
+
+<p>为什么选这个计算？因为它天生"重复"：<strong>每一个像素都要看它周围一圈，而相邻像素看的那一圈是大量重叠的。</strong>这正是共享内存的用武之地。</p>
+
+<pre><code>// JS 端准备数据：一张带细网格 + 斜向亮带的灰度图（512×512 = 262144 个数）
+const W = 512, H = 512, N = W * H;
+const data = new Float32Array(N);
+for (let y = 0; y &lt; H; y++) {
+  for (let x = 0; x &lt; W; x++) {
+    // 16×16 的细格子（像草地方块的接缝）
+    const grid = ((x % 16) &lt; 8) !== ((y % 16) &lt; 8) ? 1.0 : 0.3;
+    // 一条 45 度的斜向亮带，方便肉眼确认模糊有没有生效
+    const diag = 0.5 + 0.5 * Math.sin((x + y) * 0.05);
+    data[y * W + x] = grid * 0.6 + diag * 0.4;
+  }
+}
+// 一个 Float32 占 4 字节，所以整块数据是 262144 × 4 ≈ 1 MB
+device.queue.writeBuffer(inputBuffer, 0, data);</code></pre>
+
+<p>注意最后那行 <code>writeBuffer</code>：这是 CPU 把数据"递"给 GPU 的入口。数据进了显存之后，就静静躺在<strong>全局内存</strong>里，等着被线程们反复读取。</p>
+
+<h3>第二步：两份着色器，只差"数据从哪读"</h3>
+
+<p>两份着色器的<em>输入输出完全相同</em>、<em>结果也完全相同</em>，唯一的区别是：<strong>那 9 个邻居亮度，是从全局内存读，还是从共享内存读。</strong></p>
+
+<p><strong>版本一：每次都跑仓库（全局内存版）</strong></p>
+
+<pre><code>const W: u32 = 512u;
+const H: u32 = 512u;
+@group(0) @binding(0) var&lt;storage, read&gt; inputData: array&lt;f32&gt;;
+@group(0) @binding(1) var&lt;storage, read_write&gt; outputData: array&lt;f32&gt;;
+
+// ❌ 慢的那一份：每个线程为 9 个邻居各跑一趟全局内存
+@compute @workgroup_size(16, 16)
+fn blurGlobal(@builtin(global_invocation_id) gid: vec3u) {
+  let x = gid.x;
+  let y = gid.y;
+  if (x &gt;= W || y &gt;= H) { return; }         // 越过边界的线程直接下班
+
+  var sum = 0.0;
+  // 一共 9 次全局内存访问（3×3 的窗口）
+  for (var dy: i32 = -1; dy &lt;= 1; dy = dy + 1) {
+    for (var dx: i32 = -1; dx &lt;= 1; dx = dx + 1) {
+      let nx = i32(x) + dx;
+      let ny = i32(y) + dy;
+      if (nx &gt;= 0 &amp;&amp; nx &lt; i32(W) &amp;&amp; ny &gt;= 0 &amp;&amp; ny &lt; i32(H)) {
+        sum = sum + inputData[u32(ny) * W + u32(nx)];   // ← 每次都跑仓库
+      }
+    }
+  }
+  outputData[y * W + x] = sum / 9.0;
+}</code></pre>
+
+<p>看着没问题，可算笔账就吓一跳：全图 262144 个线程，每个都读 9 次，一共 <strong>236 万次</strong>全局内存访问。而这 236 万次里绝大多数是<em>重复</em>的——左边那个像素和第 1 个像素，很可能读过同一格。</p>
+
+<p><strong>版本二：先把仓库搬上小黑板（共享内存版）</strong></p>
+
+<pre><code>// ✅ 共享内存必须声明在模块作用域，函数外面（这是上一节的硬规定）
+// 16×16 的工作组要算 16×16 个结果，但需要读 18×18 的输入（多一圈"邻居"）
+var&lt;workgroup&gt; tile: array&lt;f32, 324&gt;;   // 18×18 = 324
+
+@compute @workgroup_size(16, 16)
+fn blurShared(
+  @builtin(global_invocation_id) gid: vec3u,
+  @builtin(local_invocation_id) lid: vec3u,
+  @builtin(workgroup_id) wid: vec3u
+) {
+  let baseX = wid.x * 16u;   // 本组负责的左上角
+  let baseY = wid.y * 16u;
+
+  // ① 协作加载：256 个线程一起搬 324 个数（324 &gt; 256，所以有的线程要搬两次）
+  var i = lid.y * 16u + lid.x;
+  loop {
+    if (i &gt;= 324u) { break; }
+    let tx = i % 18u;
+    let ty = i / 18u;
+    let gx = i32(baseX) + i32(tx) - 1;   // 减 1 是为了把左边一列邻居也搬进来
+    let gy = i32(baseY) + i32(ty) - 1;
+    var v = 0.0;
+    if (gx &gt;= 0 &amp;&amp; gx &lt; i32(W) &amp;&amp; gy &gt;= 0 &amp;&amp; gy &lt; i32(H)) {
+      v = inputData[u32(gy) * W + u32(gx)];
+    }
+    tile[i] = v;
+    i = i + 256u;
+  }
+
+  // ② 吹哨：等所有线程都抄完了，才允许开始取用
+  workgroupBarrier();
+
+  // ③ 取邻居——这次是从共享内存里取，快
+  let x = baseX + lid.x;
+  let y = baseY + lid.y;
+  if (x &gt;= W || y &gt;= H) { return; }
+
+  var sum = 0.0;
+  for (var dy2: i32 = 0; dy2 &lt; 3; dy2 = dy2 + 1) {
+    for (var dx2: i32 = 0; dx2 &lt; 3; dx2 = dx2 + 1) {
+      sum = sum + tile[(lid.y + u32(dy2)) * 18u + (lid.x + u32(dx2))];
+    }
+  }
+  outputData[y * W + x] = sum / 9.0;
+}</code></pre>
+
+<p>现在账目完全变了：每个线程只从全局内存读 <strong>1.27 次</strong>（324 ÷ 256），剩下 9 次全在共享内存里完成。跑仓库的次数从 236 万次掉到约 33 万次——<strong>省掉的正是那笔"跑腿费"</strong>。</p>
+
+<div class="warn-box">
+<p><strong>一个必须注意的细节：</strong>组和组之间是<em>不能</em>共享 <code>tile</code> 的。每个工作组有自己独立的一块共享内存，所以加载时必须多搬一圈"邻居"进来（这就是 <code>baseX - 1</code> 和 <code>18×18</code> 的由来）。如果只搬 16×16，那么每个像素最外圈的那个邻居就会取到别的组的空白格子或错误数据。</p>
+</div>
+
+<h3>第三步：真测量——把耗时变成屏幕上的两根柱子</h3>
+
+<p>测量就三步，思路和上一节说的完全一样：</p>
+
+<ol>
+<li><strong>预热</strong>：先跑 5 遍。因为第一次创建管线、第一次读显存都会慢一些，不预热会把"启动费"算进平均里。</li>
+<li><strong>计时</strong>：连跑 20 遍，记下总时间，除以 20 得到"单次平均毫秒数"。这里用的是 <code>device.queue.onSubmittedWorkDone()</code>——它会在 GPU 真的<em>干完活</em>之后才返回，比只测 CPU 提交时间靠谱得多。</li>
+<li><strong>画出来</strong>：把两次的毫秒数写进一个 uniform 缓冲区，让另一段片元着色器读出来，按比例画成两根横条。全局版永远占满整行（当 100% 参照），共享版按比例缩短。</li>
+</ol>
+
+<pre><code>// 计时函数：跑 times 遍，返回"每遍多少毫秒"
+async function timeKernel(pipeline, bindGroup, times) {
+  for (let w = 0; w &lt; 5; w++) { dispatchOnce(pipeline, bindGroup); }  // 预热
+  await device.queue.onSubmittedWorkDone();
+
+  const t0 = performance.now();
+  for (let i = 0; i &lt; times; i++) { dispatchOnce(pipeline, bindGroup); }
+  await device.queue.onSubmittedWorkDone();   // ← 等 GPU 真的干完
+  return (performance.now() - t0) / times;
+}</code></pre>
+
+<p>还有一个小动作很值得学：<strong>回读一个像素，验证两份代码算出来是不是同一个数</strong>。如果两份结果对不上，说明我们的共享内存边界处理写错了——那就不是"快不快"的问题，而是"对不对"的问题了。</p>
+
+<pre><code>// 想把 storage 缓冲区里的数据读回 CPU，必须带 COPY_SRC，再"中转"到可映射的暂存区
+const staging = device.createBuffer({
+  size: 4,
+  usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ
+});
+const enc = device.createCommandEncoder();
+enc.copyBufferToBuffer(outputBuffer, sampleIndex * 4, staging, 0, 4);  // 只拷这一个数
+device.queue.submit([enc.finish()]);
+await staging.mapAsync(GPUMapMode.READ);       // 等数据搬回来
+const value = new Float32Array(staging.getMappedRange())[0];
+staging.unmap();</code></pre>
+
+<div class="demo-box">
+<h3>⚖️ 四根柱子：两组对比，一组确定、一组看硬件</h3>
+<p>这块画布是<b>真的在算</b>。四根柱子分成两组：</p>
+<ul>
+<li><b>上面两根（全局内存访问次数）</b>——绿 = 共享内存版，红 = 全局内存版。这是<b>确定的事实</b>：全局版每个像素都要读 9 个邻居，共享版每个元素只搬一次。不管什么显卡，这根红柱都会长得多。</li>
+<li><b>下面两根（实测耗时）</b>——绿 = 共享内存版，橙 = 全局内存版。这是<b>真实测出来的毫秒数</b>，哪根短，由你当前的硬件说了算。</li>
+</ul>
+<p>底部信息栏会给出精确数字，还会回读一个像素，验证两份代码算出来的结果一致。</p>
+
+<canvas id="smemBenchCanvas" width="640" height="360"></canvas>
+
+<div class="demo-controls">
+  <button id="smemBenchRerun" type="button">重新测量一次</button>
+</div>
+
+<div class="demo-output" id="smemBenchInfo">正在初始化 WebGPU…</div>
+</div>
+
+<h3>重要：如果下面那根绿柱反而更长，先别怀疑理论</h3>
+
+<p>这是本节最值得学的一课。<strong>"共享内存比全局内存快"说的是"读的<em>次数</em>少"，不等于"在哪台机器上跑都更快"。</strong>原因有三条，缺一条都不完整：</p>
+
+<ol>
+<li><strong>次数减少是真的、可证实的。</strong>看上面那组柱子——共享版 331,776 次，全局版 2,359,296 次，少了约 7 倍。这个数字由算法结构决定，换什么显卡都不变。</li>
+<li><strong>但"每次有多贵"取决于硬件。</strong>真实显卡上，全局内存要走显存（远、慢、还要排队），共享内存是芯片上的高速小块（近、快），价差可能上百倍。而本页的自动检查跑在<strong>软件模拟（SwiftShader）</strong>上——它根本没有"显存"这一层，所有内存都是同一块 CPU 内存，"跑腿"和"抄黑板"几乎一样贵。</li>
+<li><strong>还有一笔固定开销：<code>workgroupBarrier()</code>。</strong>每搬完一块就得吹一次哨。真实 GPU 上吹哨由硬件调度器完成，很便宜；软件模拟里，它可能变成一把全局锁，而这里有 1024 个工作组、每组都要吹一次，开销就被放大了。</li>
+</ol>
+
+<p>所以正确的读法是：<strong>访问次数（上面那组）证明"共享内存的思路对不对"；耗时（下面那组）证明"在你这台机器上值不值"。</strong>这也是所有性能优化的共同铁律——<em>先用道理确定方向，再用真实设备验证收益</em>。把这份代码放到一块真实显卡上跑，下面那根绿柱通常就会明显短于橙柱。</p>
+
+<div class="tip-box">
+<p><strong>想让绿柱更短，可以试这几招：</strong></p>
+<ul>
+<li><strong>减少同步次数</strong>：让每个工作组一次多算几块，搬一次、吹一次哨就用很久，把固定的哨声开销摊薄。</li>
+<li><strong>提高复用率</strong>：像素越"互相重叠着看邻居"，搬一次的收益就越大。像本章开头那种"每个线程只用一次数据"的计算，搬进共享内存纯属浪费。</li>
+<li><strong>别忘了边界那一圈</strong>：<code>halo</code> 没搬对，可能更快，但结果是错的——实战里的"结果自检"就是专门抓这个的。</li>
+</ul>
+</div>
+
+<h3>用《我的世界》再讲一遍</h3>
+
+<p>假设你要在《我的世界》里给一座 <strong>16×16 的草地</strong>做柔化，规则是每个方块都要看它周围的方块。</p>
+
+<ul>
+<li><strong>全局内存版</strong>：派 256 个工人，每人负责一个方块。他们要看的邻居，都得自己从远处大仓库一趟一趟搬——虽然相邻的工人往往要看同一批方块，但彼此<em>不交流</em>，各搬各的。</li>
+<li><strong>共享内存版</strong>：队长先在工地门口支起一块小黑板，把 <strong>18×18 这一整片</strong>（含最外面一圈邻居）统统抄上去；抄完吹哨；然后 256 个工人全部<em>只从小黑板</em>取数据。仓库只跑了很少的几趟。</li>
+<li><strong>那声哨为什么不能省</strong>：如果不等抄完就开取，等于工人 C 去小黑板拿第 200 格，可负责抄第 200 格的工人 B 还在路上——C 拿到的就是空白。同步屏障就是这个"等齐了再动手"的规矩。</li>
+<li><strong>为什么共享内存那么小</strong>：小黑板只有几 KB，抄不下整个世界的草地。它天生只能装"一个工作组手边这一小块"。所以共享内存的正确用法永远是<em>分块 + 搬运 + 同步</em>，而不是"把所有数据都塞进去"。</li>
+</ul>
+
+<div class="tip-box">
+<p><strong>💡 动手改一改，亲自验证结论：</strong></p>
+<ol>
+<li>找到 <code>blurShared</code> 里的 <code>workgroupBarrier();</code>，把它<strong>注释掉</strong>再点"重新测量"。两次读数还是不是一致的？多测几次看看——没有哨声，结果就会开始抖。</li>
+<li>把两份着色器的 <code>@workgroup_size(16, 16)</code> 同时改成 <code>(8, 8)</code>，别忘了把 JS 里 <code>dispatchWorkgroups(32, 32)</code> 改成 <code>(64, 64)</code>。每组变小编号范围变小，共享内存的 <code>tile</code> 尺寸也要跟着改——自己算算该改成多少格。</li>
+<li>把 JS 里的 <code>times</code> 从 20 改成 200，看数字会不会更稳。测量次数越多，"抖动"被平均掉的越多。</li>
+</ol>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var canvas = document.getElementById('smemBenchCanvas');
+  var info = document.getElementById('smemBenchInfo');
+  var rerunBtn = document.getElementById('smemBenchRerun');
+  if (!canvas || !info) return;
+
+  var W = 512, H = 512, N = W * H;
+
+  function fail(msg) {
+    info.textContent = '⚠️ ' + msg;
+    info.className = 'demo-output demo-error';
+  }
+
+  if (!navigator.gpu) {
+    fail('这个浏览器没有 WebGPU。请用 Chrome 113+，或打开 chrome://flags/#enable-unsafe-webgpu 后重启。');
+    return;
+  }
+
+  var COMMON = [
+    'const W: u32 = 512u;',
+    'const H: u32 = 512u;',
+    '@group(0) @binding(0) var<storage, read> inputData: array<f32>;',
+    '@group(0) @binding(1) var<storage, read_write> outputData: array<f32>;',
+    ''
+  ].join('\n');
+
+  var GLOBAL_WGSL = COMMON + [
+    '// 慢的那一份：每个线程为 9 个邻居各跑一趟全局内存',
+    '@compute @workgroup_size(16, 16)',
+    'fn blurGlobal(@builtin(global_invocation_id) gid: vec3u) {',
+    '  let x = gid.x;',
+    '  let y = gid.y;',
+    '  if (x >= W || y >= H) { return; }',
+    '  var sum = 0.0;',
+    '  for (var dy: i32 = -1; dy <= 1; dy = dy + 1) {',
+    '    for (var dx: i32 = -1; dx <= 1; dx = dx + 1) {',
+    '      let nx = i32(x) + dx;',
+    '      let ny = i32(y) + dy;',
+    '      if (nx >= 0 && nx < i32(W) && ny >= 0 && ny < i32(H)) {',
+    '        sum = sum + inputData[u32(ny) * W + u32(nx)];',
+    '      }',
+    '    }',
+    '  }',
+    '  outputData[y * W + x] = sum / 9.0;',
+    '}'
+  ].join('\n');
+
+  var SHARED_WGSL = COMMON + [
+    '// 共享内存必须放模块作用域：16x16 的组要多搬一圈邻居，所以是 18x18 = 324',
+    'var<workgroup> tile: array<f32, 324>;',
+    '',
+    '@compute @workgroup_size(16, 16)',
+    'fn blurShared(',
+    '  @builtin(global_invocation_id) gid: vec3u,',
+    '  @builtin(local_invocation_id) lid: vec3u,',
+    '  @builtin(workgroup_id) wid: vec3u',
+    ') {',
+    '  let baseX = wid.x * 16u;',
+    '  let baseY = wid.y * 16u;',
+    '  var i = lid.y * 16u + lid.x;',
+    '  loop {',
+    '    if (i >= 324u) { break; }',
+    '    let tx = i % 18u;',
+    '    let ty = i / 18u;',
+    '    let gx = i32(baseX) + i32(tx) - 1;',
+    '    let gy = i32(baseY) + i32(ty) - 1;',
+    '    var v = 0.0;',
+    '    if (gx >= 0 && gx < i32(W) && gy >= 0 && gy < i32(H)) {',
+    '      v = inputData[u32(gy) * W + u32(gx)];',
+    '    }',
+    '    tile[i] = v;',
+    '    i = i + 256u;',
+    '  }',
+    '  workgroupBarrier();',
+    '  let x = baseX + lid.x;',
+    '  let y = baseY + lid.y;',
+    '  if (x >= W || y >= H) { return; }',
+    '  var sum = 0.0;',
+    '  for (var dy2: i32 = 0; dy2 < 3; dy2 = dy2 + 1) {',
+    '    for (var dx2: i32 = 0; dx2 < 3; dx2 = dx2 + 1) {',
+    '      sum = sum + tile[(lid.y + u32(dy2)) * 18u + (lid.x + u32(dx2))];',
+    '    }',
+    '  }',
+    '  outputData[y * W + x] = sum / 9.0;',
+    '}'
+  ].join('\n');
+
+  // 把「访问次数」和「实测耗时」各画成两根横条
+  var BARS_WGSL = [
+    'struct Bars {',
+    '  sTime: f32,      // 共享版耗时',
+    '  gTime: f32,      // 全局版耗时',
+    '  sReads: f32,     // 共享版全局内存读取次数',
+    '  gReads: f32,     // 全局版全局内存读取次数',
+    '  resX: f32,',
+    '  resY: f32,',
+    '  pad0: f32,',
+    '  pad1: f32,',
+    '};',
+    '@group(0) @binding(0) var<uniform> bars: Bars;',
+    '',
+    '// 在指定的纵向区间里画一根按 frac 比例伸缩的横条',
+    'fn bar(fc: vec4f, y0: f32, y1: f32, frac: f32, color: vec4f) -> vec4f {',
+    '  let left = 0.04 * bars.resX;',
+    '  let trackW = 0.92 * bars.resX;',
+    '  let f = clamp(frac, 0.0, 1.0);',
+    '  if (fc.y > y0 * bars.resY && fc.y < y1 * bars.resY &&',
+    '      fc.x > left && fc.x < left + trackW * f) {',
+    '    return color;',
+    '  }',
+    '  return vec4f(0.0, 0.0, 0.0, 0.0);   // 透明表示"这一行不画"',
+    '}',
+    '',
+    '@vertex',
+    'fn vsMain(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4f {',
+    '  var p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));',
+    '  return vec4f(p[vi], 0.0, 1.0);',
+    '}',
+    '',
+    '@fragment',
+    'fn fsMain(@builtin(position) fc: vec4f) -> @location(0) vec4f {',
+    '  // 上两行：全局内存读取次数（这是确定的事实，和显卡无关）',
+    '  let maxReads = max(bars.sReads, max(bars.gReads, 1.0));',
+    '  let b1 = bar(fc, 0.08, 0.28, bars.sReads / maxReads, vec4f(0.35, 0.85, 0.45, 1.0));',
+    '  if (b1.a > 0.5) { return b1; }',
+    '  let b2 = bar(fc, 0.30, 0.50, bars.gReads / maxReads, vec4f(0.90, 0.35, 0.40, 1.0));',
+    '  if (b2.a > 0.5) { return b2; }',
+    '  // 下两行：实测耗时（依赖硬件，软件模拟下可能反常）',
+    '  let maxTime = max(bars.sTime, max(bars.gTime, 0.0001));',
+    '  let b3 = bar(fc, 0.56, 0.72, bars.sTime / maxTime, vec4f(0.35, 0.85, 0.45, 1.0));',
+    '  if (b3.a > 0.5) { return b3; }',
+    '  let b4 = bar(fc, 0.76, 0.92, bars.gTime / maxTime, vec4f(0.96, 0.62, 0.28, 1.0));',
+    '  if (b4.a > 0.5) { return b4; }',
+    '  return vec4f(0.06, 0.07, 0.11, 1.0);',
+    '}'
+  ].join('\n');
+
+  var device, context, format;
+  var inputBuf, outputShared, outputGlobal, barBuf;
+  var sharedPipeline, globalPipeline, barsPipeline;
+  var sharedBG, globalBG, barsBG;
+  var lastShared = 0, lastGlobal = 0;
+
+  // 两种写法的"全局内存读取次数"是确定的，和显卡无关：
+  var GROUPS = (W / 16) * (H / 16);   // 32 × 32 = 1024 个工作组
+  var READS_SHARED = GROUPS * 324;    // 每组只搬 18×18 = 324 个数
+  var READS_GLOBAL = N * 9;           // 每个像素读 9 个邻居
+
+  function makeInput() {
+    var a = new Float32Array(N);
+    for (var y = 0; y < H; y++) {
+      for (var x = 0; x < W; x++) {
+        var grid = ((x % 16) < 8) !== ((y % 16) < 8) ? 1.0 : 0.3;
+        var diag = 0.5 + 0.5 * Math.sin((x + y) * 0.05);
+        a[y * W + x] = grid * 0.6 + diag * 0.4;
+      }
+    }
+    return a;
+  }
+
+  function dispatchOnce(pipeline, bindGroup) {
+    var enc = device.createCommandEncoder();
+    var cp = enc.beginComputePass();
+    cp.setPipeline(pipeline);
+    cp.setBindGroup(0, bindGroup);
+    cp.dispatchWorkgroups(32, 32);   // 512 / 16 = 32
+    cp.end();
+    device.queue.submit([enc.finish()]);
+  }
+
+  async function timeKernel(pipeline, bindGroup, times) {
+    for (var w = 0; w < 3; w++) { dispatchOnce(pipeline, bindGroup); }
+    await device.queue.onSubmittedWorkDone();
+    var t0 = performance.now();
+    for (var i = 0; i < times; i++) { dispatchOnce(pipeline, bindGroup); }
+    await device.queue.onSubmittedWorkDone();
+    return (performance.now() - t0) / times;
+  }
+
+  async function readSample(buf, index) {
+    var staging = device.createBuffer({
+      size: 4,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ
+    });
+    var enc = device.createCommandEncoder();
+    enc.copyBufferToBuffer(buf, index * 4, staging, 0, 4);
+    device.queue.submit([enc.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);
+    var v = new Float32Array(staging.getMappedRange())[0];
+    staging.unmap();
+    staging.destroy();
+    return v;
+  }
+
+  function updateInfo(a, b) {
+    var faster = lastShared < lastGlobal ? '共享内存版' : '全局内存版';
+    var same = Math.abs(a - b) < 0.001;
+    var lines = [];
+    lines.push('① 全局内存读取次数（这是确定的事实，和显卡无关）');
+    lines.push('   共享内存版：' + READS_SHARED.toLocaleString() + ' 次');
+    lines.push('   全局内存版：' + READS_GLOBAL.toLocaleString() + ' 次　→　多了 ' +
+      (READS_GLOBAL / READS_SHARED).toFixed(1) + ' 倍');
+    lines.push('');
+    lines.push('② 实测耗时（每份代码各跑 20 遍取平均，依赖硬件）');
+    lines.push('   共享内存版（绿）：' + lastShared.toFixed(3) + ' ms');
+    lines.push('   全局内存版（橙）：' + lastGlobal.toFixed(3) + ' ms');
+    lines.push('   本次柱子更短的是：' + faster);
+    lines.push('');
+    lines.push('结果自检：共享版 = ' + a.toFixed(4) + '，全局版 = ' + b.toFixed(4) +
+      (same ? '　✔ 两份结果一致' : '　✘ 两份结果不一致！'));
+    info.textContent = lines.join('\n');
+    info.className = 'demo-output';
+  }
+
+  async function runBenchmark() {
+    info.textContent = '正在预热并测量……（每份代码各跑 20 遍取平均）';
+    info.className = 'demo-output';
+    lastGlobal = await timeKernel(globalPipeline, globalBG, 20);
+    lastShared = await timeKernel(sharedPipeline, sharedBG, 20);
+    var a = await readSample(outputShared, 12345);
+    var b = await readSample(outputGlobal, 12345);
+    updateInfo(a, b);
+  }
+
+  function frame() {
+    device.queue.writeBuffer(barBuf, 0, new Float32Array([
+      lastShared, lastGlobal, READS_SHARED, READS_GLOBAL, canvas.width, canvas.height, 0, 0
+    ]));
+    var enc = device.createCommandEncoder();
+    var rp = enc.beginRenderPass({
+      colorAttachments: [{
+        view: context.getCurrentTexture().createView(),
+        clearValue: { r: 0.03, g: 0.03, b: 0.05, a: 1.0 },
+        loadOp: 'clear',
+        storeOp: 'store'
+      }]
+    });
+    rp.setPipeline(barsPipeline);
+    rp.setBindGroup(0, barsBG);
+    rp.draw(3);
+    rp.end();
+    device.queue.submit([enc.finish()]);
+    requestAnimationFrame(frame);
+  }
+
+  async function init() {
+    var adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) { fail('requestAdapter() 返回 null —— 这台机器没有可用的 GPU 适配器。'); return; }
+    device = await adapter.requestDevice();
+    context = canvas.getContext('webgpu');
+    format = navigator.gpu.getPreferredCanvasFormat();
+    context.configure({ device: device, format: format, alphaMode: 'opaque' });
+
+    inputBuf = device.createBuffer({
+      size: N * 4,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+    device.queue.writeBuffer(inputBuf, 0, makeInput());
+
+    // read_write 的 storage 想回读必须带 COPY_SRC，再中转给暂存区
+    outputShared = device.createBuffer({
+      size: N * 4,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
+    });
+    outputGlobal = device.createBuffer({
+      size: N * 4,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC
+    });
+    barBuf = device.createBuffer({
+      size: 32,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+
+    var globalModule = device.createShaderModule({ code: GLOBAL_WGSL });
+    var sharedModule = device.createShaderModule({ code: SHARED_WGSL });
+    var barsModule = device.createShaderModule({ code: BARS_WGSL });
+
+    // 编译有错就当场报出来（第 25 章会专门讲这个）
+    var infos = await Promise.all([
+      globalModule.getCompilationInfo(),
+      sharedModule.getCompilationInfo(),
+      barsModule.getCompilationInfo()
+    ]);
+    var errs = [];
+    infos.forEach(function (i) {
+      i.messages.forEach(function (m) {
+        if (m.type === 'error') errs.push('第 ' + m.lineNum + ' 行: ' + m.message);
+      });
+    });
+    if (errs.length) { fail('着色器编译失败：' + errs.join(' | ')); return; }
+
+    globalPipeline = device.createComputePipeline({
+      layout: 'auto',
+      compute: { module: globalModule, entryPoint: 'blurGlobal' }
+    });
+    sharedPipeline = device.createComputePipeline({
+      layout: 'auto',
+      compute: { module: sharedModule, entryPoint: 'blurShared' }
+    });
+    barsPipeline = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: barsModule, entryPoint: 'vsMain' },
+      fragment: { module: barsModule, entryPoint: 'fsMain', targets: [{ format: format }] },
+      primitive: { topology: 'triangle-list' }
+    });
+
+    globalBG = device.createBindGroup({
+      layout: globalPipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: inputBuf } },
+        { binding: 1, resource: { buffer: outputGlobal } }
+      ]
+    });
+    sharedBG = device.createBindGroup({
+      layout: sharedPipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: inputBuf } },
+        { binding: 1, resource: { buffer: outputShared } }
+      ]
+    });
+    barsBG = device.createBindGroup({
+      layout: barsPipeline.getBindGroupLayout(0),
+      entries: [{ binding: 0, resource: { buffer: barBuf } }]
+    });
+
+    await runBenchmark();
+    if (rerunBtn) { rerunBtn.addEventListener('click', function () { runBenchmark().catch(function (e) { fail('测量失败：' + e); }); }); }
+    requestAnimationFrame(frame);
+  }
+
+  init().catch(function (e) { fail('初始化失败：' + (e && e.message ? e.message : e)); });
+})();
+</script>
+
+<hr>
+
 <!-- ========== 模块F：常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："什么时候需要同步屏障？"</h3>
+<h3 id="tip-ch23-1">卡壳点 1："什么时候需要同步屏障？"</h3>
 
 <p>当你需要确保所有线程都完成了某个操作后才继续时，比如：</p>
 <ul>
@@ -507,7 +983,7 @@ fn computeMain(
     let value = sharedData[255 - localId.x];  // 访问其他线程加载的数据
 }</code></pre>
 
-<h3>卡壳点 2："共享内存和全局内存有什么区别？"</h3>
+<h3 id="tip-ch23-2">卡壳点 2："共享内存和全局内存有什么区别？"</h3>
 
 <table>
 <tr><th>特性</th><th>共享内存</th><th>全局内存</th></tr>
@@ -517,7 +993,7 @@ fn computeMain(
 <tr><td>同步</td><td>需要同步屏障</td><td>自动同步</td></tr>
 </table>
 
-<h3>卡壳点 3："原子操作为什么慢？"</h3>
+<h3 id="tip-ch23-3">卡壳点 3："原子操作为什么慢？"</h3>
 
 <p>原子操作需要确保线程安全，可能会导致：</p>
 <ul>
@@ -574,6 +1050,8 @@ window.addEventListener("scroll", function() {
 </script>
 
 <script src="js/shader-playground.js"></script>
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

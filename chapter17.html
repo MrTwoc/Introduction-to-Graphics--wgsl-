@@ -5,139 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第17章：优化渲染成本（下）——Hi-Z（层级深度测试进阶） — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
-
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
-  }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
-  }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-
-  /* ===== 进度条 ===== */
-  .reading-progress {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: #18181b;
-    z-index: 100;
-  }
-  .reading-progress-bar {
-    height: 100%;
-    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-    width: 0%;
-    transition: width 0.1s;
-  }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
@@ -146,21 +15,16 @@
   h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
   h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
   h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
-  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; }
-  p { margin-bottom: 16px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
   .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
-  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
   .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
   .word-card h3 { color: #58a6ff; margin-top: 0; }
-  .word-card ul { list-style: none; padding: 0; }
-  .word-card li { padding: 6px 0; } .word-card li::before { content: "📘 "; }
+  .word-card li { padding: 6px 0; }
   pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
   code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
   p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
   .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .tip-box::before { content: "💡 "; font-size: 1.2em; }
   .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
-  .warn-box::before { content: "⚠️ "; font-size: 1.2em; }
   .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
   .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
   .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
@@ -174,62 +38,15 @@
   table { width: 100%; border-collapse: collapse; margin: 20px 0; }
   th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
   th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
-  ul, ol { padding-left: 24px; margin: 12px 0; } li { margin-bottom: 8px; }
-  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
-</style>
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link active"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-  </ul>
-</nav>
-
 <!-- 阅读进度条 -->
 <div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -547,7 +364,7 @@ class HiZPyramid {
         let currentHeight = this.height;
         
         // 逐级构建
-        for (let level = 1; level <= maxLevel; level++) {
+        for (let level = 1; level &lt;= maxLevel; level++) {
             // 上一级的尺寸
             let prevWidth = currentWidth;
             let prevHeight = currentHeight;
@@ -560,8 +377,8 @@ class HiZPyramid {
             this.levels[level] = new Float32Array(currentWidth * currentHeight);
             
             // 对每个像素，取2x2区域的最大深度值
-            for (let y = 0; y < currentHeight; y++) {
-                for (let x = 0; x < currentWidth; x++) {
+            for (let y = 0; y &lt; currentHeight; y++) {
+                for (let x = 0; x &lt; currentWidth; x++) {
                     // 取2x2区域的四个深度值
                     let d00 = this.getDepth(level - 1, x * 2, y * 2);
                     let d10 = this.getDepth(level - 1, x * 2 + 1, y * 2);
@@ -615,7 +432,7 @@ class HiZPyramid {
             let clipPos = multiplyMatrixVector(viewProjectionMatrix, corner);
             
             // 透视除法（从裁剪空间到NDC空间）
-            if (clipPos[3] <= 0) continue; // 在摄像机后面
+            if (clipPos[3] &lt;= 0) continue; // 在摄像机后面
             let ndcX = clipPos[0] / clipPos[3];
             let ndcY = clipPos[1] / clipPos[3];
             let ndcZ = clipPos[2] / clipPos[3]; // 深度值（0~1）
@@ -654,7 +471,7 @@ class HiZPyramid {
         let levelHeight = this.height;
         
         while (levelWidth > 2 && levelHeight > 2) {
-            if (rectWidth <= levelWidth / 2 && rectHeight <= levelHeight / 2) {
+            if (rectWidth &lt;= levelWidth / 2 && rectHeight &lt;= levelHeight / 2) {
                 level++;
                 levelWidth = Math.floor(levelWidth / 2);
                 levelHeight = Math.floor(levelHeight / 2);
@@ -884,7 +701,7 @@ let testHeight = 1024;
 let testDepthBuffer = new Float32Array(testWidth * testHeight);
 
 // 生成测试深度数据（模拟场景深度）
-for (let i = 0; i < testDepthBuffer.length; i++) {
+for (let i = 0; i &lt; testDepthBuffer.length; i++) {
     testDepthBuffer[i] = Math.random() * 0.8 + 0.1; // 0.1 ~ 0.9
 }
 
@@ -905,7 +722,7 @@ let testAABBs = [];
 let testCount = 10000;
 
 // 生成测试AABB
-for (let i = 0; i < testCount; i++) {
+for (let i = 0; i &lt; testCount; i++) {
     testAABBs.push({
         min: [Math.random() * 100, Math.random() * 100, Math.random() * 100],
         max: [Math.random() * 100 + 10, Math.random() * 100 + 10, Math.random() * 100 + 10]
@@ -980,7 +797,7 @@ console.log("   });");</code></pre>
 <!-- ========== 模块F ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："Hi-Z金字塔为什么取最大深度值，而不是最小深度值？"</h3>
+<h3 id="tip-ch17-1">卡壳点 1："Hi-Z金字塔为什么取最大深度值，而不是最小深度值？"</h3>
 
 <p>取最大深度值（最远深度）是为了<strong>保守性</strong>：</p>
 <ul>
@@ -994,7 +811,7 @@ console.log("   });");</code></pre>
 </ul>
 <p>在图形学中，我们宁愿<strong>多渲染一些几何体</strong>（漏剔除），也不愿<strong>丢失可见几何体</strong>（误剔除）。</p>
 
-<h3>卡壳点 2："Hi-Z剔除和视锥体剔除有什么区别？能互相替代吗？"</h3>
+<h3 id="tip-ch17-2">卡壳点 2："Hi-Z剔除和视锥体剔除有什么区别？能互相替代吗？"</h3>
 
 <p>两者解决的问题不同，不能互相替代：</p>
 <ul>
@@ -1008,7 +825,7 @@ console.log("   });");</code></pre>
 </ul>
 <p>两者是<strong>互补关系</strong>，通常协同工作：先排除视野外的，再排除被遮挡的。</p>
 
-<h3>卡壳点 3："Hi-Z金字塔的层数怎么选？越多越好吗？"</h3>
+<h3 id="tip-ch17-3">卡壳点 3："Hi-Z金字塔的层数怎么选？越多越好吗？"</h3>
 
 <p>金字塔层数不是越多越好，需要权衡：</p>
 <ul>
@@ -1023,7 +840,7 @@ console.log("   });");</code></pre>
 </ul>
 <p>你需要根据场景复杂度和性能要求选择合适的倍数。</p>
 
-<h3>卡壳点 4："Hi-Z剔除在CPU端实现太慢了，怎么办？"</h3>
+<h3 id="tip-ch17-4">卡壳点 4："Hi-Z剔除在CPU端实现太慢了，怎么办？"</h3>
 
 <p>CPU端的Hi-Z剔除确实较慢，因为：</p>
 <ul>
@@ -1043,9 +860,9 @@ console.log("   });");</code></pre>
 <li>GPU端实现：你雇佣了一个检查团队，同时检查所有工人（快）</li>
 <li>空间划分：你先把工地分成几个区域，每个区域派一个检查员（减少检查范围）</li>
 <li>缓存结果：你只检查昨天没检查过的工人（减少重复工作）</li>
-</ol>
+</ul>
 
-<h3>卡壳点 5："Hi-Z剔除会不会导致画面出现空洞或闪烁？"</h3>
+<h3 id="tip-ch17-5">卡壳点 5："Hi-Z剔除会不会导致画面出现空洞或闪烁？"</h3>
 
 <p>如果实现正确，Hi-Z剔除<strong>不会</strong>导致画面问题。但如果实现有误，可能出现：</p>
 <ul>
@@ -1066,7 +883,7 @@ console.log("   });");</code></pre>
 </ul>
 <p>调试建议：先禁用Hi-Z剔除，确认画面正常；再逐步启用，检查是否有问题。</p>
 
-<h3>卡壳点 6："Hi-Z金字塔每帧都要重新构建吗？"</h3>
+<h3 id="tip-ch17-6">卡壳点 6："Hi-Z金字塔每帧都要重新构建吗？"</h3>
 
 <p>是的，Hi-Z金字塔<strong>每帧都要重新构建</strong>，因为：</p>
 <ul>
@@ -1092,7 +909,7 @@ console.log("   });");</code></pre>
 <h2>📝 本章自测</h2>
 <div class="exercise-box">
 <h3>看看你掌握了多少</h3>
-<div id="quiz-ch17">
+<div id="quiz-ch17" data-quiz="ch17" data-answers="b,b">
 <p><strong>1. Hi-Z和Early-Z的主要区别是？</strong></p>
 <label><input type="radio" name="q1_ch17" value="a"> 没有区别</label><br>
 <label><input type="radio" name="q1_ch17" value="b"> Hi-Z是几何体级剔除，Early-Z是像素级剔除</label><br>
@@ -1101,8 +918,8 @@ console.log("   });");</code></pre>
 <label><input type="radio" name="q2_ch17" value="a"> 存储纹理</label><br>
 <label><input type="radio" name="q2_ch17" value="b"> 为深度缓冲创建多级缩小版本，用于快速判断遮挡</label><br>
 <label><input type="radio" name="q2_ch17" value="c"> 存储颜色</label><br>
-<button onclick="checkQuiz_ch17()" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
-<div id="quiz-result-ch17" style="margin-top:10px;"></div>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch17" class="quiz-result" style="margin-top:10px;"></div>
 </div>
 </div>
 
@@ -1131,15 +948,7 @@ console.log("   });");</code></pre>
 
 <!-- ============================================================ -->
 <script>
-function checkQuiz_ch17() {
-    var correct = 0, total = 2;
-    var ans;
-    ans = document.querySelector('input[name="q1_ch17"]:checked');
-    if (ans && ans.value === "b") correct++;
-    ans = document.querySelector('input[name="q2_ch17"]:checked');
-    if (ans && ans.value === "b") correct++;
-    document.getElementById("quiz-result-ch17").innerHTML = '<span style="color:' + (correct===total?'#3fb950':'#ffa657') + ';font-weight:bold;">答对 ' + correct + '/' + total + ' 题' + (correct===total?' 🎉全部正确！':' 再想想看～') + '</span>';
-}
+
 // =====================================================
 // 互动演示1：Hi-Z金字塔可视化
 // =====================================================
@@ -1300,6 +1109,9 @@ function checkQuiz_ch17() {
 })();
 </script>
 
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

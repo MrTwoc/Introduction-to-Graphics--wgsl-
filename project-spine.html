@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目串线：从零搭一个体素小游戏 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+
+  /* ===== 本页（项目串线）专用排版：表格可横向滚动、里程碑勾选清单、零件→整机示意图 ===== */
+  .table-scroll { overflow-x: auto; margin: 18px 0; border-radius: 8px; }
+  .table-scroll table { margin: 0; }
+  table.module { min-width: 1080px; }
+  table.target { min-width: 760px; }
+  table.target th, table.target td { text-align: left; vertical-align: top; }
+  #moduleTable table.module th, #moduleTable table.module td { text-align: left; vertical-align: top; }
+  #moduleTable table.module th:nth-child(1), #moduleTable table.module td:nth-child(1) { width: 152px; }
+  #moduleTable table.module th:nth-child(2), #moduleTable table.module td:nth-child(2) { width: 320px; }
+  #moduleTable table.module th:nth-child(3), #moduleTable table.module td:nth-child(3) { width: 190px; }
+  #moduleTable table.module th:nth-child(4), #moduleTable table.module td:nth-child(4) { width: 250px; }
+  #moduleTable table.module th:nth-child(5), #moduleTable table.module td:nth-child(5) { width: 168px; }
+  #moduleTable table.module td { font-size: 14.5px; line-height: 1.68; }
+  .stage-h { color: #79c0ff; border-left: 4px solid #58a6ff; padding-left: 12px; margin-top: 40px; }
+  .ch-cell a { color: #58a6ff; text-decoration: none; font-weight: bold; }
+  .ch-cell a:hover { text-decoration: underline; }
+  .ch-cell span { display: block; color: #8b949e; font-size: 13px; margin-top: 5px; line-height: 1.5; }
+  .dep a { color: #d2a8ff; text-decoration: none; }
+  .dep a:hover { text-decoration: underline; }
+  .milestone { background: #161b22; border: 1px solid #30363d; border-left: 5px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 28px 0; }
+  .milestone > h3 { margin-top: 0; color: #3fb950; }
+  .ms-count { float: right; font-size: 13px; color: #3fb950; background: #0d2818; border: 1px solid #3fb950; border-radius: 12px; padding: 2px 12px; letter-spacing: 1px; }
+  .milestone h4 { color: #ffa657; margin: 18px 0 6px; font-size: 1.02em; }
+  ul.checklist { list-style: none; padding-left: 0; margin: 8px 0; }
+  ul.checklist li { padding: 6px 0; line-height: 1.75; }
+  ul.checklist input[type=checkbox] { width: 16px; height: 16px; margin-right: 9px; accent-color: #3fb950; vertical-align: -2px; }
+  ul.checklist label { cursor: pointer; }
+  .part-map { margin: 22px 0; }
+  .map-row { display: flex; align-items: stretch; gap: 12px; margin: 12px 0; }
+  .map-parts { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 8px; align-content: center; justify-content: flex-end; }
+  .map-arrow { flex: 0 0 54px; display: flex; align-items: center; justify-content: center; color: #58a6ff; font-size: 24px; }
+  .map-dest { flex: 0 0 300px; border: 1px solid #30363d; border-radius: 8px; padding: 12px 16px; background: #1c2333; }
+  .map-dest strong { display: block; font-size: 1.1em; margin-bottom: 4px; }
+  .map-dest span { color: #8b949e; font-size: 13px; line-height: 1.6; }
+  .part-chip { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 7px 12px; font-size: 13.5px; color: #c9d1d9; }
+  .dest-screen { border-color: #58a6ff; } .dest-screen strong { color: #58a6ff; }
+  .dest-geo { border-color: #d2a8ff; } .dest-geo strong { color: #d2a8ff; }
+  .dest-look { border-color: #ffa657; } .dest-look strong { color: #ffa657; }
+  .dest-perf { border-color: #3fb950; } .dest-perf strong { color: #3fb950; }
+  #minPath li { padding: 8px 0; line-height: 1.8; }
+  #minPath b { color: #79c0ff; }
+  .wall-list li { padding: 6px 0; line-height: 1.75; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>项目串线：从零搭一个体素小游戏</h1>
+
+<div class="warn-box">
+<p><strong>先把话说清楚：这门课不是「跟着做完，最后自动得到一款游戏」。</strong></p>
+<p>本课程的 32 个页面，每一个都是<strong>各自独立、能单独打开运行的小演示</strong>。它们之间没有一根「自动拼起来」的线：第 12 章生成的地形，不会自己跑进第 14 章的实例化演示；第 15 章调好的光照，也不会自动贴到第 13 章那 9 个区块上。每一章的画布、每一章的代码都是从零写起、当场演示、然后就停在那里。</p>
+<p>那这一页是干什么的？它把这 32 个演示<strong>映射</strong>成一台「体素游戏主机」的<strong>模块清单</strong>：哪几个零件负责「画面」，哪几个负责「几何」，哪几个负责「外观」，哪几个负责「性能」。读完它，你会知道手上这些零件分别装在整机的哪个位置、缺了哪一块会出什么问题、以及要真拼出一台能跑的机器还差哪些胶水。</p>
+<p>换句话说：<strong>这一页不是施工，是装配图。</strong>它不会让你多出一个能玩的游戏，但会让你在学完每一章之后，心里清楚它将来用在哪里。</p>
+</div>
+
+<h2>🎯 最终目标画像：这台「主机」长什么样</h2>
+
+<p>我们先假设那台机器真的拼好了。它应该长这样：</p>
+
+<ul>
+<li>脚下是一片<strong>有起伏的地形</strong>——不是一块平地板，而是底下石头、中间泥土、顶上草皮，往远处高低不平。</li>
+<li>每一块草方块的表面都有<strong>纹理</strong>：顶面是草，侧面是土；而且这些面来自<strong>同一张图集</strong>，方块种类再多也不用换来换去。</li>
+<li><strong>太阳的方向会变</strong>：同一个方块，朝阳的那面亮，背光的那面暗。你转个方向，明暗跟着翻面。</li>
+<li>视野里同时站着<strong>几十万个方块</strong>。</li>
+<li>你转动视角，帧率稳住不掉——因为<strong>看不见的方块根本不画</strong>，远处的方块<strong>自动换成粗糙版本</strong>，被挡住的方块<strong>提前跳过</strong>。</li>
+</ul>
+
+<p>下面这张表就是这台机器的「模块清单」，也是本课程的真实交付情况。请一定看清最后一列——<strong>很多模块是「demo 级」，不是「已经装进整机」</strong>。</p>
+
+<div class="table-scroll">
+<table class="target">
+<thead>
+<tr><th>整机模块</th><th>对应章节</th><th>当前课程给你的完成度</th></tr>
+</thead>
+<tbody>
+<tr><td>画布与坐标</td><td>第 1 章</td><td>完整（用的是 Canvas 2D，还没上 WebGPU，只负责把「坐标」讲透）</td></tr>
+<tr><td>WebGPU 最小渲染循环</td><td>第 2 章</td><td>完整（真跑起来的三角形）</td></tr>
+<tr><td>着色器分工</td><td>第 3、4 章</td><td>完整（含一个三种着色器同台工作的演示）</td></tr>
+<tr><td>方块几何（顶点 + 索引）</td><td>第 5 章</td><td>完整（24 顶点 / 36 索引的立方体）</td></tr>
+<tr><td>摄像机与透视</td><td>第 6、7 章</td><td>完整（旋转立方体 + MVP 矩阵）</td></tr>
+<tr><td>着色器模块化（WESL）</td><td>第 8 章</td><td>demo 级（内置迷你链接器，没接真工具链）</td></tr>
+<tr><td>方块表面纹样</td><td>第 9、10 章</td><td>完整（程序生成纹理 + 纹理图集）</td></tr>
+<tr><td>区块数据结构</td><td>第 11 章</td><td>demo 级（内存布局讲全了，示例是 C 风格代码 + 一个切片查看器）</td></tr>
+<tr><td>GPU 并行生成地形</td><td>第 12 章</td><td>demo 级（只生成 16×16×16 一个区块）</td></tr>
+<tr><td>多区块世界</td><td>第 13 章</td><td>demo 级（3×3 共 9 个区块）</td></tr>
+<tr><td>一次画很多方块</td><td>第 14 章</td><td>demo 级（滑块最多 400 个实例，但实例化原理完整）</td></tr>
+<tr><td>阳光与明暗</td><td>第 15 章</td><td>完整（漫反射 + 法线压缩；没有阴影）</td></tr>
+<tr><td>少算被遮挡的像素</td><td>第 16、17 章</td><td>demo 级（可视化演示，没接进整机）</td></tr>
+<tr><td>计算 + 渲染完整流水线</td><td>第 18、19、19-pro 章</td><td>完整（各是一个独立小项目样板）</td></tr>
+<tr><td>着色器工程与调试</td><td>第 20~25 章</td><td>demo 级 + 原理（练习台与可视化器齐备）</td></tr>
+<tr><td>远处自动变粗糙（LOD）</td><td>第 26 章</td><td>demo 级（可视化，没接进世界）</td></tr>
+<tr><td>不画看不见的方块</td><td>第 27、28 章</td><td>demo 级 + 原理（可视化对比台）</td></tr>
+<tr><td>纹理与显存优化</td><td>第 29 章</td><td>demo 级 + 原理</td></tr>
+<tr><td>后续升级方向</td><td>第 30 章</td><td>只讲了原理，未给实现</td></tr>
+<tr><td>排错 / 速查 / 术语</td><td>附录三页</td><td>完整（工具页，不算功能模块）</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>🧩 模块装配表：32 个零件，各自装在哪儿</h2>
+
+<p>下面按课程导航的阶段分组，逐章列出：这一章你到底会<strong>拿到什么</strong>、它在整机里的位置、缺了它会怎样、以及它踩在前面哪几章的肩上。阶段名称与课程导航逐字一致（导航里共 11 个阶段）。</p>
+
+<div id="moduleTable">
+
+<h3 class="stage-h">📖 开篇</h3>
+<div class="table-scroll">
+<table class="module">
+<thead>
+<tr><th>章节</th><th>这一章最后你手上会有什么</th><th>它在整机里的位置</th><th>缺了它会怎样</th><th>依赖前面哪几章</th></tr>
+</thead>
+<tbody>
+<tr>
+<td class="ch-cell"><a href="preface.html">前言</a><span>课程导览</span></td>
+<td>一份可点击的章节地图，外加一张「哪个概念第一次出现在第几章」的对照表（坐标系、缓冲区、纹理、光照、剔除各归哪章）。</td>
+<td>施工图</td>
+<td>不会死机，但很容易在第 12 章以后迷路：不知道计算着色器为什么偏偏在这里登场。</td>
+<td class="dep">—（起点）</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h3 class="stage-h">🟢 基础入门</h3>
+<div class="table-scroll">
+<table class="module">
+<thead>
+<tr><th>章节</th><th>这一章最后你手上会有什么</th><th>它在整机里的位置</th><th>缺了它会怎样</th><th>依赖前面哪几章</th></tr>
+</thead>
+<tbody>
+<tr>
+<td class="ch-cell"><a href="chapter01.html">第 1 章</a><span>认识屏幕画布与坐标</span></td>
+<td>三个能动手的演示：画着坐标网格的三角形；能用鼠标拖三个顶点、看着坐标数字实时变的三角形；一个持续重绘、左上角挂着实时帧率的计数器。用的是 Canvas 2D，还没上 WebGPU。</td>
+<td>画面：数字怎么变成屏幕上的点</td>
+<td>后面所有坐标换算都无从谈起——你连「+1 到 −1 是什么」都没个概念。</td>
+<td class="dep">—（起点）</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter02.html">第 2 章</a><span>初识 WGSL</span></td>
+<td>一个真在 WebGPU 上跑起来的三角形；拖动红绿蓝三个滑块能实时改它的颜色，改动颜色只需要动片元着色器里的一行。</td>
+<td>画面：第一次让 GPU 动起来</td>
+<td>后面没有一个例子跑得起来，整台机器退化成纯理论。</td>
+<td class="dep"><a href="chapter01.html">第 1 章</a></td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter03.html">第 3 章</a><span>WGSL 基础语法</span></td>
+<td>一个能用滑块调「往哪边挪、放大几倍」的三角形；以及 var / let / const 和 vec2f / vec3f 的写法习惯——知道改哪一行会变什么。</td>
+<td>外观 + 几何：着色器的字母表</td>
+<td>看得懂代码，但一行都改不动。</td>
+<td class="dep"><a href="chapter02.html">第 2 章</a></td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter04.html">第 4 章</a><span>着色器家族三兄弟</span></td>
+<td>一个「不接收任何顶点数据」的画布：正方形是顶点着色器算出来的，颜色是计算着色器先备好一张表、片元着色器再查表取用的；外加一套「位置找顶点、颜色找片元、数据找计算」的三问判断法。</td>
+<td>总调度：三种着色器各就各位</td>
+<td>出问题时不知道该改哪个着色器，只能三个文件乱翻。</td>
+<td class="dep"><a href="chapter02.html">第 2</a>、<a href="chapter03.html">3</a> 章</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h3 class="stage-h">🔵 3D 基础</h3>
+<div class="table-scroll">
+<table class="module">
+<thead>
+<tr><th>章节</th><th>这一章最后你手上会有什么</th><th>它在整机里的位置</th><th>缺了它会怎样</th><th>依赖前面哪几章</th></tr>
+</thead>
+<tbody>
+<tr>
+<td class="ch-cell"><a href="chapter05.html">第 5 章</a><span>从三角形到立方体</span></td>
+<td>一个线框立方体：24 个顶点、36 个索引，用 drawIndexed 画出来。把索引缓冲区去掉，面立刻就散了。</td>
+<td>几何：方块是整机所有东西的原子</td>
+<td>世界只剩平面三角形，体素无从谈起。</td>
+<td class="dep"><a href="chapter02.html">第 2 章</a></td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter06.html">第 6 章</a><span>摄像机与观察矩阵</span></td>
+<td>一个自动绕竖轴旋转的立方体；拖动滑块能改转速和视野角度（透视强弱），旋转靠 MVP 三个矩阵经 uniform 缓冲区送进 GPU。</td>
+<td>画面：摄像机与透视</td>
+<td>看不到深度，世界是压扁的，转视角这一步根本不存在。</td>
+<td class="dep"><a href="chapter03.html">第 3</a>、<a href="chapter05.html">5</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter07.html">第 7 章</a><span>阶段巩固——彩色旋转立方体</span></td>
+<td>一个六面六色、自动旋转的立方体（《我的世界》配色）；背面三角形被 cullMode 设成「剔除背面」扔掉，画的工作量省一半。</td>
+<td>画面：3D 基础的验收样机</td>
+<td>前 6 章的知识一直散着，从没合过体，你不知道它们能不能一起工作。</td>
+<td class="dep"><a href="chapter02.html">2</a>~<a href="chapter06.html">6</a> 章</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h3 class="stage-h">🟣 进阶工具</h3>
+<div class="table-scroll">
+<table class="module">
+<thead>
+<tr><th>章节</th><th>这一章最后你手上会有什么</th><th>它在整机里的位置</th><th>缺了它会怎样</th><th>依赖前面哪几章</th></tr>
+</thead>
+<tbody>
+<tr>
+<td class="ch-cell"><a href="chapter08.html">第 8 章</a><span>WGSL 的超集——WESL 登场</span></td>
+<td>一个真的会工作的迷你链接器：左边 4 个 WESL 模块源码，右边现场链接出的那一份 WGSL；拨开关，链接结果跟着变，右下角还会把结果渲染出来。</td>
+<td>工程化：把巨大的着色器拆成可复用模块</td>
+<td>着色器只能全塞在一个文件里，越写越长，改一处怕碰坏别处。</td>
+<td class="dep"><a href="chapter02.html">第 2</a>、<a href="chapter03.html">3</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter09.html">第 9 章</a><span>给方块穿衣服——纹理采样</span></td>
+<td>一个贴上 8×8 棋盘格纹理的立方体——纹理是代码当场生成的，不需要任何外部图片；切换「最近邻 / 双线性」能明显看出颗粒感差异。</td>
+<td>外观：方块的表面</td>
+<td>方块只有纯色，看着像个塑料积木，不像《我的世界》。</td>
+<td class="dep"><a href="chapter05.html">第 5 章</a></td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter10.html">第 10 章</a><span>优化纹理切换——纹理图集</span></td>
+<td>一个顶面草、侧面土、底面石，但三种样子全部来自同一张图集的立方体；按钮可以切换每一面用图集里的哪一块。</td>
+<td>外观 + 性能：几十种方块共用一张图</td>
+<td>每种方块配一张纹理，方块种类一多就变成不停换图，绘制调用跟着涨。</td>
+<td class="dep"><a href="chapter09.html">第 9 章</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="milestone">
+<h3>✅ 里程碑 1（第 10 章之后）<span class="ms-count">0 / 0</span></h3>
+<p>到这里，你已经走完「基础入门 + 3D 基础 + 进阶工具」三段。此时整机还只是一台<strong>能转、能贴图的立体方块展示台</strong>，还没有世界。</p>
+<h4>到这里，整机应该已经具备什么</h4>
+<ul class="checklist">
+<li><label><input type="checkbox"> 一块会自动旋转的六面彩色立方体，并且知道背面为什么可以被扔掉（第 7 章）</label></li>
+<li><label><input type="checkbox"> 一块贴了纹理的方块，顶面、侧面、底面的样子能来自同一张图集（第 9、10 章）</label></li>
+<li><label><input type="checkbox"> 分得清顶点、片元、计算三种着色器各自该改哪里（第 4 章）</label></li>
+<li><label><input type="checkbox"> 知道模型、视图、投影三个矩阵各管什么，以及矩阵是怎么塞进 uniform 缓冲区送到 GPU 的（第 6 章）</label></li>
+</ul>
+<h4>你应该已经能独立回答的问题</h4>
+<ul class="checklist">
+<li><label><input type="checkbox"> 为什么一个立方体要 24 个顶点，而不是 8 个？（第 5 章）</label></li>
+<li><label><input type="checkbox"> 把几张纹理并成一张图集，为什么能少切几次纹理？（第 9、10 章）</label></li>
+<li><label><input type="checkbox"> 把颜色写进顶点着色器会怎样？把位置写进片元着色器又会怎样？（第 4 章）</label></li>
+<li><label><input type="checkbox"> 摄像机往后挪，画面里的立方体为什么会变小？（第 6 章）</label></li>
+</ul>
+<p>如果这些你还答不上来，回看：<a href="chapter04.html">第 4 章</a>、<a href="chapter05.html">第 5 章</a>、<a href="chapter06.html">第 6 章</a>、<a href="chapter07.html">第 7 章</a>、<a href="chapter09.html">第 9 章</a>、<a href="chapter10.html">第 10 章</a>。</p>
+</div>
+
+<h3 class="stage-h">🟠 体素世界</h3>
+<div class="table-scroll">
+<table class="module">
+<thead>
+<tr><th>章节</th><th>这一章最后你手上会有什么</th><th>它在整机里的位置</th><th>缺了它会怎样</th><th>依赖前面哪几章</th></tr>
+</thead>
+<tbody>
+<tr>
+<td class="ch-cell"><a href="chapter11.html">第 11 章</a><span>构建体素世界的数据地基</span></td>
+<td>一个 16×16×16 区块的数据结构：4096 个格子存成一排，用「横 + 纵×16 + 高×256」找到任意一个方块；外加一个能拖层数滑块的切片查看器，一层一层看清地下、地表、空气的分布。</td>
+<td>数据地基：世界长什么样先记在内存里</td>
+<td>不知道该把几万个方块记在哪、怎么一秒找到想看的那一个。</td>
+<td class="dep"><a href="chapter05.html">第 5 章</a></td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter12.html">第 12 章</a><span>并行生成世界——计算着色器</span></td>
+<td>按下「生成地形」，GPU 上四千多个线程同时开算，把 16×16×16 区块的地形数据一次算完，再渲染成一片能拖动旋转、滚轮缩放的 3D 体素地形。</td>
+<td>数据地基：把「CPU 一格一格算」换成「GPU 一起算」</td>
+<td>世界只能靠 CPU 一个个格子填，越大越慢，还没开画就先卡住。</td>
+<td class="dep"><a href="chapter06.html">第 6</a>、<a href="chapter11.html">11</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter13.html">第 13 章</a><span>组合世界——批量渲染</span></td>
+<td>3×3 一共 9 个区块同时出现在画面上，每块有自己的位置偏移和顶点缓冲区，还能把多块数据合并成一个缓冲区上传；鼠标拖动旋转视角、滚轮缩放，并显示当前的绘制信息。注意：是 9 块，不是几万块。</td>
+<td>几何 + 性能：从一块地变成一片地</td>
+<td>世界永远只有 1 个区块，走两步就撞到边。</td>
+<td class="dep"><a href="chapter11.html">第 11</a>、<a href="chapter12.html">12</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter14.html">第 14 章</a><span>极速绘制——实例化渲染</span></td>
+<td>拖动滑块把方块从 1 个拉到 400 个，绘制调用数几乎纹丝不动（还是 1 次）；每个实例的位置偏移存在实例缓冲区里，着色器用实例编号自己认领。</td>
+<td>性能：一次调用画一批方块</td>
+<td>几千个方块就要几千次绘制调用，CPU 会在 GPU 之前先累趴。</td>
+<td class="dep"><a href="chapter13.html">第 13 章</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h3 class="stage-h">🔴 光照与优化</h3>
+<div class="table-scroll">
+<table class="module">
+<thead>
+<tr><th>章节</th><th>这一章最后你手上会有什么</th><th>它在整机里的位置</th><th>缺了它会怎样</th><th>依赖前面哪几章</th></tr>
+</thead>
+<tbody>
+<tr>
+<td class="ch-cell"><a href="chapter15.html">第 15 章</a><span>光与影的数学——法线与光照</span></td>
+<td>一个六个面明暗随光线方向变化的方块，两个滑块分别调光线的水平角与高度角；法线用 0~5 六个整数压缩存储，省内存。</td>
+<td>外观：立体感来自光照，不来自几何</td>
+<td>所有面一样亮，方块看着是平的，堆起来像一张纸。</td>
+<td class="dep"><a href="chapter07.html">第 7</a>、<a href="chapter09.html">9</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter16.html">第 16 章</a><span>优化渲染成本（上）——Early-Z</span></td>
+<td>一个能切换绘制顺序的透明物体演示：顺序对了画面正常，顺序错了当场穿帮；由此理解 Early-Z 是怎么在真正上色之前先比深度、把被遮挡的像素直接扔掉的。</td>
+<td>性能：像素级别的省</td>
+<td>明明被挡住的像素照样认认真真算了一遍，白费电。</td>
+<td class="dep"><a href="chapter06.html">第 6</a>、<a href="chapter15.html">15</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter17.html">第 17 章</a><span>优化渲染成本（下）——Hi-Z</span></td>
+<td>一个把深度信息逐级缩小成金字塔的可视化演示，拖层级滑块（0~4）能一级一级看金字塔长什么样。</td>
+<td>性能：整个物体级别的省</td>
+<td>Early-Z 只能一个像素一个像素地省；一整块被墙挡住的物体，还是会从头到尾画完。</td>
+<td class="dep"><a href="chapter16.html">第 16 章</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="milestone">
+<h3>✅ 里程碑 2（第 17 章之后）<span class="ms-count">0 / 0</span></h3>
+<p>到这里，你已经有了「世界 + 方块 + 光」，也摸到了省算力的第一层门道。整机第一次<strong>同时像几何、像外观、也像性能工程</strong>。</p>
+<h4>到这里，整机应该已经具备什么</h4>
+<ul class="checklist">
+<li><label><input type="checkbox"> 一片 3×3 的体素地形，能鼠标拖动旋转、滚轮缩放（第 12、13 章）</label></li>
+<li><label><input type="checkbox"> 一次绘制调用画出几百个方块，而且方块有明暗（第 14、15 章）</label></li>
+<li><label><input type="checkbox"> 一个 16×16×16 的区块账本，能用一条公式查到任意一个格子里是什么（第 11 章）</label></li>
+<li><label><input type="checkbox"> 知道为什么被挡住的那部分可以不画，以及「像素级」和「物体级」两种省法的区别（第 16、17 章）</label></li>
+</ul>
+<h4>你应该已经能独立回答的问题</h4>
+<ul class="checklist">
+<li><label><input type="checkbox"> 为什么实例化能少发几万次绘制调用？（第 14 章）</label></li>
+<li><label><input type="checkbox"> 三维坐标 x、y、z 是怎么变成 0~4095 这个一排队列里的位置的？（第 11 章）</label></li>
+<li><label><input type="checkbox"> 法线是什么？为什么它能让方块看起来是立体的？（第 15 章）</label></li>
+<li><label><input type="checkbox"> Early-Z 按像素省、Hi-Z 按整个物体省，这两句话分别意味着省掉了哪一步工作？（第 16、17 章）</label></li>
+</ul>
+<p>如果这些你还答不上来，回看：<a href="chapter11.html">第 11 章</a>、<a href="chapter12.html">第 12 章</a>、<a href="chapter13.html">第 13 章</a>、<a href="chapter14.html">第 14 章</a>、<a href="chapter15.html">第 15 章</a>、<a href="chapter16.html">第 16 章</a>、<a href="chapter17.html">第 17 章</a>。</p>
+</div>
+
+<h3 class="stage-h">⚪ 终极实战</h3>
+<div class="table-scroll">
+<table class="module">
+<thead>
+<tr><th>章节</th><th>这一章最后你手上会有什么</th><th>它在整机里的位置</th><th>缺了它会怎样</th><th>依赖前面哪几章</th></tr>
+</thead>
+<tbody>
+<tr>
+<td class="ch-cell"><a href="chapter18.html">第 18 章</a><span>终极实战——康威生命游戏</span></td>
+<td>一个真能玩的康威生命游戏：开始、暂停、单步三个按钮，还能直接点格子手动把某个细胞点亮；底层用计算着色器加双缓冲，每帧在 GPU 上把每个格子的邻居数一遍。</td>
+<td>样板机：把计算着色器、双缓冲、渲染串成一条完整流水线</td>
+<td>零件学了一堆，却从没串成过一个「完整能跑的小项目」。</td>
+<td class="dep"><a href="chapter12.html">第 12</a>、<a href="chapter16.html">16</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter19.html">第 19 章</a><span>终极实战——门格海绵</span></td>
+<td>一个 3D 分形：计算着色器并行判断每个体素该不该存在，再由渲染管线画出来；点一下「生成」，就能看着它从简单一层层变复杂。</td>
+<td>样板机：同一条流水线，换成程序化几何</td>
+<td>不会知道计算着色器除了算地形，还能直接决定「这个世界里该有什么」。</td>
+<td class="dep"><a href="chapter12.html">第 12</a>、<a href="chapter18.html">18</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter19-pro.html">第 19-pro 章</a><span>SVO 与门格海绵</span></td>
+<td>把同一台门格海绵渲染换成用稀疏体素八叉树来存：用 27 叉树加一个 27 位的「孩子有没有」掩码，省掉空区域，并给出内存占用随迭代次数增长的对比表。</td>
+<td>数据地基进阶：世界越大、越空，越要靠稀疏结构省内存</td>
+<td>方块一稀疏，老老实实的大数组就把内存吃光——明明绝大多数格子是空气。</td>
+<td class="dep"><a href="chapter19.html">第 19 章</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h3 class="stage-h">🟡 WGSL 着色器深入</h3>
+<div class="table-scroll">
+<table class="module">
+<thead>
+<tr><th>章节</th><th>这一章最后你手上会有什么</th><th>它在整机里的位置</th><th>缺了它会怎样</th><th>依赖前面哪几章</th></tr>
+</thead>
+<tbody>
+<tr>
+<td class="ch-cell"><a href="chapter20.html">第 20 章</a><span>WGSL 类型系统与语法进阶</span></td>
+<td>一个「实时练习台」——直接在上面改 WGSL、点运行、当场看结果；外加一张结构体字节地图，字段顺序换一换，总大小能差出一整排。</td>
+<td>外观 + 工程化：把着色器写对（类型、对齐、结构体）</td>
+<td>uniform 缓冲区总是「看着没错、数据全错位」，画面莫名其妙。</td>
+<td class="dep"><a href="chapter03.html">第 3</a>、<a href="chapter06.html">6</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter21.html">第 21 章</a><span>顶点着色器深入——属性与插值</span></td>
+<td>一个插值方式对比器：同一片「向远处延伸的地面」，切到透视校正时花纹近疏远密，切到屏幕空间线性时上下均匀，切到平坦插值时整块一个色。</td>
+<td>几何 + 外观：每个像素的颜色是怎么从顶点「长」出来的</td>
+<td>远近距离的花纹会糊成一团，该平整的面被插值成一片渐变。</td>
+<td class="dep"><a href="chapter07.html">第 7</a>、<a href="chapter20.html">20</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter22.html">第 22 章</a><span>片元着色器深入——采样与混合</span></td>
+<td>一个采样与混合对比器：一张 64×64 的棋盘格，切换最近邻、双线性、三线性看颗粒和锯齿的变化，再切混合看颜色怎么叠；同时弄清「采样器归谁管、混合状态归谁管」。</td>
+<td>外观：像素级外观的最后一关</td>
+<td>水、玻璃这类半透明方块做不出来；远处的纹理边缘还会闪。</td>
+<td class="dep"><a href="chapter09.html">第 9</a>、<a href="chapter21.html">21</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter23.html">第 23 章</a><span>计算着色器进阶——工作组与共享内存</span></td>
+<td>一个真的在跑的对比台：四根柱子分成两组，上面两根比「往全局内存跑了多少趟」——这个结论和显卡无关；下面两根比实测毫秒数——谁快谁慢由你自己的机器说了算。</td>
+<td>数据地基 + 性能：大世界生成得够不够快，看这一步</td>
+<td>计算着色器每算一个格子都要跑去全局内存捞一圈，慢好几倍。</td>
+<td class="dep"><a href="chapter12.html">第 12</a>、<a href="chapter18.html">18</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter24.html">第 24 章</a><span>缓冲区类型详解</span></td>
+<td>一个 uniform 布局可视化器：挑一个结构体，上一条显示 GPU 真正去读的位置，下一条显示你真正写下去的位置，一眼看出差在第几个字节；顺带把 uniform、storage、顶点、索引四类缓冲区摆清楚。</td>
+<td>总调度：CPU 的数据怎么摆进 GPU 的篮子里</td>
+<td>数据在两边对不上号，轻则颜色错乱，重则直接一片黑屏。</td>
+<td class="dep"><a href="chapter06.html">第 6</a>、<a href="chapter20.html">20</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter25.html">第 25 章</a><span>着色器调试与性能分析</span></td>
+<td>一个报错解释器：点一下按钮，画布给出「改对之后」的真实渲染结果，信息栏同时给出编译器的英文原话和中文解释；还有一套测帧率、数绘制调用、看 GPU 耗时的做法。</td>
+<td>维修台：整机出问题时靠它定位</td>
+<td>着色器一报错，你只能对着满屏英文发愣，或者干脆从头重写。</td>
+<td class="dep"><a href="chapter02.html">第 2</a>、<a href="chapter20.html">20</a> 章</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h3 class="stage-h">🟤 进阶优化技术</h3>
+<div class="table-scroll">
+<table class="module">
+<thead>
+<tr><th>章节</th><th>这一章最后你手上会有什么</th><th>它在整机里的位置</th><th>缺了它会怎样</th><th>依赖前面哪几章</th></tr>
+</thead>
+<tbody>
+<tr>
+<td class="ch-cell"><a href="chapter26.html">第 26 章</a><span>LOD 技术——用距离换性能</span></td>
+<td>一个 LOD 可视化演示：拖动距离滑块，方块在不同距离换成不同精度的版本；进出采用不同门槛来消抖，切换时用棋盘格把两版混一混。</td>
+<td>性能：远处的方块自动变粗糙</td>
+<td>几十万个方块不分远近一律按最高精度画，帧率一出门就塌。</td>
+<td class="dep"><a href="chapter13.html">第 13</a>、<a href="chapter14.html">14</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter27.html">第 27 章</a><span>视锥体剔除——不画看不见的东西</span></td>
+<td>一个剔除可视化：拖动旋转摄像机、拉视野角度滑块，能看到视野外的方块变灰被踢掉，并给出当前的剔除比例。</td>
+<td>性能：不画背后和视野外的东西</td>
+<td>背对着你的方块也在老老实实画，一半以上的算力就这么白扔了。</td>
+<td class="dep"><a href="chapter06.html">第 6</a>、<a href="chapter26.html">26</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter28.html">第 28 章</a><span>GPU 端剔除——让 GPU 自己决定</span></td>
+<td>一个对比台：拖动物体数量（100 到 10000）和视野角度，看「CPU 逐个判断」和「GPU 一起判断」两条曲线怎么越拉越开；绘制调用从 N 次收成 1 次。</td>
+<td>性能：把剔除从 CPU 搬进 GPU</td>
+<td>物体一上几万，CPU 光顾着逐个测试就没空了，GPU 反而在等它。</td>
+<td class="dep"><a href="chapter23.html">第 23</a>、<a href="chapter27.html">27</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapter29.html">第 29 章</a><span>纹理压缩与内存优化</span></td>
+<td>一个 Mipmap 与压缩质量可视化：拖层级滑块看纹理一步步变糊，同时对比不同压缩格式的画质损失，并算清一张大纹理到底吃掉多少显存。</td>
+<td>外观 + 内存：方块表面占的显存，以及远处的清晰度</td>
+<td>纹理把显存占满，远处方块还会因为取样太密而闪出一片摩尔纹。</td>
+<td class="dep"><a href="chapter10.html">第 10</a>、<a href="chapter22.html">22</a> 章</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="milestone">
+<h3>✅ 里程碑 3（第 29 章之后）<span class="ms-count">0 / 0</span></h3>
+<p>到这里，整机的「画面、几何、外观、性能」四块零件你已经全部见过，而且摸到了真实项目里最常见的那几种卡顿与花屏。差的主要是<strong>把它们拧在一起的那层胶水</strong>。</p>
+<h4>到这里，整机应该已经具备什么</h4>
+<ul class="checklist">
+<li><label><input type="checkbox"> 能在练习台里改 WGSL、点运行、当场看结果（第 20~25 章）</label></li>
+<li><label><input type="checkbox"> 一套排错流程：先拿真实英文报错，再看中文解释，再对着错位或花屏的画面找原因（第 25 章）</label></li>
+<li><label><input type="checkbox"> 让远处的方块自动换粗版本的做法（第 26 章）</label></li>
+<li><label><input type="checkbox"> 让视野外、被挡住的方块干脆不画的两种做法（第 27、28 章）</label></li>
+<li><label><input type="checkbox"> 知道纹理怎么省显存、怎么消掉远处那片摩尔纹（第 29 章）</label></li>
+</ul>
+<h4>你应该已经能独立回答的问题</h4>
+<ul class="checklist">
+<li><label><input type="checkbox"> 结构体里字段顺序换一下，传给 GPU 的字节为什么会错位？（第 20、24 章）</label></li>
+<li><label><input type="checkbox"> 为什么把剔除交给 GPU 之后，绘制调用能从 N 次掉到 1 次？（第 28 章）</label></li>
+<li><label><input type="checkbox"> 视野外的物体通常占多大比例，剔除比例到多少算比较理想？（第 27 章）</label></li>
+<li><label><input type="checkbox"> 一张很大的 RGBA 纹理大概吃掉多少显存，压成 GPU 原生格式能省下多少？（第 29 章）</label></li>
+</ul>
+<p>如果这些你还答不上来，回看：<a href="chapter20.html">第 20</a>、<a href="chapter21.html">21</a>、<a href="chapter22.html">22</a>、<a href="chapter23.html">23</a>、<a href="chapter24.html">24</a>、<a href="chapter25.html">25</a>、<a href="chapter26.html">26</a>、<a href="chapter27.html">27</a>、<a href="chapter28.html">28</a>、<a href="chapter29.html">29</a> 章。</p>
+</div>
+
+<h3 class="stage-h">🔮 图形学进阶（速览）</h3>
+<div class="table-scroll">
+<table class="module">
+<thead>
+<tr><th>章节</th><th>这一章最后你手上会有什么</th><th>它在整机里的位置</th><th>缺了它会怎样</th><th>依赖前面哪几章</th></tr>
+</thead>
+<tbody>
+<tr>
+<td class="ch-cell"><a href="chapter30.html">第 30 章</a><span>图形学进阶知识全景</span></td>
+<td>一张后续路线图，加上六块知识的原理讲解与代码片段示例：高级光照、后处理、延迟渲染、法线贴图、动画与粒子、几何处理。请注意：这一章<strong>没有可运行的整机演示</strong>，它是地图，不是零件。</td>
+<td>扩展坞：这台主机以后能往哪儿升级</td>
+<td>不影响整机跑起来，但你抬头看不到下一步该往哪走。</td>
+<td class="dep"><a href="chapter15.html">第 15</a>、<a href="chapter20.html">20</a>、<a href="chapter22.html">22</a> 章</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h3 class="stage-h">🧰 附录与速查</h3>
+<div class="table-scroll">
+<table class="module">
+<thead>
+<tr><th>章节</th><th>这一章最后你手上会有什么</th><th>它在整机里的位置</th><th>缺了它会怎样</th><th>依赖前面哪几章</th></tr>
+</thead>
+<tbody>
+<tr>
+<td class="ch-cell"><a href="debug-cookbook.html">错误手册</a><span>Debug Cookbook</span></td>
+<td>一条三路并行的排查路径：按画面现象查、按控制台英文原文查、按「卡壳概念」查。</td>
+<td>维修台的索引</td>
+<td>一看到黑屏或花屏，只能靠猜和乱改。</td>
+<td class="dep">全书</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="cheat-sheet.html">速查卡</a><span>WGSL / WebGPU 备忘</span></td>
+<td>六张速查表：类型、存储类与地址空间、入口点与输入输出、内置函数、WebGPU 最小流程、常见等价写法与易错对照。</td>
+<td>工具箱</td>
+<td>每次都得翻回某一章去找那句话该怎么写。</td>
+<td class="dep"><a href="chapter02.html">第 2</a>、<a href="chapter03.html">3</a>、<a href="chapter20.html">20</a>、<a href="chapter24.html">24</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="glossary.html">术语表</a><span>Glossary</span></td>
+<td>按十类归好的名词表：坐标系与数学、着色器与管线、纹理与采样、缓冲区与内存、光照、性能与剔除、计算着色器、WESL 与工具链、体素世界与实战、图形学通用。</td>
+<td>工具箱</td>
+<td>读章节时碰到不认识的名词，只能靠上下文猜。</td>
+<td class="dep">全书</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</div><!-- #moduleTable -->
+
+<h2>🔗 零件 → 整机：哪块零件撑起哪个部分</h2>
+
+<p>下面这张图把「零件」和「它撑起的那一块」对起来。同一行里的零件，就是共同撑起右边那部分的东西。</p>
+
+<div class="part-map">
+<div class="map-row">
+<div class="map-parts">
+<span class="part-chip" data-part="part">画布 + 坐标（第 1 章）</span>
+<span class="part-chip" data-part="part">顶点着色器（第 2、4 章）</span>
+<span class="part-chip" data-part="part">片元着色器（第 2、4 章）</span>
+<span class="part-chip" data-part="part">摄像机 + 三个矩阵（第 6 章）</span>
+</div>
+<div class="map-arrow">➜</div>
+<div class="map-dest dest-screen" data-part="dest"><strong>画面</strong><span>数字变成屏幕上的点；透视让远处的方块变小</span></div>
+</div>
+
+<div class="map-row">
+<div class="map-parts">
+<span class="part-chip" data-part="part">顶点缓冲 + 索引缓冲（第 5 章）</span>
+<span class="part-chip" data-part="part">计算着色器生成的方块数据（第 11、12 章）</span>
+<span class="part-chip" data-part="part">实例数据 instance buffer（第 14 章）</span>
+</div>
+<div class="map-arrow">➜</div>
+<div class="map-dest dest-geo" data-part="dest"><strong>几何</strong><span>世界由什么形状组成、每个形状待在哪里</span></div>
+</div>
+
+<div class="map-row">
+<div class="map-parts">
+<span class="part-chip" data-part="part">纹理 + 采样器（第 9 章）</span>
+<span class="part-chip" data-part="part">纹理图集（第 10 章）</span>
+<span class="part-chip" data-part="part">光照计算：法线 + 漫反射（第 15 章）</span>
+<span class="part-chip" data-part="part">Mipmap 与纹理压缩（第 29 章）</span>
+</div>
+<div class="map-arrow">➜</div>
+<div class="map-dest dest-look" data-part="dest"><strong>外观</strong><span>方块表面长什么样、哪面亮哪面暗</span></div>
+</div>
+
+<div class="map-row">
+<div class="map-parts">
+<span class="part-chip" data-part="part">实例化：1 次调用画一批（第 14 章）</span>
+<span class="part-chip" data-part="part">剔除：不画看不见的（第 27、28 章）</span>
+<span class="part-chip" data-part="part">深度优化：Early-Z / Hi-Z（第 16、17 章）</span>
+<span class="part-chip" data-part="part">LOD：远处降精度（第 26 章）</span>
+</div>
+<div class="map-arrow">➜</div>
+<div class="map-dest dest-perf" data-part="dest"><strong>性能</strong><span>几十万个方块还能不能转得动</span></div>
+</div>
+</div>
+
+<div class="tip-box">
+<p>看这张图时注意一件事：<strong>同一个零件可能出现在两行里</strong>。比如实例化（第 14 章）既在「几何」那行提供每个方块的位置，也在「性能」那行把绘制调用压到 1 次。这正是真实引擎里零件之间纠缠不清的样子——它不是一个萝卜一个坑。</p>
+</div>
+
+<h2>🚀 结尾：最小可玩清单</h2>
+
+<p>如果你不想按顺序把 32 章全走一遍，只想尽快得到一个<strong>能跑起来的最小体素游戏</strong>，那下面这 10 章是有先后顺序的，绕不开：</p>
+
+<ol id="minPath">
+<li><a href="chapter02.html">第 2 章</a> —— <b>没有它就没有 WebGPU 渲染循环</b>，后面每一个演示都跑不起来，这是唯一的入口。</li>
+<li><a href="chapter03.html">第 3 章</a> —— <b>看不懂 var 和 vec3f，就改不动任何一行着色器</b>，只能照抄不能调。</li>
+<li><a href="chapter05.html">第 5 章</a> —— <b>方块是整机唯一的几何原子</b>，没有顶点缓冲和索引，就没有方块这个东西。</li>
+<li><a href="chapter06.html">第 6 章</a> —— <b>没有摄像机矩阵，世界是压扁的</b>，「转动视角」这件事根本不存在。</li>
+<li><a href="chapter11.html">第 11 章</a> —— <b>世界得先有地方记账</b>：区块数据结构决定了「哪个格子里放什么」。</li>
+<li><a href="chapter12.html">第 12 章</a> —— <b>用 GPU 一起算地形</b>，替掉「CPU 一格一格填」，世界才大得起来。</li>
+<li><a href="chapter09.html">第 9 章</a> —— <b>光有形状不够</b>，方块要靠纹理才有《我的世界》那个味道。</li>
+<li><a href="chapter14.html">第 14 章</a> —— <b>方块一多就必须靠实例化</b>把绘制调用压到 1 次，否则 CPU 先崩。</li>
+<li><a href="chapter15.html">第 15 章</a> —— <b>有光照才有立体感</b>，不然六个面一样亮，堆起来像一张纸。</li>
+<li><a href="chapter27.html">第 27 章</a> —— <b>不画视野外的方块</b>，这是帧率守住的第一道闸门；不做，走两步就卡。</li>
+</ol>
+
+<div class="warn-box">
+<p><strong>你跳过了什么，以后可能在哪撞墙：</strong></p>
+<ul class="wall-list">
+<li>跳过了第 10 章（纹理图集）：方块种类一多，纹理就得来回切，绘制调用跟着涨——<strong>撞墙点：加了四五种新方块之后</strong>。</li>
+<li>跳过了第 13 章（多区块）：世界里只有一块地，走两步就到边——<strong>撞墙点：想往远处走的时候</strong>。</li>
+<li>跳过了第 16、17 章（Early-Z / Hi-Z）：被挡住的像素和整块被墙挡住的物体照样画——<strong>撞墙点：地形一有高低起伏、洞穴一多的时候</strong>。</li>
+<li>跳过了第 26 章（LOD）：远处的方块不分远近一律精雕细琢——<strong>撞墙点：视距调远之后</strong>。</li>
+<li>跳过了第 28 章（GPU 端剔除）：方块数量上万后，CPU 逐个判断会先成为瓶颈——<strong>撞墙点：世界规模再翻十倍时</strong>。</li>
+<li>跳过了第 29 章（纹理压缩）：显存被纹理吃满，远处还会闪摩尔纹——<strong>撞墙点：纹理越来越大、越来越多种时</strong>。</li>
+<li>跳过了第 19-pro 章（稀疏结构）：方块越稀疏、内存浪费越狠——<strong>撞墙点：想做一个无边界的超大世界时</strong>。</li>
+<li>跳过了第 25 章（调试）：着色器一报错就只能看英文发愣——<strong>撞墙点：第一次遇到「不报错但画面全黑」</strong>（这时请打开 <a href="debug-cookbook.html">错误手册</a>）。</li>
+</ul>
+<p>一句话总结：<strong>这 10 章能让你得到一个「转得动、看得清、有光有纹理的一小块世界」，但它还不是那台整机。</strong>剩下的 22 章，是把这块世界放大到几十万个方块、还能稳住帧率的那部分。</p>
+</div>
+
+<h2>🔧 附：这一页自己踩过的一个坑</h2>
+
+<p>本课程真的踩过一个坑：在页面源码里写代码示例时，只要出现小于号，就必须写成 <code>&amp;lt;</code>，否则浏览器会把它当成一个 HTML 标签<strong>悄悄吞掉</strong>。下面两行是对照（<strong>左右两边现在都显示得出来，是因为它们都被转义了</strong>）：</p>
+
+<pre><code>正确写法（页面上会显示出尖括号）：
+    var&lt;uniform&gt; color;
+
+如果偷懒不转义，源码里的 &lt;uniform&gt; 会被浏览器当成一个标签扔掉，
+页面最终只剩一个孤零零的 var，而且不报任何错——
+这就是它最坑的地方：时隐时现，靠肉眼看是查不干净的。</code></pre>
+
+<p>另外，一个最小的体素主机每帧其实只做这几件事。课程把它们拆散在各章，真正的项目则需要你把它们串成一条线：</p>
+
+<pre><code>每一帧要做的事（对应章节）
+  1. 计算着色器   把这一片区块的地形数据算出来        （第 12 章）
+  2. 顶点着色器   把方块摆到世界坐标，再送进摄像机     （第 6 章）
+  3. 片元着色器   给每个像素取纹理、算上明暗           （第 9、15 章）
+  4. 剔除         视野外、被挡住的方块直接不画          （第 27、28 章）
+  5. 提交         一次绘制调用把这一批方块画完          （第 14 章）</code></pre>
+
+<script>
+(function () {
+  'use strict';
+  var cards = document.querySelectorAll('.milestone');
+  if (!cards.length) return;
+  Array.prototype.forEach.call(cards, function (card) {
+    var boxes = card.querySelectorAll('input[type=checkbox]');
+    var out = card.querySelector('.ms-count');
+    if (!out || !boxes.length) return;
+    function refresh() {
+      var n = 0;
+      Array.prototype.forEach.call(boxes, function (b) { if (b.checked) { n++; } });
+      out.textContent = n + ' / ' + boxes.length;
+    }
+    Array.prototype.forEach.call(boxes, function (b) { b.addEventListener('change', refresh); });
+    refresh();
+  });
+}());
+</script>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

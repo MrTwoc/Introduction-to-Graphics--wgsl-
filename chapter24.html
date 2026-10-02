@@ -5,191 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>第24章：缓冲区类型详解——uniform/storage/vertex — 体素世界的光影之旅</title>
 <link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
 <link rel="stylesheet" href="styles/playground.css">
 <style>
-  /* ===== 页面整体样式 ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: "Inter", "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #09090b;
-    color: #d4d4d8;
-    line-height: 1.85;
-    font-size: 16.5px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; margin-left: 280px; }
 
-  /* ===== 左侧固定导航栏 ===== */
-  .sidebar-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 260px;
-    height: 100vh;
-    background: linear-gradient(180deg, #0c0c0e 0%, #111113 100%);
-    border-right: 1px solid #1e1e22;
-    overflow-y: auto;
-    z-index: 50;
-    padding: 24px 0;
+  /* ===== 小型实战：控件样式 ===== */
+  .demo-controls {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    justify-content: center; margin: 18px 0 4px;
   }
-  .sidebar-nav::-webkit-scrollbar { width: 4px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
-
-  .nav-header {
-    padding: 0 20px 20px;
-    border-bottom: 1px solid #1e1e22;
-    margin-bottom: 16px;
+  .demo-controls button, #layoutVariant {
+    background: #21262d; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 6px;
+    padding: 8px 16px; font-size: 14px; cursor: pointer;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
   }
-  .nav-header h2 {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fafafa;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    border: none;
-    padding: 0;
-  }
-  .nav-header p {
-    font-size: 12px;
-    color: #52525b;
-    margin: 0;
-  }
-
-  .nav-list {
-    list-style: none;
-    padding: 0 8px;
-  }
-  .nav-item {
-    margin-bottom: 2px;
-  }
-  .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    text-decoration: none;
-    color: #71717a;
-    font-size: 13.5px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    line-height: 1.4;
-  }
-  .nav-link:hover {
-    background: rgba(59,130,246,0.08);
-    color: #d4d4d8;
-  }
-  .nav-link.active {
-    background: linear-gradient(135deg, rgba(59,130,246,0.15) 0%, rgba(139,92,246,0.1) 100%);
-    color: #93c5fd;
-    font-weight: 600;
-  }
-  .nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 20px;
-    background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-    border-radius: 0 2px 2px 0;
-  }
-  .nav-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #1e1e22;
-    color: #52525b;
-    flex-shrink: 0;
-  }
-  .nav-link.active .nav-num {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-    color: #fff;
-  }
-  .nav-section {
-    padding: 16px 20px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #3f3f46;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
+  .demo-controls button:hover, #layoutVariant:hover { border-color: #58a6ff; color: #fff; }
+  .demo-controls button.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
 
   /* ===== 响应式调整 ===== */
   @media (max-width: 1200px) {
     .container { margin-left: 280px; margin-right: 24px; }
-  }
-</style>
+  }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
-<nav class="sidebar-nav" id="sidebarNav">
-  <div class="nav-header">
-    <h2>📚 课程目录</h2>
-    <p>体素世界的光影之旅</p>
-  </div>
-  <div class="nav-section">📖 开篇</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="preface.html" class="nav-link"><span class="nav-num">前</span>前言：课程导览</a></li>
-  </ul>
-  <div class="nav-section">🟢 基础入门</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter01.html" class="nav-link"><span class="nav-num">1</span>认识屏幕画布与坐标</a></li>
-    <li class="nav-item"><a href="chapter02.html" class="nav-link"><span class="nav-num">2</span>初识WGSL——绘制第一个彩色三角形</a></li>
-    <li class="nav-item"><a href="chapter03.html" class="nav-link"><span class="nav-num">3</span>WGSL基础语法——变量、向量与常量</a></li>
-    <li class="nav-item"><a href="chapter04.html" class="nav-link"><span class="nav-num">4</span>着色器家族三兄弟</a></li>
-  </ul>
-  <div class="nav-section">🔵 3D 基础</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter05.html" class="nav-link"><span class="nav-num">5</span>从三角形到立方体</a></li>
-    <li class="nav-item"><a href="chapter06.html" class="nav-link"><span class="nav-num">6</span>摄像机与观察矩阵</a></li>
-    <li class="nav-item"><a href="chapter07.html" class="nav-link"><span class="nav-num">7</span>阶段巩固——彩色旋转立方体</a></li>
-  </ul>
-  <div class="nav-section">🟣 进阶工具</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter08.html" class="nav-link"><span class="nav-num">8</span>WGSL的超集——WESL登场</a></li>
-    <li class="nav-item"><a href="chapter09.html" class="nav-link"><span class="nav-num">9</span>给方块穿衣服——纹理采样</a></li>
-    <li class="nav-item"><a href="chapter10.html" class="nav-link"><span class="nav-num">10</span>优化纹理切换——纹理图集</a></li>
-  </ul>
-  <div class="nav-section">🟡 WGSL着色器深入</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter20.html" class="nav-link"><span class="nav-num">20</span>WGSL类型系统与语法进阶</a></li>
-    <li class="nav-item"><a href="chapter21.html" class="nav-link"><span class="nav-num">21</span>顶点着色器深入——属性与插值</a></li>
-    <li class="nav-item"><a href="chapter22.html" class="nav-link"><span class="nav-num">22</span>片元着色器深入——采样与混合</a></li>
-    <li class="nav-item"><a href="chapter23.html" class="nav-link"><span class="nav-num">23</span>计算着色器进阶——工作组与共享内存</a></li>
-    <li class="nav-item"><a href="chapter24.html" class="nav-link active"><span class="nav-num">24</span>缓冲区类型详解——uniform/storage/vertex</a></li>
-    <li class="nav-item"><a href="chapter25.html" class="nav-link"><span class="nav-num">25</span>着色器调试与性能分析</a></li>
-  </ul>
-  <div class="nav-section">🟠 体素世界</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter11.html" class="nav-link"><span class="nav-num">11</span>构建体素世界的数据地基</a></li>
-    <li class="nav-item"><a href="chapter12.html" class="nav-link"><span class="nav-num">12</span>并行生成世界——计算着色器</a></li>
-    <li class="nav-item"><a href="chapter13.html" class="nav-link"><span class="nav-num">13</span>组合世界——批量渲染</a></li>
-    <li class="nav-item"><a href="chapter14.html" class="nav-link"><span class="nav-num">14</span>极速绘制——实例化渲染</a></li>
-  </ul>
-  <div class="nav-section">🔴 光照与优化</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter15.html" class="nav-link"><span class="nav-num">15</span>光与影的数学——法线与光照</a></li>
-    <li class="nav-item"><a href="chapter16.html" class="nav-link"><span class="nav-num">16</span>优化渲染成本（上）——Early-Z</a></li>
-    <li class="nav-item"><a href="chapter17.html" class="nav-link"><span class="nav-num">17</span>优化渲染成本（下）——Hi-Z</a></li>
-  </ul>
-  <div class="nav-section">⚪ 终极实战</div>
-  <ul class="nav-list">
-    <li class="nav-item"><a href="chapter18.html" class="nav-link"><span class="nav-num">18</span>终极实战——康威生命游戏</a></li>
-    <li class="nav-item"><a href="chapter19.html" class="nav-link"><span class="nav-num">19</span>终极实战——门格海绵</a></li>
-    <li class="nav-item"><a href="chapter19-pro.html" class="nav-link"><span class="nav-num">19-pro</span>SVO与门格海绵——稀疏体素八叉树实战</a></li>
-  </ul>
-</nav>
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
 
 <div class="container">
 
@@ -451,6 +292,39 @@ let mergedBuffer = device.createBuffer({
 <p><strong>预期结果：</strong>能够创建一个包含多种缓冲区类型的绑定组。</p>
 </div>
 
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>分三步走——① 用 <code>createBindGroupLayout</code> 声明"这个工具箱里有哪些格子、每个格子装什么"；② 按格子的类型分别创建 uniform / storage / 纹理；③ 用 <code>createBindGroup</code> 把资源按 <code>binding</code> 编号放进格子里。</p>
+<p><strong>为什么：</strong>WGSL 里的 <code>@group(0) @binding(N)</code> 就是门牌号，JS 侧的 <code>binding: N</code> 必须一一对上，错一个数字整条管线都会失效（而且报错往往看不出原因）。<code>visibility</code> 也必须写准：只有顶点着色器要用的资源就写 <code>GPUShaderStage.VERTEX</code>，片元也要用就按位或上 <code>GPUShaderStage.FRAGMENT</code>。<strong>类型更要匹配</strong>——uniform 位置必须给带 <code>UNIFORM</code> 用途的缓冲区，storage 位置必须给带 <code>STORAGE</code> 用途的缓冲区，串了就会直接拒绝创建。</p>
+<pre><code>// ① 布局：描述"工具箱里有哪些格子"
+const layout = device.createBindGroupLayout({
+  entries: [
+    { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
+    { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
+    { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+    { binding: 3, visibility: GPUShaderStage.FRAGMENT, sampler: {} }
+  ]
+});
+
+// ② 资源：usage 必须和上面的 type 对应
+const uniformBuffer = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+const storageBuffer = device.createBuffer({ size: 1024 * 1024, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+
+// ③ 绑定：binding 编号和上面完全对应
+const bindGroup = device.createBindGroup({
+  layout: layout,
+  entries: [
+    { binding: 0, resource: { buffer: uniformBuffer } },
+    { binding: 1, resource: { buffer: storageBuffer } },
+    { binding: 2, resource: textureView },
+    { binding: 3, resource: sampler }
+  ]
+});</code></pre>
+<p><strong>小技巧：</strong>如果懒得手写布局，也可以写 <code>layout: 'auto'</code> 让管线自己从 WGSL 推——但那时就不能自己拼布局了，只能用 <code>pipeline.getBindGroupLayout(0)</code> 拿回来用。要精细控制（比如做动态偏移），必须手写布局。</p>
+</div>
+</details>
+
 <div class="exercise-box">
 <h3>练习2：实现动态Uniform缓冲区</h3>
 <p><strong>任务：</strong>使用动态偏移实现多个物体的变换矩阵。</p>
@@ -464,6 +338,44 @@ let mergedBuffer = device.createBuffer({
 // - 动态偏移 = 物体索引 × 每个物体的大小</code></pre>
 <p><strong>预期结果：</strong>能够用一个绑定组渲染多个不同变换的物体。</p>
 </div>
+
+<details class="answer">
+<summary>💡 参考答案</summary>
+<div class="answer-body">
+<p><strong>答案：</strong>把 N 个物体的变换矩阵<strong>连续排在同一块大缓冲区</strong>里，渲染时靠"动态偏移"选择从第几个字节开始读。第 i 个物体的偏移 = i × 单个物体占的字节数。</p>
+<p><strong>为什么：</strong>这里有一条硬规矩——<strong>动态偏移必须是 <code>minUniformBufferOffsetAlignment</code> 的整数倍</strong>（Chrome 上通常是 256）。这正是模板里每个物体按 256 字节排、而不是按矩阵真实大小 64 字节排的原因：写 64 的倍数可能直接报"偏移未对齐"。另外别忘了在绑定组布局里把该条目标成 <code>hasDynamicOffset: true</code>，否则运行时传偏移会被判为错误。</p>
+<pre><code>const OBJECT_SIZE = 256;   // 必须 ≥ minUniformBufferOffsetAlignment（常见 256）
+const N = 100;
+
+// 一块大缓冲区装下 N 个物体
+const buffer = device.createBuffer({
+  size: OBJECT_SIZE * N,
+  usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+});
+
+// 写入：第 i 个物体写在第 i*OBJECT_SIZE 字节处
+for (let i = 0; i &lt; N; i++) {
+  device.queue.writeBuffer(buffer, i * OBJECT_SIZE, matrixOf(i));
+}
+
+// 布局里声明"这个格子支持动态偏移"
+const layout = device.createBindGroupLayout({
+  entries: [{
+    binding: 0,
+    visibility: GPUShaderStage.VERTEX,
+    buffer: { type: 'uniform', hasDynamicOffset: true }
+  }]
+});
+
+// 渲染：一个绑定组，配不同的偏移，画 N 个物体
+for (let i = 0; i &lt; N; i++) {
+  pass.setBindGroup(0, bindGroup, [i * OBJECT_SIZE]);   // ← 动态偏移在这里生效
+  pass.drawIndexed(36);
+}</code></pre>
+<p><strong>《我的世界》类比：</strong>bindGroup 像一本"通讯录"，动态偏移就是翻到第几页。以前要给每个村民各印一本通讯录（一个绑定组），现在只印一本厚的，翻页就能找到不同的人——省下了"换本子"的开销，也就是减少了 <code>setBindGroup</code> 的调用次数。</p>
+<p><strong>注意：</strong>动态偏移只能用在 uniform / storage 缓冲区上，而且每次偏移量都必须对齐。矩阵本身只有 64 字节，但为了对齐，宁愿在它后面空着——这是典型的"用空间换调用次数"，对 GPU 来说非常划算。</p>
+</div>
+</details>
 
 <hr>
 
@@ -507,10 +419,456 @@ let mergedBuffer = device.createBuffer({ size: 192 });
 
 <hr>
 
+<!-- ========== 模块E+：小型实战 ========== -->
+<h2>🛠️ 小型实战：uniform 内存布局可视化器——看清"对齐填充"吃掉了多少字节</h2>
+
+<p>本章一开头那张"停车位"的图，很多同学看完点点头、过几天就忘。原因很简单：<strong>填充是看不见的</strong>——你在 JS 里数一数写了 5 个数，心想"20 字节吧"，可 GPU 眼里那个结构体是 32 字节。多出来的 12 字节你根本看不见，一出错又找不到原因。</p>
+
+<p>这一节我们干脆把这件事<strong>画出来</strong>。下面这个小工具会做的事：把你手上那个结构体的每个字段逐个摊开，算出它在 WGSL 里真实落在第几个字节，再画出"JS 端紧凑排列"的样子。上下两条彩带一对比，错位就藏不住了。</p>
+
+<h3>这个实战在验证哪条理论</h3>
+
+<p>验证的是本章"数学工具箱"里那句<strong>数据对齐就像停车位</strong>：</p>
+
+<ul>
+<li><strong>每个字段 = 一辆车。</strong><code>f32</code> 是摩托车，4 个车位够停；<code>vec2f</code> 是两连车位要 8；<code>vec3f</code> 明明只有 3 个数（12 字节），却<em>必须停在 16 字节的整块车位上</em>，剩下那 4 个车位只能空着。</li>
+<li><strong>对齐规则 = 停车的硬规矩。</strong>编译器会把每个字段往前挪，挪到"能被它自己的对齐值整除"的位置。挪不过去就在它前面塞空位——这就是"填充（padding）"。</li>
+<li><strong>结构体总大小也要"对齐"。</strong>最后还要把整个结构体的总字节数向上补到"最大对齐值"的整数倍。这一步经常被忽略，却是"尾部隐形填充"的来源。</li>
+<li><strong>JS 的 Float32Array 没有这套规矩。</strong>它是一个紧挨着一个铺开的数字长条。<strong>你写进去的位置，和 GPU 读出来的位置，可能从一开始就差着一截。</strong></li>
+</ul>
+
+<div class="warn-box">
+<p><strong>为什么这件事这么坑？</strong>因为它<strong>不报错</strong>。字段写歪了，Chrome 不会给你红字，它只会老老实实按 WGSL 的偏移去读——于是你传进去的 <code>color</code> 变成了 <code>scale</code>，光照参数全乱，画面颜色诡异。这类 bug 在 Debug 面板里查一整天都查不出来，因为程序"完全正常"，只是<strong>读的地址不对</strong>。</p>
+</div>
+
+<h3>第一步：把 WGSL 的对齐规则写进 JS</h3>
+
+<p>规则其实短得可爱，一张小表就够了。左边是类型，右边是"占多少字节"和"必须对齐到几的倍数"：</p>
+
+<pre><code>// 只要记住这张表，任何结构体的布局都能手算出来
+const TYPES = {
+  'f32':   { size: 4,  align: 4  },
+  'u32':   { size: 4,  align: 4  },
+  'vec2f': { size: 8,  align: 8  },
+  'vec3f': { size: 12, align: 16 },   // ← 12 个字节，却要按 16 对齐（最大的坑）
+  'vec4f': { size: 16, align: 16 },
+  'mat4x4f': { size: 64, align: 16 }
+};
+
+// 把 n 向上取整到 align 的整数倍（这就是"挪到能停下车的位置"）
+function roundUp(align, n) {
+  return Math.ceil(n / align) * align;
+}</code></pre>
+
+<p>核心循环只有三步，反复执行直到字段用完：</p>
+
+<pre><code>function layoutOf(fields) {
+  let offset = 0;          // 下一个字段准备放在第几字节
+  let structAlign = 1;     // 整个结构体的对齐值 = 所有字段里最严的那个
+  const rows = [];
+
+  for (const [name, type] of fields) {
+    const t = TYPES[type];
+    const aligned = roundUp(t.align, offset);   // ① 挪到对齐位置
+    rows.push({ name, type, offset: aligned, size: t.size, padBefore: aligned - offset });
+    offset = aligned + t.size;                  // ② 占掉 t.size 个字节
+    structAlign = Math.max(structAlign, t.align); // ③ 记住最严的对齐要求
+  }
+
+  // 最后一步：总大小也要补到 structAlign 的整数倍
+  const total = roundUp(structAlign, offset);
+  return { rows, align: structAlign, size: total, tailPad: total - offset };
+}</code></pre>
+
+<p>而"JS 端紧凑排列"就简单多了——一个字段接着一个字段，中间不留空：</p>
+
+<pre><code>function jsLayout(fields) {
+  let offset = 0;
+  const rows = [];
+  for (const [name, type] of fields) {
+    const t = TYPES[type];
+    rows.push({ name, type, offset, size: t.size });
+    offset += t.size;   // 不补齐、不对齐，一个接一个
+  }
+  return { rows, size: offset };
+}</code></pre>
+
+<h3>第二步：把两条布局画到屏幕上</h3>
+
+<p>两条彩带用同一把尺子（同一个字节刻度），这样字段位置一错位，眼睛立刻能看出来。绘制方式仍然是真实 WebGPU：JS 把"每个字节该是什么颜色"填进一块 storage 缓冲区，片元着色器按像素的横坐标查出对应字节、直接涂色。</p>
+
+<pre><code>struct U {
+  resX: f32,
+  resY: f32,
+  wgslSize: f32,
+  jsSize: f32,
+};
+@group(0) @binding(0) var&lt;uniform&gt; u: U;
+@group(0) @binding(1) var&lt;storage, read&gt; cells: array&lt;vec4f&gt;;   // 行0=WGSL，行1=JS
+
+@fragment
+fn fsMain(@builtin(position) fc: vec4f) -&gt; @location(0) vec4f {
+  let left = 0.06 * u.resX;
+  let right = 0.94 * u.resX;
+  let cellW = (right - left) / 48.0;          // 一条彩带最多画 48 个字节格
+
+  if (fc.x &gt; left &amp;&amp; fc.x &lt; right) {
+    let b = u32(clamp((fc.x - left) / cellW, 0.0, 47.0));
+    // 上半条：WGSL 真实布局
+    if (fc.y &gt; 0.15 * u.resY &amp;&amp; fc.y &lt; 0.45 * u.resY) {
+      return cells[b];
+    }
+    // 下半条：JS 紧凑布局
+    if (fc.y &gt; 0.55 * u.resY &amp;&amp; fc.y &lt; 0.85 * u.resY) {
+      return cells[48u + b];
+    }
+  }
+  return vec4f(0.03, 0.03, 0.05, 1.0);
+}</code></pre>
+
+<p>颜色约定：<strong>每种字段一个颜色</strong>（同一个字段在上下两条彩带里颜色相同），<strong>暗红色表示填充</strong>，<strong>深灰表示"没用到"</strong>。于是"同一颜色的色块在上下两条彩带里有没有对齐"，就成了最直观的判断依据。</p>
+
+<div class="demo-box">
+<h3>📐 uniform 布局可视化器</h3>
+<p>选一个结构体，看它的字段在"WGSL 眼里"和"JS 手里"分别落在第几个字节。上条是 GPU 真正读的位置，下条是你真正写的位置。</p>
+
+<p>
+<select id="layoutVariant">
+  <option value="0">A. 经典陷阱：f32 → vec3f → f32</option>
+  <option value="1">B. 推荐写法：显式补齐（本课 Playground 用的）</option>
+  <option value="2">C. 尾部隐形填充：vec3f → f32 → vec3f</option>
+</select>
+</p>
+
+<canvas id="layoutCanvas" width="640" height="300"></canvas>
+
+<div class="demo-output" id="layoutInfo">正在初始化 WebGPU…</div>
+</div>
+
+<h3>读一读结果：三种典型情况</h3>
+
+<p>三个选项分别对应三种最常遇到的局面，建议挨个点一遍：</p>
+
+<ul>
+<li><strong>A. 经典陷阱（f32 后面跟 vec3f）。</strong><code>time</code> 占了 0~3 字节，接下来本该轮到 <code>color</code>，可 <code>vec3f</code> 要求从 16 的倍数开始，于是 4~15 这<strong>12 个字节被白白空出来当填充</strong>，<code>color</code> 被推到 16 才落脚。WGSL 总量 32 字节，JS 却只写了 20。你若按 20 字节去填缓冲区，GPU 会去第 16 字节读颜色——那里根本没有颜色。</li>
+<li><strong>B. 推荐写法（显式加 pad）。</strong><code>resolution</code> 占 8、后面四个 f32 各占 4，正好排满 24 字节，<strong>一点没浪费</strong>。上下两条彩带几乎重合，这就是本项目 Playground 一直用的那套 <code>vec2f resolution + f32 time + f32 参数 + f32 pad</code>。它的价值不在于"省了字节"，而在于<strong>肉眼可数、不可能算错</strong>。</li>
+<li><strong>C. 尾部隐形填充。</strong>前面 <code>direction</code>、<code>intensity</code> 排得整整齐齐（0~15），<code>position</code> 又要求 16 对齐、正好落在 16，到 28 用完。可是结构体的总大小必须补到最大对齐值 16 的整数倍，于是<strong>末尾又悄悄多出 4 个字节</strong>：WGSL 32 字节，JS 28 字节。这条最阴——因为你想不到"最后那几个字段明明排得好好的，总量还是对不上"。</li>
+</ul>
+
+<h3>手算一遍：A 的 32 字节到底是哪来的</h3>
+
+<p>看懂规则最好的办法是自己数一遍。拿 A（<code>time: f32</code>、<code>color: vec3f</code>、<code>scale: f32</code>）当例子，我们从第 0 字节开始一步一步走：</p>
+
+<ol>
+<li>要放 <code>time</code>（f32，占 4、对齐 4）。0 能被 4 整除，直接放——它占 0~3。下一个空位是 4。</li>
+<li>要放 <code>color</code>（vec3f，占 12、但<strong>对齐 16</strong>）。第 4 字节能被 16 整除吗？不能。往上找最近的 16 的倍数——是 16。于是 <strong>4~15 这 12 个字节被跳过去</strong>，<code>color</code> 落在 16~27。下一个空位是 28。</li>
+<li>要放 <code>scale</code>（f32，对齐 4）。28 能被 4 整除，直接放——它占 28~31。到此字段用完，末尾落在 32。</li>
+<li>最后检查总大小。结构体的对齐值是三个字段里最严的那个——<strong>16</strong>（由 vec3f 决定）；32 正好是 16 的 2 倍，不必再补。总大小 = <strong>32</strong>。</li>
+</ol>
+
+<table>
+<tr><th>字节区间</th><th>0-3</th><th>4-15</th><th>16-27</th><th>28-31</th></tr>
+<tr><td>WGSL 里是什么</td><td>time</td><td><strong>填充（没人用）</strong></td><td>color</td><td>scale</td></tr>
+<tr><td>JS 紧凑排列里是什么</td><td>time</td><td colspan="2">color（占 4-15）</td><td>scale（占 16-19）</td></tr>
+</table>
+
+<p>把这张表横过来看，就是练习台里那两条彩带。<strong>"对齐"这件事，本质上只是"能不能被自己的对齐值整除"这一句小学数学</strong>——不涉及任何高深的东西，只是规则不熟的时候数字特别容易算错。</p>
+
+<h3>那 JS 端到底该怎么填？</h3>
+
+<p>最省事、也最不容易出错的写法，就是<strong>照着 WGSL 的偏移，一个一个参数手动补零</strong>：</p>
+
+<pre><code>// A 的正确填法：数组长度 8，正好 32 字节
+const data = new Float32Array(8);
+data[0] = time;        // 偏移 0
+// data[1] ~ data[3] 故意不写 —— 它们自然就是 0，这就是那 12 字节填充
+data[4] = color[0];    // 偏移 16
+data[5] = color[1];
+data[6] = color[2];    // 偏移 24
+data[7] = scale;       // 偏移 28
+device.queue.writeBuffer(uniformBuffer, 0, data);</code></pre>
+
+<p>注意 <code>data[1]</code> 到 <code>data[3]</code> 一个都没写——它们默认是 0，而 GPU 也根本不会去读它们（那是填充区）。填对之后，<code>color</code> 才真正落在偏移 16 的位置，和 WGSL 的期待对上。</p>
+
+<div class="tip-box">
+<p><strong>为什么推荐 B 那种写法，而不是每次都手算 A 的填充？</strong>因为"A 的填充多少"依赖你算得对。一旦以后给结构体加了字段、或者把 <code>vec3f</code> 挪了个位置，填充量就变了，而<strong>你手算的那些偏移不会自动跟着改</strong>——于是又静默错位了。B 那种"显式 pad + 每个字段都自然对齐"的写法，字段偏移永远可以肉眼数出来，改起来也只需动对应那一行。这也是本课程 Playground 一直用 <code>vec2f + f32 + f32 + f32 + f32</code> 的原因。</p>
+</div>
+
+<h3>用《我的世界》再讲一遍</h3>
+
+<p>把显存想成《我的世界》里一条笔直的大马路，路的每一格都有自己的门牌号（字节偏移）。你要把一批货物卸在路边：</p>
+
+<ul>
+<li><strong>f32 是一个小木箱</strong>，占 1 格，随便放哪都行。</li>
+<li><strong>vec3f 是一辆<em>三格长</em>的矿车</strong>，但规定它必须<strong>停在 4 的倍数门牌号上</strong>（因为这条路是 4 格一组划线的）。如果前面正好停到第 3 格，这辆矿车就只能往后挪到第 4 格——中间那格空着，谁也不能用。</li>
+<li><strong>vec4f 是四格长的双层货车</strong>，要求停在 4 的倍数格上，长度正好也占满一组。</li>
+<li><strong>结构体的总大小是一条"卸货区"</strong>，它的长度必须是一组（4 格）的整数倍，不够就在末尾空着——因为下一批货要从整组的边界开始卸。</li>
+<li><strong>JS 的 Float32Array 是一个完全不管规矩的搬运工</strong>：他从第 0 格开始，一个箱子紧挨一个箱子往下摆。<strong>他摆的位置是对的（数字都对），但和 GPU 要找的门牌号对不上。</strong>GPU 拿着 WGSL 那张"卸货单"去第 4 组找矿车，可矿车其实停在第一组——于是它把旁边的小木箱当成了矿车。</li>
+</ul>
+
+<div class="tip-box">
+<p><strong>💡 动手改一改，把规则变成直觉：</strong></p>
+<ol>
+<li>在上面选 C，然后把下拉框里 <code>position</code> 后面再"想象"加一个 <code>vec4f</code>。它的偏移会是多少？（提示：28 之后要先补到 32，因为 <code>vec4f</code> 要求 16 对齐）</li>
+<li>回到 A：如果你把 <code>color</code> 和 <code>scale</code> 的顺序对调（<code>time → scale → color</code>），填充会从 12 字节降到 8 字节。为什么？因为 <code>scale</code> 只有 4 字节，正好能把 <code>time</code> 后面那个空位补满。<strong>调换字段顺序就能省内存</strong>，这是布局优化里最实用的一招。</li>
+<li>去 Console 里 <code>console.log(new Float32Array([1,2,3,4,5]).byteLength)</code>，看到 20；再想想 WGSL 里同样 5 个数为什么可能是 32——数字一样，字节数不一样。</li>
+</ol>
+<p>更完整的"对齐陷阱"报错原文和修法，见 <a href="debug-cookbook.html#part2">调试手册 · 报错词典</a> 里的「uniform 结构体的对齐陷阱」一条。</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var canvas = document.getElementById('layoutCanvas');
+  var info = document.getElementById('layoutInfo');
+  var sel = document.getElementById('layoutVariant');
+  if (!canvas || !info) return;
+
+  var MAXB = 48;
+
+  function fail(msg) {
+    info.textContent = '⚠️ ' + msg;
+    info.className = 'demo-output demo-error';
+  }
+
+  if (!navigator.gpu) {
+    fail('这个浏览器没有 WebGPU。请用 Chrome 113+，或打开 chrome://flags/#enable-unsafe-webgpu 后重启。');
+    return;
+  }
+
+  // ---------- WGSL 对齐规则表 ----------
+  var TYPES = {
+    'f32':     { size: 4,  align: 4 },
+    'u32':     { size: 4,  align: 4 },
+    'vec2f':   { size: 8,  align: 8 },
+    'vec3f':   { size: 12, align: 16 },
+    'vec4f':   { size: 16, align: 16 },
+    'mat4x4f': { size: 64, align: 16 }
+  };
+
+  var VARIANTS = [
+    { label: 'Params（A）', fields: [['time', 'f32'], ['color', 'vec3f'], ['scale', 'f32']] },
+    { label: 'Params（B）', fields: [['resolution', 'vec2f'], ['time', 'f32'], ['param1', 'f32'], ['param2', 'f32'], ['pad', 'f32']] },
+    { label: 'Light（C）', fields: [['direction', 'vec3f'], ['intensity', 'f32'], ['position', 'vec3f']] }
+  ];
+
+  function roundUp(align, n) { return Math.ceil(n / align) * align; }
+
+  function layoutOf(fields) {
+    var offset = 0, structAlign = 1, rows = [];
+    fields.forEach(function (f) {
+      var t = TYPES[f[1]];
+      var aligned = roundUp(t.align, offset);
+      rows.push({ name: f[0], type: f[1], offset: aligned, size: t.size, align: t.align, padBefore: aligned - offset });
+      offset = aligned + t.size;
+      structAlign = Math.max(structAlign, t.align);
+    });
+    var total = roundUp(structAlign, offset);
+    return { rows: rows, align: structAlign, size: total, tailPad: total - offset };
+  }
+
+  function jsLayout(fields) {
+    var offset = 0, rows = [];
+    fields.forEach(function (f) {
+      var t = TYPES[f[1]];
+      rows.push({ name: f[0], type: f[1], offset: offset, size: t.size });
+      offset += t.size;
+    });
+    return { rows: rows, size: offset };
+  }
+
+  // ---------- 颜色与彩带数据 ----------
+  var TRACK = [0.12, 0.13, 0.17, 1];
+  var PAD = [0.55, 0.22, 0.22, 1];
+  var FIELD_COLORS = [
+    [0.30, 0.70, 0.98, 1],
+    [0.35, 0.85, 0.45, 1],
+    [0.98, 0.72, 0.30, 1],
+    [0.80, 0.50, 0.95, 1],
+    [0.95, 0.45, 0.60, 1]
+  ];
+  var cellsData = new Float32Array(MAXB * 2 * 4);
+
+  function setCell(row, byte, color) {
+    var base = (row * MAXB + byte) * 4;
+    cellsData[base] = color[0];
+    cellsData[base + 1] = color[1];
+    cellsData[base + 2] = color[2];
+    cellsData[base + 3] = color[3];
+  }
+
+  function fillCells(wgsl, js) {
+    var r, b;
+    for (r = 0; r < 2; r++) {
+      for (b = 0; b < MAXB; b++) { setCell(r, b, TRACK); }
+    }
+    // WGSL 行：先把结构体覆盖到的字节涂成"填充色"，再用字段色盖上去
+    for (b = 0; b < Math.min(wgsl.size, MAXB); b++) { setCell(0, b, PAD); }
+    wgsl.rows.forEach(function (row, idx) {
+      for (var b2 = row.offset; b2 < Math.min(row.offset + row.size, MAXB); b2++) {
+        setCell(0, b2, FIELD_COLORS[idx % FIELD_COLORS.length]);
+      }
+    });
+    // JS 行：紧凑排列，没有填充
+    js.rows.forEach(function (row, idx) {
+      for (var b3 = row.offset; b3 < Math.min(row.offset + row.size, MAXB); b3++) {
+        setCell(1, b3, FIELD_COLORS[idx % FIELD_COLORS.length]);
+      }
+    });
+  }
+
+  function padTo(s, n) {
+    s = String(s);
+    while (s.length < n) { s = s + ' '; }
+    return s;
+  }
+
+  function describe(v, wgsl, js) {
+    var lines = [];
+    lines.push('结构体 ' + v.label + '：WGSL 实际布局，总大小 ' + wgsl.size + ' 字节（对齐要求 ' + wgsl.align + '）：');
+    wgsl.rows.forEach(function (row) {
+      var extra = '';
+      if (row.padBefore > 0) { extra = '   ← 前面塞了 ' + row.padBefore + ' 字节填充'; }
+      lines.push('  ' + padTo(row.name, 11) + padTo(row.type, 7) + '偏移 ' + padTo(row.offset, 4) + '占 ' + row.size + ' 字节' + extra);
+    });
+    if (wgsl.tailPad > 0) {
+      lines.push('  尾部另有 ' + wgsl.tailPad + ' 字节填充（总大小必须补到 ' + wgsl.align + ' 的整数倍）');
+    }
+    lines.push('');
+    lines.push('JS 端 Float32Array 紧凑排列，总大小 ' + js.size + ' 字节：');
+    js.rows.forEach(function (row) {
+      lines.push('  ' + padTo(row.name, 11) + padTo(row.type, 7) + '偏移 ' + padTo(row.offset, 4) + '占 ' + row.size + ' 字节');
+    });
+    lines.push('');
+    if (wgsl.size === js.size) {
+      lines.push('✅ 两种布局的字段偏移完全一致，这个结构体可以放心直接传。');
+    } else {
+      lines.push('⚠️ 对不上！WGSL 认为总量是 ' + wgsl.size + ' 字节，你却只写了 ' + js.size + ' 字节，' +
+        '差出的 ' + (wgsl.size - js.size) + ' 字节就是对不齐的根源。');
+      lines.push('   看上面两条彩带：同一颜色的色块如果上下不重合，GPU 就会读到你没写数字的位置。');
+    }
+    info.textContent = lines.join('\n');
+    info.className = 'demo-output';
+  }
+
+  // ---------- WebGPU ----------
+  var FRAG_WGSL = [
+    'struct U {',
+    '  resX: f32,',
+    '  resY: f32,',
+    '  wgslSize: f32,',
+    '  jsSize: f32,',
+    '};',
+    '@group(0) @binding(0) var<uniform> u: U;',
+    '@group(0) @binding(1) var<storage, read> cells: array<vec4f>;',
+    '',
+    '@vertex',
+    'fn vsMain(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4f {',
+    '  var p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));',
+    '  return vec4f(p[vi], 0.0, 1.0);',
+    '}',
+    '',
+    '@fragment',
+    'fn fsMain(@builtin(position) fc: vec4f) -> @location(0) vec4f {',
+    '  let left = 0.06 * u.resX;',
+    '  let right = 0.94 * u.resX;',
+    '  let cellW = (right - left) / 48.0;',
+    '  if (fc.x > left && fc.x < right) {',
+    '    let b = u32(clamp((fc.x - left) / cellW, 0.0, 47.0));',
+    '    if (fc.y > 0.15 * u.resY && fc.y < 0.45 * u.resY) {',
+    '      return cells[b];',
+    '    }',
+    '    if (fc.y > 0.55 * u.resY && fc.y < 0.85 * u.resY) {',
+    '      return cells[48u + b];',
+    '    }',
+    '  }',
+    '  return vec4f(0.03, 0.03, 0.05, 1.0);',
+    '}'
+  ].join('\n');
+
+  var device, context, format, cellBuf, uBuf, pipeline, bindGroup;
+
+  function renderCurrent() {
+    var idx = parseInt(sel ? sel.value : '0', 10) || 0;
+    var v = VARIANTS[idx];
+    var wgsl = layoutOf(v.fields);
+    var js = jsLayout(v.fields);
+    fillCells(wgsl, js);
+    device.queue.writeBuffer(cellBuf, 0, cellsData);
+    device.queue.writeBuffer(uBuf, 0, new Float32Array([canvas.width, canvas.height, wgsl.size, js.size]));
+    describe(v, wgsl, js);
+  }
+
+  function frame() {
+    var enc = device.createCommandEncoder();
+    var rp = enc.beginRenderPass({
+      colorAttachments: [{
+        view: context.getCurrentTexture().createView(),
+        clearValue: { r: 0.03, g: 0.03, b: 0.05, a: 1.0 },
+        loadOp: 'clear',
+        storeOp: 'store'
+      }]
+    });
+    rp.setPipeline(pipeline);
+    rp.setBindGroup(0, bindGroup);
+    rp.draw(3);
+    rp.end();
+    device.queue.submit([enc.finish()]);
+    requestAnimationFrame(frame);
+  }
+
+  async function init() {
+    var adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) { fail('requestAdapter() 返回 null —— 这台机器没有可用的 GPU 适配器。'); return; }
+    device = await adapter.requestDevice();
+    context = canvas.getContext('webgpu');
+    format = navigator.gpu.getPreferredCanvasFormat();
+    context.configure({ device: device, format: format, alphaMode: 'opaque' });
+
+    cellBuf = device.createBuffer({
+      size: cellsData.byteLength,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+    uBuf = device.createBuffer({
+      size: 16,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+
+    var module = device.createShaderModule({ code: FRAG_WGSL });
+    var info2 = await module.getCompilationInfo();
+    var errs = [];
+    info2.messages.forEach(function (m) { if (m.type === 'error') errs.push('第 ' + m.lineNum + ' 行: ' + m.message); });
+    if (errs.length) { fail('着色器编译失败：' + errs.join(' | ')); return; }
+
+    pipeline = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: module, entryPoint: 'vsMain' },
+      fragment: { module: module, entryPoint: 'fsMain', targets: [{ format: format }] },
+      primitive: { topology: 'triangle-list' }
+    });
+    bindGroup = device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: uBuf } },
+        { binding: 1, resource: { buffer: cellBuf } }
+      ]
+    });
+
+    renderCurrent();
+    if (sel) { sel.addEventListener('change', renderCurrent); }
+    requestAnimationFrame(frame);
+  }
+
+  init().catch(function (e) { fail('初始化失败：' + (e && e.message ? e.message : e)); });
+})();
+</script>
+
+<hr>
+
 <!-- ========== 模块F：常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 
-<h3>卡壳点 1："Uniform和Storage缓冲区有什么区别？"</h3>
+<h3 id="tip-ch24-1">卡壳点 1："Uniform和Storage缓冲区有什么区别？"</h3>
 
 <table>
 <tr><th>特性</th><th>Uniform</th><th>Storage</th></tr>
@@ -520,7 +878,7 @@ let mergedBuffer = device.createBuffer({ size: 192 });
 <tr><td>用途</td><td>全局参数</td><td>大量数据</td></tr>
 </table>
 
-<h3>卡壳点 2："什么时候使用索引缓冲区？"</h3>
+<h3 id="tip-ch24-2">卡壳点 2："什么时候使用索引缓冲区？"</h3>
 
 <p>当多个三角形共享顶点时，使用索引缓冲区可以减少重复数据。比如一个立方体有8个顶点，但需要36个索引（12个三角形 × 3个顶点）。</p>
 
@@ -553,7 +911,7 @@ let indexData = new Uint16Array([
     // ... 其他面
 ]);</code></pre>
 
-<h3>卡壳点 3："什么是动态偏移？"</h3>
+<h3 id="tip-ch24-3">卡壳点 3："什么是动态偏移？"</h3>
 
 <p>动态偏移允许你在运行时改变缓冲区的起始位置，这样可以用一个绑定组访问多个物体的数据。</p>
 
@@ -616,6 +974,8 @@ window.addEventListener("scroll", function() {
 </script>
 
 <script src="js/shader-playground.js"></script>
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>
