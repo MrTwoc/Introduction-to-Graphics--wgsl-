@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>W6：综合实战——做一个 voxel_wgsl 包 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 本页特有：量规表首列不换行；任务单编号块 */
+  .rubric-table td:first-child { white-space: nowrap; }
+  .rubric-table code { white-space: nowrap; }
+  .task-card { background: #161b22; border: 1px solid #30363d; border-left: 4px solid #58a6ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 18px 0; }
+  .task-card h4 { margin-top: 0; }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>W6：综合实战——做一个 voxel_wgsl 包</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在 W5 里，我们把 WESL 真正接进了工程：<code>?static</code> 构建期链接与 <code>?link</code> 运行期链接的取舍、<code>wesl</code> 与 <code>wesl/core</code> 两个入口、<code>wesl.toml</code> 配置与"不要写 dependencies"、<code>wesl-plugin</code> 接入各类打包器、命令行工具、<code>requestWeslDevice()</code> 的源映射报错，以及用 <code>@test</code> 给着色器写 GPU 测试。</p>
+<p>到这里，<strong>WESL 的能力已经全部讲完了</strong>：</p>
+<table>
+<tr><th>课</th><th>解决了什么</th></tr>
+<tr><td>W1</td><td>怎么拆模块、链接到底做了什么</td></tr>
+<tr><td>W2</td><td>怎么按开关删代码、四个"条件"怎么选</td></tr>
+<tr><td>W3</td><td>怎么让宿主注入值和代码</td></tr>
+<tr><td>W4</td><td>怎么划分权限（规范已定义，工具待支持）</td></tr>
+<tr><td>W5</td><td>怎么接进工程、怎么写测试</td></tr>
+</table>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一课<strong>不再引入新概念</strong>——它是把前面五课<strong>合成一件事</strong>：<strong>亲手做一个 <code>voxel_wgsl</code> 包，并让另一个应用真正用上它</strong>。学完本章，你将能够：</p>
+<ol>
+<li>以<strong>库作者</strong>的视角设计一个着色器库：对外 API 是什么、内部怎么藏、变体怎么给</li>
+<li>按官方命名规范给包起名，并知道<strong>包名会变成 import 前缀</strong>这件事的分量</li>
+<li>用 <code>wesl-packager</code> 打包、写出正确的 <code>package.json</code> <code>exports</code></li>
+<li>用 <strong><code>lib.wesl</code></strong> 让包根级别可以直接寻址</li>
+<li>用本章的<strong>四维量规</strong>给自己的成果打分，并知道每一档差在哪里</li>
+</ol>
+</div>
+
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>着色器库（shader package）</strong>——发布到 npm 或 crates.io 的 WESL 模块集合</li>
+<li><strong><code>lib.wesl</code></strong>——一个特殊模块名，让包<strong>根级别</strong>可以直接寻址</li>
+<li><strong>WeslBundle</strong>——着色器包在 npm 上的标准格式，本质是"路径 → 源码字符串"的映射</li>
+<li><strong>包名清洗（sanitization）</strong>——把包名里非法字符替换成合法标识符的固定规则</li>
+<li><strong>公开 API</strong>——库对外承诺稳定的那部分；其余都是可随时改动的实现细节</li>
+<li><strong>量规（rubric）</strong>——按维度 × 档位描述"什么算好"的标准，用来客观评分</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<p>本章<strong>没有任何新的数学运算</strong>。但有一件事必须算清楚——<strong>量规怎么打分</strong>。它只用到乘法和加法。</p>
+
+<p>本章的量规有<strong>四个维度</strong>，各自占不同权重：</p>
+
+<table>
+<tr><th>维度</th><th>权重</th><th>为什么给这个权重</th></tr>
+<tr><td>模块划分</td><td>30%</td><td>这是库的骨架，错了后面全歪</td></tr>
+<tr><td>变体与注入</td><td>30%</td><td>这是库的核心价值——别人为什么要用你的库</td></tr>
+<tr><td>测试覆盖</td><td>20%</td><td>没有测试的库，别人不敢用</td></tr>
+<tr><td>文档与标注</td><td>20%</td><td>漏标规范/实现差异，会害使用者踩坑</td></tr>
+</table>
+
+<p><strong>加权总分怎么算？</strong>每个维度按档位给一个百分制分数，然后<strong>乘以权重再加起来</strong>：</p>
+
+<pre><code>总分 = 模块划分得分 × 0.30
+     + 变体注入得分 × 0.30
+     + 测试覆盖得分 × 0.20
+     + 文档标注得分 × 0.20</code></pre>
+
+<p>四个档位对应的建议分数是：<strong>优秀 100、达标 80、待改 60、重做 40</strong>。举两个例子：</p>
+
+<pre><code>例一：全部优秀
+100×0.30 + 100×0.30 + 100×0.20 + 100×0.20 = 30 + 30 + 20 + 20 = 100 分
+
+例二：模块优秀(100)、变体达标(80)、测试待改(60)、文档达标(80)
+100×0.30 + 80×0.30 + 60×0.20 + 80×0.20
+= 30 + 24 + 12 + 16 = 82 分</code></pre>
+
+<div class="tip-box">
+<p><strong>权重为什么这样分配？</strong>因为"模块划分"和"变体注入"是<strong>别人用不用你的库</strong>的关键（各 30%）；"测试"和"文档"是<strong>别人敢不敢长期依赖你</strong>的关键（各 20%）。</p>
+<p>换句话说：<strong>一个模块划分混乱但测试齐全的库，比一个结构漂亮但没测试的库更危险</strong>——因为后者看起来可靠，实际上一改就崩。</p>
+</div>
+
+<div class="analogy-box">
+<p>打分就像<strong>给一间仓库验收</strong>：货架摆得乱不乱（模块划分）和货全不全（变体注入）占大头，因为这是仓库存在的理由；盘点制度（测试）和门口贴的说明（文档）占小头，但缺了它们你就不敢把重要货物存进来。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：任务总览——把课程里的东西抽成库</h3>
+
+<p>先看看我们要打包的是什么。回顾前 25 章，这几样东西我们反复用过：</p>
+
+<ul>
+<li><strong>《我的世界》风格的颜色常量</strong>——草绿、泥土、石灰、沙黄、水蓝、岩浆红（第 7 章）</li>
+<li><strong>噪声 / 哈希函数</strong>——给方块加颗粒感（第 8 章的迷你链接器里就有 <code>hash21</code>）</li>
+<li><strong>材质与纹理图集的 UV 偏移</strong>——第 9、10 章</li>
+<li><strong>光照计算</strong>——法线与漫反射（第 15 章）</li>
+</ul>
+
+<p>现在把它们<strong>从"散落在各章的示例代码"变成"一个别人能 import 的库"</strong>。这就是库作者视角。</p>
+
+<h3>C2：库作者要回答的四个问题</h3>
+
+<p>写库和写示例代码的思维方式完全不同。写库必须先回答四个问题：</p>
+
+<table>
+<tr><th>问题</th><th>对应哪一课</th><th>不回答会怎样</th></tr>
+<tr><td><strong>对外 API 是什么？</strong></td><td>W4 可见性</td><td>使用者依赖你的内部函数，你一重构就破坏他们</td></tr>
+<tr><td><strong>内部怎么藏？</strong></td><td>W1 模块树 + W4</td><td>模块边界不清，改一处牵动全身</td></tr>
+<tr><td><strong>变体怎么给？</strong></td><td>W2 <code>@if</code> + W3 注入</td><td>使用者只能复制你的代码改，或者用不上你的库</td></tr>
+<tr><td><strong>怎么证明它是对的？</strong></td><td>W5 <code>@test</code></td><td>没人敢用，尤其是"被删代码不校验"这个坑</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>这四个问题的顺序不能换。</strong>先想清楚对外承诺什么（API），才谈得上内部怎么实现（隐藏）；先确定功能边界（变体），才写得出有意义的测试。<strong>反过来做，往往会写出一个"什么都暴露、什么都半成品"的库。</strong></p>
+</div>
+
+<h3>C3：起名——包名会变成 import 前缀</h3>
+
+<p>这是本章最容易踩、后果最持久的坑。<strong>你的 npm 包名会直接变成别人 import 时的模块前缀</strong>。</p>
+
+<pre><code>包名：voxel_wgsl
+别人这样用：import voxel_wgsl::colors::GRASS;</code></pre>
+
+<h4>官方命名建议</h4>
+
+<table>
+<tr><th>建议</th><th>原因</th></tr>
+<tr><td><strong>优先用下划线 <code>_</code>，别用连字符 <code>-</code></strong></td><td>连字符在 WGSL/WESL 里是<strong>减号</strong>，不能出现在标识符中</td></tr>
+<tr><td>考虑加 <code>_wgsl</code> 后缀</td><td>让着色器包容易被找到</td></tr>
+<tr><td>加 <code>keywords</code>：<code>["WGSL", "WESL", "WebGPU"]</code></td><td>提升可发现性</td></tr>
+</table>
+
+<h4>清洗规则（必须记住）</h4>
+
+<p>如果包名里还是出现了非法字符，工具会按<strong>固定规则</strong>清洗：</p>
+
+<table>
+<tr><th>原字符</th><th>变成</th></tr>
+<tr><td><code>@</code></td><td>直接删除</td></tr>
+<tr><td><code>/</code></td><td><strong>双下划线</strong> <code>__</code></td></tr>
+<tr><td><code>-</code></td><td>单下划线 <code>_</code></td></tr>
+</table>
+
+<pre><code>npm 包名                 WESL 模块前缀              使用者写的 import
+────────────────────    ─────────────────────    ──────────────────────────
+random-wgsl             random_wgsl               import random_wgsl::pcgRand;
+@foobar/shader-utils    foobar__shader_utils      import foobar__shader_utils::zip;
+lygia                   lygia                     import lygia::generative::snoise::snoise2;</code></pre>
+
+<div class="warn-box">
+<p><strong>看看第二行那两个下划线。</strong>使用者必须写 <code>foobar__shader_utils</code>——<strong>这不是笔误，是清洗规则的结果</strong>。谁能提前想到？</p>
+<p>所以官方的建议很实在：<strong>尽量让包名只用字母、数字和下划线</strong>，别用 <code>-</code>、<code>/</code>、<code>@</code>。这样使用者不用猜你的 import 前缀长什么样。</p>
+</div>
+
+<h3>C4：设计模块树——至少四个模块</h3>
+
+<p>现在设计 <code>voxel_wgsl</code> 的结构。一个合理的划分是<strong>按"职责"拆</strong>，而不是按"函数数量"拆：</p>
+
+<pre><code>voxel_wgsl 的模块树
+──────────────────────────────────────────────
+package::colors      颜色常量（草绿/泥土/石灰/沙黄/水蓝/岩浆红）
+package::noise       哈希与噪声函数
+package::atlas       纹理图集的 UV 偏移计算
+package::lighting    法线与漫反射光照
+package::lib         根级别入口（见 C8）
+package::main        （使用方应用的主模块，不属于库）</code></pre>
+
+<div class="tip-box">
+<p><strong>划分模块的判断标准：</strong>如果把这一块整个删掉或重写，<strong>受影响的是不是只有"用到它的地方"？</strong>是 → 划分得好。否 → 说明职责没分干净。</p>
+<p>比如把"颜色"和"噪声"放一个文件里，改噪声算法就得碰颜色——这就是职责没分清。</p>
+</div>
+
+<h3>C5：变体与注入——库的核心价值</h3>
+
+<p>使用者为什么要用你的库，而不是复制你的代码？<strong>因为你提供了他改不出来的便利：变体和注入。</strong></p>
+
+<h4>变体：<code>@if</code></h4>
+
+<pre><code>// lighting.wesl —— 提供两套光照质量
+fn shade(normal: vec3f, light_dir: vec3f, albedo: vec3f) -&gt; vec3f {
+  let ndotl = dot(normal, light_dir);
+  var lit = albedo * max(ndotl, 0.0);
+
+  @if(HIGH_QUALITY) {
+    // 高画质：多算一次柔和过渡
+    lit = lit * (0.85 + 0.15 * smoothstep(0.0, 0.3, ndotl));
+  }
+  return lit;
+}</code></pre>
+
+<h4>注入：<code>constants::</code></h4>
+
+<pre><code>// lighting.wesl —— 光源数组长度由宿主决定
+var&lt;private&gt; light_dirs: array&lt;vec3f, constants::NumLights&gt;;
+
+fn ambient() -&gt; vec3f {
+  var acc = vec3f(0.0);
+  for (var i = 0u; i &lt; arrayLength(&amp;light_dirs); i = i + 1u) {
+    acc += light_dirs[i] * 0.1;
+  }
+  return acc;
+}</code></pre>
+
+<div class="tip-box">
+<p>这两样正好对应 W2 的"链接期删除"和 W3 的"链接期注入"——<strong>它们都发生在链接期，所以使用者既不需要改你的源码，也不需要承担运行时开销。</strong>这就是库的价值。</p>
+</div>
+
+<h3>C6：公开 API——用规范语义描述，同时诚实标注</h3>
+
+<p>W4 讲过：<strong>当前已发布的 linker 不接受 <code>public</code> / <code>private</code> 可见性关键字，也不接受 <code>public import</code> 重导出</strong>。所以我们能做的不是"真的写出来"，而是<strong>按规范语义设计清楚，并诚实标注现状</strong>。</p>
+
+<pre><code>// 【规范·当前不可用】按规范设计的 API 意图
+public fn palette_color(id: u32) -&gt; vec3f { ... }   // 对外 API
+private const SCRATCH: u32 = 64;                     // 内部实现细节
+
+// 入口点：按规范应标 public，再由使用方主模块 public import
+@fragment
+public fn voxel_fragment() -&gt; @location(0) vec4f { ... }</code></pre>
+
+<div class="warn-box">
+<p><strong>上面这段代码现在跑不了</strong>——这正是 W4 反复强调的现状。所以库的 README 必须写清楚：<strong>哪些是"按规范设计的意图"，哪些是"当前实际生效的行为"。</strong></p>
+<p>漏标这一点是本专题量规里专门占一维（20%）的原因：<strong>它会直接害使用者在错误的时机采用你的库。</strong></p>
+</div>
+
+<h3>C7：打包——<code>wesl-packager</code> 与 <code>package.json</code></h3>
+
+<p>库写好了，要变成别人能 <code>npm install</code> 的包，用官方打包器：</p>
+
+<pre><code>npx wesl-packager --rootDir src/shaders --outDir dist</code></pre>
+
+<h4>它会产出什么</h4>
+
+<p>着色器包在 npm 上的格式叫 <strong>WeslBundle</strong>，结构非常朴素——<strong>就是"文件路径 → 源码字符串"的映射</strong>：</p>
+
+<pre><code>// WeslBundle 的形状（示意）
+{
+  "name": "voxel_wgsl",
+  "edition": "2026_pre",
+  "modules": {
+    "./colors.wesl":   "（颜色常量的源码字符串）",
+    "./noise.wesl":    "（噪声函数的源码字符串）",
+    "./lighting.wesl": "（光照函数的源码字符串）"
+  },
+  "dependencies": [ /* 这个包引用到的其他包 */ ]
+}</code></pre>
+
+<div class="tip-box">
+<p><strong>注意 <code>dependencies</code> 字段在这里</strong>（WeslBundle 里）而不是 <code>wesl.toml</code> 里——W5 说过 <code>wesl.toml</code> 的 dependencies 当前未实现。着色器依赖的版本管理<strong>交给包管理器</strong>处理，WeslBundle 里的 <code>dependencies</code> 只是引用关系。</p>
+</div>
+
+<h4>写进 package.json</h4>
+
+<pre><code>{
+  "name": "voxel_wgsl",
+  "exports": {
+    ".": {
+      "types": "./dist/weslBundle.d.ts",
+      "import": "./dist/weslBundle.js"
+    }
+  },
+  "keywords": ["WGSL", "WESL", "WebGPU"]
+}</code></pre>
+
+<h4>wesl-packager 的常用选项</h4>
+
+<table>
+<tr><th>选项</th><th>作用</th><th>默认值</th></tr>
+<tr><td><code>--src</code></td><td>要打包的着色器文件（glob）</td><td><code>./shaders/*.w[eg]sl</code></td></tr>
+<tr><td><code>--rootDir</code></td><td>基础目录，源文件从这里映射成 import 路径</td><td><code>./shaders</code></td></tr>
+<tr><td><code>--outDir</code></td><td>输出目录</td><td><code>dist</code></td></tr>
+<tr><td><code>--projectDir</code></td><td>含 <code>package.json</code> 的目录</td><td>当前目录</td></tr>
+<tr><td><code>--multiBundle</code></td><td>每个源文件各打一个包（而非合并成一个）</td><td>关闭</td></tr>
+<tr><td><code>--updatePackageJson</code></td><td>自动把 <code>exports</code> 写进 <code>package.json</code></td><td>关闭</td></tr>
+<tr><td><code>--exportName</code></td><td>合并包在 <code>package.json</code> 里的导出名</td><td><code>"."</code></td></tr>
+</table>
+
+<div class="tip-box">
+<p><code>--updatePackageJson</code> 很实用——<strong>它帮你把 <code>exports</code> 写好</strong>，免得手动改 <code>package.json</code> 时漏掉 <code>types</code> 或 <code>import</code> 字段。</p>
+</div>
+
+<h3>C8：<code>lib.wesl</code>——让包根级别可以直接寻址</h3>
+
+<p>正常情况下，使用者要写完整的模块路径：</p>
+
+<pre><code>import voxel_wgsl::util::foo;
+
+fn main() { foo(); }</code></pre>
+
+<p>但有一个<strong>特殊模块名 <code>lib.wesl</code></strong>：它<strong>可以在包根级别寻址</strong>。所以如果你把最常用的东西放在 <code>lib.wesl</code> 里，使用者就能少写一层：</p>
+
+<pre><code>// lib.wesl —— 放最常用、最稳定的入口
+fn voxel_color(id: u32) -&gt; vec3f {
+  if (id == 0u) { return vec3f(0.30, 0.80, 0.20); }   // 草绿
+  if (id == 1u) { return vec3f(0.55, 0.35, 0.15); }   // 泥土
+  return vec3f(0.50, 0.50, 0.52);                      // 石灰
+}</code></pre>
+
+<p>使用者因此<strong>少写一层模块名</strong>——既可以 import 之后用短名字，也可以直接写限定名 <code>voxel_wgsl::voxel_color(0u)</code>：</p>
+
+<pre><code>// 使用方的 main.wesl
+import voxel_wgsl::voxel_color;
+
+fn main() {
+  let c = voxel_color(0u);          // 也可以写成 voxel_wgsl::voxel_color(0u)
+}</code></pre>
+
+<div class="tip-box">
+<p><strong>什么该放进 <code>lib.wesl</code>？</strong>只放<strong>最常用、最稳定</strong>的那几样——它相当于库的"门面"。其他东西照常按模块路径组织。</p>
+<p>别把整个库都塞进 <code>lib.wesl</code>，那等于放弃了模块划分（W1 的努力全白费）。</p>
+</div>
+
+<h3>C9：使用方怎么 import</h3>
+
+<p>包发布之后，使用方的写法很简单——<strong>包名当第一段，后面是模块路径</strong>：</p>
+
+<pre><code>// 使用方的 main.wesl
+import voxel_wgsl::colors::GRASS;          // 颜色常量
+import voxel_wgsl::noise::hash21;           // 噪声函数
+import voxel_wgsl::lighting::shade;         // 光照
+
+// 或者用 lib.wesl 的根级寻址
+import voxel_wgsl::voxel_color;
+
+// 入口点必须写在主模块里（W1 的规则）
+@fragment
+fn fs_main() -&gt; @location(0) vec4f {
+  let c = shade(vec3f(0.0, 1.0, 0.0), vec3f(0.0, 1.0, 0.0), GRASS);
+  return vec4f(c * (0.8 + 0.2 * hash21(vec2f(1.0, 2.0))), 1.0);
+}</code></pre>
+
+<p>使用方链接时传入变体开关与注入值（W2、W3）：</p>
+
+<pre><code>const linked = await link({
+  ...appWesl,
+  conditions: { HIGH_QUALITY: true },
+  constants: { NumLights: 4 }
+});</code></pre>
+
+<div class="tip-box">
+<p>这里再次印证 W1 那条规则：<strong>入口点 <code>fs_main</code> 写在主模块里</strong>，所以名字不会被改写、宿主能按名字找到它。库里的 <code>shade</code>、<code>hash21</code> 会被加上前缀——但没关系，因为宿主不需要按名字找它们。</p>
+</div>
+
+<h3>C10：测试——给库写 <code>@test</code></h3>
+
+<p>W5 说过：<strong>测试是专门堵"被删代码没人校验"这个坑的</strong>。库比示例代码更需要测试，因为<strong>你不知道使用者会用什么组合</strong>。</p>
+
+<pre><code>// ⚠️ @test 来自 wgsl-test 工具，不是 WESL 语言特性、也不是 WGSL 语法
+@test
+@compute @workgroup_size(1)
+fn test_palette_first_color() {
+  // 断言写在 GPU 上执行的代码里：草绿应该是 (0.30, 0.80, 0.20)
+}</code></pre>
+
+<p>至少要覆盖两类：</p>
+
+<ul>
+<li><strong>纯函数逻辑</strong>——颜色表、哈希函数、UV 偏移。用计算着色器或单像素片元测试</li>
+<li><strong>不同开关组合</strong>——<code>HIGH_QUALITY</code> 开与关各跑一遍，确认两条路径都活着</li>
+</ul>
+
+<h3>C11：README 与标注——量规里专门占一维</h3>
+
+<p>最后一件容易被忽略的事：<strong>库必须诚实地告诉使用者三件事</strong>。</p>
+
+<table>
+<tr><th>必须写清的事</th><th>为什么</th></tr>
+<tr><td><strong>用了哪些实验性特性</strong></td><td>W3 的 <code>constants::</code> 是实验性的，规格可能变</td></tr>
+<tr><td><strong>哪些语法是"规范已定义、当前不可用"</strong></td><td>W4 的可见性——使用者照着你的示例写会直接报错</td></tr>
+<tr><td><strong>支持哪些 edition 与 linker 版本</strong></td><td>W5 的 <code>edition = "2026_pre"</code>，以及实现状态"请查你所用 linker 的发布说明"</td></tr>
+</table>
+
+<div class="warn-box">
+<p><strong>把实验特性当稳定特性写进 README，是本课量规里"重做"档的典型症状。</strong>因为它不是文档瑕疵，而是<strong>给使用者埋雷</strong>——他会以为这部分稳定，然后在升级时措手不及。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码（综合任务单） ========== -->
+<h2>✏️ 动手改代码——综合任务单</h2>
+
+<div class="warn-box">
+<p><strong>⚠️ 本页无法演示打包与发布。</strong>打包、发布、<code>npm install</code>、CI 测试全都发生在课程页面之外。所以这一课是<strong>在你自己的机器上完成一份作品</strong>，然后用本章的量规给自己打分。</p>
+<p>这是整个专题唯一的<strong>综合任务</strong>——它不检查你记住了什么，而是检查你<strong>能不能把五课的东西合起来用</strong>。</p>
+</div>
+
+<div class="task-card">
+<h4>任务 1：拆出至少 4 个模块，并画出模块树</h4>
+<p>把前面课程里用过的颜色、噪声、图集 UV、光照抽成独立模块。按<strong>职责</strong>拆，不是按函数数量拆。产出：一张模块树图（文字版即可）+ 每个模块的一句话职责说明。</p>
+<p><strong>自查：</strong>把任意一个模块整个重写，受影响的是不是只有"用到它的地方"？</p>
+</div>
+
+<div class="task-card">
+<h4>任务 2：用 <code>@if</code> 提供两个变体</h4>
+<p>至少给一个模块提供两个变体（例如光照的高画质 / 低画质）。产出：写出带 <code>@if</code> 的代码，并说明<strong>开关关掉时哪些代码不存在了</strong>。</p>
+<p><strong>自查：</strong>用 <code>npx wesl-link</code> 分别在开关开与关时链接一次，对比产物行数。</p>
+</div>
+
+<div class="task-card">
+<h4>任务 3：用 <code>constants::</code> 注入数组长度</h4>
+<p>让某个数组的长度由宿主决定。产出：着色器侧用 <code>constants::NumLights</code>，宿主侧传 <code>constants</code> 选项。</p>
+<p><strong>自查：</strong>把注入值从 4 改成 8，产物里的数组长度跟着变了吗？</p>
+</div>
+
+<div class="task-card">
+<h4>任务 4：设计公开 API，并标注当前工具状态</h4>
+<p>按 W4 的<strong>规范语义</strong>写出哪些是 <code>public</code>、哪些是 <code>private</code>——同时<strong>明确标注这段代码当前 linker 不接受</strong>。产出：一份 API 清单，每条注明"当前可用的写法"是什么。</p>
+<p><strong>自查：</strong>你的 README 里有没有把"规范意图"和"当前实际行为"混在一起写？</p>
+</div>
+
+<div class="task-card">
+<h4>任务 5：写 1–2 个 <code>@test</code></h4>
+<p>至少覆盖一个纯函数逻辑；如果做了任务 2 的变体，最好对两个变体各测一次。产出：能跑通的测试文件。</p>
+<p><strong>自查：</strong>故意把被测函数改错，测试会失败吗？（这是测试有没有意义的唯一检验方法）</p>
+</div>
+
+<div class="task-card">
+<h4>任务 6：检查包名，并打包</h4>
+<p>按 C3 的规则检查你的包名：<strong>有没有连字符、斜杠、@？</strong>然后用 <code>wesl-packager</code> 打包，写好 <code>package.json</code> 的 <code>exports</code> 与 <code>keywords</code>。</p>
+<p><strong>自查：</strong>使用者写 <code>import &lt;你的包名&gt;::...</code> 时，前缀是不是和你想的完全一致？</p>
+</div>
+
+<h3>提交物清单</h3>
+
+<table>
+<tr><th>序号</th><th>提交物</th><th>对应任务</th></tr>
+<tr><td>1</td><td>模块树图 + 各模块职责说明</td><td>任务 1</td></tr>
+<tr><td>2</td><td>着色器源码（含 <code>@if</code> 与 <code>constants::</code>）</td><td>任务 2、3</td></tr>
+<tr><td>3</td><td>API 清单（含当前工具状态标注）</td><td>任务 4</td></tr>
+<tr><td>4</td><td>测试文件</td><td>任务 5</td></tr>
+<tr><td>5</td><td><code>package.json</code> + 打包产物</td><td>任务 6</td></tr>
+<tr><td>6</td><td>README（含实验特性与规范/实现差异说明）</td><td>任务 4、6</td></tr>
+</table>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<p>我们先复述一下本章前面写了什么：我们讲了库作者的四个问题、包名与清洗规则、模块树设计、变体与注入、公开 API 与现状标注、打包与 <code>package.json</code>、<code>lib.wesl</code> 根级寻址、使用方写法、测试，以及 README 必须写清的三件事。现在我们<strong>把整个专题串起来看一遍</strong>，会发现这六课其实构成了一条完整的链路。</p>
+
+<table>
+<tr><th>课</th><th>库作者用它做什么</th><th>缺了会怎样</th></tr>
+<tr><td>W1 模块系统</td><td>把代码拆成职责清晰的模块</td><td>一个文件塞所有东西，改一处牵动全身</td></tr>
+<tr><td>W2 条件翻译</td><td>给使用者提供变体</td><td>使用者只能复制你的代码自己改</td></tr>
+<tr><td>W3 宿主注入</td><td>让结构参数可配置</td><td>使用者改不了数组长度这类"类型级"参数</td></tr>
+<tr><td>W4 可见性</td><td>划定对外承诺的边界</td><td>使用者依赖你的内部实现，你不敢重构</td></tr>
+<tr><td>W5 工程化</td><td>接进构建链、加上测试</td><td>使用者装不上、不敢用</td></tr>
+<tr><td><strong>W6 综合</strong></td><td><strong>把上面五步合成一个能发布的包</strong></td><td>—</td></tr>
+</table>
+
+<div class="analogy-box">
+<p>这六课就像<strong>开一家面包店</strong>：W1 是后厨分区（揉面、发酵、烘烤各在一处），W2 是给顾客的规格选择（大小、甜度），W3 是按订单调整配方，W4 是规定哪些柜台对外、哪些是后厨重地，W5 是收银系统和质检，W6 是<strong>把店真正开张</strong>。</p>
+<p>少任何一步店都开不起来——但只有最后一步才能让顾客真的买到面包。</p>
+</div>
+
+<div class="tip-box">
+<p><strong>这条链路也解释了本专题和第 26–29 章（进阶优化技术）的区别：</strong>那一组讲<strong>让 GPU 跑得更快</strong>；本专题讲<strong>让项目在变大的过程中不出事故</strong>。</p>
+<p>两者不冲突，而且都必要——<strong>一个结构清晰但很慢的项目，可以通过优化技术救回来；一个跑得飞快但没人敢改的项目，只能重写。</strong></p>
+</div>
+
+<hr>
+
+<!-- ========== 量规 ========== -->
+<h2>📏 四维量规——给自己打分</h2>
+
+<p>下面这份量规是本章的核心交付物之一。<strong>四个维度、四个档位</strong>——先逐维定档，再按模块 B 的加权公式算总分。</p>
+
+<h3>维度一：模块划分（权重 30%）</h3>
+<table class="rubric-table">
+<tr><th>档位</th><th>具体表现</th></tr>
+<tr><td><strong>优秀</strong></td><td>至少 4 个模块，<strong>按职责划分</strong>；任意模块可整个重写而不影响其他模块；<code>lib.wesl</code> 只放最常用、最稳定的那几样；模块名一眼能看出职责</td></tr>
+<tr><td><strong>达标</strong></td><td>有 4 个左右模块，职责基本清晰；个别模块职责偏杂（比如颜色和噪声放一起）；<code>lib.wesl</code> 用得合理</td></tr>
+<tr><td><strong>待改</strong></td><td>模块数够但<strong>按函数数量拆</strong>而非按职责；或 <code>lib.wesl</code> 塞进了大量内容，模块划分形同虚设</td></tr>
+<tr><td><strong>重做</strong></td><td>所有东西塞进一两个文件；或模块之间循环依赖，拆了等于没拆</td></tr>
+</table>
+
+<h3>维度二：变体与注入（权重 30%）</h3>
+<table class="rubric-table">
+<tr><th>档位</th><th>具体表现</th></tr>
+<tr><td><strong>优秀</strong></td><td>至少一个 <code>@if</code> 变体 + 一个 <code>constants::</code> 注入；<strong>用 <code>npx wesl-link</code> 实测过开关开/关的产物差异</strong>；能说清"关掉时哪些代码不存在了"</td></tr>
+<tr><td><strong>达标</strong></td><td>变体与注入都写了，逻辑正确，但<strong>没有实测产物差异</strong>，只是"看起来对"</td></tr>
+<tr><td><strong>待改</strong></td><td>只做了其中一样；或注入位置用错（比如把 <code>constants::</code> 用在运行时判断上）</td></tr>
+<tr><td><strong>重做</strong></td><td>既无变体也无注入，库只是"一堆可复制的函数"；或条件写错导致链接失败</td></tr>
+</table>
+
+<h3>维度三：测试覆盖（权重 20%）</h3>
+<table class="rubric-table">
+<tr><th>档位</th><th>具体表现</th></tr>
+<tr><td><strong>优秀</strong></td><td>至少 2 个 <code>@test</code>，覆盖<strong>纯函数逻辑</strong>与<strong>不同开关组合</strong>；做过"故意改错→测试失败"的反向验证；断言在 GPU 上执行</td></tr>
+<tr><td><strong>达标</strong></td><td>有 1–2 个测试能跑通，覆盖了主要逻辑，但没有做反向验证</td></tr>
+<tr><td><strong>待改</strong></td><td>有测试但只测了最简单的路径；或测试从来没跑过，只是写了文件</td></tr>
+<tr><td><strong>重做</strong></td><td>完全没有测试；或把 <code>@test</code> 误当成 WESL 语言特性写进着色器</td></tr>
+</table>
+
+<h3>维度四：文档与标注准确（权重 20%）</h3>
+<table class="rubric-table">
+<tr><th>档位</th><th>具体表现</th></tr>
+<tr><td><strong>优秀</strong></td><td>README 明确区分<strong>三件事</strong>：稳定特性 / 实验特性 / 规范已定义但当前不可用；写明 <code>edition</code> 与"实现状态请查 linker 发布说明"；示例代码标注了哪些现在跑不了</td></tr>
+<tr><td><strong>达标</strong></td><td>提到了实验特性与可见性现状，但<strong>混在一起写</strong>，读者需要自己分辨哪些能用</td></tr>
+<tr><td><strong>待改</strong></td><td>只在某处提了一句"有些特性是实验性的"，没有具体说明是哪些</td></tr>
+<tr><td><strong>重做</strong></td><td><strong>把实验特性当稳定特性写进 README</strong>；或按规范写的示例代码没有标注"当前不可用"，使用者照抄会直接报错</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>怎么用这份量规？</strong>不要凭感觉给自己打"优秀"。<strong>逐维对照具体表现</strong>——如果你说不出"我实测过产物差异"或"我做过反向验证"，那就不是优秀档。</p>
+<p>量规的价值不在分数，而在于<strong>它把"我觉得挺好"变成了"我缺哪一项"</strong>。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-chW6-1">卡壳点 1："我的包名有连字符，import 前缀会变成什么？"</h3>
+<p><strong>连字符会变成单下划线。</strong><code>voxel-wgsl</code> → <code>voxel_wgsl</code>，使用者写 <code>import voxel_wgsl::colors::GRASS;</code>。</p>
+<p>更麻烦的是斜杠和 @：<code>@me/voxel-wgsl</code> → <code>me__voxel_wgsl</code>（@ 删除、<code>/</code> 变<strong>双</strong>下划线、<code>-</code> 变单下划线）。</p>
+<p><strong>最省事的做法是直接别用这些字符</strong>——包名只用字母、数字、下划线。这样前缀就是包名本身，使用者不用猜。</p>
+
+<h3 id="tip-chW6-2">卡壳点 2："我该把什么放进 <code>lib.wesl</code>？"</h3>
+<p><strong>只放最常用、最稳定的那几样。</strong>它相当于库的"门面"——使用者 <code>voxel_wgsl::xxx</code> 就能直接拿到，不用记模块路径。</p>
+<p>常见错误是把<strong>整个库</strong>塞进 <code>lib.wesl</code>。那等于放弃模块划分——W1 辛苦建立的模块树白费了，改一个函数要碰整个文件。</p>
+<p>判断标准：<strong>如果你不确定某样东西以后会不会改，就别放进 <code>lib.wesl</code>。</strong>门面要稳定。</p>
+
+<h3 id="tip-chW6-3">卡壳点 3："我按 W4 写了 <code>public fn</code>，为什么跑不起来？"</h3>
+<p><strong>因为当前已发布的 linker 不接受可见性关键字。</strong>W4 反复强调过：<strong>规范已经写好，工具还没跟上</strong>。</p>
+<p>所以现阶段你的选择只有两个：</p>
+<ul>
+<li><strong>写"什么都不写"的版本</strong>（当前唯一能跑的），在 README 里说明"按规范本应是 public"</li>
+<li><strong>把规范版本放在文档里当意图说明</strong>，并<strong>明确标注它当前不可用</strong></li>
+</ul>
+<p>绝对不要做的，是<strong>把跑不通的规范版本直接当示例贴出去而不加说明</strong>——使用者会照抄、报错、然后怀疑你的库有问题。</p>
+
+<h3 id="tip-chW6-4">卡壳点 4："实验特性能写进 README 当推荐用法吗？"</h3>
+<p><strong>可以写，但必须标注清楚它是实验性的。</strong>W3 讲过：<code>constants::</code> 和虚拟模块都标着 experimental——<strong>能用，但规格可能变</strong>。</p>
+<p>正确写法是：<strong>"本库使用了实验性的常量注入特性（<code>constants::</code>），当前 linker 已实现，但规格仍在演进，升级时请留意变更。"</strong></p>
+<p>把它当稳定特性写，是本课量规"文档与标注"维度的<strong>重做档</strong>——因为它给使用者埋雷。</p>
+
+<hr>
+
+<!-- ========== 📝 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-chW6" data-quiz="chW6" data-answers="b,c,a,b">
+<p><strong>1. npm 包名 <code>@me/voxel-wgsl</code> 清洗成 WESL 模块前缀是什么？</strong></p>
+<label><input type="radio" name="q1_chW6" value="a"> <code>me_voxel_wgsl</code></label><br>
+<label><input type="radio" name="q1_chW6" value="b"> <code>me__voxel_wgsl</code>（@ 删除、<code>/</code> 变双下划线、<code>-</code> 变单下划线）</label><br>
+<label><input type="radio" name="q1_chW6" value="c"> <code>@me/voxel-wgsl</code> 原样保留</label><br>
+<br>
+<p><strong>2. <code>lib.wesl</code> 的作用是？</strong></p>
+<label><input type="radio" name="q2_chW6" value="a"> 库的入口文件，必须把整个库都放进去</label><br>
+<label><input type="radio" name="q2_chW6" value="b"> 它可以在包根级别被寻址，适合放最常用、最稳定的那几样</label><br>
+<label><input type="radio" name="q2_chW6" value="c"> 它是 <code>wesl-packager</code> 自动生成的产物</label><br>
+<br>
+<p><strong>3. 着色器包在 npm 上的标准格式 WeslBundle，核心内容是？</strong></p>
+<label><input type="radio" name="q3_chW6" value="a"> 文件路径 → 源码字符串的映射（外加包名、edition、依赖引用）</label><br>
+<label><input type="radio" name="q3_chW6" value="b"> 编译好的 WGSL 二进制</label><br>
+<label><input type="radio" name="q3_chW6" value="c"> 一份 <code>wesl.toml</code> 配置文件</label><br>
+<br>
+<p><strong>4. 本章量规中"文档与标注准确"维度的"重做"档，典型症状是？</strong></p>
+<label><input type="radio" name="q4_chW6" value="a"> README 写得太长</label><br>
+<label><input type="radio" name="q4_chW6" value="b"> 把实验特性当稳定特性写进 README，或按规范写的示例没标注"当前不可用"</label><br>
+<label><input type="radio" name="q4_chW6" value="c"> 没有写安装说明</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;cursor:pointer;padding:8px 20px;margin-top:12px;">提交答案</button>
+<div id="quiz-result-chW6" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 📋 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h3 style="color: #3fb950; margin-top: 0;">🎯 本章你学到了</h3>
+<ul>
+<li><strong>库作者要回答四个问题</strong>——对外 API 是什么、内部怎么藏、变体怎么给、怎么证明它是对的（顺序不能换）</li>
+<li><strong>包名会变成 import 前缀</strong>——优先用下划线、加 <code>_wgsl</code> 后缀、避开 <code>-</code> / <code>/</code> / <code>@</code>；清洗规则是 <code>@</code> 删除、<code>/</code> 变双下划线、<code>-</code> 变单下划线</li>
+<li><strong>按职责拆模块</strong>——判断标准是"整个重写一个模块，受影响的是不是只有用到它的地方"</li>
+<li><strong>变体与注入是库的核心价值</strong>——<code>@if</code> 提供变体、<code>constants::</code> 让结构参数可配置</li>
+<li><strong>打包</strong>——<code>wesl-packager --rootDir src/shaders --outDir dist</code>；WeslBundle 是"路径 → 源码字符串"的映射；<code>package.json</code> 的 <code>exports</code> 与 <code>keywords</code></li>
+<li><strong><code>lib.wesl</code></strong>——可在包根级别寻址，只放最常用、最稳定的东西</li>
+<li><strong>README 必须区分三件事</strong>——稳定特性 / 实验特性 / 规范已定义但当前不可用</li>
+<li><strong>四维量规</strong>——模块划分 30%、变体与注入 30%、测试覆盖 20%、文档与标注 20%；加权求总分</li>
+</ul>
+</div>
+
+<!-- ========== 专题收官 ========== -->
+<div class="nav-box" style="border-color: #58a6ff;">
+<h3 style="color: #58a6ff; margin-top: 0;">🎉 恭喜完成 WESL 工程化专题！</h3>
+<p>你已经完成了 <strong>🩵 WESL 工程化专题</strong> 的全部 6 课：</p>
+<ul>
+<li><strong>W1</strong> 模块系统深潜——从拆文件到懂链接</li>
+<li><strong>W2</strong> 条件翻译进阶——<code>@if</code> / <code>@elif</code> / <code>@else</code></li>
+<li><strong>W3</strong> 宿主注入——<code>constants::</code> 与虚拟模块</li>
+<li><strong>W4</strong> 可见性与流水线接口——库作者的一课</li>
+<li><strong>W5</strong> 工程化落地——<code>wesl.toml</code> / <code>?static</code> / <code>@test</code></li>
+<li><strong>W6</strong> 综合实战——做一个 <code>voxel_wgsl</code> 包</li>
+</ul>
+<p>回头看，这六课其实只讲了一件事：<strong>当着色器项目变大以后，怎么让它不出事故。</strong></p>
+<p>而贯穿全部六课的那条主线是——<strong>规范 ≠ 工具现状</strong>。你在 W1 遇到通配导入、在 W2 遇到 <code>@elif</code> 与演示器的差距、在 W3 遇到实验性特性、在 W4 遇到完整的可见性规范尚未被工具接受、在 W5 遇到 <code>dependencies</code> 未实现。<strong>识别并诚实标注这种差距，本身就是一项工程能力。</strong></p>
+<p><strong>最后再强调一次定位：WGSL 是地基，永远是优先级第一位。</strong>这个专题教你的不是"用 WESL 替代 WGSL"，而是<strong>"当项目需要模块化时，你有比拼字符串更好的选择"</strong>。</p>
+</div>
+
+<div class="nav-box">
+<h3 style="margin-top: 0;">🔮 接下来去哪</h3>
+<p>WESL 专题到此结束。下一阶段是 <strong>🟤 进阶优化技术</strong>（第 26–29 章），那里的话题从"代码怎么组织"切回"画面怎么跑得更快"：</p>
+<ul>
+<li><strong>第 26 章</strong> LOD 技术——用距离换性能</li>
+<li><strong>第 27 章</strong> 视锥体剔除——不画看不见的东西</li>
+<li><strong>第 28 章</strong> GPU 端剔除——让 GPU 自己决定</li>
+<li><strong>第 29 章</strong> 纹理压缩与内存优化</li>
+</ul>
+<p>你会发现那两个专题并不冲突：<strong>本专题让代码"敢改"，第 26–29 章让代码"跑得快"</strong>。一个真正能长期维护的项目，两者都需要。</p>
+<p>准备好了吗？我们继续！🚀</p>
+</div>
+
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong></p>
+<ul>
+<li>第 8 章：WGSL 的超集——WESL 登场（<code>hash21</code>、颜色常量都出自这里）</li>
+<li>第 9–10 章：纹理采样与纹理图集（<code>atlas</code> 模块的来源）</li>
+<li>第 15 章：光与影的数学（<code>lighting</code> 模块的来源）</li>
+<li>W1–W5：本专题的全部前置</li>
+<li>第 26 章：LOD 技术——用距离换性能（下一阶段）</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

@@ -226,6 +226,48 @@ window.NAV_CONFIG = {
       ]
     },
     {
+      "id": "wesl-eng",
+      "label": "🩵 WESL工程化专题",
+      "chapters": [
+        {
+          "id": "chW1",
+          "num": "W1",
+          "title": "模块系统深潜——从拆文件到懂链接",
+          "file": "chapterW1.html"
+        },
+        {
+          "id": "chW2",
+          "num": "W2",
+          "title": "条件翻译进阶——@if / @elif / @else",
+          "file": "chapterW2.html"
+        },
+        {
+          "id": "chW3",
+          "num": "W3",
+          "title": "宿主注入——constants:: 与虚拟模块",
+          "file": "chapterW3.html"
+        },
+        {
+          "id": "chW4",
+          "num": "W4",
+          "title": "可见性与流水线接口——库作者的一课",
+          "file": "chapterW4.html"
+        },
+        {
+          "id": "chW5",
+          "num": "W5",
+          "title": "工程化落地——wesl.toml / ?static / @test",
+          "file": "chapterW5.html"
+        },
+        {
+          "id": "chW6",
+          "num": "W6",
+          "title": "综合实战——做一个 voxel_wgsl 包",
+          "file": "chapterW6.html"
+        }
+      ]
+    },
+    {
       "id": "advanced-optimization",
       "label": "🟤 进阶优化技术",
       "chapters": [

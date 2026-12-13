@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>W1：模块系统深潜——从拆文件到懂链接 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<link rel="stylesheet" href="styles/mini-linker.css">
+<style>
+  /* 本页特有：对照表首列不换行，便于横向比对 */
+  .gap-table td:first-child { white-space: nowrap; }
+  .gap-table code { white-space: nowrap; }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>W1：模块系统深潜——从拆文件到懂链接</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在第 8 章，我们第一次认识了 WESL——WGSL 的社区标准超集，并且亲手在迷你链接器里看过一遍：把 4 个 WESL 模块交给 linker，它会输出 1 份能直接交给 <code>createShaderModule</code> 的 WGSL。那时我们关心的是"能不能用"，记住的结论是<strong>三件事：imports、<code>@if</code> 条件翻译、packages</strong>。</p>
+<p>从第 9 章到第 25 章，我们把 WGSL 本身挖深了一大圈：类型系统、顶点与片元、计算着色器、缓冲区、调试与性能。现在你已经不是"只会写几行着色器"的新手了，<strong>可以回头把"模块"这件事真正弄懂</strong>——因为它决定了你的着色器代码在项目变大以后是整齐还是混乱。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章只攻一个核心概念：<strong>链接（link）是从根模块出发的"传递引用收集"，不是把文件拼起来</strong>。学完本章，你将能够：</p>
+<ol>
+<li>说清<strong>模块树</strong>是怎么从文件树映射出来的，以及包名、文件名里的非法字符怎么处理</li>
+<li>掌握 <code>import</code> 的<strong>四种写法</strong>，以及"限定名可以不用 import"这条容易被忽略的规则</li>
+<li>讲明白 linker 工作的<strong>四个步骤</strong>，并解释<strong>为什么入口点必须写在根模块</strong></li>
+<li>分清<strong>课程演示器和真实 linker 的三处差异</strong>——哪些行为本页能演示，哪些不能</li>
+<li>知道 <code>enable</code> 与 <code>const_assert</code> 的继承规则，以及哪些语法<strong>规范里有、但现在不能用</strong></li>
+</ol>
+<p><strong>📌 本章定位：</strong>这是<strong>🩵 WESL 工程化专题</strong>的第一课。这个专题一共 6 课（W1–W6），专门讲"着色器代码怎么组织、怎么变体、怎么测试、怎么分发"。它<strong>不改变</strong>前面 25 章的任何结论：WGSL 依然是地基，课程正文的主体代码依然是标准 WGSL。</p>
+</div>
+
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>模块（module）</strong>——一个 <code>.wesl</code> 或 <code>.wgsl</code> 文件，有自己的模块路径</li>
+<li><strong>模块树</strong>——模块路径形成的层级结构，<code>::</code> 是分隔符</li>
+<li><strong>根模块（application root module）</strong>——链接的起点，通常叫 <code>package::main</code></li>
+<li><strong>限定名（qualified name）</strong>——把模块路径直接写在代码里，比如 <code>super::util::foo()</code></li>
+<li><strong>传递引用</strong>——从根模块的入口点出发，一层层引用到的东西</li>
+<li><strong>名称改写（name mangling）</strong>——为了避免重名，linker 给声明加上模块前缀</li>
+<li><strong>死代码消除（tree-shaking / stripping）</strong>——没人引用的声明不进入最终产物</li>
+<li><strong>链接期错误（link-time error）</strong>——链接阶段才发现的错误，和编译期、运行期都不同</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<p>本章<strong>没有任何新的数学运算</strong>。WESL 的模块系统是纯"组织"问题，它一个算术符号都没改——你在第 1～25 章学过的所有数学，在 WESL 里原封不动有效。</p>
+
+<p>唯一需要动脑的是<strong>"树"这个结构</strong>，而它其实你早就熟悉了：</p>
+
+<div class="analogy-box">
+<p>模块树和<strong>仓库里的箱子摆放</strong>是一回事。大仓库里先分"区"，区里再分"架"，架上再放"箱"。你要找某个箱子，得说清楚"几区几架几号"——这就是<strong>模块路径</strong>。</p>
+<p>区别只是分隔符：仓库用"几区几架"，WESL 用 <code>::</code>。所以 <code>package::utils::math</code> 的意思就是"本项目（package）里的 utils 架子上的 math 箱子"。</p>
+</div>
+
+<p>还有一处"看起来像数学其实不是"的地方：<strong>名称改写</strong>。linker 会把模块路径压成前缀，用下划线连接——</p>
+
+<pre><code>package::utils::math  →  utils_math
+package::noise         →  noise
+package::main          →  main   （根模块不改写）</code></pre>
+
+<p>这就是<strong>字符串拼接</strong>，不是乘法也不是加法。你只要记住"路径里的每一段用下划线连起来"，就够了。</p>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：模块树是从文件树长出来的</h3>
+
+<p>WESL 最省心的一点是：<strong>你不需要手动注册模块</strong>。文件放在哪，它就叫什么名字。</p>
+
+<pre><code>你的项目长这样                     WESL 里的模块路径
+─────────────────────────────    ─────────────────────────
+shaders/main.wesl            →   package::main
+shaders/colors.wesl          →   package::colors
+shaders/utils/math.wesl      →   package::utils::math</code></pre>
+
+<p>注意最左边的 <code>package::</code>：这是<strong>应用自身模块的保留前缀</strong>，表示"我自己项目里的东西"。外部库则用<strong>包名</strong>打头：</p>
+
+<pre><code>import lygia::math::consts::PI;        // 来自 npm 包 lygia
+import random_wgsl::pcg_2u_3f;         // 来自 npm 包 random_wgsl
+import package::colors::GRASS;         // 来自我自己的项目
+import super::util;                    // 上一层目录里的 util.wesl</code></pre>
+
+<h4>两个会咬人的字符规则</h4>
+
+<p><strong>规则一：文件名里的连字符会变成下划线。</strong>因为连字符 <code>-</code> 在 WGSL 和 WESL 里是<strong>减号</strong>，不能出现在标识符中——否则 <code>sun - atmo</code> 到底是减法还是路径？编译器没法判断，所以直接映射掉：</p>
+
+<pre><code>shaders/sun-atmo.wesl   →   package::sun_atmo</code></pre>
+
+<p><strong>规则二：npm 包名会被"清洗"成合法前缀。</strong>官方规则一共三条，记住它们就够了：</p>
+
+<table class="gap-table">
+<tr><th>npm 包名</th><th>WESL 模块前缀</th><th>写法</th></tr>
+<tr><td><code>random-wgsl</code></td><td><code>random_wgsl</code></td><td><code>import random_wgsl::pcgRand;</code></td></tr>
+<tr><td><code>@foobar/shader-utils</code></td><td><code>foobar__shader_utils</code></td><td><code>import foobar__shader_utils::zip;</code></td></tr>
+<tr><td><code>lygia</code></td><td><code>lygia</code></td><td><code>import lygia::generative::snoise::snoise2;</code></td></tr>
+</table>
+
+<div class="tip-box">
+<p>官方建议：<strong>包名尽量只用下划线，别用连字符、斜杠和 @</strong>。因为清洗规则会让 import 路径变得不好猜——<code>@foobar/shader-utils</code> 变成 <code>foobar__shader_utils</code>，那两个下划线谁能提前想到？</p>
+</div>
+
+<h3>C2：import 的四种写法，以及一条"不需要 import"的规则</h3>
+
+<p><code>import</code> 的作用是<strong>把别的模块里的声明"拉进当前作用域"</strong>，这样后面就可以直接用短名字。它本身<strong>没有任何副作用</strong>——不会执行代码，也不会强行把模块塞进产物。</p>
+
+<pre><code>// 写法一：导入一个符号
+import package::colors::GRASS;
+
+// 写法二：一次导入多个，用花括号
+import package::colors::{GRASS, DIRT};
+
+// 写法三：嵌套导入（花括号里还能再套花括号）
+import package::animals::{
+    bird,
+    mammals::{ dog, cat }
+};
+
+// 写法四：导入整个模块（之后用"模块名::符号"访问）
+import super::util;</code></pre>
+
+<p>可以导入的东西包括<strong>所有顶层声明</strong>：函数、结构体、变量、常量、类型别名，也可以导入<strong>模块本身</strong>。</p>
+
+<div class="warn-box">
+<p><strong>import 必须写在文件最顶部</strong>——在所有声明之前。这不是风格建议，是语法要求。真实 linker 遇到"声明写在 import 前面"会直接报错。</p>
+</div>
+
+<h4>限定名：不用 import 也能用</h4>
+
+<p>这条规则很多资料会漏掉，但它非常实用：<strong>凡是能写标识符的地方，都能直接写完整的模块路径</strong>。而且<strong>不需要对应的 import 语句</strong>。</p>
+
+<pre><code>import package::math;
+
+fn main() {
+  package::foo::bar::my_fn();   // 没有 import 也完全合法
+  let x = math::constants::PI;  // import 了 math 之后，可以从它往下继续限定
+}</code></pre>
+
+<div class="analogy-box">
+<p>这就像<strong>在仓库里不搬箱子，直接说"三区二架五号箱"</strong>。import 相当于"把箱子搬到手边"，限定名相当于"直接报地址"。两种方式都能拿到同一个箱子，只是前者之后用起来更短。</p>
+<p>那什么时候该用 import？当你要<strong>频繁使用</strong>某个符号时——每次都报全地址太啰嗦。</p>
+</div>
+
+<h3>C3：链接到底做了哪四件事</h3>
+
+<p>现在回到本章的核心。linker 的工作可以拆成四个步骤，你在第 8 章的迷你链接器里其实已经见过它们，只是当时没有逐条拆开：</p>
+
+<table>
+<tr><th>步骤</th><th>做了什么</th><th>为什么必须做</th></tr>
+<tr><td>1 解析 import</td><td>读出每个模块顶部的 import 语句，理清依赖关系</td><td>不知道谁依赖谁，就没法决定输出顺序</td></tr>
+<tr><td>2 条件翻译</td><td>把 <code>@if(开关)</code> 按当前开关处理掉</td><td>开关关掉的代码必须彻底消失，才能做到零开销</td></tr>
+<tr><td>3 名称改写</td><td>给非根模块的声明加模块前缀，并改写所有引用</td><td>两个模块都叫 <code>hash</code> 时不撞名</td></tr>
+<tr><td>4 按依赖顺序拼接</td><td>被依赖的模块排前面，输出一份完整 WGSL</td><td>WGSL 要求先声明后使用</td></tr>
+</table>
+
+<p>下面这个组件你在第 8 章见过，本章我们要<strong>带着新问题重新看它</strong>：重点观察右边的"步骤说明"和"名称对照"两块。</p>
+
+<div class="ml-container" data-ml="wesl-linker"></div>
+
+<p>请特别留意三件事：</p>
+<ol>
+<li><strong>模块名变成了前缀</strong>——<code>package::noise</code> 里的 <code>hash21</code>，在产物里叫 <code>noise_hash21</code>。</li>
+<li><strong>根模块 <code>package::main</code> 里的名字原封不动</strong>——<code>vs</code>、<code>fs</code>、<code>VOut</code> 都没变。</li>
+<li><strong>打开 / 关闭 <code>USE_DIRT</code> 与 <code>DEBUG</code>，产物的行数会变</strong>——被关掉的代码是真的不在了。</li>
+</ol>
+
+<h3>C4：为什么入口点必须写在根模块</h3>
+
+<p>上面第 2 点，是 WESL 里一条很容易被当成"惯例"、其实是<strong>硬规则</strong>的设计：</p>
+
+<div class="tip-box">
+<p><strong>根模块里的名字，保证不会被改写。</strong>其余模块的声明都可能被加上前缀。</p>
+</div>
+
+<p>为什么必须这样？因为主机代码（你的 JavaScript / Rust）要按<strong>名字</strong>去找三类东西：</p>
+
+<ul>
+<li><strong>入口点</strong>——<code>createRenderPipeline({ vertex: { entryPoint: 'vs' } })</code> 里的 <code>'vs'</code></li>
+<li><strong>override 常量</strong>——创建管线时从宿主设置的常量</li>
+<li><strong>带 <code>@group</code> / <code>@binding</code> 的变量</strong>——<code>createBindGroup</code> 要对上它们的名字</li>
+</ul>
+
+<p>如果 <code>vs</code> 被改写成 <code>main_vs</code>，主机那边按 <code>'vs'</code> 就找不到了。所以 WESL 规定：<strong>要暴露给宿主的东西，写进根模块</strong>。（官方文档也说了：未来的版本会放宽这条限制。）</p>
+
+<div class="analogy-box">
+<p>根模块就像<strong>仓库的"前台取货窗口"</strong>。仓库内部你怎么编号、怎么挪箱子都行，但窗口上贴的取货码必须和外面的人手上那张单子<strong>完全一致</strong>——外面的人只知道单号，不会知道你内部怎么摆。</p>
+</div>
+
+<h3>C5：真实 linker 比演示器多做三件事</h3>
+
+<p>这里必须把话说清楚，否则你会以为"演示器能跑就等于真实 linker 也这样"。<strong>本页的迷你链接器是一个教学用的简化实现，和真实的 <code>wesl</code> linker 有三处关键差异：</strong></p>
+
+<table class="gap-table">
+<tr><th>行为</th><th>真实 linker</th><th>本页迷你链接器</th></tr>
+<tr><td><strong>打包哪些模块</strong></td><td>只包含<strong>被根模块传递引用</strong>到的模块；没人引用的模块不进产物，甚至不会检查它是否存在</td><td>❌ 不做这一步——<strong>所有</strong>模块都会拼进产物</td></tr>
+<tr><td><strong>名称改写范围</strong></td><td>JS linker <strong>只改写冲突的名字</strong>；Rust linker 改写<strong>所有</strong>非根模块声明</td><td>一律给非根模块声明加前缀（<strong>更像 Rust 的行为</strong>）</td></tr>
+<tr><td><strong>没提供的开关</strong></td><td>用了却没提供的 feature 是<strong>链接期错误</strong></td><td>静默当作 <code>false</code></td></tr>
+</table>
+
+<p>第一条差异最值得记住，它对应的官方说法是：<strong>WESL 从根模块出发打包，产物只包含被传递引用的模块</strong>。换句话说，<strong>import 本身不决定一个模块进不进产物，引用才决定</strong>。</p>
+
+<p>它带来的实际后果有三条，官方文档写得很坦白：</p>
+
+<ul>
+<li><strong>被删掉的代码不会被校验。</strong>一个写错的函数如果没人引用，linker 不会报错；等哪天你突然用到它，错误才在"你没预料到的地方"冒出来。</li>
+<li><strong>整个模块的 import 全都没被用到，这个模块压根不会被加载</strong>——linker 连文件存不存在都不检查。</li>
+<li><strong>函数体里的 <code>const_assert</code> 会跟着函数一起被删</strong>。</li>
+</ul>
+
+<div class="warn-box">
+<p>这三条合起来构成一个真实的工程陷阱：<strong>你的文件写错了，linker 不告诉你，因为没人用它。</strong>所以真实项目里要靠第 25 章讲的那些调试手段，以及 W5 会讲的 <code>@test</code>，去主动覆盖"看起来没人管"的代码。</p>
+</div>
+
+<h3>C6：enable 与 const_assert 不继承</h3>
+
+<p>最后两条容易被忽略的规则，都和"什么会被带进产物"有关。</p>
+
+<p><strong>规则一：<code>enable</code> 指令必须在根模块重复声明。</strong>WGSL 的 <code>enable f16;</code> 这类语言扩展指令，<strong>不会自动继承</strong>——如果某个子模块用了它，根模块也必须写一遍。</p>
+
+<pre><code>// utils/half.wesl
+enable f16;                 // 子模块声明了
+
+// main.wesl（根模块）
+enable f16;                 // 根模块必须再写一遍，否则链接会出问题
+import package::utils::half;</code></pre>
+
+<p>官方给的理由很有意思：<strong>这样每个文件都是自解释的</strong>——你单独打开一个文件，就知道它用到了什么扩展，不必去翻它依赖了谁。对库作者同样建议：<code>requires</code> 指令也建议在用到它的每个模块里写一遍，并在根模块重复。</p>
+
+<p><strong>规则二：<code>const_assert</code> 只在被引用时才进产物。</strong>模块级的 <code>const_assert</code>，只有当这个模块里<strong>至少有一个声明被根模块传递引用</strong>时，才会被包含进输出。跨模块的相同指令会被去重。</p>
+
+<h3>C7：规范里有、但现在不能用的写法</h3>
+
+<p>WESL 规范里定义了<strong>通配导入</strong>：</p>
+
+<pre><code>import package::utils::*;   // 规范里有这一条</code></pre>
+
+<p>但是——<strong>当前已发布的 linker 不接受 <code>*</code></strong>。官方给 AI 助手的实操指南里写得很直接：<strong>不要用通配导入，按名字导入</strong>。</p>
+
+<div class="tip-box">
+<p><strong>这就是本章想让你带走的那个工程常识：语言规范 ≠ 工具现状。</strong>规范描述"应该长什么样"，工具实现"现在能跑什么"，两者之间永远隔着时间差。W4 讲可见性时我们会再遇到一次一模一样的情况——而且那次的规模更大。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<p>本章的动手环节不要求你改文件，而是<strong>在 Console 里亲手驱动一次链接</strong>。本页引入的迷你链接器把它的核心函数暴露成了 <code>window.MiniLinker</code>，其中 <code>link()</code> 是一个<strong>纯函数</strong>——你给它源码、起点、开关，它返回结果，完全不碰页面。</p>
+
+<h3>实验 1：看产物到底有多大</h3>
+
+<p>按 F12 打开开发者工具，切到 Console，把下面这三行贴进去：</p>
+
+<pre><code>var r = MiniLinker.link(MiniLinker.sources, 'package::main', { DEBUG: false, USE_DIRT: true });
+console.log('行数', r.lineCount, '| 进了产物的模块', r.emitted.join(', '));
+console.log('被改名的声明', r.renamed.map(x =&gt; x.from + ' → ' + x.to).join(' , '));</code></pre>
+
+<p><strong>预期结果：</strong>你会看到一份行数，以及 <code>package::main, package::colors, package::noise, package::debug</code> 四个模块名——<strong>四个都在</strong>，哪怕你把两个开关都关掉（<code>DEBUG: false, USE_DIRT: false</code>）再跑一次，<code>package::debug</code> 仍然在列表里。</p>
+
+<p><strong>这正是 C5 说的第一条差异：演示器不做传递引用收集。</strong>真实的 linker 在 <code>DEBUG</code> 关掉时，压根不会把 <code>package::debug</code> 打进产物。</p>
+
+<h3>实验 2：自己造一个重名，看它怎么被化解</h3>
+
+<p>把源码复制一份、改出一个重名函数，再链接一次：</p>
+
+<pre><code>var mySources = JSON.parse(JSON.stringify(MiniLinker.sources));   // 深拷贝一份
+mySources['package::main'] += '\n\nfn hash21(p: vec2f) -&gt; f32 { return 0.0; }';   // 根模块也声明一个 hash21
+var r2 = MiniLinker.link(mySources, 'package::main', { DEBUG: false, USE_DIRT: true });
+console.log(r2.wgsl.split('\n').filter(l =&gt; l.includes('hash21')).join('\n'));</code></pre>
+
+<p><strong>预期结果：</strong>产物里会同时出现 <code>fn hash21(...)</code>（根模块的，名字没变）和 <code>fn noise_hash21(...)</code>（noise 模块的，带前缀）。<strong>两个同名函数在链接之后不再是同名函数</strong>——这就是名称改写存在的全部意义。</p>
+
+<div class="tip-box">
+<p>注意：<strong>真实项目里请避免这种"根模块和子模块故意同名"的写法</strong>。它虽然能链接成功，但会让代码阅读者非常困惑。这里只是为了让你看清改写机制。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<p>我们先复述一下本章前面写了什么：我们讲了模块树、import 的四种写法、linker 的四个步骤、根模块不改名的原因、真实 linker 与演示器的三处差异，以及 <code>enable</code> / <code>const_assert</code> 的继承规则。现在，<strong>我们只改动其中一个环节</strong>，看看它能省下什么。</p>
+
+<p>这个环节就是：<strong>从"所有模块都拼进去"改成"只拼被根模块传递引用的模块"</strong>。</p>
+
+<p>官方文档把这一步叫 <strong>stripping（死代码消除）</strong>。它的判定标准只有一句话：</p>
+
+<div class="tip-box">
+<p><strong>没有被任何入口点函数或 <code>const_assert</code>（递归地）访问到的声明，就是"未使用声明"，会被移除。</strong></p>
+</div>
+
+<p>这和第 16 章的 Early-Z、第 26 章的 LOD 是同一类思路，只是发生的时间点不同：</p>
+
+<table>
+<tr><th>优化手段</th><th>发生时间</th><th>省下什么</th><th>代价</th></tr>
+<tr><td>Early-Z</td><td>运行时（每帧）</td><td>被遮挡片元的光照计算</td><td>依赖绘制顺序</td></tr>
+<tr><td>LOD</td><td>运行时（每帧）</td><td>远处物体的顶点数</td><td>需要多份模型</td></tr>
+<tr><td><strong>死代码消除</strong></td><td><strong>链接时（只做一次）</strong></td><td><strong>整个模块 / 声明都不进产物</strong></td><td><strong>被删代码不校验（见 C5）</strong></td></tr>
+</table>
+
+<div class="analogy-box">
+<p>运行时优化像是<strong>"仓库每天少发几趟车"</strong>——车还是要跑，只是跑得聪明一点。链接期优化像是<strong>"直接从货架上把永远没人取的箱子清掉"</strong>——车都不用发，因为货压根不在仓库里。</p>
+<p>后者的上限永远更高：<strong>不存在的代码，是最快的代码。</strong></p>
+</div>
+
+<p>所以在真实项目里，<strong>"要不要 import 一个模块"不该只看它常不常用，还要看它有没有真的被入口点用到</strong>。一个只写了 import、却没有任何入口点引用它的模块，在真实 linker 里不会给产物增加一个字节——但它也不会被校验，等于"写错了也没人管"。</p>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-chW1-1">卡壳点 1："我 import 了，为什么产物里没有它？"</h3>
+<p><strong>因为 import 只是"建立名字映射"，不负责"决定进不进产物"。</strong>真正决定的是<strong>引用</strong>：从根模块的入口点出发，有没有哪条路径真的用到它。</p>
+<p>这也解释了为什么"整个模块的 import 都没被用到"时，linker 连文件存不存在都不检查——它压根没打算加载这个文件。</p>
+<div class="tip-box">
+<p>一句话记法：<strong>import 是"给你一张地图"，引用才是"你真的走过去了"。</strong>只拿地图不出门，目的地对你来说就不存在。</p>
+</div>
+
+<h3 id="tip-chW1-2">卡壳点 2："入口点写在子模块里不行吗？"</h3>
+<p><strong>当前版本不行。</strong>原因在 C4 讲过：子模块的声明都可能被改名，而主机代码是按名字找入口点的。</p>
+<p>如果你的项目入口点很多、想分散到多个文件里，官方推荐的做法是<strong>在一个小的主模块里集中"转发"一遍</strong>。这个技巧（<code>public import</code>）属于 W4 的内容，届时你会看到它目前<strong>还不能用</strong>——所以现阶段最稳妥的写法还是：<strong>入口点统一写在根模块，辅助函数才拆出去。</strong></p>
+
+<h3 id="tip-chW1-3">卡壳点 3："文件名带连字符会怎样？"</h3>
+<p><strong>连字符会被换成下划线。</strong><code>sun-atmo.wesl</code> 对应的模块路径是 <code>package::sun_atmo</code>，不是 <code>package::sun-atmo</code>。</p>
+<p>这不是 WESL 特有的怪癖，而是因为 <strong><code>-</code> 在 WGSL 里是减法运算符</strong>。想象一下：如果模块路径里允许连字符，编译器看到 <code>sun-atmo</code> 时就无法判断这是"两个变量相减"还是"一个模块名"。</p>
+<p>同理，包名里的 <code>@</code> 会被直接删掉、<code>/</code> 会变成<strong>双下划线</strong>。所以取名时<strong>尽量只用字母、数字、下划线</strong>，能省掉一大堆困惑。</p>
+
+<h3 id="tip-chW1-4">卡壳点 4："演示器能跑，是不是就说明真实 linker 也这样？"</h3>
+<p><strong>不能。本页演示器是教学用的简化实现。</strong>请把 C5 那张表再扫一眼——尤其是第一条：演示器会把所有模块都拼进产物，而真实 linker 不会。</p>
+<p>这正是本章反复强调的那件事：<strong>看到"能跑"要先问"它替我省掉了什么"。</strong>课程后面讲可见性、讲常量注入时，都会先说清楚"规范怎么定义、工具实现到哪一步"，再说"现在你能写什么"。</p>
+
+<hr>
+
+<!-- ========== 📝 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-chW1" data-quiz="chW1" data-answers="b,c,b,a">
+<p><strong>1. 真实 linker 决定一个模块进不进产物的依据是？</strong></p>
+<label><input type="radio" name="q1_chW1" value="a"> 只要文件在项目目录里就一定会被打包</label><br>
+<label><input type="radio" name="q1_chW1" value="b"> 是否被根模块的入口点传递引用到</label><br>
+<label><input type="radio" name="q1_chW1" value="c"> 是否在某个文件里写过 import 语句</label><br>
+<br>
+<p><strong>2. 为什么入口点必须写在根模块？</strong></p>
+<label><input type="radio" name="q2_chW1" value="a"> 因为根模块的代码会被优先编译</label><br>
+<label><input type="radio" name="q2_chW1" value="b"> 因为根模块名字不会被改写，宿主才能按名字找到入口点</label><br>
+<label><input type="radio" name="q2_chW1" value="c"> 因为子模块不允许使用属性</label><br>
+<br>
+<p><strong>3. 关于本页的迷你链接器，下列哪一项是正确的？</strong></p>
+<label><input type="radio" name="q3_chW1" value="a"> 它和真实 linker 行为完全一致</label><br>
+<label><input type="radio" name="q3_chW1" value="b"> 它会把所有模块都拼进产物，不做传递引用收集</label><br>
+<label><input type="radio" name="q3_chW1" value="c"> 它只在 WebGPU 可用时才能链接</label><br>
+<br>
+<p><strong>4. 通配导入 <code>import package::utils::*;</code> 现在能用吗？</strong></p>
+<label><input type="radio" name="q4_chW1" value="a"> 规范里定义了，但当前已发布的 linker 不接受，应按名字导入</label><br>
+<label><input type="radio" name="q4_chW1" value="b"> 能用，是推荐的写法</label><br>
+<label><input type="radio" name="q4_chW1" value="c"> WESL 规范里根本没有这种语法</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-chW1" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 📋 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h3 style="color: #3fb950; margin-top: 0;">🎯 本章你学到了</h3>
+<ul>
+<li><strong>模块树来自文件树</strong>——<code>::</code> 分隔，<code>package::</code> 是自己的项目，外部库用包名打头；文件名连字符会变下划线，包名会按固定规则清洗</li>
+<li><strong>import 的四种写法</strong>——单符号、花括号多符号、嵌套花括号、整模块；<strong>必须写在文件顶部</strong>；另有"限定名不需要 import"这条规则</li>
+<li><strong>linker 的四个步骤</strong>——解析 import、条件翻译、名称改写、按依赖顺序拼接</li>
+<li><strong>根模块名字不改写</strong>——所以入口点、override、<code>@binding</code> 变量要放根模块</li>
+<li><strong>真实 linker 与演示器的三处差异</strong>——打包范围、名称改写范围、未提供开关的处理</li>
+<li><strong>死代码消除</strong>——只有被入口点 / <code>const_assert</code> 传递引用的声明才进产物；被删的代码不会被校验，这是真实的工程陷阱</li>
+<li><strong>规范 ≠ 工具</strong>——通配导入规范里有，但当前 linker 不接受</li>
+</ul>
+</div>
+
+<div class="nav-box">
+<h3 style="margin-top: 0;">🔮 下一课预告</h3>
+<p>这一课我们把"模块怎么链接"彻底拆开了，下一课 <strong>W2</strong> 要回到第 8 章讲过的 <code>@if</code>——但这次要往深处挖。</p>
+<p>你会在 W2 里遇到这些问题：</p>
+<ul>
+<li><code>@if</code> 之外还有 <strong><code>@elif</code> 和 <code>@else</code></strong>，它们怎么组成条件链？</li>
+<li>为什么写 <code>const feature1 = 10;</code> 不会影响 <code>@if(feature1)</code>？——<strong>翻译期作用域</strong>这个概念第一次登场</li>
+<li><code>@if</code> 到底<strong>能挂在哪些位置</strong>，哪些位置<strong>绝对不能挂</strong>？</li>
+<li>用了一个没提供的开关，真实 linker 会怎么办？</li>
+</ul>
+<p>更重要的是，W2 会把 <code>@if</code> 和普通 <code>if</code>、<code>override</code>、<code>constants::</code> 放在同一张表里对比——<strong>四个"条件"到底该用哪个</strong>，是这一课最实用的收获。准备好了吗？我们继续！🚀</p>
+</div>
+
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong></p>
+<ul>
+<li>第 8 章：WGSL 的超集——WESL 登场（WESL 三大特性入门）</li>
+<li>第 25 章：着色器调试与性能分析（本专题的入口）</li>
+<li>W2：条件翻译进阶——<code>@if</code> / <code>@elif</code> / <code>@else</code>（下一课）</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/mini-linker.js"></script>
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

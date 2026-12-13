@@ -446,6 +446,31 @@ fn fill(@builtin(global_invocation_id) gid : vec3u) {
   </table>
 </div>
 
+<h2>二·补、WESL 工程化专题依赖链（W1-W6）</h2>
+<p class="kmap-note">专题轨<b>不占 1–30 章号</b>，插在第 25 章之后、前置是第 20-25 章。箭头方向同样是「先学这个，才能学那个」。</p>
+
+<div class="kmap-table-wrap">
+  <table class="kmap-table">
+    <thead>
+      <tr><th style="min-width:200px">概念</th><th style="min-width:150px">引入于</th><th style="min-width:210px">被谁用</th><th style="min-width:330px">一句话</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>模块树与模块路径</td><td><a href="chapterW1.html">W1</a></td><td><a href="chapterW3.html">W3</a> <a href="chapterW4.html">W4</a> <a href="chapterW6.html">W6</a></td><td>文件路径自动映射成模块路径；包名与文件名里的非法字符按固定规则清洗。</td></tr>
+      <tr><td>链接四步骤与根模块</td><td><a href="chapterW1.html">W1</a></td><td><a href="chapterW2.html">W2</a> <a href="chapterW4.html">W4</a></td><td>解析 import → 条件翻译 → 名称改写 → 按依赖拼接；根模块名字不改写，所以入口点要写在那里。</td></tr>
+      <tr><td>死代码消除（tree-shaking）</td><td><a href="chapterW1.html">W1</a></td><td><a href="chapterW5.html">W5</a></td><td>只有被入口点 / <code>const_assert</code> 传递引用的声明才进产物；<b>被删的代码不会被校验</b>。</td></tr>
+      <tr><td>条件链 <code>@if</code> / <code>@elif</code> / <code>@else</code></td><td><a href="chapterW2.html">W2</a></td><td><a href="chapterW6.html">W6</a></td><td>同一时刻最多一个分支存活；连写两个 <code>@if</code> 会导致重复声明。</td></tr>
+      <tr><td>翻译期作用域</td><td><a href="chapterW2.html">W2</a></td><td><a href="chapterW3.html">W3</a></td><td>独立于模块作用域，<code>@if(...)</code> 里的名字永远是开关，不会被源码里的声明遮蔽。</td></tr>
+      <tr><td><code>constants::</code> 常量注入</td><td><a href="chapterW3.html">W3</a></td><td><a href="chapterW6.html">W6</a></td><td>宿主注入值，变成一条 <code>const</code>；能决定数组长度与 binding 位置（实验特性）。</td></tr>
+      <tr><td>虚拟模块</td><td><a href="chapterW3.html">W3</a></td><td><a href="chapterW6.html">W6</a></td><td>内容由宿主函数生成、不存在于文件系统上，其余规则与普通模块一致。</td></tr>
+      <tr><td>可见性三级</td><td><a href="chapterW4.html">W4</a></td><td><a href="chapterW6.html">W6</a></td><td><code>public</code> / 默认 package / <code>private</code>；<b>规范已定义，当前 linker 不接受</b>。</td></tr>
+      <tr><td>流水线可见 API</td><td><a href="chapterW4.html">W4</a></td><td><a href="chapterW6.html">W6</a></td><td>只有入口点、资源变量、<code>override</code> 三类；主模块决定宿主能看到什么。</td></tr>
+      <tr><td><code>?static</code> / <code>?link</code></td><td><a href="chapterW5.html">W5</a></td><td><a href="chapterW6.html">W6</a></td><td>构建期烘焙 vs 运行期决定；官方推荐大多数项目用 <code>?static</code>。</td></tr>
+      <tr><td><code>@test</code> 着色器测试</td><td><a href="chapterW5.html">W5</a></td><td><a href="chapterW6.html">W6</a></td><td>断言在 GPU 上执行；正是它堵上「被删代码没人校验」那个坑。</td></tr>
+      <tr><td>包名清洗与 <code>lib.wesl</code></td><td><a href="chapterW6.html">W6</a></td><td><span class="kmap-dash">—</span></td><td>包名变成 import 前缀（<code>@</code> 删、<code>/</code> 变双下划线、<code>-</code> 变单下划线）；<code>lib.wesl</code> 可在包根级寻址。</td></tr>
+    </tbody>
+  </table>
+</div>
+
 <h2>三、常见卡住 → 回补哪一章</h2>
 <p class="kmap-note">按症状查。每条都给到具体章号，点进去直接定位。</p>
 
@@ -468,6 +493,12 @@ fn fill(@builtin(global_invocation_id) gid : vec3u) {
       <tr><td>被挡住的像素还在白算</td><td><a href="chapter16.html">第 16 章</a> <a href="chapter17.html">第 17 章</a></td><td>回第 16 章查深度测试能不能提前（Early-Z），再回第 17 章上 Hi-Z。</td></tr>
       <tr><td>远处的方块白画了一大堆</td><td><a href="chapter26.html">第 26 章</a> <a href="chapter27.html">第 27 章</a> <a href="chapter28.html">第 28 章</a></td><td>回第 26 章上 LOD，回第 27 章做视锥体剔除，再回第 28 章把剔除搬到 GPU。</td></tr>
       <tr><td>显存爆了 / 纹理装不下</td><td><a href="chapter29.html">第 29 章</a> <a href="chapter11.html">第 11 章</a></td><td>回第 29 章上纹理压缩与流式加载，回第 11 章把密集数组换成稀疏存储。</td></tr>
+      <tr><td>WESL 链接失败：用了没提供的开关</td><td><a href="chapterW2.html">W2</a></td><td>回 W2 看「没提供的开关是链接期错误」——真实 linker 不会静默当 false。课程演示器会静默当 false，别被它误导。</td></tr>
+      <tr><td>WESL 产物里入口点找不到了</td><td><a href="chapterW1.html">W1</a> <a href="chapterW4.html">W4</a></td><td>回 W1 看「根模块名字不改写」——入口点写在子模块里会被改名；W4 补充了流水线可见 API 的规则。</td></tr>
+      <tr><td>写了 <code>public fn</code> 却报语法错</td><td><a href="chapterW4.html">W4</a></td><td>回 W4 看 C7「现在到底能不能用」——可见性规范已定义，但当前已发布的 linker 不接受，别照抄。</td></tr>
+      <tr><td>import 通配符 <code>x::*</code> 报错</td><td><a href="chapterW1.html">W1</a></td><td>回 W1 看 C7——通配导入规范里有，但当前 linker 不接受 <code>*</code>，按名字导入。</td></tr>
+      <tr><td><code>constants::</code> 注入了但没生效</td><td><a href="chapterW3.html">W3</a> <a href="chapterW5.html">W5</a></td><td>回 W3 确认 host 侧真的传了 <code>constants</code> 选项；再回 W5 确认链接方式（<code>?static</code> 的条件是构建期烘焙的）。</td></tr>
+      <tr><td>改了文件却没进产物</td><td><a href="chapterW1.html">W1</a></td><td>回 W1 看死代码消除——只有被根模块入口点传递引用的声明才进产物；没被引用的模块连文件存在都不检查。</td></tr>
     </tbody>
   </table>
 </div>

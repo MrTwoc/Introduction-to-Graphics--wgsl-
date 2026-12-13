@@ -257,7 +257,7 @@
 <!-- ===== 课程简介 ===== -->
 <h2>📖 课程简介</h2>
 
-<p>这是一本<strong>系统性学习教材</strong>，不是速查手册。全书共 29 章，从最基础的"屏幕画布与坐标"讲起，一步步带你走进 GPU 编程的世界，最终实现一个能旋转、贴纹理、有光照的体素（方块）世界，并用计算着色器在 GPU 上模拟《康威生命游戏》。</p>
+<p>这是一本<strong>系统性学习教材</strong>，不是速查手册。全书共 30 章正文、1 个番外篇（第 19-pro）、6 课 WESL 工程化专题与 6 个附录页，从最基础的"屏幕画布与坐标"讲起，一步步带你走进 GPU 编程的世界，最终实现一个能旋转、贴纹理、有光照的体素（方块）世界，并用计算着色器在 GPU 上模拟《康威生命游戏》。</p>
 
 <div class="analogy-box">
 <p>如果你玩过《我的世界》，那你已经具备了学习本课程的全部前置知识。每一个图形学概念都会用《我的世界》中的场景来类比——坐标是"方格纸上的格子"，矩阵是"旋转打包盒"，纹理是"给方块穿衣服"，光照是"朝向对得越齐就越亮"。</p>
@@ -587,8 +587,67 @@
   </li>
 </ul>
 
-<!-- 第八阶段：进阶优化技术 -->
-<h3 style="color:#d2a8ff;">第八阶段：进阶优化技术（第 26-29 章）</h3>
+<!-- 第八阶段：WESL工程化专题 -->
+<h3 style="color:#39c5cf;">第八阶段：WESL 工程化专题（W1-W6，选学）</h3>
+<ul class="chapter-list">
+  <li>
+    <span class="ch-num">W1</span>
+    <div class="ch-info">
+      <div class="ch-title">模块系统深潜——从拆文件到懂链接</div>
+      <div class="ch-desc">模块树与包名清洗 · import 四种写法 · linker 四个步骤 · 根模块不改名 · 死代码消除</div>
+      <div class="ch-tags"><span class="ch-tag new">模块树</span><span class="ch-tag">名称改写</span><span class="ch-tag">tree-shaking</span></div>
+    </div>
+    <a class="ch-link" href="chapterW1.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">W2</span>
+    <div class="ch-info">
+      <div class="ch-title">条件翻译进阶——@if / @elif / @else</div>
+      <div class="ch-desc">条件链与兄弟节点 · 翻译期作用域 · 可挂与不可挂位置 · 链接期错误 · 四个"条件"怎么选</div>
+      <div class="ch-tags"><span class="ch-tag new">条件链</span><span class="ch-tag">翻译期作用域</span><span class="ch-tag">增量翻译</span></div>
+    </div>
+    <a class="ch-link" href="chapterW2.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">W3</span>
+    <div class="ch-info">
+      <div class="ch-title">宿主注入——constants:: 与虚拟模块</div>
+      <div class="ch-desc">值的三个来源 · number 与 string 输出差异 · attribute 位置注入 · 虚拟模块 · 替代字符串拼接</div>
+      <div class="ch-tags"><span class="ch-tag new">constants::</span><span class="ch-tag">虚拟模块</span><span class="ch-tag">实验特性</span></div>
+    </div>
+    <a class="ch-link" href="chapterW3.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">W4</span>
+    <div class="ch-info">
+      <div class="ch-title">可见性与流水线接口——库作者的一课</div>
+      <div class="ch-desc">三级可见性 · 能用值不能命名类型 · public import 重导出 · 流水线相关项三类 · 规范≠工具现状</div>
+      <div class="ch-tags"><span class="ch-tag new">可见性</span><span class="ch-tag">pipeline-visible</span><span class="ch-tag">当前不可用</span></div>
+    </div>
+    <a class="ch-link" href="chapterW4.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">W5</span>
+    <div class="ch-info">
+      <div class="ch-title">工程化落地——wesl.toml / ?static / @test</div>
+      <div class="ch-desc">构建期与运行期链接 · 两个入口 · wesl.toml · 打包器插件 · 源映射报错 · GPU 着色器测试</div>
+      <div class="ch-tags"><span class="ch-tag new">?static</span><span class="ch-tag">@test</span><span class="ch-tag">wesl.toml</span></div>
+    </div>
+    <a class="ch-link" href="chapterW5.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">W6</span>
+    <div class="ch-info">
+      <div class="ch-title">综合实战——做一个 voxel_wgsl 包</div>
+      <div class="ch-desc">库作者四问 · 包名清洗规则 · 模块树设计 · 打包与 lib.wesl · 四维量规自评</div>
+      <div class="ch-tags"><span class="ch-tag new">综合实战</span><span class="ch-tag">量规</span><span class="ch-tag">发布包</span></div>
+    </div>
+    <a class="ch-link" href="chapterW6.html">打开 →</a>
+  </li>
+</ul>
+
+<!-- 第九阶段：进阶优化技术 -->
+<h3 style="color:#d2a8ff;">第九阶段：进阶优化技术（第 26-29 章）</h3>
 <ul class="chapter-list">
   <li>
     <span class="ch-num">26</span>
@@ -628,8 +687,8 @@
   </li>
 </ul>
 
-<!-- 第九阶段：图形学进阶 -->
-<h3 style="color:#c084fc;">第九阶段：图形学进阶（第 30 章）</h3>
+<!-- 第十阶段：图形学进阶 -->
+<h3 style="color:#c084fc;">第十阶段：图形学进阶（第 30 章）</h3>
 <ul class="chapter-list">
   <li>
     <span class="ch-num">30</span>
@@ -643,8 +702,8 @@
   </li>
 </ul>
 
-<!-- 第十阶段：附录与速查 -->
-<h3 style="color:#8b949e;">第十阶段：附录与速查（随时可查）</h3>
+<!-- 第十一阶段：附录与速查 -->
+<h3 style="color:#8b949e;">第十一阶段：附录与速查（随时可查）</h3>
 <ul class="chapter-list">
   <li>
     <span class="ch-num">路</span>
@@ -708,7 +767,7 @@
 <div class="progress-bar">
   <h4>课程进度</h4>
   <div class="bar-outer"><div class="bar-inner"></div></div>
-  <div class="bar-text">30 / 30 章已完成 · 全部可直接在浏览器中运行</div>
+  <div class="bar-text">30 章正文 + 6 课专题 + 6 个附录 · 全部可直接在浏览器中运行</div>
 </div>
 
 <table>
@@ -720,6 +779,7 @@
   <tr><td>🔴 光照与优化</td><td>第 15-17 章</td><td>法线光照、Early-Z、Hi-Z</td><td>2-3 小时</td></tr>
   <tr><td>⚪ 终极实战</td><td>第 18-19 章</td><td>计算着色器完整项目、生命游戏、门格海绵</td><td>2-3 小时</td></tr>
   <tr><td>🟡 WGSL着色器深入</td><td>第 20-25 章</td><td>类型系统、顶点/片元/计算着色器深入、缓冲区、调试优化</td><td>4-5 小时</td></tr>
+  <tr><td>🩵 WESL工程化专题</td><td>W1-W6（选学）</td><td>模块系统、条件翻译、宿主注入、可见性、工程接入、发布着色器包</td><td>4-6 小时</td></tr>
   <tr><td>🟤 进阶优化技术</td><td>第 26-29 章</td><td>LOD、视锥体剔除、GPU端剔除、纹理压缩</td><td>3-4 小时</td></tr>
   <tr><td>🔮 图形学进阶</td><td>第 30 章</td><td>高级光照、后处理、延迟渲染、法线贴图、动画、粒子系统</td><td>2-3 小时</td></tr>
   <tr><td>🧰 附录与速查</td><td>6 个附录页</td><td>选路线、查前置、查报错、查语法、查术语</td><td>随用随查</td></tr>
@@ -735,7 +795,7 @@
   <tr><td><strong>WGSL</strong>（WebGPU Shading Language）</td><td>GPU 着色器语言（全书主线）</td><td>第 2-30 章</td></tr>
   <tr><td><strong>JavaScript</strong></td><td>CPU 端控制与数据准备</td><td>第 1-30 章</td></tr>
   <tr><td><strong>WebGPU API</strong></td><td>浏览器 GPU 接口</td><td>第 2-30 章</td></tr>
-  <tr><td><strong>WESL</strong>（WGSL 超集）</td><td>模块导入 import、条件翻译 @if、着色器库 package</td><td>第 8 章</td></tr>
+  <tr><td><strong>WESL</strong>（WGSL 超集）</td><td>模块导入 import、条件翻译 @if、着色器库 package；专题课深入模块系统、宿主注入、可见性与工程接入</td><td>第 8 章、W1-W6</td></tr>
   <tr><td><strong>Canvas 2D API</strong></td><td>CPU 端基础绘图</td><td>第 1 章</td></tr>
   <tr><td><strong>HTML / CSS</strong></td><td>页面容器与样式</td><td>全部 30 章</td></tr>
 </table>

@@ -96,7 +96,8 @@
 
 <div class="warn-box">
 <p><strong>先把话说清楚：这门课不是「跟着做完，最后自动得到一款游戏」。</strong></p>
-<p>本课程的 32 个页面，每一个都是<strong>各自独立、能单独打开运行的小演示</strong>。它们之间没有一根「自动拼起来」的线：第 12 章生成的地形，不会自己跑进第 14 章的实例化演示；第 15 章调好的光照，也不会自动贴到第 13 章那 9 个区块上。每一章的画布、每一章的代码都是从零写起、当场演示、然后就停在那里。</p>
+<p>本课程的 44 个页面里，有 32 个是<strong>各自独立、能单独打开运行的小演示</strong>。它们之间没有一根「自动拼起来」的线：第 12 章生成的地形，不会自己跑进第 14 章的实例化演示；第 15 章调好的光照，也不会自动贴到第 13 章那 9 个区块上。每一章的画布、每一章的代码都是从零写起、当场演示、然后就停在那里。</p>
+<p>另外 6 个页面是 <strong>WESL 工程化专题（W1-W6）</strong>——它们<strong>没有页面内演示</strong>，因为讲的是构建期 / 运行期链接、命令行、测试与发布，这些都必须在你自己的机器上搭工程才能跑（专题里给了可照做的最小示例）。剩下的 6 个是附录工具页。</p>
 <p>那这一页是干什么的？它把这 32 个演示<strong>映射</strong>成一台「体素游戏主机」的<strong>模块清单</strong>：哪几个零件负责「画面」，哪几个负责「几何」，哪几个负责「外观」，哪几个负责「性能」。读完它，你会知道手上这些零件分别装在整机的哪个位置、缺了哪一块会出什么问题、以及要真拼出一台能跑的机器还差哪些胶水。</p>
 <p>换句话说：<strong>这一页不是施工，是装配图。</strong>它不会让你多出一个能玩的游戏，但会让你在学完每一章之后，心里清楚它将来用在哪里。</p>
 </div>
@@ -126,7 +127,8 @@
 <tr><td>着色器分工</td><td>第 3、4 章</td><td>完整（含一个三种着色器同台工作的演示）</td></tr>
 <tr><td>方块几何（顶点 + 索引）</td><td>第 5 章</td><td>完整（24 顶点 / 36 索引的立方体）</td></tr>
 <tr><td>摄像机与透视</td><td>第 6、7 章</td><td>完整（旋转立方体 + MVP 矩阵）</td></tr>
-<tr><td>着色器模块化（WESL）</td><td>第 8 章</td><td>demo 级（内置迷你链接器，没接真工具链）</td></tr>
+<tr><td>着色器模块化（WESL 入门）</td><td>第 8 章</td><td>demo 级（内置迷你链接器，没接真工具链）</td></tr>
+<tr><td>着色器工程化（WESL 专题）</td><td>W1~W6</td><td>原理 + 任务单（模块系统、条件翻译、宿主注入、可见性、工程接入；<strong>页面内无法演示，需自建工程实跑</strong>）</td></tr>
 <tr><td>方块表面纹样</td><td>第 9、10 章</td><td>完整（程序生成纹理 + 纹理图集）</td></tr>
 <tr><td>区块数据结构</td><td>第 11 章</td><td>demo 级（内存布局讲全了，示例是 C 风格代码 + 一个切片查看器）</td></tr>
 <tr><td>GPU 并行生成地形</td><td>第 12 章</td><td>demo 级（只生成 16×16×16 一个区块）</td></tr>
@@ -140,12 +142,12 @@
 <tr><td>不画看不见的方块</td><td>第 27、28 章</td><td>demo 级 + 原理（可视化对比台）</td></tr>
 <tr><td>纹理与显存优化</td><td>第 29 章</td><td>demo 级 + 原理</td></tr>
 <tr><td>后续升级方向</td><td>第 30 章</td><td>只讲了原理，未给实现</td></tr>
-<tr><td>排错 / 速查 / 术语</td><td>附录三页</td><td>完整（工具页，不算功能模块）</td></tr>
+<tr><td>排错 / 速查 / 术语</td><td>附录六页中的三页工具页</td><td>完整（工具页，不算功能模块）</td></tr>
 </tbody>
 </table>
 </div>
 
-<h2>🧩 模块装配表：32 个零件，各自装在哪儿</h2>
+<h2>🧩 模块装配表：44 个页面、32 个可跑零件，各自装在哪儿</h2>
 
 <p>下面按课程导航的阶段分组，逐章列出：这一章你到底会<strong>拿到什么</strong>、它在整机里的位置、缺了它会怎样、以及它踩在前面哪几章的肩上。阶段名称与课程导航逐字一致（导航里共 11 个阶段）。</p>
 
@@ -463,6 +465,59 @@
 <td>维修台：整机出问题时靠它定位</td>
 <td>着色器一报错，你只能对着满屏英文发愣，或者干脆从头重写。</td>
 <td class="dep"><a href="chapter02.html">第 2</a>、<a href="chapter20.html">20</a> 章</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<h3 class="stage-h">🩵 WESL 工程化专题（选学）</h3>
+<div class="table-scroll">
+<table class="module">
+<thead>
+<tr><th>章节</th><th>这一章最后你手上会有什么</th><th>它在整机里的位置</th><th>缺了它会怎样</th><th>依赖前面哪几章</th></tr>
+</thead>
+<tbody>
+<tr>
+<td class="ch-cell"><a href="chapterW1.html">W1</a><span>模块系统深潜——从拆文件到懂链接</span></td>
+<td>一套「链接到底做了什么」的完整认知：模块树怎么从文件树长出来、import 的四种写法、linker 的四个步骤、为什么入口点必须写在根模块；还带两个能在 Console 里跑的链接实验。</td>
+<td>工程化：着色器代码怎么分文件、怎么被收集</td>
+<td>着色器越写越大，最后只能塞进一个巨型文件；或者拆了却不知道为什么「import 了却没进产物」。</td>
+<td class="dep"><a href="chapter08.html">第 8</a>、<a href="chapter20.html">20</a>、<a href="chapter24.html">24</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapterW2.html">W2</a><span>条件翻译进阶——@if / @elif / @else</span></td>
+<td>条件链的正确写法、翻译期作用域这个独立命名空间、「哪些位置能挂、哪些绝对不能挂」的清单，以及四个「条件」按决定时间分类的对照表。</td>
+<td>工程化：同一份着色器怎么出多个变体</td>
+<td>要么用 <code>if</code> 硬扛运行时开销，要么连写两个 <code>@if</code> 导致产物里出现重复声明。</td>
+<td class="dep"><a href="chapterW1.html">W1</a>、<a href="chapter25.html">第 25</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapterW3.html">W3</a><span>宿主注入——constants:: 与虚拟模块</span></td>
+<td>把「改代码才能变」的值变成「宿主传参就能变」：数组长度、binding 位置都能注入；外加一个能照着跑通的最小示例。</td>
+<td>工程化：结构参数怎么交给宿主决定</td>
+<td>数组长度这类「类型级」参数只能靠拼字符串生成着色器——编辑器、测试、linter 全都看不见。</td>
+<td class="dep"><a href="chapterW2.html">W2</a>、<a href="chapter24.html">第 24</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapterW4.html">W4</a><span>可见性与流水线接口——库作者的一课</span></td>
+<td>三级可见性、「能用值但不能命名类型」这条规则、<code>public import</code> 重导出与「不能提权」、流水线相关项只有三类。<strong>全章双标注：规范已定义，当前 linker 不接受。</strong></td>
+<td>工程化：库对外承诺什么、宿主能选到什么</td>
+<td>使用者依赖你的内部函数，你一重构就破坏他们；或者你自己都说不清「宿主到底能看到我哪些入口点」。</td>
+<td class="dep"><a href="chapterW1.html">W1</a>、<a href="chapter21.html">第 21</a>-<a href="chapter24.html">24</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapterW5.html">W5</a><span>工程化落地——wesl.toml / ?static / @test</span></td>
+<td>链接时机的取舍依据、<code>wesl</code> 与 <code>wesl/core</code> 两个入口、<code>wesl.toml</code> 配置、构建工具接入、命令行、性能数据、源映射报错，以及给着色器写 GPU 测试。</td>
+<td>工程化：怎么真正接进项目、怎么保证它没坏</td>
+<td>库写完了装不上；或者改了没人校验——W1 说过「被删掉的代码不会被校验」那个坑没人堵。</td>
+<td class="dep"><a href="chapterW1.html">W1</a>-<a href="chapterW4.html">W4</a></td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapterW6.html">W6</a><span>综合实战——做一个 voxel_wgsl 包</span></td>
+<td>一份六项任务单 + 一份四维量规（模块划分 30% / 变体与注入 30% / 测试覆盖 20% / 文档与标注 20%，各四档具体表现），可以拿它给自己的成果打分。</td>
+<td>工程化：把前面五课合成一个能发布的包</td>
+<td>前五课学的东西散在脑子里，从来没合起来做成一件完整的事。</td>
+<td class="dep"><a href="chapterW1.html">W1</a>-<a href="chapterW5.html">W5</a>、<a href="chapter18.html">第 18</a> 章</td>
 </tr>
 </tbody>
 </table>

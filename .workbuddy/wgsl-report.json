@@ -89,8 +89,43 @@
    "msgs": []
   },
   {
-   "file": "cheat-sheet.html",
-   "line": 258,
+   "file": "debug-cookbook.html",
+   "line": 815,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 53,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 53,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "debug-cookbook.html",
+   "line": 816,
    "lang": "wgsl-func",
    "ok": true,
    "errors": [],
@@ -99,7 +134,16 @@
   },
   {
    "file": "cheat-sheet.html",
-   "line": 323,
+   "line": 259,
+   "lang": "wgsl-func",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "cheat-sheet.html",
+   "line": 324,
    "lang": "wgsl-module",
    "ok": true,
    "errors": [],
@@ -108,7 +152,7 @@
   },
   {
    "file": "cheat-sheet.html",
-   "line": 595,
+   "line": 596,
    "lang": "wgsl-module",
    "ok": false,
    "errors": [
@@ -1970,6 +2014,1037 @@
    "errors": [],
    "warnings": [],
    "msgs": []
+  },
+  {
+   "file": "chapterW1.html",
+   "line": 146,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 4,
+     "pos": 3,
+     "msg": "expected 'var' for variable declaration"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 15,
+     "msg": "expected ';' for variable declaration"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 4,
+     "pos": 3,
+     "msg": "expected 'var' for variable declaration"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 15,
+     "msg": "expected ';' for variable declaration"
+    }
+   ]
+  },
+  {
+   "file": "chapterW2.html",
+   "line": 98,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 13,
+     "pos": 4,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 13,
+     "pos": 4,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ]
+  },
+  {
+   "file": "chapterW2.html",
+   "line": 127,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 2,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 2,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ]
+  },
+  {
+   "file": "chapterW2.html",
+   "line": 171,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 2,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 2,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ]
+  },
+  {
+   "file": "chapterW2.html",
+   "line": 203,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 2,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 2,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ]
+  },
+  {
+   "file": "chapterW2.html",
+   "line": 242,
+   "lang": "wgsl-module",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 11,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 11,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ]
+  },
+  {
+   "file": "chapterW3.html",
+   "line": 109,
+   "lang": "wgsl-func",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapterW3.html",
+   "line": 152,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 10,
+     "pos": 26,
+     "msg": "expected ';' for return statement"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 10,
+     "pos": 26,
+     "msg": "expected ';' for return statement"
+    }
+   ]
+  },
+  {
+   "file": "chapterW3.html",
+   "line": 205,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW4.html",
+   "line": 114,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 15,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 7,
+     "pos": 23,
+     "msg": "expected declaration after attributes"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 15,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 7,
+     "pos": 23,
+     "msg": "expected declaration after attributes"
+    }
+   ]
+  },
+  {
+   "file": "chapterW4.html",
+   "line": 143,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW4.html",
+   "line": 218,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 15,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 15,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW4.html",
+   "line": 265,
+   "lang": "wgsl-module",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 50,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 6,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 50,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 6,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW4.html",
+   "line": 276,
+   "lang": "wgsl-module",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 23,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 1,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 6,
+     "pos": 16,
+     "msg": "unable to parse right side of assignment"
+    },
+    {
+     "type": "error",
+     "line": 10,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 23,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 1,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 6,
+     "pos": 16,
+     "msg": "unable to parse right side of assignment"
+    },
+    {
+     "type": "error",
+     "line": 10,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW4.html",
+   "line": 306,
+   "lang": "wgsl-module",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 4,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 8,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 4,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 8,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW4.html",
+   "line": 341,
+   "lang": "wgsl-module",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 9,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 31,
+     "msg": "expected ')' for function declaration"
+    },
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 66,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 11,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 35,
+     "msg": "expected ')' for function declaration"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 64,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 8,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 9,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 9,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 31,
+     "msg": "expected ')' for function declaration"
+    },
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 66,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 11,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 35,
+     "msg": "expected ')' for function declaration"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 64,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 8,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 9,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW4.html",
+   "line": 383,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 15,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 15,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW4.html",
+   "line": 395,
+   "lang": "wgsl-module",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 50,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 6,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 50,
+     "msg": "expected '}' for function body"
+    },
+    {
+     "type": "error",
+     "line": 6,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW4.html",
+   "line": 408,
+   "lang": "wgsl-module",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 1,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 46,
+     "msg": "expected '}' for function body"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 1,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 46,
+     "msg": "expected '}' for function body"
+    }
+   ]
+  },
+  {
+   "file": "chapterW4.html",
+   "line": 417,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW4.html",
+   "line": 437,
+   "lang": "wgsl-func",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapterW5.html",
+   "line": 336,
+   "lang": "wgsl-module",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 2,
+     "msg": "expected attribute\nDid you mean 'id'?\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 2,
+     "msg": "expected attribute\nDid you mean 'id'?\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ]
+  },
+  {
+   "file": "chapterW5.html",
+   "line": 408,
+   "lang": "wgsl-module",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 8,
+     "pos": 4,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 8,
+     "pos": 4,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ]
+  },
+  {
+   "file": "chapterW6.html",
+   "line": 198,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 6,
+     "pos": 4,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 6,
+     "pos": 4,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ]
+  },
+  {
+   "file": "chapterW6.html",
+   "line": 212,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 31,
+     "msg": "expected ';' for variable declaration"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 31,
+     "msg": "expected ';' for variable declaration"
+    }
+   ]
+  },
+  {
+   "file": "chapterW6.html",
+   "line": 231,
+   "lang": "wgsl-module",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 7,
+     "pos": 1,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 7,
+     "pos": 52,
+     "msg": "expected '}' for function body"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 7,
+     "pos": 1,
+     "msg": "expected declaration after attributes"
+    },
+    {
+     "type": "error",
+     "line": 7,
+     "pos": 52,
+     "msg": "expected '}' for function body"
+    }
+   ]
+  },
+  {
+   "file": "chapterW6.html",
+   "line": 304,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW6.html",
+   "line": 310,
+   "lang": "wgsl-func",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapterW6.html",
+   "line": 319,
+   "lang": "wgsl-func",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW6.html",
+   "line": 335,
+   "lang": "wgsl-module",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 4,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 7,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 3,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 4,
+     "pos": 1,
+     "msg": "unexpected token"
+    },
+    {
+     "type": "error",
+     "line": 7,
+     "pos": 1,
+     "msg": "unexpected token"
+    }
+   ]
+  },
+  {
+   "file": "chapterW6.html",
+   "line": 366,
+   "lang": "wgsl-module",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 2,
+     "msg": "expected attribute\nDid you mean 'id'?\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 2,
+     "msg": "expected attribute\nDid you mean 'id'?\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ]
   }
  ]
 }

@@ -120,6 +120,7 @@
   <li><a href="#t4">④ 内置函数</a></li>
   <li><a href="#t5">⑤ WebGPU 最小流程</a></li>
   <li><a href="#t6">⑥ 等价写法对照</a></li>
+  <li><a href="#t7">⑦ WESL 工程速查</a></li>
 </ul>
 
 <hr>
@@ -624,8 +625,131 @@ fn fs(@builtin(position) fragCoord: vec4f) -> @location(0) vec4f {
 
 <hr>
 
+<h2 id="t7">⑦ WESL 工程速查（专题 W1-W6）</h2>
+
+<p class="cs-mini">这一区只收<strong>容易记错的事实</strong>：WESL 到底有什么、哪些现在不能用、宿主怎么接进来。原理与推导见专题六课。</p>
+
+<div class="cs-grid">
+
+<div class="cs-card cs-span">
+<h3>7.1 六项特性与状态（别只记住"三件事"）</h3>
+<table class="cs-table">
+<tr><th>特性</th><th>状态</th><th>现在能用吗</th></tr>
+<tr><td>imports 模块导入</td><td>稳定</td><td>✅</td></tr>
+<tr><td>packages 着色器库</td><td>稳定</td><td>✅</td></tr>
+<tr><td>conditional translation 条件翻译</td><td>稳定</td><td>✅</td></tr>
+<tr><td>Visibility 可见性</td><td><b>newly specified</b></td><td>❌ 当前 linker 不接受关键字与 <code>public import</code></td></tr>
+<tr><td>Const Injection 常量注入</td><td><b>experimental</b></td><td>⚠️ 能用，规格可能变</td></tr>
+<tr><td>Virtual Modules 虚拟模块</td><td><b>experimental</b></td><td>⚠️ 能用，规格可能变</td></tr>
+</table>
+<div class="tip-box">官网首页仍宣传"三件套"，但官方 Extensions 页列的是<b>六项</b>。别再把"只加三件事"当结论。</div>
+</div>
+
+<div class="cs-card">
+<h3>7.2 import 四种写法</h3>
+<pre><code>import package::colors::GRASS;              // 单个符号
+import package::colors::{GRASS, DIRT};      // 多个
+import package::animals::{ bird, mammals::{ dog, cat } };  // 嵌套
+import super::util;                         // 整个模块
+
+// 特殊前缀
+package::    自己的项目根
+super::      上一层
+constants::  宿主注入的常量</code></pre>
+<div class="tip-box"><b>import 必须在文件顶部</b>；<b>没有 <code>export</code> 关键字</b>；<b>限定名不需要 import</b>——凡是能写标识符的地方都能写 <code>super::util::foo()</code>。</div>
+</div>
+
+<div class="cs-card">
+<h3>7.3 包名清洗（最容易踩且后果最久）</h3>
+<table class="cs-table">
+<tr><th>原字符</th><th>变成</th></tr>
+<tr><td><code>@</code></td><td>直接删除</td></tr>
+<tr><td><code>/</code></td><td><b>双</b>下划线 <code>__</code></td></tr>
+<tr><td><code>-</code></td><td>单下划线 <code>_</code></td></tr>
+</table>
+<pre><code>random-wgsl           → random_wgsl
+@foobar/shader-utils  → foobar__shader_utils
+lygia                 → lygia</code></pre>
+<div class="tip-box">文件名里的连字符同样变下划线：<code>sun-atmo.wesl</code> → <code>package::sun_atmo</code>。因为 <code>-</code> 在 WGSL 里是减号。建议<b>只用字母数字下划线</b>。</div>
+</div>
+
+<div class="cs-card">
+<h3>7.4 <code>@if</code> 族的三条硬规则</h3>
+<ol class="cs-rules">
+<li><b>一个语法节点最多一个</b> <code>@if</code>/<code>@elif</code>/<code>@else</code>。要查多个特性用 <code>&amp;&amp;</code>，别叠两个 <code>@if</code>。</li>
+<li><b><code>@elif</code>/<code>@else</code> 装饰"下一个兄弟节点"</b>，且保证同一时刻最多一个分支存活。写两个独立 <code>@if</code> 会导致重复声明。</li>
+<li><b><code>@else</code> 不接参数</b>。属性顺序无关：<code>@compute @if(f)</code> ≡ <code>@if(f) @compute</code>。</li>
+</ol>
+<div class="tip-box"><b>翻译期作用域独立于模块作用域</b>：<code>@if(feature1)</code> 里的名字永远是开关，哪怕源码里有 <code>const feature1 = 10;</code>。</div>
+</div>
+
+<div class="cs-card">
+<h3>7.5 能挂 / 不能挂</h3>
+<table class="cs-table">
+<tr><th>能挂</th><th>不能挂</th></tr>
+<tr><td>顶层声明、结构体成员、函数形参、指令、<code>const_assert</code>、各类语句、<code>switch</code> 子句</td><td><b>表达式</b>、<b>函数返回类型</b>、<b>函数 / 循环 / if 的花括号本体</b></td></tr>
+</table>
+<div class="tip-box">禁止的理由很朴素：<b>删掉它之后代码在语法上不成立</b>。规范的目标是"翻译完一定还是合法语法"。</div>
+</div>
+
+<div class="cs-card cs-span">
+<h3>7.6 规范 ≠ 工具现状（务必双标注）</h3>
+<table class="cs-table">
+<tr><th>写法</th><th>规范</th><th>当前已发布的 linker</th></tr>
+<tr><td><code>public</code> / <code>private</code> 可见性</td><td>✅ 已定义</td><td>❌ 不接受，不要用</td></tr>
+<tr><td><code>public import</code> 重导出</td><td>✅ 已定义</td><td>❌ 不接受，不要用</td></tr>
+<tr><td>通配导入 <code>import x::*;</code></td><td>✅ 已定义</td><td>❌ 不接受 <code>*</code></td></tr>
+<tr><td><code>@elif</code> / <code>@else</code></td><td>✅ 已引入</td><td>⚠️ 课程演示器只实现 <code>@if</code></td></tr>
+<tr><td><code>wesl.toml</code> 的 <code>dependencies</code></td><td>格式仍在变化</td><td>❌ 未实现，不要写</td></tr>
+</table>
+<div class="tip-box"><b>今天"什么都不写"就是 package 可见</b>——这正是当前 linker 的实际行为，而且在可见性落地后语义也不变，所以现有代码不需要迁移。</div>
+</div>
+
+<div class="cs-card">
+<h3>7.7 <code>?static</code> vs <code>?link</code></h3>
+<table class="cs-table">
+<tr><th></th><th><code>?static</code></th><th><code>?link</code></th></tr>
+<tr><td>链接时机</td><td>构建期</td><td>运行期</td></tr>
+<tr><td>产物</td><td>普通 WGSL 字符串</td><td>运行时生成</td></tr>
+<tr><td>运行时依赖</td><td><b>无</b></td><td>+&lt;20KB Brotli</td></tr>
+<tr><td>条件能改吗</td><td>不能，要重新构建</td><td>能</td></tr>
+</table>
+<div class="tip-box"><b>官方推荐大多数项目用 <code>?static</code></b>。只有条件必须运行时才知道（设备能力、用户设置）才用 <code>?link</code>。省的不是性能——瓶颈在 GPU 驱动编译——是<b>简单</b>。</div>
+</div>
+
+<div class="cs-card">
+<h3>7.8 两个入口 / 配置 / CLI</h3>
+<pre><code>import { link } from "wesl";        // 浏览器：含 WebGPU 层
+import { link } from "wesl/core";   // 构建脚本：无该层，不要浏览器类型
+
+// wesl.toml（可选；存在时 edition 必填）
+edition = "2026_pre"
+root = "./shaders"
+// ⚠️ 不要写 dependencies —— 当前未实现
+
+npx wesl-link main --conditions DEBUG=true
+npx wesl-packager --rootDir src/shaders --outDir dist</code></pre>
+<div class="tip-box">依赖由包管理器自动发现：<code>wesl-js</code> 扫 <code>node_modules</code>，<code>wesl-rs</code> 在 <code>build.rs</code> 声明。TS 需配 <code>"types": ["wesl-plugin/suffixes"]</code>。</div>
+</div>
+
+<div class="cs-card cs-span">
+<h3>7.9 哪些是"语言"、哪些是"工具"（出问题时找对地方）</h3>
+<table class="cs-table">
+<tr><th>写法</th><th>来自</th><th>换工具还在吗</th></tr>
+<tr><td><code>import</code> / <code>@if</code> / <code>constants::</code> / <code>public</code></td><td>WESL 语言</td><td>是（规格内）</td></tr>
+<tr><td><code>@test</code></td><td><b>wgsl-test 工具</b></td><td>否</td></tr>
+<tr><td><code>env::u</code>（resolution / time / mouse）</td><td><b>wgsl-play 工具</b></td><td>否</td></tr>
+<tr><td><code>requestWeslDevice()</code></td><td><code>wesl</code> 包的 WebGPU 层</td><td>否（<code>wesl/core</code> 里没有）</td></tr>
+</table>
+<div class="tip-box">把工具提供的语法当成语言特性，是本专题反复强调的坑。<b>换个工具它就没了</b>——所以 README 里必须标清楚。</div>
+</div>
+
+</div><!-- .cs-grid -->
+
+<hr>
+
 <div class="tip-box">
-<b>找不到你要的那一条？</b>先翻 <a href="debug-cookbook.html">错误手册</a> 的「症状速查表」（按画面现象找）和「报错词典」（按控制台原文找）；概念上的困惑，那里还有 145 条卡壳点总索引。
+<b>找不到你要的那一条？</b>先翻 <a href="debug-cookbook.html">错误手册</a> 的「症状速查表」（按画面现象找）和「报错词典」（按控制台原文找）；概念上的困惑，那里还有 169 条卡壳点总索引。
 </div>
 
 <div class="warn-box">

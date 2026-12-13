@@ -24,14 +24,22 @@ const APPENDIX = [
 ];
 
 function listHtml() {
+  // chapterW<数字> 是「WESL 工程化专题」轨（第 25 章之后插入，不占 1–30 章号）。
+  // ⚠️ 必须把它纳入抽取范围：正则若只认 chapter\d+，W 系列的代码块会**静默逃过**编译校验，
+  //    等于新增内容没有任何人管 —— 这正是「分类器假阴性比不校验更危险」那条教训。
   return fs.readdirSync(ROOT)
-    .filter(f => /^(preface|chapter\d+.*)\.html$/.test(f) || APPENDIX.indexOf(f) >= 0)
+    .filter(f => /^(preface|chapter(\d+|W\d+).*)\.html$/.test(f) || APPENDIX.indexOf(f) >= 0)
     .sort((a, b) => {
       const ka = APPENDIX.indexOf(a), kb = APPENDIX.indexOf(b);
       if (ka >= 0 || kb >= 0) return (ka < 0 ? 999 : ka) - (kb < 0 ? 999 : kb);
-      const na = a === 'preface.html' ? -1 : parseInt((a.match(/\d+/) || [0])[0], 10);
-      const nb = b === 'preface.html' ? -1 : parseInt((b.match(/\d+/) || [0])[0], 10);
-      return na - nb;
+      // W 系列排在全部数字章节之后（与导航顺序一致），再排附录
+      const rank = (f) => {
+        const w = /^chapterW(\d+)/.exec(f);
+        if (w) return 100 + parseInt(w[1], 10);
+        if (f === 'preface.html') return -1;
+        return parseInt((f.match(/\d+/) || [0])[0], 10);
+      };
+      return rank(a) - rank(b) || a.localeCompare(b);
     });
 }
 

@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>W4：可见性与流水线接口——库作者的一课 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 本页特有：判断题代码块加一条左侧色条，便于与正文示例区分 */
+  .judge pre { border-left: 4px solid #d29922; }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>W4：可见性与流水线接口——库作者的一课</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在 W3 里，我们把"宿主给值、给代码"讲清楚了：<code>constants::</code> 常量注入、虚拟模块，以及它们与 <code>override</code> 的本质区别。你也亲手跑通了一次最小示例，看到 <code>const NumLights = 7;</code> 出现在产物里、数组长度被宿主注入。到这里，<strong>"写一个自己的着色器库"在技术上已经没有障碍了</strong>。</p>
+<p>但技术能力解决不了另一个问题：<strong>把库交出去以后，谁能看到什么？</strong></p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章只攻一个核心概念：<strong>可见性控制"谁能引用"，流水线可见性控制"宿主能选谁"</strong>。学完本章，你将能够：</p>
+<ol>
+<li>说清 <strong><code>public</code> / 默认 package / <code>private</code></strong> 三级可见性，以及为什么<strong>没有 <code>package</code> 关键字</strong></li>
+<li>理解"能<strong>用值</strong>但不能<strong>命名类型</strong>"这条精妙规则</li>
+<li>掌握 <strong><code>public import</code> 重导出</strong>，并解释它<strong>为什么不能提权</strong></li>
+<li>说出<strong>三类流水线相关项</strong>，以及主模块如何决定宿主能看到什么</li>
+<li>判断一段 WESL 代码<strong>在规范上是否合法</strong>——并且清楚<strong>它现在能不能跑</strong></li>
+</ol>
+<div class="warn-box">
+<p><strong>⚠️ 先说最重要的一件事：这一整套机制，规范已经写好，但当前已发布的 linker 不接受它。</strong></p>
+<p>官方给 AI 助手的实操指南里写得很直接：<strong>不要使用 <code>public</code> / <code>private</code> 可见性关键字，也不要使用 <code>public import</code> 重导出</strong>——因为已发布的 linker 不支持这些语法。官方 Extensions 页面也标注："Visibility 是新近规范化的，<strong>实现状态请查阅你所用 linker 的发布说明</strong>。"</p>
+<p>所以本章的定位是：<strong>读懂未来的写法 + 清楚现在能写什么</strong>。这正是 W1（通配导入）、W2（<code>@elif</code> 在演示器里不支持）反复练过的那项本领——<strong>规范 ≠ 工具现状</strong>。本章所有示例都带【规范】或【规范·当前不可用】标注。</p>
+</div>
+</div>
+
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>可见性（visibility）</strong>——控制一个声明能被哪些模块引用或重导出</li>
+<li><strong><code>public</code></strong>——任何 package 都能引用</li>
+<li><strong>package 可见性</strong>——<strong>默认级别</strong>，同一 package 内的模块都能引用</li>
+<li><strong><code>private</code></strong>——只有声明它的那个模块能引用</li>
+<li><strong>重导出（re-export）</strong>——<code>public import</code>，把导入的名字在当前模块路径下再开一个门牌</li>
+<li><strong>流水线相关项（pipeline-relevant item）</strong>——入口点、资源变量、管线可覆盖常量，只有这三类</li>
+<li><strong>流水线可见 API</strong>——链接后着色器暴露给宿主的那套接口</li>
+<li><strong>静态访问（statically accessed）</strong>——从主模块的声明出发，沿着引用一路能被访问到</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<p>本章<strong>没有任何新的数学运算</strong>。可见性是纯粹的"权限设计"，它一个算术符号都不涉及。</p>
+
+<p>不过有一件事值得在动手前想清楚：<strong>权限设计有哪几个层次？</strong></p>
+
+<table>
+<tr><th>层次</th><th>管什么</th><th>WESL 里的对应物</th></tr>
+<tr><td>能不能看到</td><td>这个声明在别的文件里能不能被引用</td><td>可见性三级</td></tr>
+<tr><td>能不能转发</td><td>我导入的东西，能不能让别人也从我这里导入</td><td><code>public import</code> 重导出</td></tr>
+<tr><td>宿主能不能选</td><td>JS / Rust 那边能不能按名字找到入口点、绑定资源</td><td>流水线可见性</td></tr>
+</table>
+
+<div class="analogy-box">
+<p>用《我的世界》的服务器来对上号：<strong>可见性</strong>是"这个箱子是公共的、还是只给本区玩家、还是只有我自己能开"；<strong>重导出</strong>是"我在自己的铺子里挂了个牌子，把隔壁店的货也摆出来卖"；<strong>流水线可见性</strong>是"服务器后台能不能直接操作这个箱子"——后台看不到的东西，玩家自己也调不出来。</p>
+<p>三层权限各管各的，<strong>不能互相替代</strong>。很多设计上的困惑，都是因为把这三层混在一起了。</p>
+</div>
+
+<p>还有一条贯穿全章的直觉：<strong>权限的默认方向永远是"尽量开放"</strong>。WESL 的默认可见性是 package（而不是 private），小应用<strong>完全不需要写任何可见性关键字</strong>——这不是偷懒，是设计意图。</p>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：为什么需要可见性——以及为什么你可能不需要</h3>
+
+<p>先说结论，避免你在不需要它的地方浪费时间：</p>
+
+<div class="tip-box">
+<p><strong>小应用一般不需要任何可见性关键字。</strong>未标记的声明在整个 package 内可见，所以模块之间可以随意共享辅助函数和类型，不需要额外语法。一个纯 WGSL 程序可以<strong>原样</strong>当作 WESL 主模块使用——这也是 WESL"严格超集"承诺的一部分。</p>
+</div>
+
+<p>那它解决什么问题？看两个真实场景：</p>
+
+<ul>
+<li><strong>你在写一个库</strong>——需要明确"哪些是我的对外 API，哪些是我内部的实现细节"。如果所有东西都默认对整个 package 可见，使用者就会依赖你的内部函数，那你重构时就会破坏别人的代码。</li>
+<li><strong>项目有十几个人协作</strong>——需要防止"随便改一个函数，结果别的模块悄悄坏掉"的情况。</li>
+</ul>
+
+<p>所以可见性是<strong>给"对外交付"的场景准备的</strong>。你自己写着色器练习、用一个 <code>main.wesl</code> 加几个辅助模块时，完全可以跳过这一课——但你要<strong>知道它存在</strong>，因为迟早会读到别人这么写。</p>
+
+<h3>C2：三级可见性与语法</h3>
+
+<p>WESL 的每个声明都恰好属于三级之一：</p>
+
+<table>
+<tr><th>级别</th><th>写法</th><th>谁能引用</th><th>能被重导出吗</th><th>主模块声明时对宿主可见吗</th></tr>
+<tr><td><strong><code>public</code></strong></td><td><code>public fn ...</code></td><td>任何 package</td><td>能</td><td>可见</td></tr>
+<tr><td><strong>package</strong>（默认）</td><td>什么都不写</td><td>同一 package 内的模块</td><td>不能</td><td>可见</td></tr>
+<tr><td><strong><code>private</code></strong></td><td><code>private const ...</code></td><td>仅声明它的模块</td><td>不能</td><td><strong>错误</strong>（override 除外）</td></tr>
+</table>
+
+<h4>语法：写在属性和声明关键字之间</h4>
+
+<pre><code>// 【规范】三种可见性的写法
+fn helper() { ... }                              // package（默认，什么都不写）
+public fn dot2(v: vec2f) -&gt; f32 { ... }          // public
+private const scratch_size: u32 = 64;            // private
+
+// 可见性关键字写在「属性之后、声明关键字之前」
+@group(0) @binding(0) public var&lt;storage&gt; data: array&lt;f32&gt;;</code></pre>
+
+<h4>两个容易踩的细节</h4>
+
+<p><strong>第一：没有 <code>package</code> 这个关键字。</strong>"package"是<strong>级别名</strong>，不是关键字——你<strong>不能写</strong> <code>package fn helper()</code>。要 package 可见性，就<strong>什么都不写</strong>。</p>
+
+<p><strong>第二：<code>private</code> 在 WGSL 里本来是个地址空间名。</strong>你写过 <code>var&lt;private&gt; x: f32;</code> 对吧？WESL 的处理很克制：<strong>只在"声明位置"把 <code>private</code> 当可见性关键字，其他位置它仍然是普通标识符。</strong>所以这两件事不会打架。</p>
+
+<p>还有一条边界：<strong><code>const_assert</code> 不能带可见性</strong>——因为它不声明名字，无从谈起"谁能看到"。</p>
+
+<h3>C3：引用"更少可见"的声明——能用值，不能命名类型</h3>
+
+<p>这是本章最精妙的一条规则，也是最容易理解错的地方。</p>
+
+<p>先看规范允许什么：</p>
+
+<div class="tip-box">
+<p><strong>可见性管的是"在哪儿能被引用 / 导入"，不管"引用者自己得多可见"。</strong>一个 <code>public</code> 声明<strong>可以引用</strong>更少可见的声明：<code>public fn</code> 可以返回 package 可见的结构体，<code>public struct</code> 可以有更少可见类型的字段。</p>
+<p>而且——<strong>在 <code>public</code> 函数签名或 <code>public</code> 结构体成员里写一个更少可见的类型，是允许的，不会产生任何诊断信息。</strong></p>
+</div>
+
+<p>那使用方到底能做什么、不能做什么？看官方那个例子：</p>
+
+<pre><code>// 【规范】mesh_lib/geometry.wesl
+struct Mesh { vertices: u32 }            // package 可见（默认）
+public fn make_mesh() -&gt; Mesh { ... }    // 返回一个 package 可见的类型
+
+// app/main.wesl（主模块）
+import mesh_lib::geometry::make_mesh;
+// import mesh_lib::geometry::Mesh;      // ❌ 错误：Mesh 只是 package 可见
+
+fn count_vertices() -&gt; u32 {
+  let m = make_mesh();    // ✅ 可以：用这个值
+  return m.vertices;      // ✅ 可以：读它的字段
+}</code></pre>
+
+<p>关键区别在于：<strong>使用方可以"使用"一个看不见类型的值（调用函数、读取字段），但不能"命名"这个类型</strong>——也就是说，不能用它来声明变量、不能 import 它、不能构造一个新值。</p>
+
+<div class="analogy-box">
+<p>这就像你<strong>能吃别人递给你的一块蛋糕，但不知道它的配方</strong>。你可以尝、可以评价、可以再要一块（调用函数、读字段），但你没法照着做一块一样的（构造新值），也说不出它到底叫什么（命名类型）。</p>
+<p>而这恰恰是库作者想要的效果：<strong>对外暴露"能力"，不暴露"实现结构"。</strong></p>
+</div>
+
+<h4>类型别名的一条特殊规则</h4>
+
+<p>如果用 <code>alias</code> 给类型起别名，有一条约束：</p>
+
+<div class="warn-box">
+<p><strong>一个别名不能比它最终指向的结构体更可见。</strong>因为 WGSL 的 <code>alias</code> 是"同一个类型的另一个名字"，它保留了值构造器和成员——一个更可见的别名，等于把这个类型变成了"外面可以命名、可以构造"的东西，那就越界了。</p>
+</div>
+
+<pre><code>// 【规范】alias 的可见性规则
+struct Mesh { vertices: u32 }                 // package 可见
+// public alias Exposed = Mesh;               // ❌ 错误：别名比 Mesh 更可见
+
+public alias Meshes = array&lt;Mesh, 4&gt;;         // ✅ 可以：复合类型里提到它，不等于给它起别名
+
+// 中间别名的可见性不约束后续别名：
+// public alias Shared = Local;   ✅ 允许 —— 当 Local 是「指向 public 结构体的 package 可见别名」时</code></pre>
+
+<h3>C4：重导出——给同一个声明多开一个门牌</h3>
+
+<p><code>public import</code> 干两件事：<strong>把名字带进本地作用域</strong>（和普通 import 一样），<strong>并且把它在当前模块的路径下重导出</strong>。</p>
+
+<pre><code>// 【规范】my_lib/prelude.wesl —— 一个"前奏"模块，把常用的东西集中暴露
+public import super::math::{dot2, cross2};
+public import super::types::Mesh as M;
+
+@!wildcardable;   // 让外部导入者可以用 prelude::*</code></pre>
+
+<p>之后别人就可以这样用：</p>
+
+<pre><code>// 【规范】使用方
+import my_lib::prelude::dot2;
+import my_lib::prelude::M;
+import my_lib::prelude::*;       // 通配导入会把上面这些全拉进来</code></pre>
+
+<h4>三个必须分清的概念</h4>
+
+<p><strong>第一：普通 <code>import</code> 不重导出。</strong>它只把名字带进<strong>当前模块</strong>的本地作用域，绑定名在这个模块之外不可见。想让别人也能用，必须写 <code>public import</code>。</p>
+
+<p><strong>第二：重导出的是"单个声明"，不是整个模块。</strong>你不能写"把这个模块整个转发出去"。</p>
+
+<p><strong>第三：重导出"增加路径"，不"创建新声明"。</strong>这是规范里专门强调的一点：</p>
+
+<div class="tip-box">
+<p><strong>一个声明的"身份"是它声明处的路径</strong>——包名 + 到声明处的模块链 + 声明名（比如 <code>my_lib::types::Mesh</code>）。重导出的<strong>可达名</strong>可以不同（最后一段或 <code>as</code> 别名），但<strong>身份跟随原始声明</strong>。</p>
+<p>所以：两个路径解析到同一个身份时，它们<strong>会合并</strong>——既不会报命名冲突，也不会重复输出两份。同一个东西用好几个别名重导出，只是多开了几个门牌，背后仍然只有一份。</p>
+</div>
+
+<div class="analogy-box">
+<p>这就像<strong>同一个人可以有好几个称呼</strong>——本名、网名、外号。你可以随便用哪个称呼找到他，但<strong>不会因为称呼多了就多出一个人</strong>。</p>
+</div>
+
+<h4>重导出不能提权</h4>
+
+<p>这是一条硬规则，也是很合理的设计：</p>
+
+<pre><code>// 【规范】my_lib/internal.wesl
+fn helper() { ... }                        // package（默认）
+
+// my_lib/prelude.wesl
+public import super::internal::helper;     // ❌ 错误：helper 是 package 可见，不能被提权成 public</code></pre>
+
+<div class="warn-box">
+<p><strong><code>public import</code> 以 <code>public</code> 可见性重导出。</strong>如果原始声明只是 package 或 private，把它重导出成 public 就是<strong>放大可见性</strong>——这等于绕过权限系统，是规范明确禁止的错误。</p>
+<p>所以正确的做法是：<strong>想对外暴露，就在声明处就写 <code>public</code></strong>，然后才能在别处重导出它。</p>
+</div>
+
+<h3>C5：流水线可见性——宿主到底能看到什么</h3>
+
+<p>现在讲本章的核心。前面讲的可见性是<strong>模块之间</strong>的事，而流水线可见性回答的是：<strong>链接完的着色器，向宿主暴露了哪些东西？</strong></p>
+
+<h4>只有三类东西能暴露</h4>
+
+<p>规范把这三类叫做<strong>流水线相关项（pipeline-relevant items）</strong>：</p>
+
+<table>
+<tr><th>类别</th><th>是什么</th><th>宿主用它做什么</th></tr>
+<tr><td><strong>入口点</strong></td><td>带 <code>@vertex</code> / <code>@fragment</code> / <code>@compute</code> 的函数</td><td><code>createRenderPipeline({ vertex: { entryPoint: 'vs' } })</code> 选中它</td></tr>
+<tr><td><strong>资源变量</strong></td><td>带 <code>@group</code> / <code>@binding</code> 的 <code>var&lt;...&gt;</code></td><td><code>createBindGroup</code> 往它绑资源</td></tr>
+<tr><td><strong>管线可覆盖常量</strong></td><td><code>override</code> 声明</td><td>创建管线时设置它的值</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>只有这三类。</strong>普通的辅助函数、常量、结构体——<strong>永远不会</strong>进入流水线可见 API，哪怕你把它们标成 <code>public</code>。因为宿主根本用不到它们。</p>
+</div>
+
+<h4>谁决定这套 API</h4>
+
+<p><strong>主模块（main module）决定一切。</strong>WESL 翻译从单一主模块出发，条件翻译之后，一个流水线相关项进入 API 的条件是：</p>
+
+<ol>
+<li><strong>主模块用 <code>public</code> 或 package 可见性<strong>声明</strong>了它</strong>；或者</li>
+<li><strong>主模块用 <code>public import</code> 从别的模块<strong>导入</strong>了它</strong></li>
+</ol>
+
+<div class="warn-box">
+<p><strong>主模块里的普通 <code>import</code>（不带 <code>public</code>）只把名字带进本地作用域，不会把它加入流水线可见 API。</strong>这是本节最容易弄错的地方——<strong>"我在主模块里 import 了它"不等于"宿主能看到它"。</strong></p>
+</div>
+
+<h4>库的入口点怎么让宿主选到</h4>
+
+<p>规范明确说：<strong>库不能直接往流水线可见 API 里添加东西。</strong>库只能把入口点<strong>声明成 <code>public</code></strong>，然后由<strong>主模块用 <code>public import</code> 重导出它</strong>：</p>
+
+<pre><code>// 【规范】pbr_lib/passes.wesl
+@fragment
+public fn pbr_fragment() -&gt; @location(0) vec4f { ... }
+
+// app/main.wesl（主模块）
+public import pbr_lib::passes::pbr_fragment;    // 这样宿主才能选中这个入口点</code></pre>
+
+<p>再强调一次那个反直觉的点：<strong>非入口的辅助函数不会仅仅因为被标成 <code>public</code> 就变得可选。</strong>宿主选中一个入口点，靠的是它<strong>带 <code>@vertex</code> / <code>@fragment</code> / <code>@compute</code> 并且在流水线可见 API 里</strong>，而不是靠 <code>public</code> 这个词本身。</p>
+
+<h4>资源变量：静态访问但不可见 = 链接错误</h4>
+
+<pre><code>// 【规范】filter_wgsl/package.wesl
+@group(3) @binding(0) public var&lt;storage, read_write&gt; data: array&lt;f32&gt;;
+
+@compute @workgroup_size(64)
+public fn blur(@builtin(global_invocation_id) id: vec3u) {
+  data[id.x] = ...;
+}
+
+// app/main.wesl（主模块）
+public import filter_wgsl::blur;
+// ❌ 错误：filter_wgsl::data 被静态访问，但不在流水线可见 API 里
+// ✅ 修法：再加一行  public import filter_wgsl::data;</code></pre>
+
+<p>这条规则的检查方式是：<strong>从主模块的声明出发，沿着引用一路传递地跟着走</strong>。凡是能被走到、却不在 API 里的资源变量或 <code>override</code>，就是链接错误（带默认值的 <code>override</code> 除外，见下）。</p>
+
+<p>还有一条细节：<strong><code>import</code> 语句本身不算"静态访问"</strong>。只有当绑定名展开成导入路径、并且<strong>真的被引用</strong>时，它才参与这条规则。</p>
+
+<p>另外注意：<strong><code>public import</code> 不会创建一个新的资源变量</strong>——原本的 <code>@group(3) @binding(0)</code> 注解会原样保留。</p>
+
+<h4>private 的两种待遇</h4>
+
+<table>
+<tr><th>类型</th><th>标成 <code>private</code> 会怎样</th></tr>
+<tr><td>入口点</td><td>❌ <strong>错误</strong>——private 永不可见，宿主永远选不到它</td></tr>
+<tr><td>资源变量</td><td>❌ <strong>错误</strong>——同理，宿主永远绑不了</td></tr>
+<tr><td><code>override</code></td><td>✅ <strong>合法</strong>——宿主不能设置它，但它仍能参与着色器（可以从另一个 override 派生出自己的值）</td></tr>
+</table>
+
+<h4>带默认值与不带默认值的 override</h4>
+
+<pre><code>// 【规范】pbr_lib/lighting.wesl
+public override sun_intensity: f32 = 1.0;       // 有默认值
+public override max_lights: u32;                // 没有默认值
+public fn apply_lighting() -&gt; vec4f { ... }     // 两个 override 都会用到
+
+// app/main.wesl（主模块）
+import pbr_lib::lighting::apply_lighting;
+public import pbr_lib::lighting::max_lights;    // 宿主必须设置它
+
+@fragment
+fn fragment_main() -&gt; @location(0) vec4f {
+  return apply_lighting();
+}
+// sun_intensity 不在 API 里 → 宿主无法设置它，直接用默认值 1.0</code></pre>
+
+<p>规则是：<strong>带默认值的 <code>override</code> 如果不在 API 里，就不暴露给宿主，直接用默认值</strong>（规范允许 linker 用几种方式实现：发出一个改了名、不带 <code>@id</code> 的 <code>override</code>；或者转成 <code>const</code>；或者在每个使用处直接内联）。<strong>不带默认值又不在 API 里、还被主模块静态访问的 <code>override</code>，是链接错误。</strong></p>
+
+<div class="tip-box">
+<p>一个值得记住的细节：<strong>linker 的输出策略不改变 WESL 源码的合法性</strong>。也就是说——<strong>一个依赖 <code>override</code> 的表达式，仍然不满足"常量表达式"的要求，即使 linker 把它输出成了 <code>const</code>。</strong>别指望"linker 会帮我把它变成 const，所以我可以拿它当常量用"。</p>
+</div>
+
+<h4>暴露出来的名字不会变</h4>
+
+<p>最后一条实用规则：<strong>流水线可见的项，在链接后的 WGSL 输出里会保持它暴露的名字。</strong></p>
+
+<ul>
+<li>主模块里<strong>声明</strong>的项 → 保持原名</li>
+<li>被 <code>public import</code> <strong>重导出</strong>的项 → 保持导入名，或保持 <code>as</code> 起的别名（比如 <code>public import some_pkg::pbr_fragment as my_frag;</code> 对外暴露的就是 <code>my_frag</code>）</li>
+<li><strong>其余</strong>的项 → 可能被 linker 改名（W1 讲过的名称改写）</li>
+</ul>
+
+<h3>C6：把入口点集中到主模块</h3>
+
+<p>一个很常见的组织方式：<strong>入口点分散在很多文件里，但主模块很小，只负责把它们"转发"出来。</strong></p>
+
+<pre><code>// 【规范】app/vertex.wesl
+@vertex public fn vertex_main(...) -&gt; @builtin(position) vec4f { ... }
+
+// app/fragment.wesl
+@fragment public fn fragment_main(...) -&gt; @location(0) vec4f { ... }
+
+// app/main.wesl（主模块）—— 只做转发
+public import super::vertex::vertex_main;
+public import super::fragment::fragment_main;</code></pre>
+
+<p>注意<strong>入口点必须声明成 <code>public</code></strong>，主模块才能重导出它们——这正好是 C4 那条"不能提权"规则的直接推论。</p>
+
+<h3>C7：现在到底能不能用</h3>
+
+<p>把前面所有【规范】标注汇总成一句话：</p>
+
+<table>
+<tr><th>语法</th><th>规范</th><th>当前已发布的 linker</th></tr>
+<tr><td><code>public</code> / <code>private</code> 可见性关键字</td><td>✅ 已定义</td><td>❌ <strong>不接受，不要使用</strong></td></tr>
+<tr><td><code>public import</code> 重导出</td><td>✅ 已定义</td><td>❌ <strong>不接受，不要使用</strong></td></tr>
+<tr><td>通配导入 <code>import x::*;</code>（W1 讲过）</td><td>✅ 已定义</td><td>❌ 不接受 <code>*</code></td></tr>
+<tr><td><code>imports</code> / <code>@if</code> / <code>packages</code></td><td>✅ 稳定</td><td>✅ 可用</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>那么现在该怎么写？</strong>答案非常朴素：<strong>不写任何可见性关键字。</strong>未标记的声明在当前 package 内可见——这正好就是当前 linker 的实际行为。换句话说，<strong>"什么都不写"在今天和在可见性落地之后，语义是完全一致的</strong>（都是 package 可见）。</p>
+<p>所以本章学到的不是"怎么写代码"，而是<strong>"以后看到这种代码时能读懂，并且知道它现在还跑不了"</strong>。这两件事在真实的工程协作里，比会写要重要得多。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="warn-box">
+<p><strong>⚠️ 本章无法演示，也无法让你把代码跑起来。</strong>原因已经在 C7 说清楚：当前已发布的 linker 不接受可见性关键字和 <code>public import</code>。所以这一课我们换一种练法——<strong>做"规范判读"</strong>：给出几段代码，你判断它在规范上是否合法、为什么。</p>
+<p>这项能力在真实工作里非常实用：<strong>你迟早会读到别人按规范写的 WESL 代码，那时你需要能判断"这段对不对"以及"为什么我这跑不起来"。</strong></p>
+</div>
+
+<div class="judge">
+<h3>判读 1：这段重导出合法吗</h3>
+
+<pre><code>// my_lib/internal.wesl
+fn helper() { ... }                        // 什么都没写 → package 可见
+
+// my_lib/prelude.wesl
+public import super::internal::helper;</code></pre>
+
+<p><strong>答案：不合法。</strong>理由是 C4 那条"重导出不能提权"——<code>helper</code> 只是 package 可见，<code>public import</code> 会把它重导出成 public，等于放大可见性。正确做法是<strong>回到声明处写成 <code>public fn helper()</code></strong>，之后才能重导出。</p>
+</div>
+
+<div class="judge">
+<h3>判读 2：主模块这样 import，宿主能选到入口点吗</h3>
+
+<pre><code>// pbr_lib/passes.wesl
+@fragment
+public fn pbr_fragment() -&gt; @location(0) vec4f { ... }
+
+// app/main.wesl
+import pbr_lib::passes::pbr_fragment;      // 注意：没有 public</code></pre>
+
+<p><strong>答案：不能。</strong>主模块里的普通 <code>import</code> 只把名字带进本地作用域，<strong>不会加入流水线可见 API</strong>。要让它可被宿主选中，必须写 <code>public import</code>。这正是 C5 反复强调的那条最容易错的规则。</p>
+</div>
+
+<div class="judge">
+<h3>判读 3：把入口点标成 private 会怎样</h3>
+
+<pre><code>@fragment
+private fn my_frag() -&gt; @location(0) vec4f { ... }</code></pre>
+
+<p><strong>答案：错误。</strong>private 的项<strong>永远不会</strong>流水线可见，而入口点必须流水线可见才能被 WebGPU 的管线创建选中——所以这是规范明确禁止的。<strong>对比：<code>override</code> 标成 private 是合法的</strong>（宿主不能设，但它仍能参与着色器）。这两条待遇不同，别记混。</p>
+</div>
+
+<div class="judge">
+<h3>判读 4：这段"看不见类型但能用值"的代码合法吗</h3>
+
+<pre><code>// mesh_lib/geometry.wesl
+struct Mesh { vertices: u32 }              // package 可见
+public fn make_mesh() -&gt; Mesh { ... }      // public 函数，返回 package 可见的类型
+
+// app/main.wesl
+import mesh_lib::geometry::make_mesh;
+// import mesh_lib::geometry::Mesh;        // 这一行会报错
+
+fn count_vertices() -&gt; u32 {
+  let m = make_mesh();                     // 用这个值
+  return m.vertices;                       // 读它的字段
+}</code></pre>
+
+<p><strong>答案：合法，而且这正是设计意图。</strong>使用方<strong>可以用值</strong>（调用函数、读字段），但<strong>不能命名类型</strong>（不能 import 它、不能声明该类型的变量、不能构造新值）。这样库就对外暴露了"能力"，却没暴露"实现结构"。</p>
+</div>
+
+<h3>今天可以写的等价写法</h3>
+
+<p>如果你现在就需要"库对外暴露、内部隐藏"的效果，在当前 linker 下能做的只有一件事：<strong>靠文件划分 + 约定</strong>。</p>
+
+<pre><code>// ✅ 现在就能用：把对外 API 和内部实现分文件放，靠命名和目录表达意图
+// lib/public_api.wesl —— 对外的东西放这里
+fn dot2(v: vec2f) -&gt; f32 {
+  return dot(v, v);
+}
+fn cross2(a: vec2f, b: vec2f) -&gt; f32 {
+  return a.x * b.y - a.y * b.x;
+}
+
+// lib/internal_detail.wesl —— 内部的东西放这里（但注意：当前没有强制力）
+fn scratch_helper() -&gt; f32 {
+  return 0.5;
+}</code></pre>
+
+<div class="tip-box">
+<p><strong>注意这里的诚实：这种写法没有任何强制力</strong>——外部模块照样能 import <code>internal_detail</code> 里的东西。它是"约定"，不是"机制"。真正的机制要等可见性落地。</p>
+<p>知道"这是约定而非强制"，比误以为"我已经把它保护起来了"要安全得多。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<p>我们先复述一下本章前面写了什么：三级可见性、"能用值不能命名类型"、重导出与不能提权、流水线可见性与三类相关项、入口点聚合，以及"当前 linker 不接受"这个现实。现在我们<strong>把这一课和前面三课连起来看</strong>，会发现它们其实构成了同一套东西的四个层次。</p>
+
+<p>回看 W1 讲过的一条规则：<strong>只有被根模块传递引用的模块才进产物，import 本身没有副作用。</strong>当时我们把它当成"打包优化"讲的。但把它和 W4 放在一起看，它其实也是<strong>一道安全边界</strong>：</p>
+
+<table>
+<tr><th>课</th><th>机制</th><th>防住了什么</th></tr>
+<tr><td>W1</td><td>传递引用收集（死代码消除）</td><td>没人用的模块不进产物 → 改动它不会影响你</td></tr>
+<tr><td>W2</td><td><code>@if</code> 链接期删除</td><td>关掉的代码不存在 → 不存在"忘了关"的可能</td></tr>
+<tr><td>W3</td><td><code>constants::</code> 注入</td><td>不靠拼字符串 → 漏参数会当场报错，不会悄悄用错值</td></tr>
+<tr><td><strong>W4</strong></td><td><strong>可见性</strong></td><td><strong>内部实现不被外部引用 → 你重构时不会破坏别人</strong></td></tr>
+</table>
+
+<div class="analogy-box">
+<p>这四道防线合起来，就像<strong>仓库的分区、货架编号、取货窗口和门禁</strong>：分区让无关的东西离你很远（W1），货架编号让"不存在的货"根本不会出现在清单上（W2），取货窗口由机器核对单号（W3），门禁让外人进不了你的库房（W4）。</p>
+<p>它们<strong>都不是性能优化</strong>——它们省下的是<strong>"意外"</strong>。</p>
+</div>
+
+<div class="tip-box">
+<p><strong>这就是本专题和后面第 26–29 章（进阶优化技术）的根本区别：</strong>那一组讲的是<strong>让 GPU 跑得更快</strong>；本专题讲的是<strong>让项目在变大的过程中不出事故</strong>。前者省毫秒，后者省排查一整天的 bug。</p>
+<p>所以 W4 的"优化"不是改几行代码——它是一次<strong>认知升级</strong>：从"怎么写着色器"到"怎么让一群人安全地一起写着色器"。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-chW4-1">卡壳点 1："<code>package</code> 是关键字吗？我想显式声明 package 可见"</h3>
+<p><strong>不是关键字，你也不能显式声明它。</strong>"package"是<strong>级别名</strong>，就像"默认"这个词一样——<strong>不写任何可见性关键字，就是 package 可见</strong>。</p>
+<p>这一点和很多语言的直觉相反（比如 Java 有 <code>protected</code>、C++ 有 <code>protected</code>）。WESL 选择了"默认即 package"，配合"小应用不需要写可见性关键字"的设计，让绝大多数人完全不用关心这件事。</p>
+
+<h3 id="tip-chW4-2">卡壳点 2："我写了 <code>public fn helper()</code>，宿主是不是就能选中它了？"</h3>
+<p><strong>不能。</strong>宿主选中一个入口点，靠的是两件事<strong>同时成立</strong>：它带 <code>@vertex</code> / <code>@fragment</code> / <code>@compute</code>，<strong>并且</strong>在流水线可见 API 里。</p>
+<p><code>public</code> 只解决"别的模块能不能引用它"，<strong>不解决"宿主能不能选它"</strong>。规范明确说：<strong>非入口的辅助函数不会仅仅因为被标成 <code>public</code> 就变得可选。</strong></p>
+<p>要让入口点可选，必须<strong>由主模块用 <code>public import</code> 重导出它</strong>（或者它本来就声明在主模块里）。</p>
+
+<h3 id="tip-chW4-3">卡壳点 3："为什么入口点不能标 <code>private</code>，而 <code>override</code> 可以？"</h3>
+<p><strong>因为它们对宿主的需求不同。</strong></p>
+<p>入口点如果不可见，宿主就<strong>永远选不到它</strong>——那这个入口点<strong>完全没用</strong>，所以规范直接判定为错误。资源变量同理：不可见就永远绑不上。</p>
+<p>而 <code>override</code> 标成 private 的含义是"<strong>宿主不能设置它，但它仍能参与着色器</strong>"——比如它可以从另一个 <code>override</code> 派生出自己的值。这是有意义的用法，所以合法。</p>
+
+<h3 id="tip-chW4-4">卡壳点 4："规范都写好了，我为什么不能用？"</h3>
+<p><strong>因为"规范写好"和"工具实现"是两件事，而且中间隔着一段时间差。</strong>这在 W1（通配导入）、W2（<code>@elif</code> 在演示器里不支持）、W3（实验性特性）里你已经见过三次了。</p>
+<p>面对这种情况，工程上最稳妥的做法是：</p>
+<ol>
+<li><strong>读得懂</strong>——将来看到别人这么写，你能判断对错</li>
+<li><strong>不盲从</strong>——照着规范抄进项目，很可能当场报错</li>
+<li><strong>查实况</strong>——官方明确说"实现状态请查阅你所用 linker 的发布说明"，这是唯一可靠的依据</li>
+</ol>
+<div class="tip-box">
+<p>顺便说一句：<strong>当前"什么都不写"的写法，在可见性落地之后语义不变</strong>（都是 package 可见）。所以你现在的代码不需要为将来"迁移"——这是 WESL 作为严格超集的好处之一。</p>
+</div>
+
+<hr>
+
+<!-- ========== 📝 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-chW4" data-quiz="chW4" data-answers="c,b,a,c">
+<p><strong>1. 下列关于 package 可见性的说法，正确的是？</strong></p>
+<label><input type="radio" name="q1_chW4" value="a"> 需要写 <code>package fn f()</code> 显式声明</label><br>
+<label><input type="radio" name="q1_chW4" value="b"> 默认是 private，必须显式开放</label><br>
+<label><input type="radio" name="q1_chW4" value="c"> 它是默认级别，不写任何可见性关键字就是 package 可见；<code>package</code> 不是关键字</label><br>
+<br>
+<p><strong>2. 主模块里写 <code>import lib::passes::frag;</code>（不带 public），宿主能选中这个入口点吗？</strong></p>
+<label><input type="radio" name="q2_chW4" value="a"> 能，因为已经在主模块里 import 了</label><br>
+<label><input type="radio" name="q2_chW4" value="b"> 不能，普通 import 只带进本地作用域，不加入流水线可见 API</label><br>
+<label><input type="radio" name="q2_chW4" value="c"> 只要入口点标了 <code>public</code> 就能</label><br>
+<br>
+<p><strong>3. 把一个 package 可见的函数用 <code>public import</code> 重导出，规范上会怎样？</strong></p>
+<label><input type="radio" name="q3_chW4" value="a"> 报错——重导出不能放大可见性，必须在声明处就写 <code>public</code></label><br>
+<label><input type="radio" name="q3_chW4" value="b"> 合法，只是外部多一个别名</label><br>
+<label><input type="radio" name="q3_chW4" value="c"> 合法，但会生成两份声明</label><br>
+<br>
+<p><strong>4. 下列哪一类流水线相关项可以标成 <code>private</code>？</strong></p>
+<label><input type="radio" name="q4_chW4" value="a"> 入口点</label><br>
+<label><input type="radio" name="q4_chW4" value="b"> 资源变量（<code>@group</code>/<code>@binding</code>）</label><br>
+<label><input type="radio" name="q4_chW4" value="c"> <code>override</code>（宿主不能设置它，但它仍能参与着色器）</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;cursor:pointer;padding:8px 20px;margin-top:12px;">提交答案</button>
+<div id="quiz-result-chW4" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 📋 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h3 style="color: #3fb950; margin-top: 0;">🎯 本章你学到了</h3>
+<ul>
+<li><strong>三级可见性</strong>——<code>public</code>（任何 package）/ package（默认，同 package）/ <code>private</code>（仅声明模块）；<strong>没有 <code>package</code> 关键字</strong>；<code>const_assert</code> 不带可见性</li>
+<li><strong>能用值、不能命名类型</strong>——使用方可以调用函数、读字段，但不能 import 该类型、声明变量或构造新值</li>
+<li><strong>别名不能比它指向的结构体更可见</strong>；复合类型里提到它不算起别名</li>
+<li><strong>重导出 <code>public import</code></strong>——只重导出单个声明、增加路径但不创建新声明、同一身份的多条路径会合并、<strong>不能提权</strong></li>
+<li><strong>流水线相关项只有三类</strong>——入口点、资源变量、管线可覆盖常量；<strong>主模块决定整套 API</strong></li>
+<li><strong>普通 <code>import</code> 不进 API</strong>；必须 <code>public import</code>；库不能直接加 API，只能 <code>public</code> 出来让主模块重导出</li>
+<li><strong>private 的两种待遇</strong>——入口点 / 资源变量是错误，<code>override</code> 合法</li>
+<li><strong>当前 linker 不接受可见性关键字与 <code>public import</code></strong>——今天"什么都不写"就是 package 可见，语义在可见性落地后也不变</li>
+</ul>
+</div>
+
+<div class="nav-box">
+<h3 style="margin-top: 0;">🔮 下一课预告</h3>
+<p>W1 到 W4，我们把 WESL 的"语言能力"讲完了：怎么拆模块、怎么按开关删代码、怎么注入值和代码、怎么划分权限。剩下的问题是<strong>"怎么把它真正接进一个项目"</strong>——这就是 <strong>W5</strong> 的主题。</p>
+<p>你会在 W5 里遇到：</p>
+<ul>
+<li><strong><code>wesl.toml</code></strong>——那个必填的 <code>edition = "2026_pre"</code>，以及<strong>为什么不要写 <code>dependencies</code></strong></li>
+<li><strong><code>?static</code> 与 <code>?link</code></strong>——构建期链接和运行期链接怎么选，官方为什么说"大多数项目用 <code>?static</code>"</li>
+<li><strong>命令行</strong>——<code>npx wesl-link</code>、<code>wesl-packager</code>，以及 Vite / Webpack / Rollup 插件</li>
+<li><strong><code>@test</code></strong>——给着色器写 GPU 测试，接进 vitest；这正好补上 W1 说的"被删代码没人校验"那个坑</li>
+</ul>
+<p>最后 <strong>W6</strong> 会把前面五课合成一个综合实战：<strong>亲手做一个 <code>voxel_wgsl</code> 包并让别人用上</strong>。准备好了吗？我们继续！🚀</p>
+</div>
+
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong></p>
+<ul>
+<li>W1：模块系统深潜（传递引用收集与名称改写）</li>
+<li>W3：宿主注入（上一课）</li>
+<li>W5：工程化落地——<code>wesl.toml</code> / <code>?static</code> / <code>@test</code>（下一课）</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

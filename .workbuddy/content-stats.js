@@ -2,10 +2,13 @@
  * content-stats.js —— 课程体量实测（readme 里的数字必须由本脚本产出，可复现）
  *
  * 分两组统计，不要混在一起算：
- *   【正文课程】preface + chapter01~30 + chapter19-pro
+ *   【正文课程】preface + chapter01~30 + chapter19-pro + chapterW1~W6（WESL 工程化专题）
  *   【附录页】  学习路径 / 知识地图 / 项目串线 / 错误手册 / 速查卡 / 术语表
  * 理由是这两组性质不同：写文章时引用「课程正文 18 万字」与引用「全站 23 万字」
  * 都合理，但混着算就会得出一个既不是正文也不是全站、谁也复现不了的数。
+ *
+ * W 专题归入「正文课程」而非附录：它是讲解内容（选学的课程正文），不是工具页。
+ * ⚠️ 2026-12-13 修正：正则原先只认 chapter\d+，导致 W1-W6 从体量口径里静默消失。
  *
  * 用法： node .workbuddy/content-stats.js
  */
@@ -26,13 +29,19 @@ const APPENDIX = [
 function chineseCount(s) { return (s.match(/[\u4e00-\u9fa5]/g) || []).length; }
 
 const files = fs.readdirSync(ROOT)
-  .filter(f => /^(preface|chapter\d+.*)\.html$/.test(f) || APPENDIX.indexOf(f) >= 0)
+  // chapterW<数字> 是「WESL 工程化专题」轨：它是课程正文（讲解内容），不是附录工具页，
+  // 所以归入 chapter 组。⚠️ 正则若只认 chapter\d+，W 系列会静默从体量口径里消失。
+  .filter(f => /^(preface|chapter(\d+|W\d+).*)\.html$/.test(f) || APPENDIX.indexOf(f) >= 0)
   .sort((a, b) => {
     const ka = APPENDIX.indexOf(a), kb = APPENDIX.indexOf(b);
     if (ka >= 0 || kb >= 0) return (ka < 0 ? 999 : ka) - (kb < 0 ? 999 : kb);
     if (a === 'preface.html') return -1;
     if (b === 'preface.html') return 1;
-    return parseInt((a.match(/\d+/) || [0])[0], 10) - parseInt((b.match(/\d+/) || [0])[0], 10);
+    const rank = (f) => {
+      const w = /^chapterW(\d+)/.exec(f);
+      return w ? 100 + parseInt(w[1], 10) : parseInt((f.match(/\d+/) || [0])[0], 10);
+    };
+    return rank(a) - rank(b) || a.localeCompare(b);
   });
 
 const acc = {

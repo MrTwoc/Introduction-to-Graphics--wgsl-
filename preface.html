@@ -62,7 +62,11 @@
   .stage-badge.purple { background: rgba(168,85,247,0.1); color: #c084fc; }
   .stage-badge.orange { background: rgba(251,146,60,0.1); color: #fb923c; }
   .stage-badge.red { background: rgba(248,113,113,0.1); color: #f87171; }
-  .stage-badge.gray { background: rgba(161,161,170,0.1); color: #a1a1aa; }</style>
+  .stage-badge.gray { background: rgba(161,161,170,0.1); color: #a1a1aa; }
+  .stage-badge.yellow { background: rgba(227,179,65,0.1); color: #e3b341; }
+  .stage-badge.cyan { background: rgba(57,197,207,0.1); color: #39c5cf; }
+  .stage-badge.brown { background: rgba(192,133,82,0.1); color: #c08552; }
+  .stage-badge.violet { background: rgba(192,132,252,0.1); color: #c084fc; }</style>
 </head>
 <body>
 <!-- 左侧固定导航栏 -->
@@ -190,7 +194,7 @@
 <!-- ========== 课程结构 ========== -->
 <h2>📚 课程结构</h2>
 
-<p>本课程共 <strong>18 章</strong>，分为 <strong>6 个阶段</strong>，每个阶段都有明确的学习目标：</p>
+<p>本课程共 <strong>30 章正文</strong>、<strong>1 个番外篇</strong>（第 19-pro）、<strong>6 课 WESL 工程化专题</strong>（W1-W6，选学）与 <strong>6 个附录页</strong>，分为 <strong>11 个阶段</strong>，每个阶段都有明确的学习目标：</p>
 
 <h3>阶段一：基础入门（第1-4章）</h3>
 
@@ -254,14 +258,84 @@
 <li><strong>第17章</strong>：优化渲染成本（下）——Hi-Z 层级深度测试</li>
 </ul>
 
-<h3>阶段六：终极实战（第18章）</h3>
+<h3>阶段六：终极实战（第18-19章 + 19-pro 番外）</h3>
 
 <div class="stage-badge gray">⚪ 终极实战</div>
 
-<p>课程的收官之作——用计算着色器实现经典的《康威生命游戏》，将前面学到的所有知识融会贯通。</p>
+<p>课程的收官之作——用计算着色器实现经典的《康威生命游戏》，再进一步挑战门格海绵，番外篇则深入稀疏体素八叉树（SVO）。</p>
 
 <ul>
 <li><strong>第18章</strong>：终极实战——用计算着色器实现《康威生命游戏》</li>
+<li><strong>第19章</strong>：终极实战——门格海绵</li>
+<li><strong>第19-pro（番外）</strong>：SVO 与门格海绵——稀疏体素八叉树实战</li>
+</ul>
+
+<h3>阶段七：WGSL 着色器深入（第20-25章）</h3>
+
+<div class="stage-badge yellow">🟡 WGSL着色器深入</div>
+
+<p>回到语言本身，把 WGSL 挖深一大圈：类型系统、顶点与片元的插值与采样、计算着色器的工作组与共享内存、缓冲区类型全景，最后是调试与性能分析。这一阶段是 <strong>WESL 专题的强依赖前置</strong>。</p>
+
+<ul>
+<li><strong>第20章</strong>：WGSL 类型系统与语法进阶</li>
+<li><strong>第21章</strong>：顶点着色器深入——属性与插值</li>
+<li><strong>第22章</strong>：片元着色器深入——采样与混合</li>
+<li><strong>第23章</strong>：计算着色器进阶——工作组与共享内存</li>
+<li><strong>第24章</strong>：缓冲区类型详解——uniform / storage / vertex</li>
+<li><strong>第25章</strong>：着色器调试与性能分析</li>
+</ul>
+
+<h3>阶段八：WESL 工程化专题（W1-W6，选学）</h3>
+
+<div class="stage-badge cyan">🩵 WESL工程化专题</div>
+
+<p>这个专题只讲一件事：<strong>当着色器项目变大以后，怎么让它不出事故。</strong>它把第 8 章的 WESL 入门升级成完整能力——模块系统、条件翻译、宿主注入、可见性、工程接入，最后合成一个能发布的着色器包。贯穿全专题的主线是<strong>"规范 ≠ 工具现状"</strong>。</p>
+
+<ul>
+<li><strong>W1</strong>：模块系统深潜——从拆文件到懂链接</li>
+<li><strong>W2</strong>：条件翻译进阶——<code>@if</code> / <code>@elif</code> / <code>@else</code></li>
+<li><strong>W3</strong>：宿主注入——<code>constants::</code> 与虚拟模块</li>
+<li><strong>W4</strong>：可见性与流水线接口——库作者的一课</li>
+<li><strong>W5</strong>：工程化落地——<code>wesl.toml</code> / <code>?static</code> / <code>@test</code></li>
+<li><strong>W6</strong>：综合实战——做一个 <code>voxel_wgsl</code> 包</li>
+</ul>
+
+<h3>阶段九：进阶优化技术（第26-29章）</h3>
+
+<div class="stage-badge brown">🟤 进阶优化技术</div>
+
+<p>话题从"代码怎么组织"切回"画面怎么跑得更快"：用距离换性能、不画看不见的东西、让 GPU 自己决定剔除、压缩纹理省内存。</p>
+
+<ul>
+<li><strong>第26章</strong>：LOD 技术——用距离换性能</li>
+<li><strong>第27章</strong>：视锥体剔除——不画看不见的东西</li>
+<li><strong>第28章</strong>：GPU 端剔除——让 GPU 自己决定</li>
+<li><strong>第29章</strong>：纹理压缩与内存优化</li>
+</ul>
+
+<h3>阶段十：图形学进阶（第30章）</h3>
+
+<div class="stage-badge violet">🔮 图形学进阶</div>
+
+<p>一张速览式路线图：高级光照模型、后处理效果、延迟渲染与 SSR、纹理进阶、骨骼动画与粒子系统、几何处理。目的是让你知道"学完这门课之后，图形学还有哪些方向"。</p>
+
+<ul>
+<li><strong>第30章</strong>：图形学进阶知识全景（速览 · 路线图）</li>
+</ul>
+
+<h3>阶段十一：附录与速查（6 个附录页）</h3>
+
+<div class="stage-badge gray">🧰 附录与速查</div>
+
+<p>随时可查的六页：学习路径与前置自测、知识地图、项目串线、错误手册、速查卡、术语表。它们不占学习进度，但能帮你少走弯路。</p>
+
+<ul>
+<li><strong>路</strong>：学习路径与前置知识自测</li>
+<li><strong>图</strong>：知识地图 · 概念依赖与复用</li>
+<li><strong>线</strong>：项目串线 · 从零搭一个体素小游戏</li>
+<li><strong>错</strong>：错误手册 · Debug Cookbook</li>
+<li><strong>查</strong>：速查卡 · WGSL / WebGPU 备忘</li>
+<li><strong>词</strong>：术语表 · Glossary</li>
 </ul>
 
 <hr>

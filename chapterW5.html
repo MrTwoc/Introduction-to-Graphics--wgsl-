@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>W5：工程化落地——wesl.toml / ?static / @test — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 本页特有：两条路线对照表首列不换行 */
+  .route-table td:first-child { white-space: nowrap; }
+  .route-table code { white-space: nowrap; }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>W5：工程化落地——wesl.toml / ?static / @test</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在 W4 里，我们讲完了可见性与流水线接口——三级可见性、<code>public import</code> 重导出、流水线相关项只有三类、主模块决定宿主能看到什么。那一课我们反复强调了一件事：<strong>规范已经写好，但当前已发布的 linker 不接受它</strong>。你还记得那条结论吗——"什么都不写"在今天和可见性落地之后语义一致，所以现在的代码不需要为将来迁移。</p>
+<p>到这一课为止，<strong>WESL 的语言能力已经全部讲完了</strong>。剩下的问题是：<strong>怎么把它真正接进一个项目？</strong></p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章只攻一个核心概念：<strong>链接时机是一种工程取舍——能在构建期定下来的，就不要留到运行期</strong>。学完本章，你将能够：</p>
+<ol>
+<li>说清 <strong><code>?static</code>（构建期链接）</strong>与 <strong><code>?link</code>（运行期链接）</strong>的差别，并知道官方为什么推荐"大多数项目用 <code>?static</code>"</li>
+<li>分清 <strong><code>wesl</code> 与 <code>wesl/core</code></strong> 两个入口各自用在什么场合</li>
+<li>写出一份 <strong><code>wesl.toml</code></strong>，并知道<strong>为什么不要在里面写 <code>dependencies</code></strong></li>
+<li>把 WESL 接进 <strong>Vite / Webpack / Rollup</strong> 等构建工具，并配好 TypeScript 类型声明</li>
+<li>用 <strong><code>@test</code> 给着色器写 GPU 测试</strong>——这正好补上 W1 说的"被删代码没人校验"那个坑</li>
+</ol>
+</div>
+
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>edition</strong>——WESL 的语言版本，当前是 <code>2026_pre</code>；写在 <code>wesl.toml</code> 里且必填</li>
+<li><strong>构建期链接</strong>——打包时就把条件定死，产物是普通 WGSL 字符串，运行时不带 linker</li>
+<li><strong>运行期链接</strong>——页面加载后才决定条件，运行时需要带上 linker（不到 20KB）</li>
+<li><strong><code>?static</code> / <code>?link</code></strong>——写在 import 路径后面的后缀，决定用哪种链接方式</li>
+<li><strong>source-mapped error</strong>——把 WGSL 的报错行号映射回你写的 <code>.wesl</code> 行号</li>
+<li><strong><code>linkRegistry()</code></strong>——缓存已解析的语法树，让重复链接跳过解析阶段</li>
+<li><strong><code>@test</code></strong>——<code>wgsl-test</code> 提供的测试标注，断言在 GPU 上执行</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<p>本章<strong>没有任何新的数学运算</strong>。W5 讲的是工程接入，不涉及任何算术。</p>
+
+<p>但有一个"成本"概念值得在动手前想清楚，因为整章的取舍都建立在它上面：<strong>同一件事，做得越早越便宜</strong>。</p>
+
+<table>
+<tr><th>时间点</th><th>做什么</th><th>谁承担成本</th></tr>
+<tr><td>构建期</td><td>链接一次，产物是一份普通字符串</td><td>你的打包工具（用户零感知）</td></tr>
+<tr><td>运行期</td><td>每次加载页面都要链接一次</td><td>用户的设备（多下载约 20KB + 链接耗时）</td></tr>
+</table>
+
+<p>而链接本身<strong>其实非常快</strong>——官方给的数据是：单线程每秒能处理 <strong>25 万行以上</strong>，一份 1400 行的着色器大约只要 <strong>5 毫秒</strong>。所以运行期链接在性能上通常不是问题。</p>
+
+<div class="tip-box">
+<p><strong>那为什么还要纠结时机？</strong>因为官方也说了实话：<strong>真正的瓶颈通常是 GPU 驱动编译着色器，而不是 WESL linker。</strong>也就是说，<strong>你省下的那 5 毫秒，在用户真正等待的"驱动编译"面前几乎看不见</strong>。</p>
+<p>所以选时机主要不是为了快，而是为了<strong>简单</strong>：构建期定死的东西，运行期不用带 linker、不会出意外，产物还是一份可以放进版本库的普通字符串。</p>
+</div>
+
+<div class="analogy-box">
+<p>这就像<strong>把菜提前做好放冰箱，还是现点现做</strong>。现做其实也不慢（linker 只要 5 毫秒），但你得把厨房全套设备搬上桌（多带 20KB 运行时），而且每次都要重新走一遍流程。提前做好就只是"拿出来热一下"——简单、稳定、可预期。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：第一个工程问题——什么时候链接</h3>
+
+<p>W1 说过 linker 既能在构建期工作，也能在运行期工作。到了真正接项目的时候，这件事就变成一个必须做的选择。WESL 用<strong>一个写在 import 路径后面的后缀</strong>来表达它：</p>
+
+<pre><code>import wgsl    from "./shaders/app.wesl?static";   // 构建期链接
+import appWesl from "./shaders/app.wesl?link";     // 运行期链接</code></pre>
+
+<p>就这两个后缀，没有第三个。它们各自解决什么问题，看下面两节。</p>
+
+<h3>C2：<code>?static</code>——构建期链接</h3>
+
+<p>先看用法：</p>
+
+<pre><code>// 条件已经在构建时定死，直接写在 import 路径里
+import wgsl from "./shaders/app.wesl?static";
+
+// 产物就是一段普通字符串，直接交给 WebGPU
+const shaderModule = device.createShaderModule({ code: wgsl });</code></pre>
+
+<p>如果构建时就要把条件定下来，可以用<strong>空格分隔的参数</strong>写在路径里：</p>
+
+<pre><code>// 构建期传入条件：MOBILE=true，另有 FUN 开关
+import wgslMobile from "./shaders/app.wesl MOBILE=true FUN ?static";</code></pre>
+
+<h4>它的四个特点</h4>
+
+<table>
+<tr><th>特点</th><th>说明</th></tr>
+<tr><td>链接发生在<strong>构建时</strong></td><td>打包阶段就完成了，产物里只有 WGSL</td></tr>
+<tr><td>产物是<strong>普通 WGSL 字符串</strong></td><td>和手写的 WGSL 没有任何区别</td></tr>
+<tr><td><strong>不需要运行时依赖</strong></td><td>你的打包结果里不带 <code>wesl</code> 运行时代码</td></tr>
+<tr><td>条件<strong>构建后不能再改</strong></td><td>想换条件？重新构建一次</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>官方给它的定位非常明确："大多数项目用这个。"</strong>记住这句话——它能帮你在犹豫时做出正确选择。</p>
+</div>
+
+<h3>C3：<code>?link</code>——运行期链接</h3>
+
+<p>只有当<strong>条件必须在运行时才能决定</strong>时才需要它：</p>
+
+<pre><code>import { link } from "wesl";
+import appWesl from "./shaders/app.wesl?link";
+
+const linked = await link({
+  ...appWesl,
+  conditions: { MOBILE: true, DEBUG: false }
+});
+
+const shaderModule = linked.createShaderModule(device, {});
+// linked.dest 就是最终的 WGSL 字符串</code></pre>
+
+<p>它适用的场景官方举了两类：</p>
+
+<ul>
+<li><strong>设备能力检测</strong>——要等拿到 GPU adapter 才知道支不支持某个特性</li>
+<li><strong>用户设置</strong>——玩家在设置界面选了画质档位，着色器要跟着变</li>
+</ul>
+
+<h4>代价</h4>
+
+<p>运行期链接要把 linker 一起发到用户设备上。官方给的数字是：<strong>运行时增加不到 20KB（Brotli 压缩后）</strong>。</p>
+
+<div class="warn-box">
+<p><strong>注意区分"包体成本"和"性能成本"。</strong>20KB 是下载体积；链接本身只要几毫秒；而真正的耗时大头是<strong>GPU 驱动编译着色器</strong>——这一项和你的链接时机无关。</p>
+<p>所以别把"构建期链接"当成性能优化来卖。它的真正优势是<strong>简单</strong>：产物干净、运行时不依赖、行为可预期。</p>
+</div>
+
+<h3>C4：两个入口——<code>wesl</code> 与 <code>wesl/core</code></h3>
+
+<p>这是很容易踩的一个坑。官方 npm 包提供<strong>两个入口</strong>：</p>
+
+<table class="route-table">
+<tr><th>入口</th><th>包含什么</th><th>用在哪</th></tr>
+<tr><td><code>wesl</code></td><td>linker <strong>+ WebGPU 层</strong>（<code>createShaderModule</code>、<code>requestWeslDevice</code>、<code>WeslDevice</code>）</td><td>浏览器里的正式代码</td></tr>
+<tr><td><code>wesl/core</code></td><td><strong>同一个 linker，不含 WebGPU 层</strong></td><td>浏览器之外：vite 配置、命令行工具、代码生成脚本</td></tr>
+</table>
+
+<pre><code>// 浏览器里：用 wesl（需要 WebGPU 类型）
+import { link } from "wesl";
+
+// 构建脚本 / Node 里：用 wesl/core（不需要浏览器类型）
+import { link } from "wesl/core";</code></pre>
+
+<div class="tip-box">
+<p><strong>为什么要有 <code>wesl/core</code>？</strong>因为 <code>wesl</code> 入口里的 WebGPU 层需要 WebGPU 类型（TypeScript 的 <code>DOM</code> 库或 <code>@webgpu/types</code> 包）。一个跑在 Node 里的构建脚本<strong>没有浏览器类型</strong>，直接 import <code>wesl</code> 会类型检查失败。</p>
+<p><code>wesl/core</code> 用 <code>"lib": ["ESNext"]</code> 就能通过类型检查，不需要任何浏览器类型。<strong>这是官方专门为"构建期脚本"准备的入口。</strong></p>
+</div>
+
+<h3>C5：<code>wesl.toml</code>——项目配置文件</h3>
+
+<p>这份文件<strong>对应用是可选的</strong>——没有它，工具会使用默认值。但一旦存在，<strong>除 <code>edition</code> 外所有字段都是可选的</strong>。</p>
+
+<p>它放在<strong>项目根目录，与 <code>package.json</code> 同级</strong>：</p>
+
+<pre><code>edition = "2026_pre"
+root = "./shaders"
+include = ["./shaders/**/*.w[eg]sl"]
+exclude = []
+package-manager = "npm"</code></pre>
+
+<table>
+<tr><th>字段</th><th>必填</th><th>作用</th></tr>
+<tr><td><code>edition</code></td><td><strong>是</strong></td><td>WESL 语言版本，例如 <code>"2026_pre"</code></td></tr>
+<tr><td><code>root</code></td><td>否</td><td>模块解析的基础目录</td></tr>
+<tr><td><code>include</code></td><td>否</td><td>要处理的着色器文件 glob</td></tr>
+<tr><td><code>exclude</code></td><td>否</td><td>排除的 glob</td></tr>
+<tr><td><code>package-manager</code></td><td>否</td><td><code>"npm"</code> 或 <code>"cargo"</code></td></tr>
+</table>
+
+<h4>⚠️ 不要在这里写 dependencies</h4>
+
+<div class="warn-box">
+<p><strong>官方明确说：不要在 <code>wesl.toml</code> 里列出依赖。</strong>原因是规范里的 <code>dependencies</code> 格式仍在变化，<strong>当前未实现</strong>。</p>
+<p>那依赖怎么发现？两条路：</p>
+<ul>
+<li><strong><code>wesl-js</code></strong>：自动从 <code>node_modules</code> 里检测已安装的着色器包</li>
+<li><strong><code>wesl-rs</code></strong>：在 <code>build.rs</code> 里声明</li>
+</ul>
+</div>
+
+<p>换句话说：<strong>着色器依赖和你的 JS 依赖走同一套包管理器</strong>——你 <code>npm i lygia</code>，WESL 工具就能从 <code>node_modules</code> 里找到它。不需要在 WESL 这边再维护一份依赖清单。</p>
+
+<h3>C6：接进构建工具</h3>
+
+<p>官方提供了统一的插件包 <code>wesl-plugin</code>，通过子路径适配不同打包器：</p>
+
+<pre><code>npm install wesl wesl-plugin</code></pre>
+
+<pre><code>// vite.config.ts
+import viteWesl from "wesl-plugin/vite";
+
+export default {
+  plugins: [viteWesl()]
+};</code></pre>
+
+<p>同样的方式支持一长串打包器——把 <code>vite</code> 换成对应的名字即可：</p>
+
+<table>
+<tr><th>打包器</th><th>引入方式</th></tr>
+<tr><td>Vite</td><td><code>wesl-plugin/vite</code></td></tr>
+<tr><td>Webpack</td><td><code>wesl-plugin/webpack</code></td></tr>
+<tr><td>Rollup</td><td><code>wesl-plugin/rollup</code></td></tr>
+<tr><td>esbuild / rspack</td><td><code>wesl-plugin/esbuild</code> / <code>wesl-plugin/rspack</code></td></tr>
+<tr><td>Nuxt / Astro / Farm</td><td><code>wesl-plugin/nuxt</code> 等</td></tr>
+</table>
+
+<h4>TypeScript 类型声明</h4>
+
+<p><code>?static</code> 和 <code>?link</code> 这两个后缀是<strong>非标准的 import 路径</strong>，TypeScript 默认不认识。要让类型检查通过，需要引入官方提供的类型声明：</p>
+
+<pre><code>// tsconfig.json
+{
+  "compilerOptions": {
+    "types": ["wesl-plugin/suffixes"]
+  }
+}</code></pre>
+
+<p>或者在某个文件里用三斜线指令引入：</p>
+
+<pre><code>/// &lt;reference types="wesl-plugin/suffixes" /&gt;</code></pre>
+
+<div class="tip-box">
+<p>忘了配这个会出现什么现象？<strong>TypeScript 会把 <code>./app.wesl?static</code> 当成一个找不到的模块报错</strong>，而打包器那边却能正常构建。这种"构建没问题、编辑器报红"的错配很消耗人，所以配项目时顺手把它加上。</p>
+</div>
+
+<h3>C7：命令行工具</h3>
+
+<p>不写任何构建配置也能用——官方提供了两个命令行工具：</p>
+
+<pre><code># 把着色器链接到标准输出
+npx wesl-link main
+
+# 带条件
+npx wesl-link main --conditions DEBUG=true MOBILE=true
+
+# 指定根模块与基础目录
+npx wesl-link shader.wesl --rootModule package::custom --baseDir ./shaders
+
+# 打包一个 WESL 库，准备发布到 npm（W6 会用）
+npx wesl-packager --rootDir src/shaders --outDir dist</code></pre>
+
+<div class="tip-box">
+<p><strong><code>npx wesl-link</code> 在调试时特别顺手。</strong>它不需要浏览器、不需要 WebGPU，直接把链接结果打印出来——当你不确定"这个开关到底删掉了什么"时，一条命令就能看到产物。</p>
+</div>
+
+<h3>C8：性能与重复链接</h3>
+
+<p>官方给的数据值得记住：</p>
+
+<table>
+<tr><th>指标</th><th>数值</th></tr>
+<tr><td>单线程链接速度</td><td><strong>每秒 25 万行以上</strong></td></tr>
+<tr><td>一份 1400 行着色器</td><td><strong>约 5 毫秒</strong></td></tr>
+<tr><td>运行时体积</td><td><strong>不到 20KB</strong>（Brotli）</td></tr>
+<tr><td>真正的瓶颈</td><td><strong>GPU 驱动编译着色器</strong></td></tr>
+</table>
+
+<h4>频繁重新链接？用 linkRegistry</h4>
+
+<p>如果你的场景是"用户每改一个设置就重新链接一次"（比如着色器编辑器），那么重复解析同样的文件是浪费。官方提供了 <code>linkRegistry()</code>：</p>
+
+<ul>
+<li><strong>缓存已解析的语法树（AST）</strong></li>
+<li>重新链接时<strong>跳过重新解析</strong>，只付出"绑定 + 输出"的成本</li>
+<li>registry 里<strong>没用到的模块是懒加载的</strong>，不产生成本</li>
+</ul>
+
+<div class="tip-box">
+<p><strong>什么时候需要它？</strong>只有"同一个文件被反复链接"时才需要——比如在线编辑器、实时预览、教学演示。像"加载页面时链接一次"这种场景，直接用 <code>link()</code> 就够了，不必引入额外复杂度。</p>
+</div>
+
+<h3>C9：调试体验——让报错回到你的源码</h3>
+
+<p>这是 WESL 生态里一个很贴心、但容易被忽略的能力。</p>
+
+<p>问题在于：<strong>浏览器报的是 WGSL 的错，而你看的是 WESL 的源码。</strong>两者的行号对不上——因为 linker 已经把代码改写过、拼接过了。</p>
+
+<p>官方提供的解法是 <code>requestWeslDevice()</code>：</p>
+
+<pre><code>// 用它代替 adapter.requestDevice()
+const adapter = await navigator.gpu.requestAdapter();
+const device = await requestWeslDevice(adapter);   // 返回 WeslDevice</code></pre>
+
+<p>它返回一个 <strong><code>WeslDevice</code></strong>——一个<strong>扩展版的 <code>GPUDevice</code></strong>：</p>
+
+<ul>
+<li>它<strong>捕获 WebGPU 的编译错误，并附上对应的 WESL 源码</strong></li>
+<li>它<strong>本身就是一个 <code>GPUDevice</code></strong>，可以在任何用 <code>GPUDevice</code> 的地方直接替换</li>
+</ul>
+
+<div class="tip-box">
+<p>换句话说：<strong>你不用改任何现有代码</strong>，只要把取 device 的那一句换掉，报错信息就会从"第 137 行（WGSL）"变成"第 42 行（你写的 main.wesl）"。</p>
+<p>这个能力对第 25 章讲过的"着色器调试"是实打实的补充——<strong>它把"编译器报错"从一串天书变成了能直接定位的东西。</strong></p>
+</div>
+
+<h3>C10：给着色器写测试——<code>@test</code></h3>
+
+<p>现在讲本章最重要的一节，还记得 W1 留下的那个坑吗：</p>
+
+<div class="warn-box">
+<p><strong>W1 说过：死代码消除会把没人引用的声明删掉，而被删掉的代码<strong>不会被校验</strong>。</strong>一个写错的函数如果没人引用，linker 不报错；等哪天你突然用到它，错误才在"你没预料到的地方"冒出来。</p>
+<p><strong>测试就是专门用来堵这个洞的。</strong></p>
+</div>
+
+<h4>wgsl-test 是什么</h4>
+
+<p>官方生态里有一个专门的测试工具 <code>wgsl-test</code>：</p>
+
+<pre><code>npm install wgsl-test</code></pre>
+
+<p>它的核心想法是：<strong>直接在着色器里写测试</strong>，用 <code>@test</code> 标注，<strong>断言在 GPU 上执行</strong>。</p>
+
+<pre><code>// ⚠️ 注意：@test 是 wgsl-test 工具的标注，不是 WESL 语言特性，也不是 WGSL 语法
+@test
+@compute @workgroup_size(1)
+fn test_life_rule() {
+  // 断言写在 GPU 上跑的代码里
+}</code></pre>
+
+<h4>它的能力</h4>
+
+<table>
+<tr><th>能力</th><th>说明</th></tr>
+<tr><td>发现并执行测试文件</td><td>命令行运行器：<code>wgsl-test run</code></td></tr>
+<tr><td>集成 Vitest</td><td>可以接进你现有的 CI 流程</td></tr>
+<tr><td>计算着色器测试</td><td>在 GPU 上验证计算逻辑</td></tr>
+<tr><td>单像素片元测试</td><td>只算一个像素，适合验证纯函数</td></tr>
+<tr><td>视觉回归快照</td><td>把渲染结果存成图，对比有没有变化</td></tr>
+</table>
+
+<h4>为什么它对你很重要</h4>
+
+<p>回到 W1 的那个坑。现在把两件事连起来看：</p>
+
+<table>
+<tr><th>问题</th><th>谁来解决</th></tr>
+<tr><td>被删掉的代码不会被校验</td><td><code>@test</code>——<strong>测试会主动引用它</strong>，一旦写错立刻暴露</td></tr>
+<tr><td>不同开关组合的产物各不一样</td><td><code>@test</code>——可以为每种组合各跑一遍</td></tr>
+<tr><td>肉眼看不出的渲染问题</td><td>视觉回归快照——自动比对像素</td></tr>
+</table>
+
+<div class="analogy-box">
+<p>这就像<strong>给仓库装上"定期盘点"</strong>。W1 的死代码消除是"没被取走的货直接清掉"——省了地方，但清掉的货有没有坏，没人查。<code>@test</code> 就是<strong>每批货入库前都开箱验一次</strong>，坏的那批当场拦下。</p>
+</div>
+
+<h3>C11：生态工具速览</h3>
+
+<p>WESL 的工具生态有一个共同前提：<strong>它们都建立在"模块系统是标准的"这件事上</strong>。正因为 import 路径是标准写法，工具才能读懂你的项目结构。官方的原话是：<strong>社区工具没法支持每个应用自己发明的字符串预处理器。</strong></p>
+
+<table class="route-table">
+<tr><th>工具</th><th>安装</th><th>用途</th></tr>
+<tr><td><code>wgsl-test</code></td><td><code>npm i wgsl-test</code></td><td>GPU 着色器测试，<code>@test</code> 标注，CLI + vitest</td></tr>
+<tr><td><code>wgsl-studio</code></td><td>VS Code 扩展</td><td>WESL/WGSL IDE：测试运行器、着色器预览、快照查看</td></tr>
+<tr><td><code>wgsl-play</code></td><td><code>npm i wgsl-play</code></td><td>Web Component，实时渲染着色器，内置 <code>resolution</code>/<code>time</code>/<code>mouse</code></td></tr>
+<tr><td><code>wgsl-edit</code></td><td><code>npm i wgsl-edit</code></td><td>CodeMirror 6 组件，带语法高亮与<strong>实时 lint</strong>，多文件标签页</td></tr>
+<tr><td><code>wgsl-analyzer</code></td><td>—</td><td>语言服务器（<strong>官方标注 forthcoming</strong>）：跳转定义、悬停文档、跨模块诊断</td></tr>
+<tr><td><code>lezer-wesl</code></td><td><code>npm i lezer-wesl</code></td><td>Lezer 语法，给 CodeMirror 系编辑器做高亮</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong><code>wgsl-play</code> 的内置 uniform 值得单独说一句。</strong>它通过一个叫 <code>env::u</code> 的模块提供三个最常用的 uniform：<code>resolution</code>（vec2f）、<code>time</code>（f32）、<code>mouse</code>（vec2f）。</p>
+<p>⚠️ <strong>注意 <code>env::u</code> 是 <code>wgsl-play</code> 这个工具提供的东西，不是 WESL 语言特性。</strong>换用别的工具或自己搭环境时，这三个 uniform 得自己准备。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<div class="warn-box">
+<p><strong>⚠️ 本页无法演示工程化流程。</strong>构建期 / 运行期链接、插件接入、命令行、<code>@test</code>——这些<strong>全都发生在课程页面之外</strong>（需要 npm 包、打包器、命令行）。课程站为了保持"零依赖、双击即开"，<strong>不引入任何构建链</strong>。</p>
+<p>所以本章的"动手"是<strong>在你自己的机器上搭一个最小工程</strong>。这是整个专题里最"工程"的一课，也是最值得真的做一遍的一课。</p>
+</div>
+
+<h3>最小工程：两种链接方式各跑一次</h3>
+
+<p>第一步，建目录并安装：</p>
+
+<pre><code>mkdir wesl-lab &amp;&amp; cd wesl-lab
+npm init -y
+npm install wesl wesl-plugin</code></pre>
+
+<p>第二步，写一个带开关的着色器 <code>shaders/app.wesl</code>：</p>
+
+<pre><code>fn base_color() -&gt; vec3f {
+  return vec3f(0.30, 0.80, 0.20);        // 草绿
+}
+
+@fragment
+fn fs_main() -&gt; @location(0) vec4f {
+  var c = base_color();
+  @if(DEBUG) c = vec3f(1.0, 0.0, 1.0);   // 调试品红
+  return vec4f(c, 1.0);
+}</code></pre>
+
+<p>第三步，分别用两种方式链接，看产物差别：</p>
+
+<pre><code>// 方式一：命令行看构建期链接的结果
+npx wesl-link app --conditions DEBUG=true
+
+// 方式二：在脚本里做运行期链接
+import { link } from "wesl/core";
+
+const linked = await link({
+  weslSrc: {
+    "app.wesl": `（把上面那段着色器源码作为字符串放进来）`
+  },
+  rootModuleName: "app",
+  conditions: { DEBUG: false }
+});
+
+console.log(linked.dest);</code></pre>
+
+<h3>三个值得顺手验证的点</h3>
+
+<ol>
+<li><strong>把 <code>DEBUG</code> 在 true / false 之间切换</strong>，对比产物里还有没有 <code>vec3f(1.0, 0.0, 1.0)</code> 这一行。这会让你对 W2 的"链接期删除"形成肌肉记忆。</li>
+<li><strong>在 <code>wesl.toml</code> 里故意写一行 <code>dependencies = [...]</code></strong>，然后观察工具的反应。官方说它"当前未实现"，亲眼确认一次比记住结论更牢。</li>
+<li><strong>故意在着色器里写个错</strong>（比如把 <code>vec3f</code> 拼成 <code>vec3g</code>），然后分别用普通 <code>requestDevice()</code> 和 <code>requestWeslDevice()</code> 拿设备，对比报错信息里的<strong>行号指向哪里</strong>。这是 C9 那个能力的直接验证。</li>
+</ol>
+
+<div class="tip-box">
+<p>第 3 点特别值得做。<strong>它会让你直观感受到"报错行号对不上"这件事有多烦</strong>，从而理解 source-mapped error 为什么是个真问题、而 <code>requestWeslDevice()</code> 为什么值得用。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<p>我们先复述一下本章前面写了什么：我们讲了 <code>?static</code> 与 <code>?link</code> 两种链接时机、<code>wesl</code> 与 <code>wesl/core</code> 两个入口、<code>wesl.toml</code> 配置与"不要写 dependencies"、构建工具接入与 TS 类型声明、命令行工具、性能数据与 <code>linkRegistry</code>、源映射报错，以及 <code>@test</code> 测试。现在，<strong>我们只改动其中一个环节</strong>，看看它能省下什么。</p>
+
+<p>这个环节就是：<strong>把"运行期链接"改成"构建期链接"</strong>。</p>
+
+<p>它省下的东西需要分清楚——<strong>不是性能</strong>（前面已经论证过，瓶颈在驱动编译），而是下面这四样：</p>
+
+<table>
+<tr><th>省下的东西</th><th><code>?link</code> 运行期</th><th><code>?static</code> 构建期</th></tr>
+<tr><td>运行时依赖</td><td>要带 linker（不到 20KB）</td><td><strong>不需要</strong></td></tr>
+<tr><td>运行期出错的可能</td><td>链接可能失败（漏开关、配置错）</td><td><strong>构建时就暴露了</strong></td></tr>
+<tr><td>产物形态</td><td>运行时才生成</td><td><strong>一份普通字符串，可进版本库、可 diff</strong></td></tr>
+<tr><td>加载耗时</td><td>每次加载都要链接一次</td><td><strong>零</strong></td></tr>
+</table>
+
+<div class="analogy-box">
+<p>用《我的世界》对上号：<strong><code>?link</code> 是"每次进存档都要重新生成地形"</strong>——其实也很快，但你每次都得带着"生成器"一起跑。<strong><code>?static</code> 是"存档里已经存好了地形"</strong>——进去就能玩，生成器可以放在家里。</p>
+<p>什么时候必须现生成？<strong>当你要按玩家选择的种子来生成时</strong>——对应到着色器，就是"条件必须运行时才知道"（设备能力、用户设置）。</p>
+</div>
+
+<h4>那什么时候该用 <code>?link</code></h4>
+
+<p>别把它当"次选"。它有自己明确的位置：</p>
+
+<ul>
+<li><strong>设备能力检测</strong>——要等拿到 adapter 才知道支不支持某特性</li>
+<li><strong>用户设置</strong>——玩家在设置里选了画质档位，要即时生效且不重新构建</li>
+<li><strong>在线编辑器 / 实时预览</strong>——用户每改一行就要重新链接（配合 <code>linkRegistry</code> 缓存）</li>
+</ul>
+
+<div class="tip-box">
+<p><strong>判断口诀：能在打包时回答的问题，就别留到运行时问。</strong>官方那句"大多数项目用 <code>?static</code>"就是这个意思——<strong>默认用 <code>?static</code>，只有确实需要运行期变化时才切到 <code>?link</code>。</strong></p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-chW5-1">卡壳点 1："linker 是不是必须运行在页面里？"</h3>
+<p><strong>不是。构建期链接完全不带到运行时。</strong>用 <code>?static</code> 时，linker 在打包阶段工作完就退场了，你发布的产物里<strong>只有一份普通 WGSL 字符串</strong>。</p>
+<p>这也是官方推荐大多数项目用 <code>?static</code> 的原因：<strong>运行时零依赖、零额外体积、零链接耗时</strong>，而且链接期的问题在构建时就会暴露，不会等到用户打开页面才炸。</p>
+
+<h3 id="tip-chW5-2">卡壳点 2："我用 <code>?static</code>，是不是也能在运行时改条件？"</h3>
+<p><strong>不能。这正是 <code>?static</code> 的代价。</strong>条件在构建时就被烘焙进产物了，想换条件只能<strong>重新构建一次</strong>。</p>
+<p>所以如果你需要"玩家在设置界面选画质档位，着色器立刻跟着变"，那就必须用 <code>?link</code>。反之，如果条件是"这个版本是移动端还是桌面端"这种发布时就定死的事，<code>?static</code> 才是对的。</p>
+
+<h3 id="tip-chW5-3">卡壳点 3："<code>@test</code> 是 WESL 的语法吗？"</h3>
+<p><strong>不是。它是 <code>wgsl-test</code> 这个工具的标注。</strong>WESL 语言规范里没有 <code>@test</code>，WGSL 语法里更没有。</p>
+<p>这和 <code>env::u</code>（<code>wgsl-play</code> 提供的内置 uniform）是同一类东西：<strong>工具生态在标准语法之上加的约定</strong>。</p>
+<p>为什么这个区分重要？因为<strong>换个工具就不一定有了</strong>。你把带 <code>@test</code> 的文件交给一个不认识 wgsl-test 的环境，它只会当成一个语法错误。<strong>知道"哪些是语言、哪些是工具"，出问题时才找得对地方。</strong></p>
+
+<h3 id="tip-chW5-4">卡壳点 4："我在 <code>wesl.toml</code> 里写了 dependencies，怎么没生效？"</h3>
+<p><strong>因为它当前未实现——官方明确说不要写。</strong>规范里的 <code>dependencies</code> 格式仍在变化，现阶段的依赖发现走的是包管理器：</p>
+<ul>
+<li><strong>JavaScript 侧</strong>：<code>wesl-js</code> 自动从 <code>node_modules</code> 里检测已安装的着色器包</li>
+<li><strong>Rust 侧</strong>：在 <code>build.rs</code> 里声明</li>
+</ul>
+<p>所以正确做法是：<strong>把着色器库当成普通 npm 包 / cargo crate 装进来</strong>，不要再单独维护一份 WESL 依赖清单。</p>
+
+<hr>
+
+<!-- ========== 📝 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-chW5" data-quiz="chW5" data-answers="a,b,c,b">
+<p><strong>1. 官方对 <code>?static</code> 与 <code>?link</code> 的推荐是？</strong></p>
+<label><input type="radio" name="q1_chW5" value="a"> 大多数项目用 <code>?static</code>；只有条件必须运行时才知道时才用 <code>?link</code></label><br>
+<label><input type="radio" name="q1_chW5" value="b"> 一律用 <code>?link</code>，它更灵活</label><br>
+<label><input type="radio" name="q1_chW5" value="c"> 两者性能差别巨大，必须按帧率需求选</label><br>
+<br>
+<p><strong>2. <code>wesl</code> 和 <code>wesl/core</code> 两个入口的差别是？</strong></p>
+<label><input type="radio" name="q2_chW5" value="a"> <code>wesl/core</code> 是精简版，功能更少</label><br>
+<label><input type="radio" name="q2_chW5" value="b"> <code>wesl</code> 含 WebGPU 层（需浏览器类型）；<code>wesl/core</code> 是同一个 linker 但不含该层，用于浏览器之外的构建脚本</label><br>
+<label><input type="radio" name="q2_chW5" value="c"> <code>wesl/core</code> 只支持构建期链接</label><br>
+<br>
+<p><strong>3. 关于 <code>wesl.toml</code>，下列说法正确的是？</strong></p>
+<label><input type="radio" name="q3_chW5" value="a"> 它是必填文件，所有项目都要有</label><br>
+<label><input type="radio" name="q3_chW5" value="b"> <code>dependencies</code> 是必填字段，用来声明着色器库</label><br>
+<label><input type="radio" name="q3_chW5" value="c"> 文件可选；存在时 <code>edition</code> 必填；<strong>不要写 <code>dependencies</code></strong>（当前未实现）</label><br>
+<br>
+<p><strong>4. <code>@test</code> 和 <code>env::u</code> 分别来自哪里？</strong></p>
+<label><input type="radio" name="q4_chW5" value="a"> 两者都是 WESL 语言特性</label><br>
+<label><input type="radio" name="q4_chW5" value="b"> <code>@test</code> 来自 wgsl-test 工具，<code>env::u</code> 来自 wgsl-play 工具——都不是 WESL 语言特性</label><br>
+<label><input type="radio" name="q4_chW5" value="c"> 两者都是 WGSL 标准语法</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;cursor:pointer;padding:8px 20px;margin-top:12px;">提交答案</button>
+<div id="quiz-result-chW5" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 📋 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h3 style="color: #3fb950; margin-top: 0;">🎯 本章你学到了</h3>
+<ul>
+<li><strong><code>?static</code> 构建期链接</strong>——条件烘焙进产物、结果是普通 WGSL 字符串、无运行时依赖、<strong>官方推荐大多数项目用</strong></li>
+<li><strong><code>?link</code> 运行期链接</strong>——条件运行时决定，适用设备能力检测与用户设置；运行时增加不到 20KB</li>
+<li><strong>两个入口</strong>——<code>wesl</code>（含 WebGPU 层）/ <code>wesl/core</code>（无该层，供构建脚本）</li>
+<li><strong><code>wesl.toml</code></strong>——可选；存在时 <code>edition</code> 必填；<strong>不要写 <code>dependencies</code></strong>，依赖由包管理器自动发现</li>
+<li><strong>构建工具接入</strong>——<code>wesl-plugin/&lt;bundler&gt;</code> 支持 Vite / Webpack / Rollup / esbuild / rspack / Nuxt / Astro / Farm；TS 需要 <code>wesl-plugin/suffixes</code> 类型声明</li>
+<li><strong>命令行</strong>——<code>npx wesl-link</code>（调试神器）、<code>npx wesl-packager</code>（发布用）</li>
+<li><strong>性能</strong>——每秒 25 万行以上、1400 行约 5ms；<strong>瓶颈在 GPU 驱动编译</strong>；频繁重链用 <code>linkRegistry()</code> 缓存 AST</li>
+<li><strong><code>requestWeslDevice()</code></strong>——把 WGSL 报错映射回 <code>.wesl</code> 行号，且它本身就是 <code>GPUDevice</code>，可直接替换</li>
+<li><strong><code>@test</code></strong>——<code>wgsl-test</code> 的测试标注，断言在 GPU 上执行；正是它堵上了 W1 说的"被删代码没人校验"那个坑</li>
+</ul>
+</div>
+
+<div class="nav-box">
+<h3 style="margin-top: 0;">🔮 下一课预告</h3>
+<p>到这里，W1 到 W5 已经把 WESL 的完整能力讲完了：<strong>拆模块（W1）、按开关删代码（W2）、注入值和代码（W3）、划分权限（W4）、接进工程（W5）</strong>。</p>
+<p>最后一课 <strong>W6</strong> 是一次<strong>综合实战</strong>：把前面五课合成一件事——<strong>亲手做一个 <code>voxel_wgsl</code> 包，并让另一个应用真正用上它。</strong></p>
+<p>你会做的事：</p>
+<ul>
+<li>把课程里用过的颜色、噪声、材质逻辑<strong>抽成一个库</strong>，画出模块树</li>
+<li>用 <strong><code>@if</code></strong> 给出两个变体，用 <strong><code>constants::</code></strong> 注入数组长度</li>
+<li>按 <strong>可见性规范</strong>设计公开 API——同时诚实标注它<strong>当前还不能用</strong></li>
+<li>写 <strong><code>@test</code></strong>，然后用 <code>wesl-packager</code> 打包，并检查包名是否符合清洗规则</li>
+</ul>
+<p>这一课还配了一份<strong>四维量规</strong>（模块划分 / 变体与注入 / 测试覆盖 / 文档与标注准确），你可以拿它给自己打分。准备好了吗？我们收官！🚀</p>
+</div>
+
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong></p>
+<ul>
+<li>第 18 章：终极实战——康威生命游戏（<code>@test</code> 的最佳练手对象）</li>
+<li>第 25 章：着色器调试与性能分析（本专题入口）</li>
+<li>W1：模块系统深潜（"被删代码没人校验"那个坑）</li>
+<li>W4：可见性与流水线接口（上一课）</li>
+<li>W6：综合实战——做一个 <code>voxel_wgsl</code> 包（下一课）</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

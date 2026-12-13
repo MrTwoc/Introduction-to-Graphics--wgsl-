@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>W2：条件翻译进阶——@if / @elif / @else — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<link rel="stylesheet" href="styles/mini-linker.css">
+<style>
+  /* 本页特有：语法位置对照表首列不换行 */
+  .pos-table td:first-child { white-space: nowrap; }
+  .pos-table code { white-space: nowrap; }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>W2：条件翻译进阶——@if / @elif / @else</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在 W1 里，我们把"链接"这件事彻底拆开了：模块树怎么从文件树长出来、<code>import</code> 的四种写法、linker 的四个步骤（解析 import → 条件翻译 → 名称改写 → 按依赖顺序拼接）、根模块名字为什么不被改写，以及真实 linker 才会做的<strong>传递引用收集</strong>。你也亲手在 Console 里驱动过一次链接，看到 <code>package::debug</code> 就算开关关掉也仍然留在产物里——因为演示器不做那一步。</p>
+<p>在那四个步骤里，<strong>第 2 步"条件翻译"我们只是一笔带过</strong>。这一课就把它单独拿出来讲透。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一章只攻一个核心概念：<strong>条件翻译运行在一个独立于模块作用域的"翻译期作用域"里，它在链接期就把代码删掉</strong>。学完本章，你将能够：</p>
+<ol>
+<li>用 <code>@if</code> / <code>@elif</code> / <code>@else</code> 写出<strong>条件链</strong>，并说清它和"连写两个 <code>@if</code>"的差别</li>
+<li>解释<strong>翻译期作用域</strong>——为什么 <code>const feature1 = 10;</code> 不会影响 <code>@if(feature1)</code></li>
+<li>记住 <code>@if</code> <strong>能挂的位置</strong>，以及<strong>绝对不能挂的位置</strong>，并说出背后的原因</li>
+<li>知道用了<strong>没提供的开关</strong>会怎样，以及什么是<strong>增量翻译</strong></li>
+<li>在 <strong><code>@if</code> / 普通 <code>if</code> / <code>override</code> / <code>constants::</code></strong> 四者之间做出正确选择</li>
+</ol>
+</div>
+
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>翻译期（translate-time）</strong>——linker 工作的那个阶段，早于你拿到最终 WGSL</li>
+<li><strong>翻译期特性（translate-time feature）</strong>——开关的名字，宿主在调用 linker 时给出</li>
+<li><strong>翻译期表达式</strong>——<code>@if(...)</code> 括号里的东西，只能是特性名和逻辑运算</li>
+<li><strong>翻译期作用域</strong>——一个<strong>独立于模块作用域</strong>的命名空间</li>
+<li><strong>翻译期属性</strong>——<code>@if</code> / <code>@elif</code> / <code>@else</code> 这一族属性</li>
+<li><strong>条件链</strong>——<code>@if</code> 接 <code>@elif</code> 再接 <code>@else</code> 的连续写法</li>
+<li><strong>链接期错误（link-time error）</strong>——链接阶段才发现的错误</li>
+<li><strong>增量翻译</strong>——分两趟翻译：构建期定一部分开关，运行期再定剩下的</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<p>本章<strong>没有任何新的数学运算</strong>。但条件翻译的括号里要写<strong>逻辑表达式</strong>，它不是加减乘除，而是"开关的组合方式"，所以我们用一小节把它讲清楚。</p>
+
+<p>翻译期表达式<strong>只能由四样东西组成</strong>（官方规范的原文列举）：</p>
+
+<table>
+<tr><th>写法</th><th>含义</th><th>生活化理解</th></tr>
+<tr><td><code>特性名</code></td><td>这个开关打开了吗</td><td>"拉杆是不是拉下去了"</td></tr>
+<tr><td><code>&amp;&amp;</code></td><td>两边都成立才算成立</td><td>两个开关<strong>串联</strong>，都要开灯才亮</td></tr>
+<tr><td><code>||</code></td><td>任意一边成立就算成立</td><td>两个开关<strong>并联</strong>，开一个灯就亮</td></tr>
+<tr><td><code>!</code></td><td>取反</td><td>"拉杆反着接"，拉下去反而灭</td></tr>
+<tr><td><code>true</code> / <code>false</code></td><td>直接写死真或假</td><td>开关被焊死了</td></tr>
+<tr><td><code>( )</code></td><td>改变组合顺序</td><td>给开关组加个括号</td></tr>
+</table>
+
+<div class="warn-box">
+<p><strong>只有这四样。</strong>翻译期表达式里<strong>不能写比较</strong>（<code>a &gt; b</code>）、<strong>不能写算术</strong>（<code>a + 1</code>）、<strong>不能调用函数</strong>——因为它在链接期求值，那时还没有任何运行时的值可以用。</p>
+</div>
+
+<div class="analogy-box">
+<p>把翻译期表达式想成<strong>红石电路里的拉杆组合</strong>：<code>&amp;&amp;</code> 是串联（两个都拉下才通电），<code>||</code> 是并联（拉一个就通电），<code>!</code> 是反相器（拉下反而断电）。</p>
+<p>而<strong>普通 <code>if</code> 语句</strong>则是另一回事——它是<strong>游戏里每时每刻都在判断</strong>的逻辑，比如"玩家现在在水里吗"。前者是"焊电路"，后者是"每帧看状态"。</p>
+</div>
+
+<p>一个实用提醒：<code>&amp;&amp;</code> 和 <code>||</code> 都是<strong>短路</strong>的（short-circuiting），也就是说左边已经能决定结果时，右边根本不会被求值。翻译期表达式里这不会带来性能问题，但<strong>它保证了写法上的可预测性</strong>。</p>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：先复述一遍——<code>@if</code> 到底在做什么</h3>
+
+<p>第 8 章已经给过结论，这里用一句话再钉一次：</p>
+
+<div class="tip-box">
+<p><strong><code>@if(条件)</code> 不是"跳过"，而是"不存在"。</strong>条件不成立时，被它装饰的那段代码会从源码里被<strong>彻底删除</strong>，连属性本身也一起删——最终产物里不留下任何痕迹。</p>
+</div>
+
+<p>这一点和普通 <code>if</code> 是本质区别：</p>
+
+<pre><code>// 方式一：普通 if —— 代码始终在 GPU 里，每帧都要判断一次
+fn shade(n: f32) -&gt; vec3f {
+  var c = vec3f(0.3, 0.8, 0.2);
+  if (DEBUG_MODE) {            // 运行时分支：判断要花时间
+    c = vec3f(1.0, 0.0, 1.0);
+  }
+  return c;
+}
+
+// 方式二：@if —— 开关关掉时，这行赋值在产物里压根不存在
+fn shade(n: f32) -&gt; vec3f {
+  var c = vec3f(0.3, 0.8, 0.2);
+  @if(DEBUG_MODE) c = vec3f(1.0, 0.0, 1.0);   // 链接期删除：零开销
+  return c;
+}</code></pre>
+
+<h3>C2：条件链——<code>@elif</code> 与 <code>@else</code></h3>
+
+<p>第 8 章只讲了 <code>@if</code>，但官方规范里这一族其实有<strong>三个</strong>成员。规则如下：</p>
+
+<table>
+<tr><th>属性</th><th>接参数吗</th><th>什么时候保留它装饰的节点</th></tr>
+<tr><td><code>@if(条件)</code></td><td>接一个</td><td>条件为真时保留；为假时删除</td></tr>
+<tr><td><code>@elif(条件)</code></td><td>接一个</td><td>装饰<strong>下一个兄弟节点</strong>；前面所有 <code>@if</code> / <code>@elif</code> <strong>都没命中</strong>，且自己条件为真时保留</td></tr>
+<tr><td><code>@else</code></td><td><strong>不接</strong></td><td>装饰<strong>下一个兄弟节点</strong>；前面所有分支<strong>都没命中</strong>时保留</td></tr>
+</table>
+
+<p>写成代码是这样：</p>
+
+<pre><code>// 三选一：同一时刻只会有一个 f() 留在产物里
+@if(feature_1 &amp;&amp; (!feature_2 || feature_3))
+fn f() { /* 高画质路径 */ }
+
+@elif(!feature_1)
+fn f() { /* 低画质路径 */ }
+
+@else
+fn f() { /* 默认路径 */ }</code></pre>
+
+<h4>三条必须记住的硬规则</h4>
+
+<ol>
+<li><strong>一个语法节点最多只能有一个</strong> <code>@if</code> / <code>@elif</code> / <code>@else</code>。要同时检查多个特性，用 <code>&amp;&amp;</code> 连起来：<code>@if(a &amp;&amp; b)</code>，而不是叠两个 <code>@if</code>。</li>
+<li><strong><code>@elif</code> / <code>@else</code> 装饰的是"下一个兄弟节点"</strong>——也就是说，被装饰的声明必须紧跟在它后面，不能插进别的声明。</li>
+<li><strong><code>@else</code> 不接参数</strong>。写成 <code>@else(true)</code> 是语法错误。</li>
+</ol>
+
+<h4>它和"连写两个 <code>@if</code>"差在哪</h4>
+
+<p>这是本章最容易被忽略、也最容易出 bug 的地方。看下面两段：</p>
+
+<pre><code>// 写法 A：两个独立的 @if —— 两个条件都为真时，两行都会留下
+@if(A) let x = 1;
+@if(B) let x = 2;      // A 和 B 都开 → 两个 x 声明 → 编译报错（重复声明）
+
+// 写法 B：条件链 —— 最多只会留下一个
+@if(A) let x = 1;
+@elif(B) let x = 2;    // A 开 → 第一行留下，第二行被删</code></pre>
+
+<div class="warn-box">
+<p><strong>写法 A 在"A 和 B 同时打开"时会直接炸掉</strong>——产物里出现两个同名声明。而写法 B 靠 <code>@elif</code> 的"前一个命中就删掉我"语义，保证<strong>同一时刻最多只有一个分支存活</strong>。这正是条件链存在的理由。</p>
+</div>
+
+<h3>C3：翻译期作用域——一个独立的命名空间</h3>
+
+<p>现在讲本章的核心。官方规范对<strong>翻译期作用域</strong>的定义是：</p>
+
+<div class="tip-box">
+<p><strong>翻译期作用域独立于模块作用域</strong>——它<strong>看不见</strong>源码里的任何声明，标识符之间也互不相干。</p>
+</div>
+
+<p>这句话翻译成人话就是：<strong><code>@if(...)</code> 括号里的名字，只可能是开关，不可能是别的任何东西。</strong>看这段"故意写得很怪"的官方示例：</p>
+
+<pre><code>const feature1 = 10;              // 源码里确实有个叫 feature1 的常量
+
+@if(feature1)                     // 这里的 feature1 是【开关】，不是上面那个常量
+fn main() -&gt; u32 {
+    return feature1 * 2;          // 这里的 feature1 是【常量 10】，返回 20
+}</code></pre>
+
+<p>同一份代码里出现了两次 <code>feature1</code>，含义却完全不同：<strong>在 <code>@if</code> 括号里它是开关，在普通代码里它是常量。</strong>它们互不遮蔽、互不冲突。</p>
+
+<div class="analogy-box">
+<p>这就像<strong>仓库里"3 号货架"和"3 号订单"</strong>——都带数字 3，但压根不在同一套编号体系里。你说"3 号"时，别人得先问一句"你说的是货架还是订单？"。</p>
+<p>WESL 的做法更干脆：<strong>它直接规定在 <code>@if</code> 括号里说的永远是"订单"</strong>，不可能是货架。所以你永远不用纠结"这个名字到底指哪个"。</p>
+</div>
+
+<p>这条设计的实际好处是：<strong>你可以放心地把开关叫成任何名字</strong>，不用担心和代码里的变量撞名。反过来也成立——<strong>你的变量名也不会意外改变某个开关的含义</strong>。</p>
+
+<h3>C4：<code>@if</code> 能挂在哪，不能挂在哪</h3>
+
+<p>官方规范给了一份明确的清单。我们先看<strong>能挂</strong>的位置：</p>
+
+<table class="pos-table">
+<tr><th>类别</th><th>具体位置</th><th>示例</th></tr>
+<tr><td>顶层声明</td><td>变量与值声明、类型别名、函数声明、结构体声明</td><td><code>@if(textured) @group(0) @binding(0) var tex: texture_2d&lt;f32&gt;;</code></td></tr>
+<tr><td>声明的零件</td><td>结构体成员、函数形参</td><td>见下方"成员级"示例</td></tr>
+<tr><td>指令与断言</td><td><code>enable</code> / <code>requires</code> / <code>diagnostic</code> 指令、<code>const_assert</code></td><td><code>@if(f16_mode) enable f16;</code></td></tr>
+<tr><td>语句</td><td>赋值、自增自减、<code>break</code> / <code>break-if</code> / <code>continue</code> / <code>continuing</code> / <code>return</code> / <code>discard</code>、函数调用语句、<code>switch</code> 子句</td><td><code>@if(legacy) return legacy_impl();</code></td></tr>
+</table>
+
+<p>注意这张表里有一个很有意思的点：<strong>WESL 扩展了 WGSL 语法</strong>。有若干位置<strong>原本 WGSL 语法不允许写属性</strong>，WESL 为了支持条件翻译把它们开放了——包括赋值语句、自增自减语句、<code>return</code>、<code>discard</code>、函数调用语句等等。</p>
+
+<p>三种最常用的挂法：</p>
+
+<pre><code>// 挂法一：顶层声明（最常用）
+@if(textured)
+@group(0) @binding(0) var my_texture: texture_2d&lt;f32&gt;;
+
+// 挂法二：结构体成员 —— 只让某个字段存在或不存在
+struct Ray {
+  position: vec4f,
+  direction: vec4f,
+  @if(debug_mode &amp;&amp; raytracing_enabled)
+  ray_steps: u32,        // 开关关掉 → 整个结构体少一个字段
+}
+
+// 挂法三：语句 / 语句块 —— 函数内部按开关删掉几行
+fn main() -&gt; vec4f {
+  @if(legacy_implementation || (is_web_version &amp;&amp; xyz_not_supported))
+  let result = legacy_impl();
+  @if(!legacy_implementation &amp;&amp; !(is_web_version &amp;&amp; xyz_not_supported))
+  let result = modern_impl();
+}</code></pre>
+
+<h4>绝对不能挂的位置</h4>
+
+<p>下面是规范明确<strong>禁止</strong>的位置：</p>
+
+<ul>
+<li><strong>表达式</strong>——比如 <code>let x = @if(A) 1 else 2;</code> 是非法的</li>
+<li><strong>函数返回类型</strong>——<code>fn f() -&gt; @if(A) vec3f</code> 是非法的</li>
+<li><strong>花括号本体</strong>——函数体、<code>if</code>/<code>else</code> 体、<code>for</code>/<code>while</code>/<code>loop</code> 体、<code>switch</code> 体及其子句的<strong>那对花括号</strong>不能被整块删除</li>
+</ul>
+
+<div class="tip-box">
+<p><strong>为什么禁止？官方给的理由非常朴素：删掉它之后代码会变成不合法的语法。</strong>规范的设计目标是"翻译完之后，代码在语法上一定还是正确的"，所以任何"删掉就会破坏语法结构"的位置，一律不允许挂。</p>
+<p>这也解释了为什么<strong>表达式</strong>不能挂：一个函数体里如果所有语句都被删光，剩下的空壳在某些位置上仍然合法；但表达式是"值的来源"，删掉一个值的使用处会直接让外层表达式不成立。</p>
+</div>
+
+<h4>属性顺序无关</h4>
+
+<p>一条实用小知识：<strong>属性和 <code>@if</code> 的先后顺序不影响结果。</strong></p>
+
+<pre><code>@compute @if(feature) fn main() { }
+// 与下面这句完全等价：
+@if(feature) @compute fn main() { }</code></pre>
+
+<h4>一个关于"括号"的实现细节</h4>
+
+<p>规范附录里解释了一个解析器层面的巧妙处理。考虑这句：</p>
+
+<pre><code>@if(FOO) (x)++;</code></pre>
+
+<p>解析器看到 <code>@if(FOO)</code> 后，要判断后面的 <code>(x)++</code> 是"属性的第二个参数"还是"一条独立语句"。规范为此把属性分成两类：普通属性允许省略参数列表，而 <strong><code>@if</code> / <code>@elif</code> / <code>@else</code> 所在的这一类必须带参数列表</strong>（<code>@else</code> 则干脆不带任何参数），这样解析器总能知道属性在哪里结束，语法也因此保持 <strong>LR(1)</strong>——也就是"看一个符号就能决定怎么解析"，这是让解析器既快又可靠的重要性质。</p>
+
+<div class="tip-box">
+<p>这一段的历史值得一提：<strong>早期版本的规范为了支持"在赋值和自增语句上挂属性"，一度让语法不再是 LR(1)</strong>，并导致 Rust 实现对"以 <code>(</code> 开头的语句"支持不完整。现在的规范用上面那套设计解决了这个问题。所以如果你在网上看到"wesl-rs 不支持 <code>@if(FOO) (x)++</code>"之类的说法，那是旧资料——<strong>具体支持情况请以你所用 linker 的当前版本为准</strong>。</p>
+</div>
+
+<h3>C5：没提供的开关会怎样</h3>
+
+<p>官方规范对这件事说得很明确：</p>
+
+<div class="warn-box">
+<p><strong>用了却没提供给 linker 的翻译期特性，是链接期错误（link-time error）。</strong>它不会"静默当作 false"，更不会悄悄给你一个默认行为。</p>
+</div>
+
+<p>反过来也有一条宽松规则：<strong>给 linker 传了没用到的开关不算错</strong>（实现可以选择给出警告）。</p>
+
+<h4>增量翻译：把开关分两趟定</h4>
+
+<p>有时你会遇到这种局面：一部分开关构建期就知道（比如"是不是发布版"），另一部分必须等到运行期才知道（比如"这台设备的 GPU 支持某个特性吗"）。规范为此提供了<strong>增量翻译</strong>：</p>
+
+<ol>
+<li><strong>构建期那一趟</strong>：只提供现在就能定的开关。解不出来的 <code>@if</code> <strong>原样留在中间产物里</strong>。</li>
+<li><strong>运行期那一趟</strong>：补上剩下的开关，完成最终翻译。</li>
+</ol>
+
+<p>最终产物必须是合法 WGSL——如果跑完最后一趟还有特性没定下来，就是链接期错误。</p>
+
+<div class="warn-box">
+<p><strong>⚠️ 实现现状：目前只有 Rust 实现（wesl-rs）支持增量翻译。</strong>JavaScript 侧的 <code>wesl</code> 包需要一次性给出所有开关。这又是"规范 ≠ 实现"的一个实例——记住它，W4 还会遇到更大的一个。</p>
+</div>
+
+<h3>C6：四个"条件"，到底该用哪个</h3>
+
+<p>这是本章最实用的一张表。着色器里能表达"条件"的东西有四种，它们<strong>生效的时间点完全不同</strong>：</p>
+
+<table class="pos-table">
+<tr><th>手段</th><th>什么时候决定</th><th>决定之后能改吗</th><th>典型场景</th></tr>
+<tr><td><strong>普通 <code>if</code></strong></td><td>每一帧、每个像素</td><td>能，随时变</td><td>"玩家在水里吗""现在是白天吗"</td></tr>
+<tr><td><strong><code>@if</code> 条件翻译</strong></td><td>链接期（一次）</td><td>不能，重新链接才行</td><td>"要不要带调试信息""目标是移动端还是桌面端"</td></tr>
+<tr><td><strong><code>override</code> 常量</strong></td><td>创建管线时（一次）</td><td>要重建管线</td><td>"这批材质的最大光源数""阴影采样次数"</td></tr>
+<tr><td><strong><code>constants::</code> 注入</strong></td><td>链接期（一次）</td><td>不能，重新链接才行</td><td>"数组长度由宿主配置决定"（W3 详讲）</td></tr>
+</table>
+
+<div class="analogy-box">
+<p>用《我的世界》来对上号：<strong>普通 <code>if</code> 是"天气系统"</strong>——每时每刻都可能变，游戏要不断判断；<strong><code>@if</code> 是"世界的存档类型"</strong>——开存档时就定死了，创造还是生存不会中途改；<strong><code>override</code> 是"你进游戏时选的画质档位"</strong>——选完就固定，想换得回设置界面重来。</p>
+</div>
+
+<p>选择它们时，<strong>只问一个问题</strong>：</p>
+
+<div class="tip-box">
+<p><strong>这个条件需要在程序运行过程中变化吗？</strong></p>
+<ul>
+<li><strong>要变</strong> → 普通 <code>if</code>（或 uniform 传值）</li>
+<li><strong>不变，且链接前就能定</strong> → <code>@if</code></li>
+<li><strong>不变，但要等创建管线那一刻才定</strong> → <code>override</code></li>
+<li><strong>不变，且要由宿主配置决定类型/长度</strong> → <code>constants::</code>（W3）</li>
+</ul>
+</div>
+
+<p>越早决定越便宜：<strong>链接期删除 &gt; 管线期固定 &gt; 运行时分支</strong>。但别为了"便宜"把本该运行时判断的东西硬塞进 <code>@if</code>——那会逼你为每种组合各生成一份着色器。</p>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码</h2>
+
+<p>这一课我们仍然用 W1 用过的迷你链接器做实验，但<strong>关注点完全不同</strong>：这次只盯"条件翻译"这一步。</p>
+
+<div class="ml-container" data-ml="wesl-linker"></div>
+
+<h3>实验 1：数一数删掉了多少行</h3>
+
+<p>打开 Console，贴进去：</p>
+
+<pre><code>var flags = { DEBUG: false, USE_DIRT: true };
+var a = MiniLinker.link(MiniLinker.sources, 'package::main', flags);
+console.log('开关全开:', a.lineCount, '行, 删掉', a.removed, '行');
+
+flags = { DEBUG: true, USE_DIRT: true };
+var b = MiniLinker.link(MiniLinker.sources, 'package::main', flags);
+console.log('DEBUG 也开:', b.lineCount, '行, 删掉', b.removed, '行');</code></pre>
+
+<p><strong>预期结果：</strong>两次的行数和删除行数不一样。而且你会发现 <strong>删掉的行数正好等于产物少掉的行数</strong>——被删的代码<strong>没有以任何形式留在产物里</strong>（连注释都没留）。</p>
+
+<h3>实验 2：验证"没提供的开关"在演示器里的行为</h3>
+
+<p>这次故意<strong>不传 <code>DEBUG</code></strong>：</p>
+
+<pre><code>var c = MiniLinker.link(MiniLinker.sources, 'package::main', { USE_DIRT: true });
+console.log('产物里还有 DEBUG_TINT 吗？', c.wgsl.includes('DEBUG_TINT'));
+console.log('产物里还有 @if 吗？', c.wgsl.includes('@if'));</code></pre>
+
+<p><strong>预期结果：</strong>两个都是 <code>false</code>。<strong>演示器把没提供的开关静默当成了 false。</strong></p>
+
+<div class="warn-box">
+<p><strong>⚠️ 但真实的 linker 会直接报链接期错误</strong>（见 C5）。这是演示器与真实工具的又一处差异，而且是<strong>最危险的一处</strong>：演示器让你以为"没传也没事"，真实项目里这会直接构建失败。请把这条差异刻在脑子里。</p>
+</div>
+
+<h3>实验 3：<code>@elif</code> / <code>@else</code> 演示器跑不了——怎么办</h3>
+
+<p>本页的迷你链接器<strong>只实现了 <code>@if</code></strong>（而且只支持"行首 <code>@if(...)</code>"这一种写法）。所以 C2 讲的条件链、成员级 <code>@if</code>，在<strong>这个演示器里都不会生效</strong>。</p>
+
+<p>想真正跑起来，有两条路：</p>
+
+<ul>
+<li><strong>用官方 linker</strong>——<code>npm i wesl</code> 之后用 <code>link()</code>，或者用命令行 <code>npx wesl-link main --conditions DEBUG=true</code>（W5 会详细讲工程化接入）</li>
+<li><strong>用官网首页的在线示例</strong>——wesl-lang.dev 首页的 live example 可以直接改源码、切开关、看输出</li>
+</ul>
+
+<p>本章<strong>不要求你真的跑通 <code>@elif</code></strong>。你要掌握的是<strong>语法规则和语义</strong>——尤其是"为什么条件链不会重复声明"这条，因为它直接决定你在真实项目里会不会写出编译不过的代码。</p>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<p>我们先复述一下本章前面写了什么：我们讲了 <code>@if</code> 的链接期删除本质、<code>@elif</code>/<code>@else</code> 条件链的规则、翻译期作用域这个独立命名空间、可挂与不可挂的位置清单、没提供开关的链接期错误与增量翻译，最后把四个"条件"排成了一张表。现在，<strong>我们只改动其中一个环节</strong>，看看它能省下什么。</p>
+
+<p>这个环节就是：<strong>把"运行时判断"换成"链接期删除"</strong>。</p>
+
+<p>先看三种做法的开销对比：</p>
+
+<table>
+<tr><th>做法</th><th>代码在产物里吗</th><th>每次执行要判断吗</th><th>开销</th></tr>
+<tr><td>普通 <code>if</code></td><td>✅ 在</td><td>✅ 要</td><td>每次都要付判断成本</td></tr>
+<tr><td>普通 <code>if</code> + 编译器优化</td><td>✅ 在</td><td>可能省掉</td><td>取决于编译器能否证明恒定</td></tr>
+<tr><td><strong><code>@if</code> 条件翻译</strong></td><td><strong>❌ 不在</strong></td><td><strong>❌ 不用</strong></td><td><strong>绝对零</strong></td></tr>
+</table>
+
+<div class="analogy-box">
+<p>普通 <code>if</code> 像是<strong>"仓库门口每天都要问一遍：今天要不要发这批货？"</strong>——问一句不花多少时间，但天天都得问。</p>
+<p><code>@if</code> 像是<strong>"开张那天就把货分成两堆，然后直接把不要的那堆清走"</strong>——之后连"问"这个动作都不存在了。</p>
+</div>
+
+<p>在《我的世界》的场景里，最典型的用法是<strong>画质分档</strong>：</p>
+
+<pre><code>// 桌面高画质：多采样几次阴影
+@if(HIGH_QUALITY)
+let shadow = sampleShadow(uv, 16);
+@elif(MEDIUM_QUALITY)
+let shadow = sampleShadow(uv, 4);
+@else
+let shadow = sampleShadow(uv, 1);</code></pre>
+
+<p>链接时按设备能力传不同的开关，<strong>移动端拿到的着色器里只有 1 次采样那一行</strong>——它甚至不需要知道"高档位长什么样"。</p>
+
+<div class="warn-box">
+<p><strong>但别滥用。</strong>每多一组开关，就多一种可能的产物组合，也就多一份"这套组合有没有测试过"的负担。所以开关要<strong>少而清晰</strong>，并且<strong>每个开关都要有对应的测试</strong>——这正是 W5 要讲的 <code>@test</code> 的用武之地。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-chW2-1">卡壳点 1："<code>@elif</code> / <code>@else</code> 在这个页面的演示器里能跑吗？"</h3>
+<p><strong>不能。</strong>本页的迷你链接器只实现了 <code>@if</code>，而且只认"行首的 <code>@if(...)</code>"这一种形式——条件链、成员级 <code>@if</code>、形参上的 <code>@if</code> 它都处理不了。</p>
+<p>这不是 bug，是<strong>教学简化</strong>：演示器要小到能在页面里跑起来，就必须砍掉这些。它和真实 linker 的差异已经在 W1 的 C5 和本章的实验 2 里逐条标出来了。<strong>想验证真实语法，请用 <code>npm i wesl</code> 或官网在线示例。</strong></p>
+
+<h3 id="tip-chW2-2">卡壳点 2："我用两个 <code>@if</code> 代替 <code>@elif</code> 不行吗？"</h3>
+<p><strong>语法上可以，语义上完全不同，而且常常会炸。</strong></p>
+<p>关键差别：<strong><code>@elif</code> 带有"前面的分支命中了，就删掉我"的语义</strong>；两个独立的 <code>@if</code> 没有任何相互约束——两个条件同时为真时，<strong>两段代码都会留在产物里</strong>。</p>
+<p>如果这两段声明了同名的东西（同一个函数、同一个变量），产物就会因为重复声明而编译失败。所以：<strong>要"三选一"就用条件链，要"可叠加"才用两个独立的 <code>@if</code>。</strong></p>
+
+<h3 id="tip-chW2-3">卡壳点 3："为什么 <code>@if</code> 不能挂在表达式上？"</h3>
+<p><strong>因为删掉它会让代码在语法上不成立。</strong>官方规范的设计目标是"翻译完之后代码一定还是合法语法"，所以任何"删掉就破坏结构"的位置都不允许。</p>
+<p>举个直白的例子：<code>let x = @if(A) 1 else 2;</code> ——如果把 <code>1</code> 删掉，剩下的 <code>let x = ;</code> 就是一句废话，解析器直接懵掉。</p>
+<p>那"想让一个值按开关变化"该怎么办？<strong>用条件链分别声明，再选一个用</strong>，或者干脆用 <code>override</code> / <code>constants::</code>（见 C6 的表）。</p>
+
+<h3 id="tip-chW2-4">卡壳点 4："我的变量和开关重名了，会不会出怪事？"</h3>
+<p><strong>不会。这正是翻译期作用域要解决的问题。</strong>再复习一遍 C3 的例子：<code>@if(feature1)</code> 里的 <code>feature1</code> <strong>永远是开关</strong>，哪怕你源码里有个 <code>const feature1 = 10;</code>；而 <code>return feature1 * 2;</code> 里的 <code>feature1</code> <strong>永远是那个常量</strong>。两边互不遮蔽、互不干扰。</p>
+<p>不过从可读性出发，<strong>我们仍然建议给开关起一个一眼能认出来的名字</strong>（比如全大写 <code>HAS_TEXTURE</code>、<code>DEBUG</code>），这样读代码的人不用猜"这个 <code>feature1</code> 是开关还是变量"。</p>
+
+<hr>
+
+<!-- ========== 📝 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-chW2" data-quiz="chW2" data-answers="b,c,a,c">
+<p><strong>1. 下列关于 <code>@elif</code> 的说法，正确的是？</strong></p>
+<label><input type="radio" name="q1_chW2" value="a"> 它和连写两个 <code>@if</code> 完全等价</label><br>
+<label><input type="radio" name="q1_chW2" value="b"> 它装饰下一个兄弟节点，前面的分支命中时它装饰的节点会被删除</label><br>
+<label><input type="radio" name="q1_chW2" value="c"> 它可以不接参数</label><br>
+<br>
+<p><strong>2. 源码里写了 <code>const feature1 = 10;</code>，那么 <code>@if(feature1)</code> 里的 <code>feature1</code> 指的是？</strong></p>
+<label><input type="radio" name="q2_chW2" value="a"> 那个值为 10 的常量</label><br>
+<label><input type="radio" name="q2_chW2" value="b"> 编译错误，因为名字冲突</label><br>
+<label><input type="radio" name="q2_chW2" value="c"> 翻译期特性（开关），与源码里的常量无关</label><br>
+<br>
+<p><strong>3. 下列哪个位置不能挂 <code>@if</code>？</strong></p>
+<label><input type="radio" name="q3_chW2" value="a"> 表达式（比如 <code>let x = @if(A) 1 else 2;</code>）</label><br>
+<label><input type="radio" name="q3_chW2" value="b"> 结构体成员</label><br>
+<label><input type="radio" name="q3_chW2" value="c"> <code>return</code> 语句</label><br>
+<br>
+<p><strong>4. 在真实 linker 里，用了一个没有提供给 linker 的开关会怎样？</strong></p>
+<label><input type="radio" name="q4_chW2" value="a"> 静默当作 <code>false</code></label><br>
+<label><input type="radio" name="q4_chW2" value="b"> 编译成警告，产物照常生成</label><br>
+<label><input type="radio" name="q4_chW2" value="c"> 链接期错误</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-chW2" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 📋 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h3 style="color: #3fb950; margin-top: 0;">🎯 本章你学到了</h3>
+<ul>
+<li><strong><code>@if</code> 不是跳过，是不存在</strong>——条件不成立时代码与属性一起从源码删除</li>
+<li><strong>条件链 <code>@if</code> / <code>@elif</code> / <code>@else</code></strong>——一个节点最多一个；<code>@elif</code>/<code>@else</code> 装饰下一个兄弟节点；<code>@else</code> 不接参数；<strong>它保证同一时刻最多一个分支存活</strong></li>
+<li><strong>翻译期作用域独立于模块作用域</strong>——<code>@if(...)</code> 里的名字永远是开关，不会被源码里的声明遮蔽</li>
+<li><strong>可挂位置清单</strong>——声明、结构体成员、形参、指令、<code>const_assert</code>、各类语句与 <code>switch</code> 子句；<strong>表达式、函数返回类型、花括号本体不能挂</strong></li>
+<li><strong>没提供的开关是链接期错误</strong>；传了没用到的开关不算错；<strong>增量翻译目前只有 Rust 实现支持</strong></li>
+<li><strong>四个"条件"的时间点</strong>——<code>@if</code> 链接期、<code>override</code> 管线期、普通 <code>if</code> 运行时、<code>constants::</code> 链接期</li>
+<li><strong>演示器与真实 linker 的差异</strong>——演示器只实现 <code>@if</code>，且把没提供的开关静默当 false</li>
+</ul>
+</div>
+
+<div class="nav-box">
+<h3 style="margin-top: 0;">🔮 下一课预告</h3>
+<p>W1 讲了"怎么拆模块、怎么链接"，W2 讲了"怎么按开关删代码"。下一课 <strong>W3</strong> 要解决一个它们都解决不了的问题：</p>
+<p><strong>如果宿主想决定的不是"要不要这段代码"，而是"数组长度是多少"呢？</strong></p>
+<p>比如第 10 章的材质 ID、第 6 章的旋转速度——这些值以前都得"改代码再重新编译"。W3 会给你两条新路：</p>
+<ul>
+<li><strong><code>constants::</code> 宿主注入</strong>——把 <code>NumLights: 7</code> 从 JavaScript 或 Rust 注入进着色器，变成 <code>array&lt;vec3f, constants::NumLights&gt;</code></li>
+<li><strong>虚拟模块（Virtual Modules）</strong>——让宿主在运行时<strong>生成</strong>一整段着色器代码</li>
+</ul>
+<p>你还会看到 <code>constants::</code> 和 <code>override</code> 的正面区别——它们看起来都是"从宿主给值"，但生效时间和能力边界完全不同。准备好了吗？我们继续！🚀</p>
+</div>
+
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong></p>
+<ul>
+<li>第 8 章：WGSL 的超集——WESL 登场（<code>@if</code> 入门）</li>
+<li>W1：模块系统深潜——从拆文件到懂链接（上一课）</li>
+<li>W3：宿主注入——<code>constants::</code> 与虚拟模块（下一课）</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/mini-linker.js"></script>
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

@@ -172,7 +172,7 @@
 <ol class="ck-paths">
   <li><b>画面出问题了</b> → 直接翻 <a href="#part1">第一部分：症状速查表</a>。按你眼睛看到的现象对号入座。</li>
   <li><b>控制台报红了</b> → 翻 <a href="#part2">第二部分：报错词典</a>。用报错原文里的关键词找（比如搜 <code>module-scope</code>）。</li>
-  <li><b>不是报错，是想不明白</b> → 翻 <a href="#part3">第三部分：卡壳点总索引</a>。145 条概念困惑按主题分好了，点进去就是原章那一节。</li>
+  <li><b>不是报错，是想不明白</b> → 翻 <a href="#part3">第三部分：卡壳点总索引</a>。169 条概念困惑按主题分好了，点进去就是原章那一节。</li>
 </ol>
 <p class="ck-note">下面的搜索框会同时过滤这三部分的所有条目。</p>
 </div>
@@ -464,7 +464,7 @@
 
 <h2 id="part2">二、报错词典 <span class="ck-h2sub">按控制台原文找解法</span></h2>
 
-<p>分为三组：<b>A</b> 是 WGSL 编译期报错（红色字、代码根本没跑起来），<b>B</b> 是 WebGPU 运行期报错（JS 侧），<b>C</b> 是这门课在写作过程中真踩过的坑（不报错，但结果不对）。</p>
+<p>分为四组：<b>A</b> 是 WGSL 编译期报错（红色字、代码根本没跑起来），<b>B</b> 是 WebGPU 运行期报错（JS 侧），<b>C</b> 是这门课在写作过程中真踩过的坑（不报错，但结果不对），<b>D</b> 是 WESL 链接期报错（专题 W1-W6）。</p>
 
 <div class="ck-list" id="listErrors">
 <section class="ck-group">
@@ -777,11 +777,71 @@ const src = await loadShaderSource('shaders/ch06.wgsl', INLINE_WGSL);</code></pr
   <div class="tip-box">这样设计的好处：部署到 GitHub Pages / 服务器时用真实 <code>.wgsl</code> 文件（GitHub 能正确识别语言），本地双击时回退到内联字符串，两种场景都能跑。</div>
 </article>
 </section>
+
+<section class="ck-group">
+<h3 class="ck-group-title">D. WESL 链接期报错（专题 W1-W6）</h3>
+
+<article class="ck-error" data-search="WESL 用了没提供的开关 链接期错误 link-time error translate-time feature 条件翻译 conditions">
+  <h3>用了 <code>@if</code> 却没给 linker 传那个开关</h3>
+  <div class="ck-errline"><code>link-time error: translate-time feature 'DEBUG' was not provided</code></div>
+  <p class="ck-why">WESL 规范规定：<b>用了却没提供给 linker 的翻译期特性，是链接期错误</b>。它不会静默当 <code>false</code>，更不会替你猜默认值。</p>
+  <div class="ck-code-pair">
+    <div class="ck-code bad"><div class="ck-code-label">❌ 错误写法</div><pre><code>// 着色器里写了 @if(DEBUG)，但宿主没传 conditions
+const linked = await link({ ...appWesl });</code></pre></div>
+    <div class="ck-code good"><div class="ck-code-label">✅ 正确写法</div><pre><code>const linked = await link({
+  ...appWesl,
+  conditions: { DEBUG: true }   // 用到的开关必须都传
+});</code></pre></div>
+  </div>
+  <div class="tip-box"><b>⚠️ 课程演示器会骗你</b>：第 8 章与 W1/W2 用的迷你链接器把没提供的开关<b>静默当 false</b>，而真实 linker 直接报错。别用演示器的行为推断真实项目。详见 <a href="chapterW2.html">W2 · 条件翻译进阶</a>。</div>
+</article>
+
+<article class="ck-error" data-search="WESL 通配导入 wildcard import 星号 不接受 模块路径">
+  <h3>通配导入 <code>x::*</code> 不被接受</h3>
+  <div class="ck-errline"><code>（linker 解析 import 失败 / 语法错误）</code></div>
+  <p class="ck-why">WESL <b>规范里定义了</b>通配导入，但<b>当前已发布的 linker 不接受 <code>*</code></b>。这是「规范 ≠ 工具现状」的典型例子。</p>
+  <div class="ck-code-pair">
+    <div class="ck-code bad"><div class="ck-code-label">❌ 当前不可用</div><pre><code>import package::utils::*;   // 规范里有，linker 不接受</code></pre></div>
+    <div class="ck-code good"><div class="ck-code-label">✅ 按名字导入</div><pre><code>import package::utils::{dot2, cross2};</code></pre></div>
+  </div>
+  <div class="tip-box">官方给 AI 助手的实操指南写得很直接：<b>不要用通配导入，应按名称 import items</b>。详见 <a href="chapterW1.html">W1 · 模块系统深潜</a>。</div>
+</article>
+
+<article class="ck-error" data-search="WESL 可见性 public private 关键字 不接受 语法错误 visibility">
+  <h3>写了 <code>public</code> / <code>private</code> 可见性关键字</h3>
+  <div class="ck-errline"><code>（linker 不接受该语法）</code></div>
+  <p class="ck-why">可见性是 WESL <b>新近规范化</b>的特性，<b>当前已发布的 linker 尚不支持</b>这些关键字，也不支持 <code>public import</code> 重导出。官方明确说「实现状态请查阅你所用 linker 的发布说明」。</p>
+  <div class="ck-code-pair">
+    <div class="ck-code bad"><div class="ck-code-label">❌ 当前不可用</div><pre><code>public fn dot2(v: vec2f) -&gt; f32 { return dot(v, v); }</code></pre></div>
+    <div class="ck-code good"><div class="ck-code-label">✅ 现在能跑的写法</div><pre><code>fn dot2(v: vec2f) -&gt; f32 { return dot(v, v); }
+// 什么都不写 = package 可见，正是当前 linker 的实际行为</code></pre></div>
+  </div>
+  <div class="tip-box">好消息：<b>「什么都不写」在可见性落地之后语义不变</b>（都是 package 可见），所以现在的代码不需要为将来迁移。详见 <a href="chapterW4.html">W4 · 可见性与流水线接口</a>。</div>
+</article>
+
+<article class="ck-error" data-search="WESL enable 指令不继承 根模块必须重复 f16 语言扩展">
+  <h3>子模块的 <code>enable</code> 指令在根模块没重复</h3>
+  <div class="ck-errline"><code>（链接后产物缺语言扩展，导致编译失败）</code></div>
+  <p class="ck-why">WESL 的 <code>enable</code> 指令<b>不会自动继承</b>：某个子模块用了它，<b>根模块也必须写一遍</b>。官方的理由是「这样每个文件都是自解释的」。</p>
+  <div class="ck-code-pair">
+    <div class="ck-code bad"><div class="ck-code-label">❌ 错误写法</div><pre><code>// utils/half.wesl
+enable f16;
+// main.wesl —— 根模块没有重复声明
+import package::utils::half;</code></pre></div>
+    <div class="ck-code good"><div class="ck-code-label">✅ 正确写法</div><pre><code>// utils/half.wesl
+enable f16;
+// main.wesl —— 根模块必须重复一遍
+enable f16;
+import package::utils::half;</code></pre></div>
+  </div>
+  <div class="tip-box">同样的建议适用于 <code>requires</code>：库作者最好在每个用到语言扩展的模块里都写一遍，并在根模块重复。详见 <a href="chapterW1.html">W1 · 模块系统深潜</a> 的 C6。</div>
+</article>
+</section>
 </div>
 
-<h2 id="part3">三、卡壳点总索引 <span class="ck-h2sub">145 条概念困惑</span></h2>
+<h2 id="part3">三、卡壳点总索引 <span class="ck-h2sub">169 条概念困惑</span></h2>
 
-<p>下面是从全部 28 个章节里汇总出来的 145 条「常见卡壳点」，按主题重新归了类。点击标题会跳到原章对应那一节，看完整解释和类比。</p>
+<p>下面是从全部 28 个章节与 WESL 专题 6 课里汇总出来的 169 条「常见卡壳点」，按主题重新归了类。点击标题会跳到原章对应那一节，看完整解释和类比。</p>
 
 <div class="ck-list" id="listTips">
 <section class="ck-theme" id="theme-1">
@@ -1424,13 +1484,115 @@ const src = await loadShaderSource('shaders/ch06.wgsl', INLINE_WGSL);</code></pr
   </ul>
 </section>
 
+<section class="ck-theme" id="theme-wesl">
+  <h3>🩵 WESL 工程化专题（W1-W6）<span class="ck-count">24 条</span></h3>
+  <ul class="ck-tiplist">
+  <li data-search="WESL import 了为什么产物里没有它 模块 传递引用">
+  <a href="chapterW1.html#tip-chW1-1">"我 import 了，为什么产物里没有它？"</a>
+  <span class="ck-src">W1</span>
+</li>
+  <li data-search="WESL 入口点写在子模块里不行吗 根模块 名称改写">
+  <a href="chapterW1.html#tip-chW1-2">"入口点写在子模块里不行吗？"</a>
+  <span class="ck-src">W1</span>
+</li>
+  <li data-search="WESL 文件名带连字符 模块路径 下划线 减号">
+  <a href="chapterW1.html#tip-chW1-3">"文件名带连字符会怎样？"</a>
+  <span class="ck-src">W1</span>
+</li>
+  <li data-search="WESL 演示器能跑 真实 linker 差异 死代码消除">
+  <a href="chapterW1.html#tip-chW1-4">"演示器能跑，是不是就说明真实 linker 也这样？"</a>
+  <span class="ck-src">W1</span>
+</li>
+  <li data-search="WESL elif else 演示器不支持 条件链">
+  <a href="chapterW2.html#tip-chW2-1">"@elif / @else 在这个页面的演示器里能跑吗？"</a>
+  <span class="ck-src">W2</span>
+</li>
+  <li data-search="WESL 两个 @if 代替 elif 重复声明 条件链">
+  <a href="chapterW2.html#tip-chW2-2">"我用两个 @if 代替 @elif 不行吗？"</a>
+  <span class="ck-src">W2</span>
+</li>
+  <li data-search="WESL @if 不能挂在表达式上 语法 翻译期">
+  <a href="chapterW2.html#tip-chW2-3">"为什么 @if 不能挂在表达式上？"</a>
+  <span class="ck-src">W2</span>
+</li>
+  <li data-search="WESL 变量和开关重名 翻译期作用域 独立命名空间">
+  <a href="chapterW2.html#tip-chW2-4">"我的变量和开关重名了，会不会出怪事？"</a>
+  <span class="ck-src">W2</span>
+</li>
+  <li data-search="WESL constants 运行时能改吗 链接期固化 const override">
+  <a href="chapterW3.html#tip-chW3-1">"constants:: 的值在运行时能改吗？"</a>
+  <span class="ck-src">W3</span>
+</li>
+  <li data-search="WESL 虚拟模块 普通文件模块 区别 宿主生成">
+  <a href="chapterW3.html#tip-chW3-2">"虚拟模块和普通文件模块有什么不一样？"</a>
+  <span class="ck-src">W3</span>
+</li>
+  <li data-search="WESL constants override 该用哪个 数组长度 binding">
+  <a href="chapterW3.html#tip-chW3-3">"constants:: 和 override 我到底该用哪个？"</a>
+  <span class="ck-src">W3</span>
+</li>
+  <li data-search="WESL 实验性特性 该不该用 规格可能变">
+  <a href="chapterW3.html#tip-chW3-4">"实验性特性，我该不该用？"</a>
+  <span class="ck-src">W3</span>
+</li>
+  <li data-search="WESL package 是关键字吗 可见性 默认级别">
+  <a href="chapterW4.html#tip-chW4-1">"package 是关键字吗？我想显式声明 package 可见"</a>
+  <span class="ck-src">W4</span>
+</li>
+  <li data-search="WESL public fn 宿主能选中吗 入口点 流水线可见">
+  <a href="chapterW4.html#tip-chW4-2">"我写了 public fn，宿主是不是就能选中它了？"</a>
+  <span class="ck-src">W4</span>
+</li>
+  <li data-search="WESL 入口点不能标 private override 可以 流水线相关项">
+  <a href="chapterW4.html#tip-chW4-3">"为什么入口点不能标 private，而 override 可以？"</a>
+  <span class="ck-src">W4</span>
+</li>
+  <li data-search="WESL 规范写好了为什么不能用 规范不等于工具 可见性">
+  <a href="chapterW4.html#tip-chW4-4">"规范都写好了，我为什么不能用？"</a>
+  <span class="ck-src">W4</span>
+</li>
+  <li data-search="WESL linker 必须运行在页面里吗 构建期 static 运行时依赖">
+  <a href="chapterW5.html#tip-chW5-1">"linker 是不是必须运行在页面里？"</a>
+  <span class="ck-src">W5</span>
+</li>
+  <li data-search="WESL static 运行时改条件 构建期烘焙 link">
+  <a href="chapterW5.html#tip-chW5-2">"我用 ?static，是不是也能在运行时改条件？"</a>
+  <span class="ck-src">W5</span>
+</li>
+  <li data-search="WESL @test 是语法吗 wgsl-test 工具 生态">
+  <a href="chapterW5.html#tip-chW5-3">"@test 是 WESL 的语法吗？"</a>
+  <span class="ck-src">W5</span>
+</li>
+  <li data-search="WESL wesl.toml dependencies 没生效 未实现 依赖">
+  <a href="chapterW5.html#tip-chW5-4">"我在 wesl.toml 里写了 dependencies，怎么没生效？"</a>
+  <span class="ck-src">W5</span>
+</li>
+  <li data-search="WESL 包名连字符 import 前缀 清洗规则 双下划线">
+  <a href="chapterW6.html#tip-chW6-1">"我的包名有连字符，import 前缀会变成什么？"</a>
+  <span class="ck-src">W6</span>
+</li>
+  <li data-search="WESL lib.wesl 放什么 根级寻址 门面">
+  <a href="chapterW6.html#tip-chW6-2">"我该把什么放进 lib.wesl？"</a>
+  <span class="ck-src">W6</span>
+</li>
+  <li data-search="WESL 写了 public fn 跑不起来 可见性 linker 不接受">
+  <a href="chapterW6.html#tip-chW6-3">"我按 W4 写了 public fn，为什么跑不起来？"</a>
+  <span class="ck-src">W6</span>
+</li>
+  <li data-search="WESL 实验特性写进 README 推荐用法 标注">
+  <a href="chapterW6.html#tip-chW6-4">"实验特性能写进 README 当推荐用法吗？"</a>
+  <span class="ck-src">W6</span>
+</li>
+  </ul>
+</section>
+
 </div>
 
 <hr>
 
 <div class="tip-box">
 <b>这本手册是怎么来的？</b><br>
-第一部分和第二部分是人工整理的；第三部分的 145 条是从各章 HTML 里<b>脚本抽取</b>出来的，不是手抄的 —— 所以永远不会和正文对不上。改完某一章的内容后，重跑一次生成脚本就会自动同步。
+第一部分和第二部分是人工整理的；第三部分的 169 条是从各章 HTML 里<b>脚本抽取</b>出来的，不是手抄的 —— 所以永远不会和正文对不上。改完某一章的内容后，重跑一次生成脚本就会自动同步。
 </div>
 
 <div class="warn-box">

@@ -44,17 +44,29 @@
 
 归一化（-1 到 1） → 解释为“百分制坐标尺”，即“-100% 到 +100% 的位置”。
 
-WESL 超集处理：全书以 WGSL（WebGPU 标准）为主线。但必须设置独立第 8 章：《WGSL 的超集——WESL 登场》。在该章中，只讲 WESL 官方定义的三大扩展——【imports 模块导入】【条件翻译 @if】【packages 着色器库】，并以前几章的 WGSL 代码为例，展示如何把它拆成多个模块、如何用 @if 配置变体，让读者能看懂两种代码。除第 8 章外，其余章节代码主体保持 WGSL。
+WESL 超集处理：全书以 WGSL（WebGPU 标准）为主线。但必须设置独立第 8 章：《WGSL 的超集——WESL 登场》。在该章中，讲 WESL 的**基础三特性**——【imports 模块导入】【条件翻译 @if】【packages 着色器库】，并以前几章的 WGSL 代码为例，展示如何把它拆成多个模块、如何用 @if 配置变体，让读者能看懂两种代码。除第 8 章外，其余章节代码主体保持 WGSL。
 
-⚠️ WESL 事实红线（写第 8 章时必须遵守，违反即为事实错误）：
+另设 **WESL 工程化专题六课（W1-W6）**，插在第 25 章之后、第 26 章之前（不占 1–30 章号，`num` 用 "W1"…"W6"，文件名 `chapterW<数字>.html`）：W1 模块系统深潜 / W2 条件翻译进阶 / W3 宿主注入 / W4 可见性与流水线接口 / W5 工程化落地 / W6 综合实战。专题讲完整六项特性与工程接入，**W3/W4/W5/W6 页面内无法演示**（需真实 linker 与构建链），动手环节给最小可运行示例。
+
+⚠️ WESL 事实红线（写第 8 章与 W1-W6 时必须遵守，违反即为事实错误）：
 
 1. **`vec2f` / `vec3f` / `vec4f` / `mat4x4f` 是 WGSL 规范自带的预声明类型别名，不是 WESL 新增。** 严禁把它们列为"WESL 特性"。它们属于第 3 章的基础语法。
 2. **严禁出现 `println!()` 或任何"着色器内打印"的描述。** WGSL 和 WESL 都没有 string 类型，因此都没有打印功能；WESL 的相关议题至今仍是开放状态。要讲调试，就讲四种真实手段：把值画成颜色 / `const_assert` / 写 storage buffer 再回读 / 看 `getCompilationInfo()` 的诊断信息。
 3. **严禁出现 `#define` / `#ifdef` / `#endif`。** WESL 用 **`@if(条件)` 属性**做条件翻译，没有 `#` 号，也完全没有宏系统。官方只是说它"概念上类似 `#ifdef` / `#[cfg]`"，概念相似不等于语法相同。
 4. **import 语法必须带模块路径前缀**：`import package::xxx::{a, b};` 或 `import package::xxx::func;`。不存在 JavaScript 风格的 `import { a } from "./x.wesl"`，WESL 里也没有 `export` 关键字。
-5. **包名是 `wesl`**（npm 包名 / Rust crate 名）；`wesl-js` 只是仓库名，不要写成安装包名。
-6. **linker 既可构建期调用，也可运行期调用**，体积 < 20KB。
-7. **时效性表述要准确**：WESL 是 WGSL 的社区标准超集，其核心特性正在以提案形式进入 W3C 标准化流程（2026-09-15 GPU Web WG 已接受 WGSL namespaces 提案 #7310，WESL 团队将提交基于 WESL modules 的提案）。不要写成"纯粹的民间偏方、了解一下就行"。但**仍须强调：WGSL 才是必须打牢的地基。**
+5. **包名是 `wesl`**（npm 包名 / Rust crate 名）；`wesl-js` 只是仓库名，不要写成安装包名。另有 `wesl/core` 入口（不含 WebGPU 层，供构建脚本用）与 `wesl-plugin/<bundler>` 打包器插件。
+6. **linker 既可构建期调用，也可运行期调用**，体积 < 20KB（Brotli）。构建期用 `?static` 后缀、运行期用 `?link` 后缀；**官方推荐大多数项目用 `?static`**。
+7. **时效性表述要准确**：WESL 是 WGSL 的社区标准超集，其核心特性正在以提案形式进入 W3C 标准化流程（2026-09-15 GPU Web WG 已接受 WGSL namespaces 提案 #7310，WESL 团队将提交基于 WESL modules 的提案；2026-11-03/04 巴黎 F2F 议程已排入 WESL 与 namespaces/modules 专题，**但纪要决议未核实，不得写成"已标准化"**）。不要写成"纯粹的民间偏方、了解一下就行"。但**仍须强调：WGSL 才是必须打牢的地基。**
+8. **官方特性清单是六项，不是三项**（官网首页仍宣传三件，但官方 Extensions 页列六件）：三稳定（imports / packages / conditional translation）+ **Visibility（newly specified）** + **Const Injection（experimental）** + **Virtual Modules（experimental）**。第 8 章讲基础三特性即可，专题课讲完整六项。
+9. **规范 ≠ 工具现状，必须双标注**（专题课的核心主线）：
+   - Visibility 的 `public` / `private` 关键字与 `public import` 重导出 —— 规范已定义，**当前已发布的 linker 不接受，不要用**
+   - 通配导入 `import x::*;` —— 规范已定义，**当前 linker 不接受 `*`**
+   - `@elif` / `@else` —— 规范已引入属性族；**课程迷你链接器只实现 `@if`**
+   - `wesl.toml` 的 `dependencies` —— **当前未实现，不要写**（依赖由包管理器自动发现）
+   - 课程演示器把"没提供的开关"静默当 false，**真实 linker 是链接期错误**——讲到时必须点明
+10. **`@test` 与 `env::u` 不是语言特性**：`@test` 来自 `wgsl-test` 工具，`env::u`（resolution/time/mouse）来自 `wgsl-play` 工具。严禁把它们写成 WESL 或 WGSL 语法。
+11. **edition 是 `2026_pre`**；`wesl.toml` 可选，但文件存在时 `edition` 必填。
+12. **包名会变成 import 前缀**，清洗规则：`@` 删除、`/` 变双下划线、`-` 变单下划线；文件名连字符同样变下划线。建议包名只用字母数字下划线并加 `_wgsl` 后缀。
 
 教学锚点（体素游戏）：所有图形学概念必须用《我的世界》类比。
 

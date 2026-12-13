@@ -37,15 +37,19 @@ registered.forEach(c => {
 });
 
 // ---- 2. 磁盘上的章节文件 ----
+// chapterW<数字> 是「WESL 工程化专题」轨（插在第 25 章之后，不占 1–30 章号），
+// 必须一并纳入「未登记」检查，否则它会悄悄变成读者点不到的页面。
 const onDisk = fs.readdirSync(ROOT)
-  .filter(f => /^(preface|chapter[\d-]+(?:-pro)?)\.html$/.test(f) && /\.html$/.test(f))
+  .filter(f => /^(preface|chapter(\d+|W\d+)(?:-pro)?)\.html$/.test(f) && /\.html$/.test(f))
   .filter(f => f !== 'index.html')
   .sort((a, b) => {
-    const na = parseInt((a.match(/\d+/) || [0])[0], 10);
-    const nb = parseInt((b.match(/\d+/) || [0])[0], 10);
-    if (a === 'preface.html') return -1;
-    if (b === 'preface.html') return 1;
-    return na - nb || a.localeCompare(b);
+    const rank = (f) => {
+      const w = /^chapterW(\d+)/.exec(f);
+      if (w) return 100 + parseInt(w[1], 10);
+      if (f === 'preface.html') return -1;
+      return parseInt((f.match(/\d+/) || [0])[0], 10);
+    };
+    return rank(a) - rank(b) || a.localeCompare(b);
   });
 
 // ---- 3. 逐项检查 ----

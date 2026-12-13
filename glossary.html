@@ -1203,6 +1203,131 @@
   <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把多个 WESL 模块拼成一份能交给浏览器的 WGSL。</p>
   <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter08.html">第 8 章 · WESL 登场</a></p>
 </div>
+
+<div class="word-card gl-card" data-search="模块路径 module path 双冒号 层级 文件树">
+  <h3>Module Path <span class="gl-cn">（模块路径）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>模块在模块树里的名字，用 <code>::</code> 分隔层级，直接由文件路径映射而来。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW1.html">W1 · 模块系统深潜</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像仓库里的「几区几架几号」——只是分隔符换成了双冒号。</p>
+</div>
+
+<div class="word-card gl-card" data-search="限定名 qualified name 不需要 import 内联模块路径">
+  <h3>Qualified Name <span class="gl-cn">（限定名）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>在代码里直接写完整模块路径来访问声明，例如 <code>super::util::foo()</code>，<b>不需要对应的 import 语句</b>。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW1.html">W1 · 模块系统深潜</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>import 是「把箱子搬到手边」，限定名是「直接报地址」——两种都能拿到同一个箱子。</p>
+</div>
+
+<div class="word-card gl-card" data-search="根模块 application root module 入口点 不改名 mangling 宿主">
+  <h3>Application Root Module <span class="gl-cn">（根模块）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>链接的起点，通常是 <code>package::main</code>；<b>它的名字保证不会被改写</b>，所以入口点、<code>override</code>、<code>@binding</code> 变量必须放这里。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW1.html">W1 · 模块系统深潜</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像仓库的前台取货窗口——窗口上的取货码必须和外面的人手上的单子完全一致。</p>
+</div>
+
+<div class="word-card gl-card" data-search="死代码消除 tree-shaking stripping 传递引用 未使用声明">
+  <h3>Stripping <span class="gl-cn">（死代码消除 / tree-shaking）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>没有被入口点或 <code>const_assert</code> 传递引用到的声明会被移除；<b>被删掉的代码不会被校验</b>。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW1.html">W1 · 模块系统深潜</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像把永远没人取的货直接清出仓库——省了地方，但清掉的货有没有坏，没人查。</p>
+</div>
+
+<div class="word-card gl-card" data-search="翻译期作用域 translate-time scope 独立 模块作用域 特性名">
+  <h3>Translate-time Scope <span class="gl-cn">（翻译期作用域）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>一个<b>独立于模块作用域</b>的命名空间：<code>@if(...)</code> 括号里的名字永远是开关，看不见源码里的任何声明。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW2.html">W2 · 条件翻译进阶</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像仓库里的「3 号货架」和「3 号订单」——都带数字 3，但不在同一套编号体系里。</p>
+</div>
+
+<div class="word-card gl-card" data-search="翻译期特性 translate-time feature 开关 条件 链接期错误">
+  <h3>Translate-time Feature <span class="gl-cn">（翻译期特性 / 开关）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>宿主在调用 linker 时给出的布尔开关；<b>用了却没提供是链接期错误</b>，不会静默当 false。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW2.html">W2 · 条件翻译进阶</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="条件链 elif else 兄弟节点 重复声明 条件翻译">
+  <h3>Conditional Chain <span class="gl-cn">（条件链 @if / @elif / @else）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>一组翻译期属性，<b>保证同一时刻最多一个分支存活</b>；<code>@else</code> 不接参数，<code>@elif</code>/<code>@else</code> 装饰的是下一个兄弟节点。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW2.html">W2 · 条件翻译进阶</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="可见性 visibility public private package 默认级别">
+  <h3>Visibility <span class="gl-cn">（可见性）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>控制一个声明能被哪些模块引用或重导出，分 <code>public</code> / package（默认）/ <code>private</code> 三级；<b>没有 <code>package</code> 关键字</b>。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW4.html">W4 · 可见性与流水线接口</a></p>
+  <p class="gl-line gl-warn"><span class="gl-tag">现状</span>规范已定义（newly specified），但<b>当前已发布的 linker 不接受</b>这些关键字。</p>
+</div>
+
+<div class="word-card gl-card" data-search="流水线可见 API pipeline-visible 入口点 资源变量 override 宿主">
+  <h3>Pipeline-visible API <span class="gl-cn">（流水线可见 API）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>链接后着色器暴露给宿主的接口，只有三类项能进：<b>入口点、资源变量、管线可覆盖常量</b>；由主模块决定。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW4.html">W4 · 可见性与流水线接口</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="重导出 re-export public import 提权 别名">
+  <h3>Re-export <span class="gl-cn">（重导出）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>用 <code>public import</code> 把导入的名字在当前模块路径下再开一个门牌；它<b>只增加路径、不创建新声明</b>，且<b>不能提权</b>。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW4.html">W4 · 可见性与流水线接口</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>同一个人可以有好几个称呼——本名、网名、外号，但不会因为称呼多了就多出一个人。</p>
+</div>
+
+<div class="word-card gl-card" data-search="常量注入 constants 宿主注入 数组长度 binding 位置 const">
+  <h3>Const Injection <span class="gl-cn">（宿主常量注入 <code>constants::</code>）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>宿主把值注入一个叫 <code>constants</code> 的虚拟模块，每个值变成输出里的一条 <code>const</code>；<b>链接期固化</b>，能决定数组长度与 binding 位置。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW3.html">W3 · 宿主注入</a></p>
+  <p class="gl-line gl-warn"><span class="gl-tag">现状</span>官方标记为 <b>experimental</b>——能用，但规格可能变。</p>
+</div>
+
+<div class="word-card gl-card" data-search="虚拟模块 virtual module 宿主生成代码 不存在文件系统">
+  <h3>Virtual Module <span class="gl-cn">（虚拟模块）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>内容由宿主函数生成、<b>不存在于文件系统上</b>的模块；除此之外它和普通模块的规则完全一致。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW3.html">W3 · 宿主注入</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="链接时机 static link 构建期 运行期 条件烘焙">
+  <h3><code>?static</code> / <code>?link</code> <span class="gl-cn">（链接时机后缀）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>写在 import 路径后面的后缀：<code>?static</code> 构建期烘焙条件、产物是普通 WGSL 字符串、无运行时依赖；<code>?link</code> 运行期才决定条件。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW5.html">W5 · 工程化落地</a></p>
+  <p class="gl-line gl-tip"><span class="gl-tag">怎么选</span><b>官方推荐大多数项目用 <code>?static</code></b>；只有条件必须运行时才知道时才用 <code>?link</code>。</p>
+</div>
+
+<div class="word-card gl-card" data-search="edition 语言版本 2026_pre wesl.toml 必填">
+  <h3>Edition <span class="gl-cn">（语言版本）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>WESL 的语言版本，当前是 <code>2026_pre</code>；写在 <code>wesl.toml</code> 里且<b>该文件存在时必填</b>。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW5.html">W5 · 工程化落地</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="着色器测试 test 断言 GPU wgsl-test 工具">
+  <h3><code>@test</code> <span class="gl-cn">（着色器测试标注）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span><code>wgsl-test</code> 工具提供的测试标注，<b>断言在 GPU 上执行</b>；它专门堵上「被删代码没人校验」那个坑。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW5.html">W5 · 工程化落地</a></p>
+  <p class="gl-line gl-warn"><span class="gl-tag">注意</span>它<b>不是 WESL 语言特性、更不是 WGSL 语法</b>，换工具就没了。</p>
+</div>
+
+<div class="word-card gl-card" data-search="包名清洗 sanitization 连字符 斜杠 at符号 import 前缀">
+  <h3>Package Name Sanitization <span class="gl-cn">（包名清洗）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>npm 包名会变成 import 前缀，非法字符按固定规则清洗：<code>@</code> 删除、<code>/</code> 变<b>双</b>下划线、<code>-</code> 变单下划线。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW6.html">W6 · 综合实战</a></p>
+  <p class="gl-line gl-tip"><span class="gl-tag">建议</span>包名只用字母、数字、下划线，并考虑加 <code>_wgsl</code> 后缀——使用者不用猜前缀长什么样。</p>
+</div>
+
+<div class="word-card gl-card" data-search="WeslBundle 着色器包格式 npm 路径 源码字符串 映射">
+  <h3>WeslBundle <span class="gl-cn">（着色器包格式）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>着色器包在 npm 上的标准格式，本质是「文件路径 → 源码字符串」的映射，外加包名、edition 与依赖引用。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW6.html">W6 · 综合实战</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="lib.wesl 根级别寻址 门面 常用入口 包根">
+  <h3><code>lib.wesl</code> <span class="gl-cn">（根级寻址模块）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>一个特殊模块名，让包<b>根级别</b>可以直接寻址——使用者能少写一层模块名；只该放最常用、最稳定的东西。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW6.html">W6 · 综合实战</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="源映射报错 requestWeslDevice WeslDevice 行号 WGSL 映射 WESL">
+  <h3>Source-mapped Error <span class="gl-cn">（源映射报错）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把浏览器报的 WGSL 错误行号映射回你写的 <code>.wesl</code> 行号；用 <code>requestWeslDevice()</code> 拿到 <code>WeslDevice</code> 即可，它本身就是 <code>GPUDevice</code>。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapterW5.html">W5 · 工程化落地</a></p>
+</div>
 </section>
 
 <section class="gl-group" id="voxel">
