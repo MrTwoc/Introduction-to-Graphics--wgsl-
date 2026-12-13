@@ -1039,6 +1039,53 @@ fn computeMain(
 <p>这些知识将帮助你写出更高效的计算着色器。下一章我们将深入学习<strong>缓冲区类型</strong>的详细内容！</p>
 </div>
 
+<hr>
+
+<!-- ========== 自测与小结 ========== -->
+<div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch23" data-quiz="ch23" data-answers="b,a,c">
+<p><strong>1. 共享内存 var&lt;workgroup&gt; 必须声明在哪里？</strong></p>
+<label><input type="radio" name="q1_ch23" value="a"> 函数体内，用到的时候再声明</label><br>
+<label><input type="radio" name="q1_ch23" value="b"> 模块作用域（函数外面），整个工作组共用</label><br>
+<label><input type="radio" name="q1_ch23" value="c"> 任意位置都可以，编译器会自动把它提升到模块作用域</label><br>
+<p style="margin-top:20px;"><strong>2. 小型实战里工作组是 16×16，共享内存 tile 却开成 18×18（324 个数），为什么？</strong></p>
+<label><input type="radio" name="q2_ch23" value="a"> 工作组之间不能共享 tile，必须多搬一圈邻居进来</label><br>
+<label><input type="radio" name="q2_ch23" value="b"> 16×16 装不下本组的数据，只能扩容</label><br>
+<label><input type="radio" name="q2_ch23" value="c"> 因为 dispatchWorkgroups 传的就是 18</label><br>
+<p style="margin-top:20px;"><strong>3. 一份数据每个线程只用一次、用完就扔，把它搬进共享内存有意义吗？</strong></p>
+<label><input type="radio" name="q3_ch23" value="a"> 有，共享内存总是比全局内存快</label><br>
+<label><input type="radio" name="q3_ch23" value="b"> 没什么收益，但也不亏</label><br>
+<label><input type="radio" name="q3_ch23" value="c"> 没意义，反而多了一道搬运</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch23" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>工作组索引公式</strong>——全局ID = 工作组ID × 工作组大小 + 本地ID</li>
+<li><strong>共享内存</strong>——var&lt;workgroup&gt; 必须写在模块作用域（函数外面），工作组内共享、容量只有几 KB</li>
+<li><strong>同步屏障</strong>——workgroupBarrier() 等全组到齐、内存写入可见之后，才能继续取数</li>
+<li><strong>原子操作</strong>——atomicAdd 把"读-改-写"变成不可分割的动作，避免竞态；先统计到本组共享内存、再合并到全局，能大幅减少争抢</li>
+<li><strong>性能铁律</strong>——访问次数的减少是确定的事实（331,776 vs 2,359,296），实测耗时却取决于硬件，软件模拟下甚至可能反而更慢</li>
+</ul>
+</div>
+<h2>🔮 下一章预告</h2>
+<p>这一章我们让工作组里的线程学会了"协同干活"：先搬数据、吹哨集合、再排队改计数。可这些数据是从哪来的、算完又该放到哪去？答案是<strong>缓冲区</strong>——CPU 和 GPU 之间唯一的货物通道。</p>
+<p>在<strong>第24章</strong>中，我们将学习：</p>
+<ul>
+<li><strong>缓冲区类型全景图</strong>——uniform / storage / vertex / index 各管什么</li>
+<li><strong>绑定组与绑定布局</strong>——按门牌号把缓冲区打包在一起</li>
+<li><strong>动态偏移</strong>——用一个绑定组画出 N 个物体</li>
+<li><strong>对齐与填充</strong>——为什么你数的 20 字节，GPU 眼里却是 32 字节</li>
+</ul>
+</div>
+
 </div>
 
 <!-- 回到顶部按钮 -->
@@ -1052,6 +1099,7 @@ window.addEventListener("scroll", function() {
 <script src="js/shader-playground.js"></script>
 <script src="js/nav-config.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

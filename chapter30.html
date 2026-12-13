@@ -739,9 +739,9 @@ fn calculateShadow(worldPos: vec3f) -> f32 {
   let lightSpacePos = uniforms.lightViewProjection * vec4f(worldPos, 1.0);
   let projCoords = lightSpacePos.xyz / lightSpacePos.w;
 
-  // 变换到[0,1]范围
+  // 变换到[0,1]范围（NDC 的 x/y/z 都在 -1~1，都要映射）
   let uv = projCoords.xy * 0.5 + 0.5;
-  let currentDepth = projCoords.z;
+  let currentDepth = projCoords.z * 0.5 + 0.5;
 
   // 翻转Y坐标（如果需要）
   let flippedUV = vec2f(uv.x, 1.0 - uv.y);
@@ -2458,16 +2458,17 @@ fn cs_generate_mesh(@builtin(global_invocation_id) gid: vec3u) {
 </ul>
 <p>所以别被篇幅吓到：<b>这一章的价值是"覆盖度"，不是"深度"。</b>真正要动手时，你自然会回来挑那一两节。</p>
 
-<h3 id="tip-ch30-2">卡壳点 2："PBR 和我第 15 章学的 Blinn-Phong 是什么关系？要把之前学的推翻吗？"</h3>
-<p>不用推翻，是<b>升级</b>。两者的骨架完全一样：都是「环境光 + 漫反射 + 高光」三件套累加，都靠<b>法线点乘光线方向</b>这一个核心动作。区别在于每一项怎么算：</p>
+<h3 id="tip-ch30-2">卡壳点 2："PBR 和我第 15 章学的光照是什么关系？要把之前学的推翻吗？"</h3>
+<p>不用推翻，是<b>升级</b>。先理清三步：第 15 章你学的是「<b>环境光 + 漫反射</b>」——只管"法线朝不朝着光"，还没有高光；本章"镜面反射"一节先补上了经典高光（<b>Blinn-Phong</b>：一个凭手感调 <code>shininess</code> 的经验公式）；<b>PBR</b> 再把这个经验公式换成有物理依据的版本。三者的骨架完全一样：都靠<b>法线点乘光线方向</b>这一个核心动作。区别在高光那一项怎么算：</p>
 <table>
-<tr><th></th><th>第 15 章：Blinn-Phong</th><th>本章：PBR</th></tr>
+<tr><th></th><th>经典光照（Blinn-Phong）</th><th>本章：PBR</th></tr>
 <tr><td>高光的"锐利度"</td><td>一个凭手感调的 <code>shininess</code> 数字</td><td>由材质的<b>粗糙度</b>反推出来</td></tr>
 <tr><td>能量守恒</td><td>不保证（调亮了可能"凭空造光"）</td><td>严格保证，暗的地方就是暗</td></tr>
 <tr><td>材质参数</td><td>无物理含义，靠试</td><td><code>albedo</code> / <code>metallic</code> / <code>roughness</code>，有物理含义</td></tr>
 <tr><td>换光照条件</td><td>要重新调参数</td><td>基本不用调，材质是"真"的</td></tr>
 </table>
 <p>所以你第 15 章学的东西一点没白学：<b>它让你先把"光是怎么算的"这条主线走通了</b>。PBR 只是把里面的经验参数换成有物理依据的公式。<b>如果一上手就学 PBR，你会淹没在一堆公式里，反而不知道自己在算什么。</b></p>
+<p>（顺带补一句：<b>高光本身第 15 章没讲</b>——第 15 章只覆盖了环境光和漫反射，Blinn-Phong 的高光项是本章"镜面反射"一节才引入的。如果你对 <code>shininess</code>、半程向量这些词眼生，先回本章第一部分的"镜面反射"一节看一眼再回来。）</p>
 
 <h3 id="tip-ch30-3">卡壳点 3："法线贴图为什么能在平面上做出凹凸感？明明没有增加任何多边形。"</h3>
 <p>因为它骗的不是「几何」，而是<b>光照</b>。</p>
@@ -2510,6 +2511,30 @@ fn cs_generate_mesh(@builtin(global_invocation_id) gid: vec3u) {
 <p>所以它俩共用同一套「深度比较」的机制，只是<b>谁在问、问的是谁</b>不一样。理解了这一点，本章 1.4 节里那些术语就不陌生了：shadow acne（自阴影条纹）就是深度比较精度不够，peter-panning（阴影脱离物体）就是加了偏移量导致阴影"飘"了 —— 都和你第 16 章遇到过的深度精度问题是同一类毛病。</p>
 
 <hr>
+
+<!-- ========== 本章自测 ========== -->
+<div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch30" data-quiz="ch30" data-answers="b,b,a">
+<p><strong>1. 关于本章的定位，下面哪种说法是对的？</strong></p>
+<label><input type="radio" name="q1_ch30" value="a"> 它是前29章之后的线性正文章，每一节都是后续章节的前提，必须逐字读完</label><br>
+<label><input type="radio" name="q1_ch30" value="b"> 它是"全景速览"式的地图：六个部分基本独立，先花20分钟通读建立索引，做项目遇到问题再回来精读</label><br>
+<label><input type="radio" name="q1_ch30" value="c"> 它只是一份术语表，正文里没有可操作的内容</label><br>
+<p><strong>2. 场景里有几百个动态光源、物体非常多，应该优先选哪种渲染方式？</strong></p>
+<label><input type="radio" name="q2_ch30" value="a"> 正向渲染——每画一个物体就把所有光照算一遍</label><br>
+<label><input type="radio" name="q2_ch30" value="b"> 延迟渲染——先把几何信息写进 G-Buffer，再对屏幕上可见的像素统一算光照</label><br>
+<label><input type="radio" name="q2_ch30" value="c"> 两者没有区别，延迟渲染只是名字更好听</label><br>
+<p><strong>3. PBR 材质的三个核心参数是？</strong></p>
+<label><input type="radio" name="q3_ch30" value="a"> albedo（基础颜色）、metallic（金属度）、roughness（粗糙度）</label><br>
+<label><input type="radio" name="q3_ch30" value="b"> shininess（光泽度）、ambient（环境光）、diffuse（漫反射）</label><br>
+<label><input type="radio" name="q3_ch30" value="c"> position（位置）、normal（法线）、uv（纹理坐标）</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch30" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+</div>
 
 <!-- ========== 总结 ========== -->
 <h2>📝 总结</h2>
@@ -2614,6 +2639,7 @@ fn cs_generate_mesh(@builtin(global_invocation_id) gid: vec3u) {
 <!-- 通用交互脚本 -->
 <script src="js/nav-config.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 
 </body>

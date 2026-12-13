@@ -370,8 +370,9 @@ device.createRenderPipeline({
 <pre><code>// ===== @if 的三种挂法 =====
 
 // 挂法1：挂在一个顶层声明前面
+// （模块作用域的 var 必须带地址空间，如 var&lt;private&gt;，见第3章黄框）
 @if(DEBUG)
-var debug_counter: i32 = 0;
+var&lt;private&gt; debug_counter: i32 = 0;
 
 // 挂法2：挂在结构体成员前面
 struct Line {

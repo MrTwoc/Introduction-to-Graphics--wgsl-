@@ -230,9 +230,9 @@ var cubeVertexData = new Float32Array([
 // 6个面 × 2个三角形 × 3个索引 = 36个索引
 
 var cubeIndexData = new Uint16Array([
-    // ===== 前面（顶点0-3）=====
-    0, 1, 2,    // 第1个三角形：左上→右上→左下
-    2, 1, 3,    // 第2个三角形：左下→右上→右下
+    // ===== 前面（顶点0-3：0=左上 1=左下 2=右上 3=右下）=====
+    0, 1, 2,    // 第1个三角形：左上→左下→右上
+    2, 1, 3,    // 第2个三角形：右上→左下→右下
     
     // ===== 后面（顶点4-7）=====
     4, 5, 6,    // 第1个三角形
@@ -255,7 +255,7 @@ var cubeIndexData = new Uint16Array([
     22, 21, 23, // 第2个三角形
 ]);
 // 共36个索引
-// 每个索引是Uint16（16位无符号整数），最多能表示65535个顶点
+// 每个索引是Uint16（16位无符号整数），取值范围 0~65535，最多 65536 个顶点
 
 // 看！索引数据比顶点数据小得多：
 // 顶点数据：72个float = 288字节
@@ -266,7 +266,8 @@ var cubeIndexData = new Uint16Array([
 
 <p>现在让我们把立方体的数据送到GPU并画出来。和第2章画三角形的流程类似，但多了两个东西：索引缓冲区和<code>drawIndexed</code>命令。</p>
 
-<pre><code>// ===== 完整的立方体渲染代码 =====
+<pre><code>// ===== 立方体渲染的核心代码 =====
+// （device / context 的获取沿用第2章的初始化代码，此处省略）
 
 // --- 着色器（和之前类似，但接受vec3坐标）---
 var cubeShaderCode = `
@@ -375,6 +376,7 @@ drawCube();</code></pre>
 
 <div class="warn-box">
 <p><strong>注意：</strong>这个立方体现在看起来可能不像一个立方体——因为我们还没有添加<strong>投影变换</strong>和<strong>旋转</strong>。目前它只是一个"压扁"的2D投影，看起来像一个乱七八糟的多边形。这完全正常！第6章我们会加上摄像机和旋转，到那时它才会真正"变成立方体"。</p>
+<p>（下方互动演示<strong>提前用了第6章的 MVP 变换</strong>，所以它能转起来——那是后面章节的内容，先看效果即可。）</p>
 </div>
 
 <hr>
@@ -383,6 +385,7 @@ drawCube();</code></pre>
 <div class="demo-box">
 <h3>🎮 互动演示：3D立方体（线框模式）</h3>
 <p>下面是WebGPU渲染的立方体，用<strong>线框模式</strong>显示，让你能看清它的结构。</p>
+<p><small>注：这份演示是独立的一份代码——用 8 个顶点画 12 条边（<code>line-list</code>），并提前用了第6章的 MVP 旋转；正文的 24 顶点填充版要到第6章才能转起来。</small></p>
 <canvas id="cubeCanvas" width="500" height="400"></canvas>
 <div class="demo-output" id="cubeStatus">正在初始化WebGPU...</div>
 </div>
@@ -393,7 +396,7 @@ drawCube();</code></pre>
 <h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
 <p>8个顶点定义立方体的8个角，24个索引定义12条边（每条边2个端点）。用line-list拓扑绘制。MVP矩阵让立方体旋转。</p>
 <h4 style="color:#79c0ff;">🎯 试试看</h4>
-<p>观察立方体旋转时，后面的边线是否穿过前面的面（因为没有深度测试）。</p>
+<p>观察立方体旋转时，后面的边线整体依然可见——线框只有线条、没有填充的面，没有"更近的面"能挡住它们；只有在两条边线交叉的地方，离你更近的那条会盖住远的那条（演示开启了深度测试，第16章会深入讲解）。</p>
 </div>
 
 <hr>
@@ -414,6 +417,10 @@ drawCube();</code></pre>
 -0.75, 0.5,  0.5,   // 左上角（更宽了）</code></pre>
 
 <p><strong>预期效果：</strong>立方体会变成一个<strong>长方体</strong>——宽度是高度的1.5倍。就像《我的世界》里你把一个方块横向拉伸了。</p>
+
+<div class="tip-box">
+<p><strong>改完去哪里看效果？</strong>正文这份代码块不会自己运行，而且<strong>互动演示是独立的一份代码</strong>（8 顶点线框，自带自己的顶点数组），改这里它不会变。两个办法：① 把整段正文代码存成一个 HTML 文件打开看；② 直接改演示脚本里的 <code>vertices</code> 数组——把每个 <code>±0.5</code> 的 x 分量改成 <code>±0.75</code>，线框会当场变宽。</p>
+</div>
 
 <div class="tip-box">
 <p><strong>只改 x 坐标！</strong>y 和 z 保持不变。这样只有左右方向拉伸，上下和前后不变。如果你把 y 也改了，就会变成一个更大的方块而不是长方体。</p>
@@ -468,13 +475,15 @@ pass.drawIndexed(36);                         // 用索引绘制
 // vs 不用索引的方式：
 pass.draw(36);  // 直接绘制36个顶点（需要重复的顶点数据）</code></pre>
 
-<p><strong>性能验证：</strong>打开浏览器开发者工具（F12），在Console中输入：</p>
-<pre><code>// 在Console中查看缓冲区大小
-console.log("顶点缓冲区大小: " + cubeVertexData.byteLength + " 字节");
-console.log("索引缓冲区大小: " + cubeIndexData.byteLength + " 字节");
-console.log("总计: " + (cubeVertexData.byteLength + cubeIndexData.byteLength) + " 字节");
-console.log("如果不用索引，需要: " + (36 * 3 * 4) + " 字节");
-console.log("节省了: " + ((36 * 3 * 4) - (cubeVertexData.byteLength + cubeIndexData.byteLength)) + " 字节");</code></pre>
+<p><strong>性能验证：</strong>打开浏览器开发者工具（F12），在Console中输入（数值直接来自本章代码，无需先运行正文代码）：</p>
+<pre><code>// 在Console中查看缓冲区大小（按本章代码的顶点/索引数量计算）
+const vertexBytes = 24 * 3 * 4;   // 24个顶点 × 3个float × 4字节 = 288
+const indexBytes  = 36 * 2;       // 36个索引 × 2字节(Uint16) = 72
+console.log("顶点缓冲区大小: " + vertexBytes + " 字节");
+console.log("索引缓冲区大小: " + indexBytes + " 字节");
+console.log("总计: " + (vertexBytes + indexBytes) + " 字节");
+console.log("如果不用索引（12三角形×3顶点×3坐标×4字节）: " + (12 * 3 * 3 * 4) + " 字节");
+console.log("节省了: " + ((12 * 3 * 3 * 4) - (vertexBytes + indexBytes)) + " 字节");</code></pre>
 
 <hr>
 

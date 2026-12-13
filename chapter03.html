@@ -218,16 +218,16 @@ var myVec4 = vec4&lt;f32&gt;(1.0, 2.0, 3.0, 4.0);
 <table>
 <tr><th></th><th>var（变量）</th><th>let（局部常量）</th><th>const（编译常量）</th></tr>
 <tr><td><strong>能改吗？</strong></td><td>✅ 能改（可以重新赋值）</td><td>❌ 不能改（确定后不能变）</td><td>❌ 不能改（写死的）</td></tr>
-<tr><td><strong>什么时候确定值？</strong></td><td>程序运行时（每帧都可能变）</td><td>函数运行时（确定后不变）</td><td>程序编译时（运行之前）</td></tr>
-<tr><td><strong>GPU怎么处理？</strong></td><td>每帧都要从内存读取</td><td>函数内计算一次</td><td>编译时直接把数字嵌入代码</td></tr>
-<tr><td><strong>速度</strong></td><td>较慢（要从内存读取）</td><td>较快（函数内局部）</td><td>最快（数字已经在代码里）</td></tr>
-<tr><td><strong>声明位置</strong></td><td>只能在函数内部</td><td>只能在函数内部</td><td>函数内外都行（写在函数外，整个着色器都能看到）</td></tr>
+<tr><td><strong>什么时候确定值？</strong></td><td>程序运行时（可能变）</td><td>函数运行时（确定后不变）</td><td>程序编译时（运行之前）</td></tr>
+<tr><td><strong>GPU怎么处理？</strong></td><td>存在内存里，读写次数不定</td><td>函数内计算一次</td><td>编译时直接把数字嵌入代码</td></tr>
+<tr><td><strong>速度</strong></td><td>较慢（可能要读内存）</td><td>较快（函数内局部）</td><td>最快（数字已经在代码里）</td></tr>
+<tr><td><strong>声明位置</strong></td><td>函数内部；模块作用域只有带地址空间的写法合法（<code>var&lt;uniform&gt;</code>、<code>var&lt;private&gt;</code> 等，见下方黄框）</td><td>只能在函数内部</td><td>函数内外都行（写在函数外，整个着色器都能看到）</td></tr>
 <tr><td><strong>类比</strong></td><td>玩家背包（随时可以换东西）</td><td>写在纸条上的数字（看过就定了）</td><td>刻在石碑上的规则（永远不变）</td></tr>
 </table>
 
 <div class="warn-box">
-<p><strong>⚠️ 一条极容易踩的硬性规定：<code>var</code> 和 <code>let</code> 只能写在函数里面。</strong></p>
-<p>WGSL 规定：<strong>写在所有函数外面的那一层（叫"模块作用域"）只允许出现 <code>const</code></strong>。如果你把 <code>var</code> 或 <code>let</code> 写到函数外面，编译器会直接报错：</p>
+<p><strong>⚠️ 一条极容易踩的硬性规定：<code>var</code>（不带地址空间）和 <code>let</code> 只能写在函数里面。</strong></p>
+<p>WGSL 规定：<strong>写在所有函数外面的那一层（叫"模块作用域"）只允许出现 <code>const</code>，以及带地址空间标注的 <code>var</code>（如 <code>var&lt;uniform&gt;</code>、<code>var&lt;private&gt;</code>、<code>var&lt;storage&gt;</code>）</strong>。如果你把裸的 <code>var</code> 或 <code>let</code> 写到函数外面，编译器会直接报错：</p>
 <pre><code>error: module-scope 'var' is invalid
        var offset = vec2&lt;f32&gt;(0.0, 0.0);
        ^^^</code></pre>
@@ -514,6 +514,10 @@ fn vertexMain(@location(0) pos: vec2f) -> @builtin(position) vec4f {
 <!-- ========== 模块D ========== -->
 <h2>✏️ 动手改代码</h2>
 
+<div class="tip-box">
+<p><strong>改哪里？</strong>下面三个任务针对<strong>核心理论里的正文代码块</strong>（那份用 <code>let offset</code> 的着色器）。互动演示是另一份用 <code>uniform</code> 传参的着色器——想不改代码就看效果，直接拖演示里的"水平偏移 / 垂直偏移 / 缩放"滑块，操作是一样的。</p>
+</div>
+
 <div class="exercise-box">
 <h3>🎯 任务1：修改偏移量，让三角形移到左上角</h3>
 
@@ -557,7 +561,7 @@ fn vertexMain(@location(0) pos: vec2f) -> @builtin(position) vec4f {
 
 <h3>编译期常量（const）替代运行时变量——让GPU少干活</h3>
 
-<p>在第2章的着色器中，我们写的偏移量是用 <code>let</code> 声明的：</p>
+<p>在本章 C2 写的顶点着色器中，偏移量是用 <code>let</code> 声明的：</p>
 <pre><code>let offset = vec2&lt;f32&gt;(0.3, 0.2);  // 用 let 声明</code></pre>
 
 <p>现在，让我们改用 <code>const</code>：</p>
@@ -604,17 +608,17 @@ fn vertexMain(@location(0) pos: vec2&lt;f32&gt;) -> @builtin(position) vec4&lt;f
 // 就像《我的世界》里每个红石信号快一点点，
 // 整个红石计算机就快了很多。</code></pre>
 
-<p><strong>性能验证：</strong>打开浏览器开发者工具（F12），在Console中输入：</p>
-<pre><code>// 在Console中验证const优化
-console.log("=== const vs let 性能对比 ===");
-console.log("const 值在编译时嵌入代码，运行时零开销");
-console.log("let 值在运行时确定，但确定后也不能改");
-console.log("var 值在运行时可以随时修改，但每帧都要从内存读取");
+<p><strong>Console 小抄：</strong>打开浏览器开发者工具（F12），把本节的结论打印出来贴在手边：</p>
+<pre><code>// 在Console中打印本节结论（const / let / var 的取舍）
+console.log("=== const vs let vs var 取舍 ===");
+console.log("const：写代码时就知道的固定值 → 编译时嵌入代码，运行时零开销（最快）");
+console.log("let：  函数内算出、之后不变的值 → 局部使用，不存到内存（较快）");
+console.log("var：  运行时还要改的值 → 存在内存里，每次读写都有开销（较慢但灵活）");
 console.log("");
 console.log("使用建议：");
-console.log("  写代码时就知道的固定值 → const（最快）");
-console.log("  函数内计算出的结果，之后不变 → let（较快）");
-console.log("  需要在运行时修改的值 → var（较慢但灵活）");</code></pre>
+console.log("  写代码时就知道的固定值 → const");
+console.log("  函数内计算出的结果，之后不变 → let");
+console.log("  需要在运行时反复修改的值 → var");</code></pre>
 
 <hr>
 

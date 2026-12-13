@@ -59,7 +59,7 @@
 <div class="nav-box">
 <h2>📋 章节导航</h2>
 <p><strong>🔗 上回说到：</strong></p>
-<p>在第10章中，我们完成了<strong>纹理图集（Texture Atlas）</strong>的构建——把草方块的顶面、侧面、底面三张纹理拼成一张 48×16 的图集，用 UV 偏移让同一个方块在不同面上显示不同纹理。我们学会了 <code>@location</code> 传递 UV 坐标、图集 UV 计算公式 <code>u_local / 3.0 + faceOffset</code>，还用 <code>textureSample</code> 从图集中"抠图"。到目前为止，我们的"世界"还只有一个孤零零的方块——就像《我的世界》里只放了一块草方块在虚空中。</p>
+<p>在第10章中，我们完成了<strong>纹理图集（Texture Atlas）</strong>的构建——把 4 种方块纹理拼成一张 16×16 的图集（2×2 布局，每格 8×8 像素），用 UV 偏移让同一个方块在不同面上显示不同纹理。我们学会了 <code>@location</code> 传递 UV 坐标、图集 UV 计算公式 <code>uv * 0.5 + offset</code>（缩小比例 = 1 ÷ 每行区域数），还用 <code>textureSample</code> 从图集中"抠图"。到目前为止，我们的"世界"还只有一个孤零零的方块——就像《我的世界》里只放了一块草方块在虚空中。</p>
 <p><strong>🎯 本章目标：</strong></p>
 <p>这一章，我们要为体素世界搭建<strong>数据地基</strong>——学习"区块（Chunk）"的概念和实现。就像盖房子先打地基，渲染体素世界之前，我们得先想清楚：<strong>方块数据怎么存？怎么从三维坐标找到对应的方块？CPU 端怎么生成地形？</strong></p>
 <p>具体来说，本章将完成以下任务：</p>
@@ -67,7 +67,7 @@
 <li>理解<strong>一维门牌号公式</strong>：<code>index = x + z×16 + y×256</code>——用加法和乘法把三维坐标"拍扁"成一维编号</li>
 <li>用 <strong>struct</strong> 定义方块类型（空气=0、草=1、土=2、石=3）——给每个方块一个"身份证号"</li>
 <li>用<strong>一维数组</strong>存储 16×16×16 的区块数据——"拍扁"的仓库货架</li>
-<li>在 CPU 端<strong>生成平坦草地世界</strong>——地面高度=8，上面是草，下面是土和石</li>
+<li>在 CPU 端<strong>生成平坦草地世界</strong>——地面高度=8（y 0~7 共 8 层实心），表面一层是草，再往上是空气</li>
 <li>学习<strong>稀疏存储优化</strong>——用 HashMap 只存储非空气方块，节省 90% 以上内存</li>
 <li>通过互动演示<strong>可视化区块的方块分布</strong></li>
 </ol>
@@ -267,6 +267,10 @@ struct Block {
 
 <p>在 C/C++ 中，我们用 <code>struct</code> 来定义自定义数据类型。下面的代码定义了<strong>方块类型</strong>和<strong>整个区块</strong>的结构：</p>
 
+<div class="tip-box">
+<p><strong>💡 本章为什么出现 C 代码？</strong>本节的 C/C++ 代码只是"数据结构的标准写法"——很多图形学资料都用它描述数据长什么样。<strong>你不需要会 C 语言</strong>：把它当"伪代码"看，重点是结构本身（一个字节存一个方块类型）。每一小节后面都有等价的 JavaScript 版本（C4 起），对照着读即可。</p>
+</div>
+
 <pre><code>// ===== 方块类型枚举 =====
 // 用 enum 给每种方块一个"名字"，方便代码阅读
 enum BlockType {
@@ -298,7 +302,7 @@ struct Chunk {
 <p><strong>为什么不用 <code>uint8_t blocks[16][16][16]</code> 三维数组？</strong></p>
 <p>虽然 C 语言支持三维数组，但有两个问题：</p>
 <ol>
-<li><strong>GPU 不认三维数组</strong>——WebGPU 的 <code>createBuffer()</code> 只接受一维数据（<code>ArrayBuffer</code>）。最终必须"拍扁"成一维才能传给 GPU。</li>
+<li><strong>缓冲区是一维的字节流</strong>——WebGPU 的 <code>GPUBuffer</code> 就是一段连续的字节（像一根长条形仓库），它没有"行、列、层"的概念，着色器里的 <code>array&lt;T&gt;</code> 也只是一维数组。所以无论 CPU 端怎么存，最终都要"拍扁"成一维、靠索引公式找回三维坐标。</li>
 <li><strong>缓存不友好</strong>——编译器可能按不同顺序存储三维数组的元素（行优先 vs 列优先），导致内存布局不确定。用一维数组 + 手动计算索引，我们能完全控制内存布局。</li>
 </ol>
 </div>
@@ -363,15 +367,15 @@ void demo() {
 
 <pre><code>// ===== 平坦世界生成器 =====
 //
-// 规则：
+// 规则（GROUND_HEIGHT = 8 表示 y 0~7 共 8 层实心）：
 //   y &lt; 6  → 石头 (STONE)
-//   y &lt; 8  → 泥土 (DIRT)
-//   y == 8 → 草方块 (GRASS)   ← 地面表面
-//   y > 8  → 空气 (AIR)
+//   y &lt; 7  → 泥土 (DIRT)
+//   y == 7 → 草方块 (GRASS)   ← 地面表面（最后一层实心）
+//   y > 7  → 空气 (AIR)
 //
 // 就像《我的世界》的"超平坦"世界预设！
 
-const int GROUND_HEIGHT = 8;  // 地面高度
+const int GROUND_HEIGHT = 8;  // 地面高度：地面占 y 0~7 共 8 层
 
 void generateFlatChunk(Chunk* chunk) {
     // 遍历区块中的每一个方块
@@ -389,18 +393,18 @@ void generateFlatChunk(Chunk* chunk) {
                     // 就像《我的世界》的基岩层上面是石头层
                     chunk->blocks[idx] = STONE;
                 }
-                else if (y &lt; 8) {
-                    // 6 &lt;= y &lt; 8：中间层——泥土
+                else if (y &lt; 7) {
+                    // 6 &lt;= y &lt; 7：中间层——泥土（只有 y=6 这一层）
                     // 就像草方块下面的那几层土
                     chunk->blocks[idx] = DIRT;
                 }
-                else if (y == 8) {
-                    // y == 8：地面表面——草方块
+                else if (y == 7) {
+                    // y == 7：地面表面——草方块
                     // 就像《我的世界》地面上看到的绿色方块
                     chunk->blocks[idx] = GRASS;
                 }
                 else {
-                    // y > 8：地面以上——空气
+                    // y > 7：地面以上——空气
                     // 空气 = 0，不需要渲染
                     chunk->blocks[idx] = AIR;
                 }
@@ -409,7 +413,7 @@ void generateFlatChunk(Chunk* chunk) {
         }
     }
     // 完成！一个 16×16×16 的区块生成好了
-    // 地面在 y=8 的位置，上面是空气，下面是土和石头
+    // 地面在 y=7 的位置（GROUND_HEIGHT=8 层实心），上面是空气，下面是土和石头
 }</code></pre>
 
 <div class="analogy-box">
@@ -510,11 +514,14 @@ const chunkBuffer = device.createBuffer({
 // 上传数据：参数 = (目标缓冲区, 偏移, 数据源)
 device.queue.writeBuffer(chunkBuffer, 0, chunk);
 
-// WGSL 着色器中访问：
+// WGSL 着色器中访问（注意：WGSL 没有 8 位整数类型，
+// 所以 4 个方块打包进一个 u32，每个占 8 位）：
 // @group(0) @binding(0) var&lt;storage, read&gt; chunkData: array&lt;u32&gt;;
 // fn getBlockAt(x: i32, y: i32, z: i32) -&gt; u32 {
 //     let index = u32(x + z * 16 + y * 256);
-//     return chunkData[index];
+//     let packed = chunkData[index / 4u];   // 每个 u32 装 4 个方块
+//     let shift  = (index % 4u) * 8u;       // 这个方块在第几个 8 位
+//     return (packed &gt;&gt; shift) &amp; 0xFFu;    // 取出它的类型
 // }</code></pre>
 
 <hr>
@@ -527,8 +534,8 @@ device.queue.writeBuffer(chunkBuffer, 0, chunk);
 <canvas id="chunkCanvas" width="520" height="520"></canvas>
 
 <div style="margin-top:16px; text-align:left; max-width:480px; margin-left:auto; margin-right:auto;">
-  <label style="color:#ffa657;">Y 层高度: <span id="yLayerVal">8</span></label><br>
-  <input type="range" id="yLayerSlider" min="0" max="15" value="8" style="width:100%;">
+  <label style="color:#ffa657;">Y 层高度: <span id="yLayerVal">7</span></label><br>
+  <input type="range" id="yLayerSlider" min="0" max="15" value="7" style="width:100%;">
   <div class="legend" style="margin-top:12px;">
     <div class="legend-item"><span class="color-swatch" style="background:#2d1b00;"></span>石头(STONE)</div>
     <div class="legend-item"><span class="color-swatch" style="background:#8B5E3C;"></span>泥土(DIRT)</div>
@@ -536,14 +543,14 @@ device.queue.writeBuffer(chunkBuffer, 0, chunk);
     <div class="legend-item"><span class="color-swatch" style="background:#0d1117;"></span>空气(AIR)</div>
   </div>
 </div>
-<div class="demo-output" id="chunkInfo">Y=8: 全层都是草方块（地面表面）</div>
+<div class="demo-output" id="chunkInfo">Y=7: 草方块×256 （地面表面——草方块）</div>
 </div>
 
 <div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
 <h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
 <p>一个16×16的网格，显示某一层的方块分布。绿色是草方块，棕色是土方块，灰色是石头方块。可以拖动滑块切换Y层。</p>
 <h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
-<p>用一维数组存储16×16×16的区块数据。索引公式：x + z×16 + y×256。地面以下（y<8）是土和石，地面（y=8）是草，以上是空气。</p>
+<p>用一维数组存储16×16×16的区块数据。索引公式：x + z×16 + y×256。地面以下（y&lt;7）是土和石，地面（y=7）是草方块，y≥8 是空气。</p>
 <h4 style="color:#79c0ff;">🎯 试试看</h4>
 <p>拖动Y层滑块从0到15，观察从地下到地面上方的变化——底层是石头，中间是泥土，地面是草地，上方是空气。</p>
 </div>
@@ -562,7 +569,9 @@ device.queue.writeBuffer(chunkBuffer, 0, chunk);
 <p>把 <code>8</code> 改成 <strong>12</strong>：</p>
 <pre><code>const GROUND_HEIGHT = 12;  // 地面高度——高原世界！</code></pre>
 
-<p><strong>预期效果：</strong>地面升高到 y=12 的位置。在互动演示中，你会发现从 y=0 到 y=11 都是实心方块，只有 y=12~15 是空气。世界变得更"拥挤"了——玩家的活动空间只剩下 4 格高。</p>
+<p><strong>预期效果：</strong>地面升高到 y=12 的位置。运行上面 C4 的代码块，自检输出里 <code>坐标(5,10,5)</code> 会从 <code>空气=0</code> 变成 <code>草方块=1</code>——从 y=0 到 y=11 都是实心方块，只有 y=12~15 是空气。世界变得更"拥挤"了——玩家的活动空间只剩下 4 格高。</p>
+
+<p><strong>小提示：</strong>下方的互动演示展示的是默认的 <code>GROUND_HEIGHT = 8</code> 世界，它是独立的一份代码，不会跟随这里的修改变化。</p>
 
 <p><strong>思考：</strong>如果把 <code>GROUND_HEIGHT</code> 改成 <code>16</code> 会发生什么？（提示：整个区块都是实心的，没有空气——玩家被困在石头里！）</p>
 </div>
@@ -614,7 +623,7 @@ if (y == GROUND_HEIGHT - 1) {
     }
 }</code></pre>
 
-<p><strong>预期效果：</strong>整个区块变成一个巨大的"棋盘"——草方块和石头交替排列。在互动演示中，每一层都显示相同的棋盘图案。</p>
+<p><strong>预期效果：</strong>整个区块变成一个巨大的"棋盘"——草方块和石头交替排列，每一层的图案都相同（因为公式里没有 y）。把这段代码粘到 Console 里跑一遍，用 <code>getBlock()</code> 抽查几个坐标验证。</p>
 
 <p><strong>进阶挑战：</strong>试着改成"3D 棋盘格"——用 <code>(x + y + z) % 2</code> 来判断。这样每一层的图案都会<strong>反转</strong>！</p>
 </div>
@@ -648,7 +657,9 @@ if (y == GROUND_HEIGHT - 1) {
 //   34 → GRASS,
 //   ...（只有约2048个条目）
 // }
-// 总内存：约 2048 × (4+1) 字节 = 10KB（比密集存储大？）
+// 总内存：约 2048 × 5 字节 = 10KB（示意：索引 4 字节 + 类型 1 字节。
+//   实际的 C++/JS 哈希表条目还要存哈希开销，约 12~16 字节/条目，
+//   见下方 JavaScript 版的 compareMemory()）
 //
 // 但如果是稀疏世界（只有10%的方块非空气）：
 // 稀疏：约 410 × 5 字节 = 2KB  vs  密集：4096 字节 = 4KB
@@ -718,8 +729,6 @@ compareMemory();</code></pre>
 <div class="tip-box">
 <p><strong>实用策略：</strong>CPU 端用稀疏存储（省内存、便于持久化），GPU 端用密集存储（着色器访问方便）。渲染前把稀疏数据"解压"成密集数组上传。</p>
 </div>
-
-<hr>
 
 <!-- ========== 性能验证 Console 代码 ========== -->
 <h3>E3：性能验证——在 Console 中测试</h3>

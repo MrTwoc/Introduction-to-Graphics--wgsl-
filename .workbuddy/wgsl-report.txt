@@ -11,23 +11,23 @@
   debug-cookbook.html:815  →  预期失败：错误手册中的 ❌ 反例（失败即正确）
   cheat-sheet.html:596  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter03.html:440  →  同块内并列多份对照写法（函数故意重名）
-  chapter03.html:583  →  同块内并列多份对照写法（函数故意重名）
+  chapter03.html:587  →  同块内并列多份对照写法（函数故意重名）
   chapter04.html:427  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter04.html:444  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter04.html:462  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter08.html:312  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
   chapter08.html:370  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapter08.html:436  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapter08.html:494  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapter08.html:638  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapter08.html:780  →  教学片段：多段代码拼在一起，缺函数外壳
+  chapter08.html:437  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapter08.html:495  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapter08.html:639  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapter08.html:781  →  教学片段：多段代码拼在一起，缺函数外壳
   chapter09.html:280  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter09.html:563  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter12.html:351  →  同块内并列多份对照写法（函数故意重名）
   chapter14.html:216  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter14.html:668  →  JS / 伪代码（含 API 调用或省略号占位）
   chapter15.html:333  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter15.html:718  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter15.html:721  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter18.html:346  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter18.html:475  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter18.html:777  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）

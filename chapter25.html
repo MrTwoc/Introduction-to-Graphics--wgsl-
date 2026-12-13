@@ -1077,6 +1077,53 @@ console.log("纹理内存:", texture.width * texture.height * 4);
 <p>现在你已经掌握了WGSL着色器的完整知识体系，可以继续学习<strong>🟠 体素世界</strong>阶段，将这些知识应用到实际项目中！</p>
 </div>
 
+<hr>
+
+<!-- ========== 自测与小结 ========== -->
+<div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch25" data-quiz="ch25" data-answers="c,a,b">
+<p><strong>1. WGSL 没有三元运算符，想按条件二选一取值，正确写法是？</strong></p>
+<label><input type="radio" name="q1_ch25" value="a"> 条件 ? A : B（照搬 JavaScript 的写法）</label><br>
+<label><input type="radio" name="q1_ch25" value="b"> select(真值, 假值, 条件)</label><br>
+<label><input type="radio" name="q1_ch25" value="c"> select(假值, 真值, 条件)</label><br>
+<p style="margin-top:20px;"><strong>2. 编译器报 "no matching call to 'clamp(vec3&lt;f32&gt;, abstract-float, abstract-float)'"，第一反应应该是？</strong></p>
+<label><input type="radio" name="q2_ch25" value="a"> 参数类型对不上——标量和向量混用了</label><br>
+<label><input type="radio" name="q2_ch25" value="b"> clamp 这个函数被删掉了，要换别的函数</label><br>
+<label><input type="radio" name="q2_ch25" value="c"> 显卡驱动出问题了，重启浏览器再试</label><br>
+<p style="margin-top:20px;"><strong>3. 编译器一口气报出十几条错误时，正确的做法是？</strong></p>
+<label><input type="radio" name="q3_ch25" value="a"> 从最后一条开始往前修</label><br>
+<label><input type="radio" name="q3_ch25" value="b"> 只修第一条真错误，修好再看剩下的还在不在</label><br>
+<label><input type="radio" name="q3_ch25" value="c"> 全部推倒重写</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch25" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>常见编译错误</strong>——类型不匹配、未初始化、缓冲区越界、除零、类型转换</li>
+<li><strong>查错三步</strong>——用 getCompilationInfo() 拿原文 → 看行号直奔那一行 → 只修第一条</li>
+<li><strong>抓关键词</strong>——no matching call 查参数类型；invalid character 查不认识的符号（如 ?）；function-scope 查 var&lt;workgroup&gt; 的位置</li>
+<li><strong>select 与类型一致</strong>——select(假值, 真值, 条件) 替代三元运算符；clamp/max/min 等要求参数类型一致，mix 是唯一例外</li>
+<li><strong>静默失败与性能</strong>——没赋值的 var 被清零却不报错；结果不随像素变化的计算要移出片元着色器，着色器提前预编译</li>
+</ul>
+</div>
+<h2>🔮 下一章预告</h2>
+<p>恭喜！到这里，<strong>🟡 WGSL 着色器深入</strong>阶段的 6 个章节全部收官——你会写、写对、出错也能查了。想更进一步的话，还有选学的 <strong>WESL 工程化专题 W1–W6</strong>（模块系统、条件翻译、宿主注入、wesl.toml、命令行与测试），随时可以回头补；不看也不影响主线。</p>
+<p>接下来进入<strong>🟠 体素世界</strong>阶段的<strong>第26章：LOD技术——用距离换性能</strong>，我们将学习：</p>
+<ul>
+<li><strong>LOD 核心思想</strong>——远处用低模，近处用高模，用画质换性能</li>
+<li><strong>离散 LOD</strong>——提前准备多个精度版本，按距离切换</li>
+<li><strong>迟滞与 Dithering 过渡</strong>——消除边界抖动、平滑切换</li>
+<li><strong>体素世界的 LOD</strong>——2×2×2 合并策略</li>
+</ul>
+</div>
+
 </div>
 
 <!-- 回到顶部按钮 -->
@@ -1090,6 +1137,7 @@ window.addEventListener("scroll", function() {
 <script src="js/shader-playground.js"></script>
 <script src="js/nav-config.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

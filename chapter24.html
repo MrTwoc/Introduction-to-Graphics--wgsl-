@@ -963,6 +963,53 @@ for (let i = 0; i &lt; 100; i++) {
 <p>这些知识将帮助你更好地组织和管理缓冲区。下一章我们将学习<strong>着色器调试与性能分析</strong>！</p>
 </div>
 
+<hr>
+
+<!-- ========== 自测与小结 ========== -->
+<div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch24" data-quiz="ch24" data-answers="b,b,c">
+<p><strong>1. 关于 uniform 缓冲区，下面哪个说法是对的？</strong></p>
+<label><input type="radio" name="q1_ch24" value="a"> 大小没有限制，着色器里可以读也可以写</label><br>
+<label><input type="radio" name="q1_ch24" value="b"> 大小上限 64KB，着色器里只能读</label><br>
+<label><input type="radio" name="q1_ch24" value="c"> 大小上限 64KB，着色器里可以读写</label><br>
+<p style="margin-top:20px;"><strong>2. 用动态偏移访问第 i 个物体的数据时，偏移量必须满足什么条件？</strong></p>
+<label><input type="radio" name="q2_ch24" value="a"> 只要能被 4 整除就行</label><br>
+<label><input type="radio" name="q2_ch24" value="b"> 必须是 minUniformBufferOffsetAlignment（Chrome 上通常是 256 字节）的整数倍</label><br>
+<label><input type="radio" name="q2_ch24" value="c"> 必须是结构体真实大小（比如 64 字节）的整数倍</label><br>
+<p style="margin-top:20px;"><strong>3. 结构体 { time: f32, color: vec3f, scale: f32 } 在 WGSL 里的总大小是多少？</strong></p>
+<label><input type="radio" name="q3_ch24" value="a"> 20 字节（4 + 12 + 4，紧挨着排）</label><br>
+<label><input type="radio" name="q3_ch24" value="b"> 24 字节（每个字段补到 4 的倍数）</label><br>
+<label><input type="radio" name="q3_ch24" value="c"> 32 字节（vec3f 按 16 对齐产生填充，总大小还要补到 16 的倍数）</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch24" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>四种缓冲区</strong>——uniform（64KB、只读、快）、storage（大容量、可读写）、vertex / index（只读）</li>
+<li><strong>对齐规则</strong>——字段偏移必须能被自己的对齐值整除；vec3f 占 12 字节却按 16 对齐；结构体总大小补到最大对齐值的倍数</li>
+<li><strong>JS 端要手动补零</strong>——Float32Array 紧凑排列没有填充，必须照 WGSL 的偏移写，否则静默错位</li>
+<li><strong>绑定组与绑定布局</strong>——binding 编号一一对应，缓冲区 usage 必须和布局里的 type 匹配</li>
+<li><strong>动态偏移与缓冲区合并</strong>——一个绑定组画 N 个物体，减少 setBindGroup 切换次数</li>
+</ul>
+</div>
+<h2>🔮 下一章预告</h2>
+<p>这一章我们把"数据怎么进 GPU"讲清楚了。可是数据进去了、着色器写完了，代码<strong>编译不过</strong>或者<strong>画面不对</strong>的时候怎么办？红字报错一堆、画面一片漆黑，才是日常。</p>
+<p>在<strong>第25章</strong>中，我们将学习：</p>
+<ul>
+<li><strong>WGSL 常见错误</strong>——类型不匹配、未初始化、缓冲区越界</li>
+<li><strong>拿报错原文</strong>——用 getCompilationInfo() 和行号定位真凶</li>
+<li><strong>性能分析</strong>——FPS、Draw Call、GPU 时间怎么量</li>
+<li><strong>优化策略与着色器预编译</strong>——让渲染更快、启动更稳</li>
+</ul>
+</div>
+
 </div>
 
 <!-- 回到顶部按钮 -->
@@ -976,6 +1023,7 @@ window.addEventListener("scroll", function() {
 <script src="js/shader-playground.js"></script>
 <script src="js/nav-config.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

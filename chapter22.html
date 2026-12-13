@@ -688,6 +688,55 @@ let textureDescriptor = {
 <p>这些知识将帮助你写出更高效的片元着色器。下一章我们将深入学习<strong>计算着色器</strong>的高级特性！</p>
 </div>
 
+<hr>
+
+<!-- ========== 自测与小结 ========== -->
+<div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch22" data-quiz="ch22" data-answers="a,b,c">
+<p><strong>1. 放大或缩小时想消除锯齿，采样器的过滤模式应该设为？</strong></p>
+<label><input type="radio" name="q1_ch22" value="a"> "linear"（双线性过滤）</label><br>
+<label><input type="radio" name="q1_ch22" value="b"> "nearest"（最近邻过滤）</label><br>
+<label><input type="radio" name="q1_ch22" value="c"> "repeat"（重复寻址）</label><br>
+<p style="margin-top:20px;"><strong>2. 实现半透明的 Alpha 混合，源颜色因子和目标颜色因子通常是？</strong></p>
+<label><input type="radio" name="q2_ch22" value="a"> "one" 和 "one"（加法混合）</label><br>
+<label><input type="radio" name="q2_ch22" value="b"> "src-alpha" 和 "one-minus-src-alpha"</label><br>
+<label><input type="radio" name="q2_ch22" value="c"> "zero" 和 "src"（乘法混合）</label><br>
+<p style="margin-top:20px;"><strong>3. 关于 Mipmap，下列说法正确的是？</strong></p>
+<label><input type="radio" name="q3_ch22" value="a"> 它是采样器的一种过滤模式</label><br>
+<label><input type="radio" name="q3_ch22" value="b"> 它是一种纹理压缩格式</label><br>
+<label><input type="radio" name="q3_ch22" value="c"> 它是纹理的"金字塔"，每一层是上一层的一半大小</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch22" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>纹理与采样器</strong>——texture_2d 配 sampler，textureSample 走过滤、textureLoad 直接取像素</li>
+<li><strong>纹理过滤</strong>——nearest（快但有锯齿）、linear（平滑）、三线性（配合 Mipmap 最好）</li>
+<li><strong>颜色混合</strong>——最终颜色 = 源×源因子 + 目标×目标因子，Alpha/加法/乘法三种典型配置</li>
+<li><strong>透明效果</strong>——Alpha 混合要从后往前绘制，或用 discard 做 Alpha Test 镂空</li>
+<li><strong>多渲染目标 MRT</strong>——一次输出颜色、法线、位置、深度，是延迟渲染的基础</li>
+</ul>
+</div>
+
+<h2>🔮 下一章预告</h2>
+<p>到这一章，渲染管线里"画一个三角形"的两个阶段——顶点着色器和片元着色器——你都学完了。接下来我们要钻进 GPU 的另一条通道：<strong>计算着色器</strong>。</p>
+<p>在<strong>第23章：计算着色器进阶——工作组与共享内存</strong>中，我们将学习：</p>
+<ul>
+<li><strong>工作组同步屏障</strong>——确保所有线程到达同一点后再继续</li>
+<li><strong>共享内存优化</strong>——工作组内线程共享的高速内存</li>
+<li><strong>原子操作</strong>——多线程安全的读写</li>
+<li><strong>子组投票</strong>——工作组内线程的集体决策</li>
+</ul>
+<p>这是"用 GPU 做计算"的硬核部分，还会亲手测出共享内存到底快在哪，敬请期待！</p>
+</div>
+
 </div>
 
 <!-- 回到顶部按钮 -->
@@ -982,6 +1031,7 @@ window.addEventListener("scroll", function() {
 <script src="js/shader-playground.js"></script>
 <script src="js/nav-config.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

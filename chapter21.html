@@ -663,6 +663,55 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
 <p>这些知识将帮助你写出更高效的顶点着色器。下一章我们将深入学习<strong>片元着色器</strong>的高级特性！</p>
 </div>
 
+<hr>
+
+<!-- ========== 自测与小结 ========== -->
+<div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch21" data-quiz="ch21" data-answers="a,c,b">
+<p><strong>1. 顶点属性是用哪个装饰符指定位置的？</strong></p>
+<label><input type="radio" name="q1_ch21" value="a"> @location</label><br>
+<label><input type="radio" name="q1_ch21" value="b"> @binding</label><br>
+<label><input type="radio" name="q1_ch21" value="c"> @group</label><br>
+<p style="margin-top:20px;"><strong>2. 方块类型这种"不能插值成小数"的数据，应该用哪种插值方式？</strong></p>
+<label><input type="radio" name="q2_ch21" value="a"> perspective（默认的透视校正插值）</label><br>
+<label><input type="radio" name="q2_ch21" value="b"> linear（屏幕空间线性插值）</label><br>
+<label><input type="radio" name="q2_ch21" value="c"> flat（平坦插值，不插值）</label><br>
+<p style="margin-top:20px;"><strong>3. 相比普通渲染，实例化渲染的最大好处是？</strong></p>
+<label><input type="radio" name="q3_ch21" value="a"> 每个物体都要单独发一次 Draw Call</label><br>
+<label><input type="radio" name="q3_ch21" value="b"> 所有实例一次 Draw Call 画完，减少 CPU 开销</label><br>
+<label><input type="radio" name="q3_ch21" value="c"> 每个实例都能使用完全不同的模型</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch21" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>顶点属性</strong>——用 @location 指定位置，属性顺序必须与缓冲区布局匹配</li>
+<li><strong>顶点着色器三职责</strong>——接收属性、用 MVP 矩阵算出屏幕位置、把数据传给片元着色器</li>
+<li><strong>插值机制</strong>——GPU 算出每个像素在三角形内的位置，按权重混合三个顶点的属性值</li>
+<li><strong>三种插值方式</strong>——perspective（默认，透视校正）、linear（屏幕空间线性）、flat（不插值）</li>
+<li><strong>实例化渲染</strong>——用一个 Draw Call 绘制大量相同物体，降低 CPU 开销</li>
+</ul>
+</div>
+
+<h2>🔮 下一章预告</h2>
+<p>顶点着色器把每个三角形的三个顶点送上了屏幕，但屏幕上真正显示的，是三角形内部千千万万个<strong>片元</strong>。它们的颜色从哪来？</p>
+<p>在<strong>第22章：片元着色器深入——采样与混合</strong>中，我们将学习：</p>
+<ul>
+<li><strong>纹理采样进阶</strong>——textureSample、textureLoad 等从纹理读取颜色的多种方式</li>
+<li><strong>纹理过滤模式</strong>——最近邻、双线性、三线性过滤，配合 Mipmap 消除锯齿</li>
+<li><strong>颜色混合公式</strong>——用 Alpha 混合实现半透明效果</li>
+<li><strong>多渲染目标（MRT）</strong>——一次同时输出到多个纹理</li>
+</ul>
+<p>片元着色器决定"每个像素长什么样"，这是画面质感的关键一步，我们下章见！</p>
+</div>
+
 </div>
 
 <!-- 回到顶部按钮 -->
@@ -854,6 +903,7 @@ window.addEventListener("scroll", function() {
 <script src="js/shader-playground.js"></script>
 <script src="js/nav-config.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
 <script src="js/common.js"></script>
 </body>
 </html>

@@ -787,9 +787,9 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 496,
+  "chars": 513,
   "lines": 24,
-  "text": "// 设置画笔的颜色为红色\n// \"fillStyle\"就是\"填充风格\"——也就是\"用什么颜色来涂\"\nctx.fillStyle = \"red\";\n\n// 在画布上涂满一个长方形\n// fillRect(x起点, y起点, 宽度, 高度)\n// 这里的坐标单位是\"像素\"——也就是方格纸上的格子数\nctx.fillRect(10, 10, 80, 60);\n\n// 逐行解释：\n// ctx.fillStyle = \"red\";\n//   对画笔说：\"你现在要用红色来涂\"。\n//   就像你从笔盒里选了一支红色的马克笔。\n//\n// ctx.fillRect(10, 10, 80, 60);\n//   对画笔说：\"从画布上第10格（往右）、第10格（往下）\n//   的位置开始，涂一个宽80格、高60格的长方形\"。\n//   \n//   注意！这里有一个重要区别：\n//   在画布上，(0,0) 是左上角（不是中心！）\n//   往右 x 增大，往下 y 增大。\n//   \n//   这和我们前面说的方格纸（中心为原点，y向上增大）不同！\n//   别担心，后面我们会处理这个差异。"
+  "text": "// 设置画笔的颜色为红色\n// \"fillStyle\"就是\"填充风格\"——也就是\"用什么颜色来涂\"\nctx.fillStyle = \"red\";\n\n// 在画布上涂满一个长方形\n// fillRect(x起点, y起点, 宽度, 高度)\n// 这里的坐标单位是\"像素\"——也就是方格纸上的格子数\nctx.fillRect(10, 10, 80, 60);\n\n// 逐行解释：\n// ctx.fillStyle = \"red\";\n//   对画笔说：\"你现在要用红色来涂\"。\n//   就像你从笔盒里选了一支红色的马克笔。\n//\n// ctx.fillRect(10, 10, 80, 60);\n//   对画笔说：\"从画布上第10格（往右）、第10格（往下）\n//   的位置开始，涂一个宽80格、高60格的长方形\"。\n//   \n//   注意！这里有一个重要区别：\n//   在画布上，(0,0) 是<strong>左上角</strong>（不是中心！）\n//   往右 x 增大，往下 y 增大。\n//   \n//   这和我们前面说的方格纸（中心为原点，y向上增大）不同！\n//   别担心，后面我们会处理这个差异。"
  },
  {
   "file": "chapter01.html",
@@ -1102,7 +1102,7 @@
  {
   "file": "chapter03.html",
   "idx": 10,
-  "line": 521,
+  "line": 525,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1113,7 +1113,7 @@
  {
   "file": "chapter03.html",
   "idx": 11,
-  "line": 524,
+  "line": 528,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1124,7 +1124,7 @@
  {
   "file": "chapter03.html",
   "idx": 12,
-  "line": 533,
+  "line": 537,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1135,7 +1135,7 @@
  {
   "file": "chapter03.html",
   "idx": 13,
-  "line": 536,
+  "line": 540,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1146,7 +1146,7 @@
  {
   "file": "chapter03.html",
   "idx": 14,
-  "line": 545,
+  "line": 549,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1157,7 +1157,7 @@
  {
   "file": "chapter03.html",
   "idx": 15,
-  "line": 548,
+  "line": 552,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1168,7 +1168,7 @@
  {
   "file": "chapter03.html",
   "idx": 16,
-  "line": 561,
+  "line": 565,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1179,7 +1179,7 @@
  {
   "file": "chapter03.html",
   "idx": 17,
-  "line": 564,
+  "line": 568,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1190,7 +1190,7 @@
  {
   "file": "chapter03.html",
   "idx": 18,
-  "line": 583,
+  "line": 587,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -1201,18 +1201,18 @@
  {
   "file": "chapter03.html",
   "idx": 19,
-  "line": 608,
+  "line": 612,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 348,
+  "chars": 403,
   "lines": 10,
-  "text": "// 在Console中验证const优化\nconsole.log(\"=== const vs let 性能对比 ===\");\nconsole.log(\"const 值在编译时嵌入代码，运行时零开销\");\nconsole.log(\"let 值在运行时确定，但确定后也不能改\");\nconsole.log(\"var 值在运行时可以随时修改，但每帧都要从内存读取\");\nconsole.log(\"\");\nconsole.log(\"使用建议：\");\nconsole.log(\"  写代码时就知道的固定值 → const（最快）\");\nconsole.log(\"  函数内计算出的结果，之后不变 → let（较快）\");\nconsole.log(\"  需要在运行时修改的值 → var（较慢但灵活）\");"
+  "text": "// 在Console中打印本节结论（const / let / var 的取舍）\nconsole.log(\"=== const vs let vs var 取舍 ===\");\nconsole.log(\"const：写代码时就知道的固定值 → 编译时嵌入代码，运行时零开销（最快）\");\nconsole.log(\"let：  函数内算出、之后不变的值 → 局部使用，不存到内存（较快）\");\nconsole.log(\"var：  运行时还要改的值 → 存在内存里，每次读写都有开销（较慢但灵活）\");\nconsole.log(\"\");\nconsole.log(\"使用建议：\");\nconsole.log(\"  写代码时就知道的固定值 → const\");\nconsole.log(\"  函数内计算出的结果，之后不变 → let\");\nconsole.log(\"  需要在运行时反复修改的值 → var\");"
  },
  {
   "file": "chapter03.html",
   "idx": 20,
-  "line": 637,
+  "line": 641,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -1348,9 +1348,9 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 815,
+  "chars": 847,
   "lines": 38,
-  "text": "// 索引缓冲区：告诉GPU每3个数字组成一个三角形\n// 数字是顶点的\"编号\"（从0开始）\n//\n// 每个面需要2个三角形，每个三角形3个索引：\n// 6个面 × 2个三角形 × 3个索引 = 36个索引\n\nvar cubeIndexData = new Uint16Array([\n    // ===== 前面（顶点0-3）=====\n    0, 1, 2,    // 第1个三角形：左上→右上→左下\n    2, 1, 3,    // 第2个三角形：左下→右上→右下\n    \n    // ===== 后面（顶点4-7）=====\n    4, 5, 6,    // 第1个三角形\n    6, 5, 7,    // 第2个三角形\n    \n    // ===== 上面（顶点8-11）=====\n    8, 9, 10,   // 第1个三角形\n    10, 9, 11,  // 第2个三角形\n    \n    // ===== 下面（顶点12-15）=====\n    12, 13, 14, // 第1个三角形\n    14, 13, 15, // 第2个三角形\n    \n    // ===== 右面（顶点16-19）=====\n    16, 17, 18, // 第1个三角形\n    18, 17, 19, // 第2个三角形\n    \n    // ===== 左面（顶点20-23）=====\n    20, 21, 22, // 第1个三角形\n    22, 21, 23, // 第2个三角形\n]);\n// 共36个索引\n// 每个索引是Uint16（16位无符号整数），最多能表示65535个顶点\n\n// 看！索引数据比顶点数据小得多：\n// 顶点数据：72个float = 288字节\n// 索引数据：36个Uint16 = 72字节\n// 索引数据只有顶点数据的1/4！"
+  "text": "// 索引缓冲区：告诉GPU每3个数字组成一个三角形\n// 数字是顶点的\"编号\"（从0开始）\n//\n// 每个面需要2个三角形，每个三角形3个索引：\n// 6个面 × 2个三角形 × 3个索引 = 36个索引\n\nvar cubeIndexData = new Uint16Array([\n    // ===== 前面（顶点0-3：0=左上 1=左下 2=右上 3=右下）=====\n    0, 1, 2,    // 第1个三角形：左上→左下→右上\n    2, 1, 3,    // 第2个三角形：右上→左下→右下\n    \n    // ===== 后面（顶点4-7）=====\n    4, 5, 6,    // 第1个三角形\n    6, 5, 7,    // 第2个三角形\n    \n    // ===== 上面（顶点8-11）=====\n    8, 9, 10,   // 第1个三角形\n    10, 9, 11,  // 第2个三角形\n    \n    // ===== 下面（顶点12-15）=====\n    12, 13, 14, // 第1个三角形\n    14, 13, 15, // 第2个三角形\n    \n    // ===== 右面（顶点16-19）=====\n    16, 17, 18, // 第1个三角形\n    18, 17, 19, // 第2个三角形\n    \n    // ===== 左面（顶点20-23）=====\n    20, 21, 22, // 第1个三角形\n    22, 21, 23, // 第2个三角形\n]);\n// 共36个索引\n// 每个索引是Uint16（16位无符号整数），取值范围 0~65535，最多 65536 个顶点\n\n// 看！索引数据比顶点数据小得多：\n// 顶点数据：72个float = 288字节\n// 索引数据：36个Uint16 = 72字节\n// 索引数据只有顶点数据的1/4！"
  },
  {
   "file": "chapter05.html",
@@ -1359,14 +1359,14 @@
   "lang": "js",
   "reason": "JS 模板字符串内嵌着色器",
   "expectFail": false,
-  "chars": 3099,
-  "lines": 106,
-  "text": "// ===== 完整的立方体渲染代码 =====\n\n// --- 着色器（和之前类似，但接受vec3坐标）---\nvar cubeShaderCode = `\n    @vertex\n    fn vertexMain(@location(0) pos: vec3<f32>) -> @builtin(position) vec4<f32> {\n        // pos 现在是 vec3（3个数：x, y, z），不再是vec2了！\n        return vec4<f32>(pos.x, pos.y, pos.z, 1.0);\n        //                        ↑ 新增了 z 坐标\n        // 注意：这里没有做任何变换（旋转、投影等），\n        // 所以立方体只是一个\"压扁\"的2D投影。\n        // 第6章我们会加上真正的3D变换！\n    }\n    \n    @fragment\n    fn fragmentMain() -> @location(0) vec4<f32> {\n        return vec4<f32>(0.3, 0.8, 0.2, 1.0);  // 草绿色\n    }\n`;\n\n// --- 创建着色器模块 ---\nvar shaderModule = device.createShaderModule({ code: cubeShaderCode });\n\n// --- 创建渲染管线 ---\n// 注意：顶点格式从 float32x2 变成了 float32x3（因为多了z坐标）\nvar pipeline = device.createRenderPipeline({\n    layout: \"auto\",\n    vertex: {\n        module: shaderModule,\n        entryPoint: \"vertexMain\",\n        buffers: [{\n            arrayStride: 3 * 4,  // 每个顶点3个float × 4字节 = 12字节\n            attributes: [{\n                shaderLocation: 0,\n                offset: 0,\n                format: \"float32x3\"  // 从x2变成x3！多了z坐标\n            }]\n        }]\n    },\n    fragment: {\n        module: shaderModule,\n        entryPoint: \"fragmentMain\",\n        targets: [{ format: navigator.gpu.getPreferredCanvasFormat() }]\n    },\n    // 新增：配置\"正面/背面剔除\"和\"线框模式\"\n    primitive: {\n        topology: \"triangle-list\",  // 每3个顶点组成一个三角形\n        frontFace: \"ccw\",           // 逆时针方向的面是\"正面\"\n        cullMode: \"none\"            // 暂时不剔除任何面（正反面都画）\n        // 如果设成 cullMode: \"back\"，背面的三角形就不会被画出来\n    }\n});\n\n// --- 创建顶点缓冲区 ---\nvar vertexBuffer = device.createBuffer({\n    size: cubeVertexData.byteLength,\n    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST\n});\ndevice.queue.writeBuffer(vertexBuffer, 0, cubeVertexData);\n\n// --- 创建索引缓冲区（新！）---\nvar indexBuffer = device.createBuffer({\n    size: cubeIndexData.byteLength,\n    usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST\n    // 注意 usage 包含 INDEX——告诉GPU\"这是索引数据\"\n});\ndevice.queue.writeBuffer(indexBuffer, 0, cubeIndexData);\n// 逐行解释：\n// device.createBuffer({...}) → 在GPU内存中创建一块缓冲区\n// usage: GPUBufferUsage.INDEX → \"这块内存存的是索引数据\"\n// usage: GPUBufferUsage.COPY_DST → \"允许从CPU复制数据进来\"\n// device.queue.writeBuffer → 把索引数据从CPU复制到GPU\n\n// --- 绘制立方体！---\nfunction drawCube() {\n    var textureView = context.getCurrentTexture().createView();\n    var encoder = device.createCommandEncoder();\n    var pass = encoder.beginRenderPass({\n        colorAttachments: [{\n            view: textureView,\n            clearValue: { r: 0.05, g: 0.05, b: 0.08, a: 1.0 },\n            loadOp: \"clear\",\n            storeOp: \"store\"\n        }]\n    });\n    \n    pass.setPipeline(pipeline);\n    pass.setVertexBuffer(0, vertexBuffer);\n    \n    pass.setIndexBuffer(indexBuffer, \"uint16\");\n       // 告诉GPU：\"用这个缓冲区作为索引缓冲区\"\n    // \"uint16\" 表示每个索引是16位无符号整数\n    // （和我们创建 Uint16Array 时一致）\n    \n    pass.drawIndexed(36);\n       // drawIndexed 和 draw 的区别：\n    // draw(36)        → 直接画36个顶点（不用索引）\n    // drawIndexed(36) → 画36个\"索引\"，GPU根据索引去查找对应的顶点\n    //\n    // 36 = 12个三角形 × 3个索引/三角形\n    \n    pass.end();\n    device.queue.submit([encoder.finish()]);\n}\n\ndrawCube();"
+  "chars": 3141,
+  "lines": 107,
+  "text": "// ===== 立方体渲染的核心代码 =====\n// （device / context 的获取沿用第2章的初始化代码，此处省略）\n\n// --- 着色器（和之前类似，但接受vec3坐标）---\nvar cubeShaderCode = `\n    @vertex\n    fn vertexMain(@location(0) pos: vec3<f32>) -> @builtin(position) vec4<f32> {\n        // pos 现在是 vec3（3个数：x, y, z），不再是vec2了！\n        return vec4<f32>(pos.x, pos.y, pos.z, 1.0);\n        //                        ↑ 新增了 z 坐标\n        // 注意：这里没有做任何变换（旋转、投影等），\n        // 所以立方体只是一个\"压扁\"的2D投影。\n        // 第6章我们会加上真正的3D变换！\n    }\n    \n    @fragment\n    fn fragmentMain() -> @location(0) vec4<f32> {\n        return vec4<f32>(0.3, 0.8, 0.2, 1.0);  // 草绿色\n    }\n`;\n\n// --- 创建着色器模块 ---\nvar shaderModule = device.createShaderModule({ code: cubeShaderCode });\n\n// --- 创建渲染管线 ---\n// 注意：顶点格式从 float32x2 变成了 float32x3（因为多了z坐标）\nvar pipeline = device.createRenderPipeline({\n    layout: \"auto\",\n    vertex: {\n        module: shaderModule,\n        entryPoint: \"vertexMain\",\n        buffers: [{\n            arrayStride: 3 * 4,  // 每个顶点3个float × 4字节 = 12字节\n            attributes: [{\n                shaderLocation: 0,\n                offset: 0,\n                format: \"float32x3\"  // 从x2变成x3！多了z坐标\n            }]\n        }]\n    },\n    fragment: {\n        module: shaderModule,\n        entryPoint: \"fragmentMain\",\n        targets: [{ format: navigator.gpu.getPreferredCanvasFormat() }]\n    },\n    // 新增：配置\"正面/背面剔除\"和\"线框模式\"\n    primitive: {\n        topology: \"triangle-list\",  // 每3个顶点组成一个三角形\n        frontFace: \"ccw\",           // 逆时针方向的面是\"正面\"\n        cullMode: \"none\"            // 暂时不剔除任何面（正反面都画）\n        // 如果设成 cullMode: \"back\"，背面的三角形就不会被画出来\n    }\n});\n\n// --- 创建顶点缓冲区 ---\nvar vertexBuffer = device.createBuffer({\n    size: cubeVertexData.byteLength,\n    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST\n});\ndevice.queue.writeBuffer(vertexBuffer, 0, cubeVertexData);\n\n// --- 创建索引缓冲区（新！）---\nvar indexBuffer = device.createBuffer({\n    size: cubeIndexData.byteLength,\n    usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST\n    // 注意 usage 包含 INDEX——告诉GPU\"这是索引数据\"\n});\ndevice.queue.writeBuffer(indexBuffer, 0, cubeIndexData);\n// 逐行解释：\n// device.createBuffer({...}) → 在GPU内存中创建一块缓冲区\n// usage: GPUBufferUsage.INDEX → \"这块内存存的是索引数据\"\n// usage: GPUBufferUsage.COPY_DST → \"允许从CPU复制数据进来\"\n// device.queue.writeBuffer → 把索引数据从CPU复制到GPU\n\n// --- 绘制立方体！---\nfunction drawCube() {\n    var textureView = context.getCurrentTexture().createView();\n    var encoder = device.createCommandEncoder();\n    var pass = encoder.beginRenderPass({\n        colorAttachments: [{\n            view: textureView,\n            clearValue: { r: 0.05, g: 0.05, b: 0.08, a: 1.0 },\n            loadOp: \"clear\",\n            storeOp: \"store\"\n        }]\n    });\n    \n    pass.setPipeline(pipeline);\n    pass.setVertexBuffer(0, vertexBuffer);\n    \n    pass.setIndexBuffer(indexBuffer, \"uint16\");\n       // 告诉GPU：\"用这个缓冲区作为索引缓冲区\"\n    // \"uint16\" 表示每个索引是16位无符号整数\n    // （和我们创建 Uint16Array 时一致）\n    \n    pass.drawIndexed(36);\n       // drawIndexed 和 draw 的区别：\n    // draw(36)        → 直接画36个顶点（不用索引）\n    // drawIndexed(36) → 画36个\"索引\"，GPU根据索引去查找对应的顶点\n    //\n    // 36 = 12个三角形 × 3个索引/三角形\n    \n    pass.end();\n    device.queue.submit([encoder.finish()]);\n}\n\ndrawCube();"
  },
  {
   "file": "chapter05.html",
   "idx": 5,
-  "line": 410,
+  "line": 413,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -1377,7 +1377,7 @@
  {
   "file": "chapter05.html",
   "idx": 6,
-  "line": 447,
+  "line": 454,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -1388,13 +1388,13 @@
  {
   "file": "chapter05.html",
   "idx": 7,
-  "line": 472,
+  "line": 479,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 383,
-  "lines": 6,
-  "text": "// 在Console中查看缓冲区大小\nconsole.log(\"顶点缓冲区大小: \" + cubeVertexData.byteLength + \" 字节\");\nconsole.log(\"索引缓冲区大小: \" + cubeIndexData.byteLength + \" 字节\");\nconsole.log(\"总计: \" + (cubeVertexData.byteLength + cubeIndexData.byteLength) + \" 字节\");\nconsole.log(\"如果不用索引，需要: \" + (36 * 3 * 4) + \" 字节\");\nconsole.log(\"节省了: \" + ((36 * 3 * 4) - (cubeVertexData.byteLength + cubeIndexData.byteLength)) + \" 字节\");"
+  "chars": 467,
+  "lines": 8,
+  "text": "// 在Console中查看缓冲区大小（按本章代码的顶点/索引数量计算）\nconst vertexBytes = 24 * 3 * 4;   // 24个顶点 × 3个float × 4字节 = 288\nconst indexBytes  = 36 * 2;       // 36个索引 × 2字节(Uint16) = 72\nconsole.log(\"顶点缓冲区大小: \" + vertexBytes + \" 字节\");\nconsole.log(\"索引缓冲区大小: \" + indexBytes + \" 字节\");\nconsole.log(\"总计: \" + (vertexBytes + indexBytes) + \" 字节\");\nconsole.log(\"如果不用索引（12三角形×3顶点×3坐标×4字节）: \" + (12 * 3 * 3 * 4) + \" 字节\");\nconsole.log(\"节省了: \" + ((12 * 3 * 3 * 4) - (vertexBytes + indexBytes)) + \" 字节\");"
  },
  {
   "file": "chapter06.html",
@@ -1843,14 +1843,14 @@
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
-  "chars": 521,
-  "lines": 28,
-  "text": "// ===== @if 的三种挂法 =====\n\n// 挂法1：挂在一个顶层声明前面\n@if(DEBUG)\nvar debug_counter: i32 = 0;\n\n// 挂法2：挂在结构体成员前面\nstruct Line {\n  start: vec2f,\n  end: vec2f,\n  @if(colored) color: vec4f,     // 只有 colored 打开时，这个成员才存在\n}\n\n// 挂法3：挂在一条语句前面\nfn shading() -> vec3f {\n  var c = base_color;\n  @if(USE_DIRT) c = dirt_color;  // 开关关掉时，这一行根本不存在\n  return c;\n}\n\n// 另一种写法：挂在一个语句块 { } 上\nfn fibonacci(n: u32) -> u32 {\n  @if(use_lookup_table) {\n    const lut = array(0u, 1u, 1u, 2u, 3u, 5u, 8u, 13u, 21u);\n    return lut[n];\n  }\n  return slow_fib(n);\n}"
+  "chars": 576,
+  "lines": 29,
+  "text": "// ===== @if 的三种挂法 =====\n\n// 挂法1：挂在一个顶层声明前面\n// （模块作用域的 var 必须带地址空间，如 var<private>，见第3章黄框）\n@if(DEBUG)\nvar<private> debug_counter: i32 = 0;\n\n// 挂法2：挂在结构体成员前面\nstruct Line {\n  start: vec2f,\n  end: vec2f,\n  @if(colored) color: vec4f,     // 只有 colored 打开时，这个成员才存在\n}\n\n// 挂法3：挂在一条语句前面\nfn shading() -> vec3f {\n  var c = base_color;\n  @if(USE_DIRT) c = dirt_color;  // 开关关掉时，这一行根本不存在\n  return c;\n}\n\n// 另一种写法：挂在一个语句块 { } 上\nfn fibonacci(n: u32) -> u32 {\n  @if(use_lookup_table) {\n    const lut = array(0u, 1u, 1u, 2u, 3u, 5u, 8u, 13u, 21u);\n    return lut[n];\n  }\n  return slow_fib(n);\n}"
  },
  {
   "file": "chapter08.html",
   "idx": 6,
-  "line": 401,
+  "line": 402,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1861,7 +1861,7 @@
  {
   "file": "chapter08.html",
   "idx": 7,
-  "line": 436,
+  "line": 437,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -1872,7 +1872,7 @@
  {
   "file": "chapter08.html",
   "idx": 8,
-  "line": 494,
+  "line": 495,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -1883,7 +1883,7 @@
  {
   "file": "chapter08.html",
   "idx": 9,
-  "line": 624,
+  "line": 625,
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
@@ -1894,7 +1894,7 @@
  {
   "file": "chapter08.html",
   "idx": 10,
-  "line": 638,
+  "line": 639,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -1905,7 +1905,7 @@
  {
   "file": "chapter08.html",
   "idx": 11,
-  "line": 656,
+  "line": 657,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -1916,7 +1916,7 @@
  {
   "file": "chapter08.html",
   "idx": 12,
-  "line": 702,
+  "line": 703,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -1927,7 +1927,7 @@
  {
   "file": "chapter08.html",
   "idx": 13,
-  "line": 780,
+  "line": 781,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -2257,7 +2257,7 @@
  {
   "file": "chapter11.html",
   "idx": 3,
-  "line": 270,
+  "line": 274,
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
@@ -2268,7 +2268,7 @@
  {
   "file": "chapter11.html",
   "idx": 4,
-  "line": 310,
+  "line": 314,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2279,18 +2279,18 @@
  {
   "file": "chapter11.html",
   "idx": 5,
-  "line": 364,
+  "line": 368,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 1380,
+  "chars": 1473,
   "lines": 50,
-  "text": "// ===== 平坦世界生成器 =====\n//\n// 规则：\n//   y < 6  → 石头 (STONE)\n//   y < 8  → 泥土 (DIRT)\n//   y == 8 → 草方块 (GRASS)   ← 地面表面\n//   y > 8  → 空气 (AIR)\n//\n// 就像《我的世界》的\"超平坦\"世界预设！\n\nconst int GROUND_HEIGHT = 8;  // 地面高度\n\nvoid generateFlatChunk(Chunk* chunk) {\n    // 遍历区块中的每一个方块\n    for (int y = 0; y < CHUNK_SIZE; y++) {         // 从底到顶\n        for (int z = 0; z < CHUNK_SIZE; z++) {     // 每一层的行\n            for (int x = 0; x < CHUNK_SIZE; x++) { // 每一行的列\n\n                // 计算一维索引\n                int idx = blockIndex(x, y, z);\n                // idx = x + z×16 + y×256\n\n                // 根据高度决定方块类型\n                if (y < 6) {\n                    // y < 6：最底层——石头\n                    // 就像《我的世界》的基岩层上面是石头层\n                    chunk->blocks[idx] = STONE;\n                }\n                else if (y < 8) {\n                    // 6 <= y < 8：中间层——泥土\n                    // 就像草方块下面的那几层土\n                    chunk->blocks[idx] = DIRT;\n                }\n                else if (y == 8) {\n                    // y == 8：地面表面——草方块\n                    // 就像《我的世界》地面上看到的绿色方块\n                    chunk->blocks[idx] = GRASS;\n                }\n                else {\n                    // y > 8：地面以上——空气\n                    // 空气 = 0，不需要渲染\n                    chunk->blocks[idx] = AIR;\n                }\n\n            }\n        }\n    }\n    // 完成！一个 16×16×16 的区块生成好了\n    // 地面在 y=8 的位置，上面是空气，下面是土和石头\n}"
+  "text": "// ===== 平坦世界生成器 =====\n//\n// 规则（GROUND_HEIGHT = 8 表示 y 0~7 共 8 层实心）：\n//   y < 6  → 石头 (STONE)\n//   y < 7  → 泥土 (DIRT)\n//   y == 7 → 草方块 (GRASS)   ← 地面表面（最后一层实心）\n//   y > 7  → 空气 (AIR)\n//\n// 就像《我的世界》的\"超平坦\"世界预设！\n\nconst int GROUND_HEIGHT = 8;  // 地面高度：地面占 y 0~7 共 8 层\n\nvoid generateFlatChunk(Chunk* chunk) {\n    // 遍历区块中的每一个方块\n    for (int y = 0; y < CHUNK_SIZE; y++) {         // 从底到顶\n        for (int z = 0; z < CHUNK_SIZE; z++) {     // 每一层的行\n            for (int x = 0; x < CHUNK_SIZE; x++) { // 每一行的列\n\n                // 计算一维索引\n                int idx = blockIndex(x, y, z);\n                // idx = x + z×16 + y×256\n\n                // 根据高度决定方块类型\n                if (y < 6) {\n                    // y < 6：最底层——石头\n                    // 就像《我的世界》的基岩层上面是石头层\n                    chunk->blocks[idx] = STONE;\n                }\n                else if (y < 7) {\n                    // 6 <= y < 7：中间层——泥土（只有 y=6 这一层）\n                    // 就像草方块下面的那几层土\n                    chunk->blocks[idx] = DIRT;\n                }\n                else if (y == 7) {\n                    // y == 7：地面表面——草方块\n                    // 就像《我的世界》地面上看到的绿色方块\n                    chunk->blocks[idx] = GRASS;\n                }\n                else {\n                    // y > 7：地面以上——空气\n                    // 空气 = 0，不需要渲染\n                    chunk->blocks[idx] = AIR;\n                }\n\n            }\n        }\n    }\n    // 完成！一个 16×16×16 的区块生成好了\n    // 地面在 y=7 的位置（GROUND_HEIGHT=8 层实心），上面是空气，下面是土和石头\n}"
  },
  {
   "file": "chapter11.html",
   "idx": 6,
-  "line": 431,
+  "line": 435,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2301,18 +2301,18 @@
  {
   "file": "chapter11.html",
   "idx": 7,
-  "line": 501,
+  "line": 505,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 564,
-  "lines": 18,
-  "text": "// ===== 将区块数据上传到 GPU =====\nconst chunk = generateFlatChunk();  // Uint8Array，4096字节\n\n// 创建 GPU 存储缓冲区\nconst chunkBuffer = device.createBuffer({\n    size: chunk.byteLength,                     // 4096 字节\n    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,\n});\n\n// 上传数据：参数 = (目标缓冲区, 偏移, 数据源)\ndevice.queue.writeBuffer(chunkBuffer, 0, chunk);\n\n// WGSL 着色器中访问：\n// @group(0) @binding(0) var<storage, read> chunkData: array<u32>;\n// fn getBlockAt(x: i32, y: i32, z: i32) -> u32 {\n//     let index = u32(x + z * 16 + y * 256);\n//     return chunkData[index];\n// }"
+  "chars": 760,
+  "lines": 21,
+  "text": "// ===== 将区块数据上传到 GPU =====\nconst chunk = generateFlatChunk();  // Uint8Array，4096字节\n\n// 创建 GPU 存储缓冲区\nconst chunkBuffer = device.createBuffer({\n    size: chunk.byteLength,                     // 4096 字节\n    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,\n});\n\n// 上传数据：参数 = (目标缓冲区, 偏移, 数据源)\ndevice.queue.writeBuffer(chunkBuffer, 0, chunk);\n\n// WGSL 着色器中访问（注意：WGSL 没有 8 位整数类型，\n// 所以 4 个方块打包进一个 u32，每个占 8 位）：\n// @group(0) @binding(0) var<storage, read> chunkData: array<u32>;\n// fn getBlockAt(x: i32, y: i32, z: i32) -> u32 {\n//     let index = u32(x + z * 16 + y * 256);\n//     let packed = chunkData[index / 4u];   // 每个 u32 装 4 个方块\n//     let shift  = (index % 4u) * 8u;       // 这个方块在第几个 8 位\n//     return (packed >> shift) & 0xFFu;    // 取出它的类型\n// }"
  },
  {
   "file": "chapter11.html",
   "idx": 8,
-  "line": 560,
+  "line": 567,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2323,7 +2323,7 @@
  {
   "file": "chapter11.html",
   "idx": 9,
-  "line": 563,
+  "line": 570,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2334,7 +2334,7 @@
  {
   "file": "chapter11.html",
   "idx": 10,
-  "line": 574,
+  "line": 583,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2345,7 +2345,7 @@
  {
   "file": "chapter11.html",
   "idx": 11,
-  "line": 583,
+  "line": 592,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2356,7 +2356,7 @@
  {
   "file": "chapter11.html",
   "idx": 12,
-  "line": 600,
+  "line": 609,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2367,18 +2367,18 @@
  {
   "file": "chapter11.html",
   "idx": 13,
-  "line": 633,
+  "line": 642,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 460,
-  "lines": 23,
-  "text": "// ===== 稀疏存储：用 HashMap 只存非空气方块 =====\n\n// 普通存储（密集数组）：\n// blocks[0] = AIR     ← 浪费！\n// blocks[1] = AIR     ← 浪费！\n// blocks[2] = STONE   ← 有用\n// blocks[3] = AIR     ← 浪费！\n// ...\n// blocks[4095] = AIR  ← 浪费！\n// 总内存：4096 字节\n\n// 稀疏存储（HashMap）：\n// {\n//   2  → STONE,   ← 只存\"有东西\"的位置\n//   18 → DIRT,\n//   34 → GRASS,\n//   ...（只有约2048个条目）\n// }\n// 总内存：约 2048 × (4+1) 字节 = 10KB（比密集存储大？）\n//\n// 但如果是稀疏世界（只有10%的方块非空气）：\n// 稀疏：约 410 × 5 字节 = 2KB  vs  密集：4096 字节 = 4KB\n// 稀疏更省！"
+  "chars": 553,
+  "lines": 25,
+  "text": "// ===== 稀疏存储：用 HashMap 只存非空气方块 =====\n\n// 普通存储（密集数组）：\n// blocks[0] = AIR     ← 浪费！\n// blocks[1] = AIR     ← 浪费！\n// blocks[2] = STONE   ← 有用\n// blocks[3] = AIR     ← 浪费！\n// ...\n// blocks[4095] = AIR  ← 浪费！\n// 总内存：4096 字节\n\n// 稀疏存储（HashMap）：\n// {\n//   2  → STONE,   ← 只存\"有东西\"的位置\n//   18 → DIRT,\n//   34 → GRASS,\n//   ...（只有约2048个条目）\n// }\n// 总内存：约 2048 × 5 字节 = 10KB（示意：索引 4 字节 + 类型 1 字节。\n//   实际的 C++/JS 哈希表条目还要存哈希开销，约 12~16 字节/条目，\n//   见下方 JavaScript 版的 compareMemory()）\n//\n// 但如果是稀疏世界（只有10%的方块非空气）：\n// 稀疏：约 410 × 5 字节 = 2KB  vs  密集：4096 字节 = 4KB\n// 稀疏更省！"
  },
  {
   "file": "chapter11.html",
   "idx": 14,
-  "line": 672,
+  "line": 683,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2389,7 +2389,7 @@
  {
   "file": "chapter11.html",
   "idx": 15,
-  "line": 729,
+  "line": 738,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2400,7 +2400,7 @@
  {
   "file": "chapter11.html",
   "idx": 16,
-  "line": 803,
+  "line": 812,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3097,25 +3097,25 @@
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 1068,
-  "lines": 33,
-  "text": "// ===== 顶点着色器（带法线传递）=====\nstruct VertexOutput {\n    @builtin(position) position: vec4<f32>,  // 裁剪空间坐标（必须输出）\n    @location(0) color: vec3<f32>,            // 颜色（传给片元着色器）\n    @location(1) normal: vec3<f32>,           // 法线（传给片元着色器）\n};\n\n@vertex\nfn vertexMain(\n    @location(0) pos: vec3<f32>,              // 顶点位置（从顶点缓冲区读取）\n    @location(1) color: vec3<f32>,            // 顶点颜色（从顶点缓冲区读取）\n    @location(2) normal: vec3<f32>,           // 顶点法线（从顶点缓冲区读取）\n    @location(3) instanceOffset: vec3<f32>,   // 实例偏移（从实例化缓冲区读取）\n    @builtin(instance_index) instanceId: u32  // 实例编号\n) -> VertexOutput {\n    var output: VertexOutput;\n\n    // 第1步：计算世界坐标 = 模型位置 + 实例偏移\n    let worldPos = pos + instanceOffset;\n\n    // 第2步：应用MVP变换（投影 × 视图 × 模型）\n    let clipPos = u_camera.viewProjMatrix * vec4<f32>(worldPos, 1.0);\n    output.position = clipPos;\n\n    // 第3步：直接传递颜色和法线（不做变换）\n    output.color = color;      // 颜色原封不动传给片元着色器\n    output.normal = normal;    // 法线原封不动传给片元着色器\n    // 为什么法线不需要变换？\n    // 因为我们的方块没有旋转——法线方向始终是世界坐标系中的方向\n    // 如果方块有旋转，法线需要用\"法线矩阵\"变换（后面的章节会讲）\n\n    return output;\n}"
+  "chars": 1145,
+  "lines": 35,
+  "text": "// ===== 顶点着色器（带法线传递）=====\nstruct VertexOutput {\n    @builtin(position) position: vec4<f32>,  // 裁剪空间坐标（必须输出）\n    @location(0) color: vec3<f32>,            // 颜色（传给片元着色器）\n    @location(1) normal: vec3<f32>,           // 法线（传给片元着色器）\n};\n\n@vertex\nfn vertexMain(\n    @location(0) pos: vec3<f32>,              // 顶点位置（从顶点缓冲区读取）\n    @location(1) color: vec3<f32>,            // 顶点颜色（从顶点缓冲区读取）\n    @location(2) normal: vec3<f32>,           // 顶点法线（从顶点缓冲区读取）\n    @location(3) instanceOffset: vec3<f32>,   // 实例偏移（从实例化缓冲区读取）\n    @builtin(instance_index) instanceId: u32  // 实例编号\n) -> VertexOutput {\n    var output: VertexOutput;\n\n    // 第1步：计算世界坐标 = 模型位置 + 实例偏移\n    let worldPos = pos + instanceOffset;\n\n    // 第2步：应用MVP变换（投影 × 视图 × 模型）\n    let clipPos = u_camera.viewProjMatrix * vec4<f32>(worldPos, 1.0);\n    output.position = clipPos;\n\n    // 第3步：直接传递颜色和法线（不做变换）\n    output.color = color;      // 颜色原封不动传给片元着色器\n    output.normal = normal;    // 法线原封不动传给片元着色器\n    // 为什么法线不需要变换？\n    // 因为我们的方块没有旋转——法线方向始终是世界坐标系中的方向\n    // 如果方块有旋转/缩放，法线就必须用\"法线矩阵\"（模型矩阵的逆转置）变换，\n    // 直接用模型矩阵会把斜切、压扁的方块光照算错。\n    // 本课程的方块都不旋转，所以用不到；以后做旋转模型时记得补上这一步。\n\n    return output;\n}"
  },
  {
   "file": "chapter15.html",
   "idx": 6,
-  "line": 371,
+  "line": 373,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 1547,
-  "lines": 48,
-  "text": "// ===== 片元着色器（漫反射光照）=====\n@fragment\nfn fragmentMain(\n    @location(0) color: vec3<f32>,   // 从顶点着色器传来的颜色\n    @location(1) normal: vec3<f32>   // 从顶点着色器传来的法线\n) -> @location(0) vec4<f32> {\n    // 第1步：定义光线方向（太阳在天空的右上方）\n    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n    // normalize() 把向量的长度变成1，只保留方向\n    // (0.5, 1.0, 0.3) 表示太阳在\"右、上、前\"的方向\n    // 归一化后长度=1，方便后续计算\n\n    // 第2步：计算\"朝向对齐度\"\n    // 方法：法线的x×光线的x + 法线的y×光线的y + 法线的z×光线的z\n    let alignment = normal.x * lightDir.x\n                  + normal.y * lightDir.y\n                  + normal.z * lightDir.z;\n    // 举例：上面法线(0,1,0) × 光线(0.5,1,0.3)\n    //   = 0×0.5 + 1×1.0 + 0×0.3 = 1.0 → 最亮！\n    // 举例：右面法线(1,0,0) × 光线(0.5,1,0.3)\n    //   = 1×0.5 + 0×1.0 + 0×0.3 = 0.5 → 中等亮度\n    // 举例：下面法线(0,-1,0) × 光线(0.5,1,0.3)\n    //   = 0×0.5 + (-1)×1.0 + 0×0.3 = -1.0 → 负数！\n\n    // 第3步：确保亮度不为负数（背光面取0）\n    let diffuse = max(0.0, alignment);\n    // max(0.0, alignment) 的意思是：\n    //   如果 alignment >= 0，取 alignment（面朝光源）\n    //   如果 alignment < 0，取 0.0（面背光源，不亮）\n    // 就像现实世界——背光的墙面不会发光\n\n    // 第4步：添加环境光（让背光面不至于全黑）\n    let ambient = 0.15;  // 环境光强度（15%的亮度）\n    // 环境光模拟的是\"光线在环境中反弹后照到背光面\"的效果\n    // 没有环境光的话，背光面会完全黑色——看起来不自然\n    // 《我的世界》里洞穴中也有微弱的光，就是环境光的效果\n\n    // 第5步：最终颜色 = 原始颜色 × (环境光 + 漫反射亮度)\n    let finalColor = color * (ambient + diffuse);\n    // 漫反射亮度范围：0.0~1.0（加上环境光后是0.15~1.15）\n    // 颜色乘以亮度：\n    //   diffuse=1.0 → color × 1.15 → 最亮\n    //   diffuse=0.5 → color × 0.65 → 中等\n    //   diffuse=0.0 → color × 0.15 → 最暗（只有环境光）\n\n    return vec4<f32>(finalColor, 1.0);\n    // 返回最终颜色，alpha=1.0（完全不透明）\n}"
+  "chars": 1637,
+  "lines": 49,
+  "text": "// ===== 片元着色器（漫反射光照）=====\n@fragment\nfn fragmentMain(\n    @location(0) color: vec3<f32>,   // 从顶点着色器传来的颜色\n    @location(1) normal: vec3<f32>   // 从顶点着色器传来的法线\n) -> @location(0) vec4<f32> {\n    // 第1步：定义光线方向（太阳在天空的右上方）\n    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n    // normalize() 把向量的长度变成1，只保留方向\n    // (0.5, 1.0, 0.3) 表示太阳在\"右、上、前\"的方向\n    // 归一化后长度=1，方便后续计算\n\n    // 第2步：计算\"朝向对齐度\"\n    // 方法：法线的x×光线的x + 法线的y×光线的y + 法线的z×光线的z\n    let alignment = normal.x * lightDir.x\n                  + normal.y * lightDir.y\n                  + normal.z * lightDir.z;\n    // 举例：上面法线(0,1,0) × 光线(0.5,1,0.3)\n    //   = 0×0.5 + 1×1.0 + 0×0.3 = 1.0 → 最亮！\n    // 举例：右面法线(1,0,0) × 光线(0.5,1,0.3)\n    //   = 1×0.5 + 0×1.0 + 0×0.3 = 0.5 → 中等亮度\n    // 举例：下面法线(0,-1,0) × 光线(0.5,1,0.3)\n    //   = 0×0.5 + (-1)×1.0 + 0×0.3 = -1.0 → 负数！\n\n    // 第3步：确保亮度不为负数（背光面取0）\n    let diffuse = max(0.0, alignment);\n    // max(0.0, alignment) 的意思是：\n    //   如果 alignment >= 0，取 alignment（面朝光源）\n    //   如果 alignment < 0，取 0.0（面背光源，不亮）\n    // 就像现实世界——背光的墙面不会发光\n\n    // 第4步：添加环境光（让背光面不至于全黑）\n    let ambient = 0.15;  // 环境光强度（15%的亮度）\n    // 环境光模拟的是\"光线在环境中反弹后照到背光面\"的效果\n    // 没有环境光的话，背光面会完全黑色——看起来不自然\n    // 《我的世界》里洞穴中也有微弱的光，就是环境光的效果\n\n    // 第5步：最终颜色 = 原始颜色 × (环境光 + 漫反射亮度)\n    let finalColor = min(color * (ambient + diffuse), vec3<f32>(1.0));\n    // 漫反射亮度范围：0.0~1.0，加上环境光后是0.15~1.15\n    // 可能超过1.0，用 min 把每个分量截到1.0\n    // （不截的话输出格式也会自动截断，但显式写出来意图更清楚）\n    //   diffuse=1.0 → color × 1.15 → 截到 color × 1.0 → 最亮\n    //   diffuse=0.5 → color × 0.65 → 中等\n    //   diffuse=0.0 → color × 0.15 → 最暗（只有环境光）\n\n    return vec4<f32>(finalColor, 1.0);\n    // 返回最终颜色，alpha=1.0（完全不透明）\n}"
  },
  {
   "file": "chapter15.html",
   "idx": 7,
-  "line": 446,
+  "line": 449,
   "lang": "js",
   "reason": "JS 模板字符串内嵌着色器",
   "expectFail": false,
@@ -3126,7 +3126,7 @@
  {
   "file": "chapter15.html",
   "idx": 8,
-  "line": 522,
+  "line": 525,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3137,7 +3137,7 @@
  {
   "file": "chapter15.html",
   "idx": 9,
-  "line": 590,
+  "line": 593,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3148,7 +3148,7 @@
  {
   "file": "chapter15.html",
   "idx": 10,
-  "line": 593,
+  "line": 596,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3159,7 +3159,7 @@
  {
   "file": "chapter15.html",
   "idx": 11,
-  "line": 602,
+  "line": 605,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3170,7 +3170,7 @@
  {
   "file": "chapter15.html",
   "idx": 12,
-  "line": 605,
+  "line": 608,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3181,7 +3181,7 @@
  {
   "file": "chapter15.html",
   "idx": 13,
-  "line": 614,
+  "line": 617,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3192,7 +3192,7 @@
  {
   "file": "chapter15.html",
   "idx": 14,
-  "line": 623,
+  "line": 626,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3203,7 +3203,7 @@
  {
   "file": "chapter15.html",
   "idx": 15,
-  "line": 647,
+  "line": 650,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3214,7 +3214,7 @@
  {
   "file": "chapter15.html",
   "idx": 16,
-  "line": 672,
+  "line": 675,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3225,7 +3225,7 @@
  {
   "file": "chapter15.html",
   "idx": 17,
-  "line": 718,
+  "line": 721,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3236,7 +3236,7 @@
  {
   "file": "chapter15.html",
   "idx": 18,
-  "line": 758,
+  "line": 761,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3247,7 +3247,7 @@
  {
   "file": "chapter15.html",
   "idx": 19,
-  "line": 799,
+  "line": 802,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3258,7 +3258,7 @@
  {
   "file": "chapter15.html",
   "idx": 20,
-  "line": 810,
+  "line": 813,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3269,7 +3269,7 @@
  {
   "file": "chapter15.html",
   "idx": 21,
-  "line": 824,
+  "line": 827,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3280,7 +3280,7 @@
  {
   "file": "chapter15.html",
   "idx": 22,
-  "line": 840,
+  "line": 843,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3291,7 +3291,7 @@
  {
   "file": "chapter15.html",
   "idx": 23,
-  "line": 857,
+  "line": 860,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3302,7 +3302,7 @@
  {
   "file": "chapter15.html",
   "idx": 24,
-  "line": 868,
+  "line": 871,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5594,9 +5594,9 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 341,
+  "chars": 377,
   "lines": 20,
-  "text": "// ===== 一个立方体的LOD示例 =====\n//\n// LOD0（最近处，完整精度）：\n//   12个三角形 × 3个顶点 = 36个顶点\n//   每个面都是完整的矩形\n//\n// LOD1（中距离，简化）：\n//   可能用更少的顶点来近似，比如把相邻面合并\n//   假设简化为 8个三角形 = 24个顶点\n//\n// LOD2（最远处，极度简化）：\n//   可能只用2个三角形画一个\"钻石形\"\n//   6个顶点就够了\n//\n// 顶点数对比：\n//   LOD0: 36个顶点\n//   LOD1: 24个顶点（节省33%）\n//   LOD2:  6个顶点（节省83%）\n//\n// 当远处有1000个物体时，LOD2比LOD0少处理 30000 个顶点！"
+  "text": "// ===== 一个立方体的LOD示例（和下方互动演示一致）=====\n//\n// LOD0（最近处，完整精度）：\n//   12个三角形 × 3个顶点 = 36个顶点\n//   每个面都是完整的矩形（2个三角形）\n//\n// LOD1（中距离，简化）：\n//   每个面只保留 1 个三角形（把面\"捏\"尖）\n//   6个面 × 1个三角形 × 3个顶点 = 18个顶点\n//\n// LOD2（最远处，极度简化）：\n//   一个四面体——4个三角形就够了\n//   4个三角形 × 3个顶点 = 12个顶点\n//\n// 顶点数对比：\n//   LOD0: 36个顶点\n//   LOD1: 18个顶点（节省50%）\n//   LOD2: 12个顶点（节省67%）\n//\n// 当远处有1000个物体时，LOD2比LOD0少处理 24000 个顶点！"
  },
  {
   "file": "chapter26.html",
@@ -5649,14 +5649,14 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 814,
-  "lines": 33,
-  "text": "// ===== 解决方案1：迟滞（Hysteresis）=====\n//\n// 思路：进入和退出使用不同的阈值\n//\n//   从LOD0切换到LOD1：距离 > 55格（略远一点才切）\n//   从LOD1切换回LOD0：距离 < 45格（略近一点才切）\n//\n//   中间的 45~55格 是\"缓冲区\"——在这个范围内保持当前LOD不变\n//\nvar LOD_ENTER = [55, 155, 305];  // 进入更高LOD的阈值（略大）\nvar LOD_EXIT  = [45, 145, 295];  // 退回更低LOD的阈值（略小）\n\nfunction selectLODWithHysteresis(distance, currentLOD) {\n    // 检查是否需要升级到更精细的LOD\n    if (currentLOD > 0 && distance < LOD_EXIT[currentLOD - 1]) {\n        return currentLOD - 1;  // 退回更精细的LOD\n    }\n    // 检查是否需要降级到更粗糙的LOD\n    if (currentLOD < 3 && distance > LOD_ENTER[currentLOD]) {\n        return currentLOD + 1;  // 切换到更粗糙的LOD\n    }\n    return currentLOD;  // 保持当前LOD\n}\n\n// ===== 解决方案2：Dithering过渡 =====\n//\n// 思路：在过渡区间内，用\"棋盘格\"模式混合两个LOD\n//\n//   奇数帧 → 绘制LOD0\n//   偶数帧 → 绘制LOD1\n//\n//   结果：两个LOD交替出现，人眼自动\"平均\"成中间状态\n//   效果：过渡非常平滑，几乎感觉不到跳变"
+  "chars": 935,
+  "lines": 37,
+  "text": "// ===== 解决方案1：迟滞（Hysteresis）=====\n//\n// 思路：进入和退出使用不同的阈值\n//\n//   从LOD0切换到LOD1：距离 > 55格（略远一点才切）\n//   从LOD1切换回LOD0：距离 < 45格（略近一点才切）\n//\n//   中间的 45~55格 是\"缓冲区\"——在这个范围内保持当前LOD不变\n//\nvar LOD_ENTER = [55, 155, 305];  // 进入更高LOD的阈值（略大）\nvar LOD_EXIT  = [45, 145, 295];  // 退回更低LOD的阈值（略小）\n\nfunction selectLODWithHysteresis(distance, currentLOD) {\n    // 检查是否需要升级到更精细的LOD\n    if (currentLOD > 0 && distance < LOD_EXIT[currentLOD - 1]) {\n        return currentLOD - 1;  // 退回更精细的LOD\n    }\n    // 检查是否需要降级到更粗糙的LOD\n    if (currentLOD < 3 && distance > LOD_ENTER[currentLOD]) {\n        return currentLOD + 1;  // 切换到更粗糙的LOD\n    }\n    return currentLOD;  // 保持当前LOD\n}\n\n// ===== 解决方案2：Dithering过渡 =====\n//\n// 思路：在过渡区间内，用\"棋盘格\"模式混合两个LOD\n//\n//   把画面分成小格子（像棋盘一样）：\n//     (x + y) 是偶数的格子 → 绘制LOD0\n//     (x + y) 是奇数的格子 → 绘制LOD1\n//\n//   结果：两个LOD各占一半，人眼自动\"平均\"成中间状态\n//   效果：过渡非常平滑，几乎感觉不到跳变\n//\n// （还有一种\"时间交替\"变体：奇数帧画LOD0、偶数帧画LOD1，\n//   靠帧率做混合——思路一样，都是让两个LOD各出现一半。）"
  },
  {
   "file": "chapter26.html",
   "idx": 8,
-  "line": 360,
+  "line": 364,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5667,7 +5667,7 @@
  {
   "file": "chapter26.html",
   "idx": 9,
-  "line": 373,
+  "line": 377,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5678,7 +5678,7 @@
  {
   "file": "chapter26.html",
   "idx": 10,
-  "line": 394,
+  "line": 398,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -5689,7 +5689,7 @@
  {
   "file": "chapter26.html",
   "idx": 11,
-  "line": 437,
+  "line": 441,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -6298,9 +6298,9 @@
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 1790,
+  "chars": 1828,
   "lines": 78,
-  "text": "// ===== 阴影映射着色器 =====\n\nstruct ShadowUniforms {\n  lightViewProjection: mat4x4f,  // 光源的视图投影矩阵\n  lightDir: vec3f,               // 光源方向\n  bias: f32,                     // 深度偏移（防止阴影失真）\n};\n\n@group(0) @binding(0)\nvar<uniform> uniforms: ShadowUniforms;\n@group(0) @binding(1)\nvar shadowMap: texture_depth_2d;\n@group(0) @binding(2)\nvar shadowSampler: sampler_comparison;\n\n// 计算阴影\nfn calculateShadow(worldPos: vec3f) -> f32 {\n  // 将世界坐标变换到光源空间\n  let lightSpacePos = uniforms.lightViewProjection * vec4f(worldPos, 1.0);\n  let projCoords = lightSpacePos.xyz / lightSpacePos.w;\n\n  // 变换到[0,1]范围\n  let uv = projCoords.xy * 0.5 + 0.5;\n  let currentDepth = projCoords.z;\n\n  // 翻转Y坐标（如果需要）\n  let flippedUV = vec2f(uv.x, 1.0 - uv.y);\n\n  // 使用PCF（Percentage-Closer Filtering）软化阴影边缘\n  var shadow = 0.0;\n  let texelSize = 1.0 / vec2f(textureDimensions(shadowMap));\n\n  for (var x = -1; x <= 1; x++) {\n    for (var y = -1; y <= 1; y++) {\n      let offset = vec2f(f32(x), f32(y)) * texelSize;\n      // 使用比较采样器\n      shadow += textureSampleCompare(\n        shadowMap,\n        shadowSampler,\n        flippedUV + offset,\n        currentDepth - uniforms.bias\n      );\n    }\n  }\n\n  shadow /= 9.0; // 3x3 PCF核\n\n  // 超出阴影图范围的地方不产生阴影\n  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {\n    shadow = 1.0;\n  }\n\n  return shadow;\n}\n\n@fragment\nfn fs_main(\n  @location(0) worldPos: vec3f,\n  @location(1) normal: vec3f\n) -> @location(0) vec4f {\n  let n = normalize(normal);\n  let l = normalize(uniforms.lightDir);\n\n  // 计算漫反射\n  let diff = max(dot(n, l), 0.0);\n\n  // 计算阴影\n  let shadow = calculateShadow(worldPos);\n\n  // 最终颜色（只有被照亮的部分才有漫反射）\n  let color = vec3f(0.8, 0.2, 0.2) * diff * shadow;\n\n  // 加上环境光（即使在阴影中也有微弱的光）\n  let ambient = vec3f(0.1);\n  let finalColor = ambient + color;\n\n  return vec4f(finalColor, 1.0);\n}"
+  "text": "// ===== 阴影映射着色器 =====\n\nstruct ShadowUniforms {\n  lightViewProjection: mat4x4f,  // 光源的视图投影矩阵\n  lightDir: vec3f,               // 光源方向\n  bias: f32,                     // 深度偏移（防止阴影失真）\n};\n\n@group(0) @binding(0)\nvar<uniform> uniforms: ShadowUniforms;\n@group(0) @binding(1)\nvar shadowMap: texture_depth_2d;\n@group(0) @binding(2)\nvar shadowSampler: sampler_comparison;\n\n// 计算阴影\nfn calculateShadow(worldPos: vec3f) -> f32 {\n  // 将世界坐标变换到光源空间\n  let lightSpacePos = uniforms.lightViewProjection * vec4f(worldPos, 1.0);\n  let projCoords = lightSpacePos.xyz / lightSpacePos.w;\n\n  // 变换到[0,1]范围（NDC 的 x/y/z 都在 -1~1，都要映射）\n  let uv = projCoords.xy * 0.5 + 0.5;\n  let currentDepth = projCoords.z * 0.5 + 0.5;\n\n  // 翻转Y坐标（如果需要）\n  let flippedUV = vec2f(uv.x, 1.0 - uv.y);\n\n  // 使用PCF（Percentage-Closer Filtering）软化阴影边缘\n  var shadow = 0.0;\n  let texelSize = 1.0 / vec2f(textureDimensions(shadowMap));\n\n  for (var x = -1; x <= 1; x++) {\n    for (var y = -1; y <= 1; y++) {\n      let offset = vec2f(f32(x), f32(y)) * texelSize;\n      // 使用比较采样器\n      shadow += textureSampleCompare(\n        shadowMap,\n        shadowSampler,\n        flippedUV + offset,\n        currentDepth - uniforms.bias\n      );\n    }\n  }\n\n  shadow /= 9.0; // 3x3 PCF核\n\n  // 超出阴影图范围的地方不产生阴影\n  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {\n    shadow = 1.0;\n  }\n\n  return shadow;\n}\n\n@fragment\nfn fs_main(\n  @location(0) worldPos: vec3f,\n  @location(1) normal: vec3f\n) -> @location(0) vec4f {\n  let n = normalize(normal);\n  let l = normalize(uniforms.lightDir);\n\n  // 计算漫反射\n  let diff = max(dot(n, l), 0.0);\n\n  // 计算阴影\n  let shadow = calculateShadow(worldPos);\n\n  // 最终颜色（只有被照亮的部分才有漫反射）\n  let color = vec3f(0.8, 0.2, 0.2) * diff * shadow;\n\n  // 加上环境光（即使在阴影中也有微弱的光）\n  let ambient = vec3f(0.1);\n  let finalColor = ambient + color;\n\n  return vec4f(finalColor, 1.0);\n}"
  },
  {
   "file": "chapter30.html",
