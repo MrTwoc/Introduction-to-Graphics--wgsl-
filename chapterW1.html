@@ -25,7 +25,7 @@
 <div class="nav-box">
 <h2>📋 章节导航</h2>
 <p><strong>🔗 上回说到：</strong></p>
-<p>在第 8 章，我们第一次认识了 WESL——WGSL 的社区标准超集，并且亲手在迷你链接器里看过一遍：把 4 个 WESL 模块交给 linker，它会输出 1 份能直接交给 <code>createShaderModule</code> 的 WGSL。那时我们关心的是"能不能用"，记住的结论是<strong>三件事：imports、<code>@if</code> 条件翻译、packages</strong>。</p>
+<p>在第 8 章，我们第一次认识了 WESL——WGSL 的社区标准超集，并且亲手在迷你链接器里看过一遍：把 4 个 WESL 模块交给 linker，它会输出 1 份能直接交给 <code>createShaderModule</code> 的 WGSL。那时我们关心的是"能不能用"，先记住了最核心的三件事：<strong>imports、<code>@if</code> 条件翻译、packages</strong>（完整清单有六项，W3/W4 会补齐另外三项）。</p>
 <p>从第 9 章到第 25 章，我们把 WGSL 本身挖深了一大圈：类型系统、顶点与片元、计算着色器、缓冲区、调试与性能。现在你已经不是"只会写几行着色器"的新手了，<strong>可以回头把"模块"这件事真正弄懂</strong>——因为它决定了你的着色器代码在项目变大以后是整齐还是混乱。</p>
 <p><strong>🎯 本章目标：</strong></p>
 <p>这一章只攻一个核心概念：<strong>链接（link）是从根模块出发的"传递引用收集"，不是把文件拼起来</strong>。学完本章，你将能够：</p>
@@ -33,7 +33,7 @@
 <li>说清<strong>模块树</strong>是怎么从文件树映射出来的，以及包名、文件名里的非法字符怎么处理</li>
 <li>掌握 <code>import</code> 的<strong>四种写法</strong>，以及"限定名可以不用 import"这条容易被忽略的规则</li>
 <li>讲明白 linker 工作的<strong>四个步骤</strong>，并解释<strong>为什么入口点必须写在根模块</strong></li>
-<li>分清<strong>课程演示器和真实 linker 的三处差异</strong>——哪些行为本页能演示，哪些不能</li>
+<li>分清<strong>课程演示器和真实 linker 的差异</strong>（以及一处"规范要求了、但当前实现还没跟上"的落差）——哪些行为本页能演示，哪些不能</li>
 <li>知道 <code>enable</code> 与 <code>const_assert</code> 的继承规则，以及哪些语法<strong>规范里有、但现在不能用</strong></li>
 </ol>
 <p><strong>📌 本章定位：</strong>这是<strong>🩵 WESL 工程化专题</strong>的第一课。这个专题一共 6 课（W1–W6），专门讲"着色器代码怎么组织、怎么变体、怎么测试、怎么分发"。它<strong>不改变</strong>前面 25 章的任何结论：WGSL 依然是地基，课程正文的主体代码依然是标准 WGSL。</p>
@@ -200,15 +200,15 @@ fn main() {
 <p>根模块就像<strong>仓库的"前台取货窗口"</strong>。仓库内部你怎么编号、怎么挪箱子都行，但窗口上贴的取货码必须和外面的人手上那张单子<strong>完全一致</strong>——外面的人只知道单号，不会知道你内部怎么摆。</p>
 </div>
 
-<h3>C5：真实 linker 比演示器多做三件事</h3>
+<h3>C5：真实 linker 与演示器差在哪</h3>
 
-<p>这里必须把话说清楚，否则你会以为"演示器能跑就等于真实 linker 也这样"。<strong>本页的迷你链接器是一个教学用的简化实现，和真实的 <code>wesl</code> linker 有三处关键差异：</strong></p>
+<p>这里必须把话说清楚，否则你会以为"演示器能跑就等于真实 linker 也这样"。<strong>本页的迷你链接器是一个教学用的简化实现，和真实的 <code>wesl</code> linker 有两处关键差异；另外还有一处"规范要求了、但当前 JS 实现还没跟上"的落差：</strong></p>
 
 <table class="gap-table">
 <tr><th>行为</th><th>真实 linker</th><th>本页迷你链接器</th></tr>
 <tr><td><strong>打包哪些模块</strong></td><td>只包含<strong>被根模块传递引用</strong>到的模块；没人引用的模块不进产物，甚至不会检查它是否存在</td><td>❌ 不做这一步——<strong>所有</strong>模块都会拼进产物</td></tr>
 <tr><td><strong>名称改写范围</strong></td><td>JS linker <strong>只改写冲突的名字</strong>；Rust linker 改写<strong>所有</strong>非根模块声明</td><td>一律给非根模块声明加前缀（<strong>更像 Rust 的行为</strong>）</td></tr>
-<tr><td><strong>没提供的开关</strong></td><td>用了却没提供的 feature 是<strong>链接期错误</strong></td><td>静默当作 <code>false</code></td></tr>
+<tr><td><strong>没提供的开关</strong></td><td><strong>规范要求是链接期错误</strong>；但截至 2026 年 12 月，实测 npm <code>wesl@0.7.31</code> 的 JS 实现仍静默当作 <code>false</code>（见 W2 C5）</td><td>静默当作 <code>false</code></td></tr>
 </table>
 
 <p>第一条差异最值得记住，它对应的官方说法是：<strong>WESL 从根模块出发打包，产物只包含被传递引用的模块</strong>。换句话说，<strong>import 本身不决定一个模块进不进产物，引用才决定</strong>。</p>
@@ -293,7 +293,7 @@ console.log(r2.wgsl.split('\n').filter(l =&gt; l.includes('hash21')).join('\n'))
 <!-- ========== 模块E：优化时刻 ========== -->
 <h2>⚡ 优化时刻</h2>
 
-<p>我们先复述一下本章前面写了什么：我们讲了模块树、import 的四种写法、linker 的四个步骤、根模块不改名的原因、真实 linker 与演示器的三处差异，以及 <code>enable</code> / <code>const_assert</code> 的继承规则。现在，<strong>我们只改动其中一个环节</strong>，看看它能省下什么。</p>
+<p>我们先复述一下本章前面写了什么：我们讲了模块树、import 的四种写法、linker 的四个步骤、根模块不改名的原因、真实 linker 与演示器的两处关键差异（以及未提供开关的规范/实现落差），以及 <code>enable</code> / <code>const_assert</code> 的继承规则。现在，<strong>我们只改动其中一个环节</strong>，看看它能省下什么。</p>
 
 <p>这个环节就是：<strong>从"所有模块都拼进去"改成"只拼被根模块传递引用的模块"</strong>。</p>
 
@@ -384,7 +384,7 @@ console.log(r2.wgsl.split('\n').filter(l =&gt; l.includes('hash21')).join('\n'))
 <li><strong>import 的四种写法</strong>——单符号、花括号多符号、嵌套花括号、整模块；<strong>必须写在文件顶部</strong>；另有"限定名不需要 import"这条规则</li>
 <li><strong>linker 的四个步骤</strong>——解析 import、条件翻译、名称改写、按依赖顺序拼接</li>
 <li><strong>根模块名字不改写</strong>——所以入口点、override、<code>@binding</code> 变量要放根模块</li>
-<li><strong>真实 linker 与演示器的三处差异</strong>——打包范围、名称改写范围、未提供开关的处理</li>
+<li><strong>真实 linker 与演示器的差异</strong>——打包范围、名称改写范围；未提供的开关按规范是链接期错误，但当前 JS 实现仍静默当 <code>false</code></li>
 <li><strong>死代码消除</strong>——只有被入口点 / <code>const_assert</code> 传递引用的声明才进产物；被删的代码不会被校验，这是真实的工程陷阱</li>
 <li><strong>规范 ≠ 工具</strong>——通配导入规范里有，但当前 linker 不接受</li>
 </ul>

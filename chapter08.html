@@ -127,13 +127,13 @@
 
 <div class="fact-box">
 <h4>WESL 是什么</h4>
-<p><strong>WESL 是 WGSL 的一个"严格超集"</strong>——WGSL 的语法它全都支持（你已经写的每一行 WGSL 都能原样跑），在此之上它只加了<strong>三件事</strong>：</p>
+<p><strong>WESL 是 WGSL 的一个"严格超集"</strong>——WGSL 的语法它全都支持（你已经写的每一行 WGSL 都能原样跑），在此之上最核心、最稳定的扩展是<strong>三件事</strong>：</p>
 <ol style="margin-bottom:0;">
 <li><strong>imports</strong>——把一个着色器拆成多个可复用的文件</li>
 <li><strong>conditional compilation（条件翻译）</strong>——在构建期或运行期配置出不同的着色器变体</li>
 <li><strong>packages</strong>——把着色器库发布到 npm 和 cargo 上共享</li>
 </ol>
-<p style="margin-top:12px;margin-bottom:0;"><strong>就这三件。</strong>下面的 C2、C3、C4 三节，正好一节讲一件。</p>
+<p style="margin-top:12px;margin-bottom:0;"><strong>本章先讲这三件。</strong>下面的 C2、C3、C4 三节，正好一节讲一件。完整特性清单目前是<strong>六项</strong>：除这三项稳定特性外，还有 Visibility（新规范）、Const Injection 与 Virtual Modules（实验性）——它们放在第 25 章之后的 <a href="chapterW1.html">W1–W6 工程化专题</a> 里讲。</p>
 </div>
 
 <div class="analogy-box">
@@ -181,19 +181,21 @@
 // │   + package       可发布的着色器库               │
 // └──────────────────────────────────────────────────┘
 //
-// 注意：右边只有 3 行，不是 5 行、也不是 8 行。
-// WESL 的官方定义里就这三件事。</code></pre>
+// 上面画的是最核心、最稳定的三项基础特性。
+// 完整特性清单目前共六项：再加 Visibility（新规范）、
+// Const Injection 与 Virtual Modules（实验性）——见 W1–W6 专题。</code></pre>
 
 <h4>它现在走到哪一步了？</h4>
 
 <p>这一节很重要，因为它决定了你该用多认真的态度对待 WESL。</p>
 
 <div class="fact-box">
-<h4>📅 信息时效（核对日期：2026 年 10 月）</h4>
+<h4>📅 信息时效（核对日期：2026 年 12 月）</h4>
 <ul style="margin-bottom:0;">
-<li><strong>2026 年 9 月 15 日</strong>，W3C 的 GPU Web 工作组在 WGSL 会议上<strong>正式接受了一份提案</strong>（编号 #7310，关于"WGSL 命名空间"）。会议记录里明确写着：<em>WESL 团队也将基于 WESL 的模块系统提交一份提案。</em></li>
+<li><strong>2026 年 9 月 15 日</strong>，W3C 的 GPU Web 工作组在 WGSL 会议上<strong>正式接受了一份提案</strong>（编号 #7310，关于"WGSL 命名空间"）。会议记录里明确写着：<em>WESL 团队也将基于 WESL 的模块系统提交一份提案。</em>2026 年 11 月的巴黎 F2F 议程也排入了 WESL 与 namespaces/modules 专题（纪要尚未核实，不宜写成"已定论"）。</li>
 <li>也就是说：<strong>WGSL 自己正在往"加模块系统"的方向走，而 WESL 的模块系统正在直接走进 W3C 的标准化流程。</strong>两边在相向而行。</li>
 <li>WESL 官网现在的官方措辞是：<em>"WESL 的这些扩展是<strong>你今天就可以使用的、正在提案中的 WebGPU 特性</strong>。"</em></li>
+<li>官方 Extensions 页目前列出<strong>六项特性</strong>：三稳定（imports / 条件翻译 / packages）+ Visibility（newly specified）+ Const Injection、Virtual Modules（experimental）。截至 2026 年 12 月，npm 包 <code>wesl</code> 为 0.7.31、Rust crate 为 0.4.4，<code>wesl.toml</code> 的 <code>edition</code> 为 <code>2026_pre</code>。</li>
 <li>生态上：<strong>Bevy</strong>（Rust 的游戏引擎）等已经在用；Rust 和 JavaScript 两边都有 linker，体积不到 20KB。</li>
 </ul>
 </div>
@@ -230,7 +232,7 @@
 
 <h3>C2：imports——把一个着色器拆成多个模块</h3>
 
-<p>这是 WESL 三件事里的第一件，也是最有用的一件。</p>
+<p>这是 WESL 三件基础特性里的第一件，也是最有用的一件。</p>
 
 <h4>什么是"模块"</h4>
 
@@ -471,7 +473,7 @@ fn fragmentMain(input: VOut) -&gt; @location(0) vec4f {
 
 <h3>C4：packages——在 npm 和 cargo 上共享着色器库</h3>
 
-<p>这是 WESL 的第三件事。如果说 imports 解决的是"我自己的代码怎么拆"，那 packages 解决的是"<strong>别人的代码我怎么用</strong>"。</p>
+<p>这是本章讲的第三件基础特性。如果说 imports 解决的是"我自己的代码怎么拆"，那 packages 解决的是"<strong>别人的代码我怎么用</strong>"。</p>
 
 <div class="fact-box">
 <h4>package 是什么</h4>
@@ -672,7 +674,7 @@ console.log('DEBUG 关时，产物里还有 @if 残留吗？',
 
 <h3>@if 的零开销：从"省一点"到"不存在"</h3>
 
-<p>我们先复述一下本章写了什么：我们认识了 WESL 的三件事——用 <code>import</code> 拆模块、用 <code>@if</code> 做条件翻译、用 <code>package</code> 拿别人的库。现在，<strong>我们只改动其中一个环节</strong>，来看看它能省下什么。</p>
+<p>我们先复述一下本章写了什么：我们认识了 WESL 的三项基础特性——用 <code>import</code> 拆模块、用 <code>@if</code> 做条件翻译、用 <code>package</code> 拿别人的库。现在，<strong>我们只改动其中一个环节</strong>，来看看它能省下什么。</p>
 
 <div class="analogy-box">
 <p><strong>类比：地图里的调试灯</strong></p>
@@ -752,7 +754,7 @@ DEBUG 关时，产物里还有 @if 残留吗？ false
 <p><strong>先学好 WGSL，这一点没有任何商量余地。</strong></p>
 <ul>
 <li><strong>WGSL 是地基</strong>——所有浏览器都支持，是通用语言；WESL 写完了终究要变成 WGSL</li>
-<li><strong>WESL 只加了三件事</strong>——imports / @if / packages。你掌握了 WGSL 之后，学这三件事大概只要一小时</li>
+<li><strong>WESL 的基础三件套是 imports / @if / packages</strong>——你掌握了 WGSL 之后，学这三件事大概只要一小时；完整清单还有三项（Visibility、常量注入、虚拟模块），见 W1–W6 专题</li>
 <li><strong>面试和工作里考的是 WGSL</strong>——不会有人让你现场默写 WESL 的 import 语法，但会问你 uniform 缓冲区的对齐规则</li>
 <li><strong>反过来不成立</strong>——如果只会 WESL 而不懂 WGSL，你连 linker 报的错都看不懂</li>
 </ul>
@@ -824,7 +826,7 @@ return vec4f(vec3f(fract(coord.x), fract(coord.y), 0.0), 1.0);</code></pre>
 <div class="warn-box">
 <p><strong>本章最重要的三句话：</strong></p>
 <ol style="margin-bottom:0;">
-<li><strong>WESL 只加了三件事</strong>——imports、<code>@if</code> 条件翻译、packages。没有第四件，也没有 <code>println!</code> 和 <code>#ifdef</code>。</li>
+<li><strong>本章讲的基础三件套</strong>——imports、<code>@if</code> 条件翻译、packages。完整清单另有 Visibility、常量注入、虚拟模块三项（见 W1–W6）；无论哪一项，WESL 都没有 <code>println!</code> 和 <code>#ifdef</code>。</li>
 <li><strong><code>@if</code> 不是"跳过"，是"不存在"</strong>——这才是它零开销的来源。</li>
 <li><strong>WGSL 是地基，永远是优先级第一位</strong>——WESL 的模块系统正在走向标准，但在那之前，你需要先能写出扎实的 WGSL。</li>
 </ol>

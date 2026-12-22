@@ -15,12 +15,12 @@
   chapter04.html:427  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter04.html:444  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter04.html:462  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter08.html:312  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapter08.html:370  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapter08.html:437  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapter08.html:495  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapter08.html:639  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapter08.html:781  →  教学片段：多段代码拼在一起，缺函数外壳
+  chapter08.html:314  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapter08.html:372  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapter08.html:439  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapter08.html:497  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapter08.html:641  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapter08.html:783  →  教学片段：多段代码拼在一起，缺函数外壳
   chapter09.html:280  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter09.html:563  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter12.html:351  →  同块内并列多份对照写法（函数故意重名）

@@ -12,6 +12,9 @@
     "pre": "node .workbuddy/verify-pre.js",
     "wgsl": "node .workbuddy/wgsl-runner.js --include-func",
     "a11y": "node .workbuddy/a11y-check.js",
+    "quiz": "node .workbuddy/quiz-check.js",
+    "ml": "node .workbuddy/ml-test.js",
+    "wesl-verify": "node .workbuddy/wesl-verify.mjs",
     "stats": "node .workbuddy/content-stats.js"
   }
 }

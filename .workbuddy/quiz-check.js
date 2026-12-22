@@ -12,8 +12,21 @@ const { spawn } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PORT = 9341;
-const targets = process.argv.slice(2);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** 不带参数时，默认跑全部带 data-quiz 的章节页（供 npm run check 调用） */
+function defaultTargets() {
+  return fs.readdirSync(ROOT)
+    .filter(f => /^chapter.*\.html$/.test(f))
+    .filter(f => fs.readFileSync(path.join(ROOT, f), 'utf8').includes('data-quiz='))
+    .sort((a, b) => {
+      const rank = s => /^chapter\d+\.html$/.test(s) ? parseInt(s.slice(7), 10)
+        : s === 'chapter19-pro.html' ? 19.5
+        : /^chapterW(\d+)\.html$/.test(s) ? 100 + parseInt(s.match(/W(\d+)/)[1], 10) : 200;
+      return rank(a) - rank(b);
+    });
+}
+const targets = process.argv.slice(2).length ? process.argv.slice(2) : defaultTargets();
 
 function getJSON(url) {
   return new Promise((res, rej) => {
@@ -93,6 +106,8 @@ const TEST = `JSON.stringify(function(){
     '--allow-file-access-from-files',
     '--remote-debugging-port=' + PORT, '--user-data-dir=' + profile, 'about:blank'
   ], { stdio: 'ignore' });
+  let failed = 0;
+  let passed = 0;
   try {
     const t = await waitTarget();
     const cdp = await CDP.connect(t.webSocketDebuggerUrl);
@@ -100,10 +115,30 @@ const TEST = `JSON.stringify(function(){
     await cdp.send('Runtime.enable');
     for (const f of targets) {
       await cdp.send('Page.navigate', { url: 'file:///' + path.resolve(ROOT, f).replace(/\\/g, '/') });
-      await sleep(2500);
+      await sleep(1500);
       const r = await cdp.send('Runtime.evaluate', { expression: TEST, returnByValue: true });
-      console.log('==== ' + f);
-      console.log('   ' + r.result.value);
+      let obj = null;
+      try { obj = JSON.parse(r.result.value); } catch (e) {}
+      const q = obj && obj.questions;
+      const allRight = String(obj && obj.allRight || '');
+      const allWrong = String(obj && obj.allWrong || '');
+      const ok = !!obj && !obj.error && q > 0
+        && allRight.includes('答对 ' + q + '/' + q)
+        && allWrong.includes('答对 0/' + q);
+      if (ok) {
+        passed++;
+        console.log('  ✅ ' + f + '  [' + obj.quizKey + '] ' + q + ' 题，全对/全错双向判分正常');
+      } else {
+        failed++;
+        console.log('  ❌ ' + f + '  [' + (obj && obj.quizKey) + '] 判分异常：' + JSON.stringify(obj || r.result));
+      }
     }
-  } finally { chrome.kill(); }
+  } catch (e) {
+    failed++;
+    console.log('  ❌ 自测校验异常：' + (e && e.message ? e.message : e));
+  } finally {
+    chrome.kill();
+  }
+  console.log('★ 章节自测：' + passed + '/' + targets.length + ' 页双向验证通过' + (failed ? '，失败 ' + failed + ' 页' : ''));
+  process.exit(failed ? 1 : 0);
 })();

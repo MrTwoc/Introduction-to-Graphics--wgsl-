@@ -4,7 +4,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "25554.1px",
+   "height": "25615.2px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -28,14 +28,14 @@
     0,
     0,
     1576,
-    25554
+    25615
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "25554.1px",
+   "height": "25615.2px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -59,7 +59,7 @@
     280,
     0,
     860,
-    25554
+    25615
    ]
   },
   ".sidebar-nav": {
@@ -336,7 +336,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    1051,
+    1081,
     812,
     37
    ]
@@ -398,7 +398,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    4283,
+    4313,
     812,
     558
    ]
@@ -429,7 +429,7 @@
    "zIndex": "auto",
    "__rect": [
     634,
-    1497,
+    1527,
     69,
     22
    ]
@@ -460,7 +460,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    2130,
+    2161,
     812,
     375
    ]
@@ -491,7 +491,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    2130,
+    2161,
     146,
     50
    ]
@@ -522,7 +522,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    2180,
+    2211,
     146,
     54
    ]
@@ -553,7 +553,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    2723,
+    2754,
     812,
     186
    ]
@@ -584,7 +584,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    6828,
+    6858,
     812,
     295
    ]
@@ -615,7 +615,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    1156,
+    1187,
     812,
     180
    ]
@@ -646,7 +646,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    14920,
+    14951,
     812,
     840
    ]
@@ -677,7 +677,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    13684,
+    13715,
     812,
     658
    ]
@@ -708,7 +708,7 @@
    "zIndex": "auto",
    "__rect": [
     459,
-    13839,
+    13870,
     502,
     402
    ]
@@ -806,7 +806,7 @@
     45
    ]
   },
-  "__docHeight": 25554,
+  "__docHeight": 25615,
   "__preCount": 12
  },
  "chapter02.html": {
@@ -1624,7 +1624,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "22688.6px",
+   "height": "23029.9px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -1648,14 +1648,14 @@
     0,
     0,
     1576,
-    22689
+    23030
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "22688.6px",
+   "height": "23029.9px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -1679,7 +1679,7 @@
     280,
     0,
     860,
-    22689
+    23030
    ]
   },
   ".sidebar-nav": {
@@ -2058,7 +2058,7 @@
    "display": "table",
    "position": "static",
    "width": "812px",
-   "height": "520.469px",
+   "height": "633.078px",
    "marginLeft": "0px",
    "marginTop": "20px",
    "paddingTop": "0px",
@@ -2082,14 +2082,14 @@
     304,
     5452,
     812,
-    520
+    633
    ]
   },
   "th": {
    "display": "table-cell",
    "position": "static",
-   "width": "127.5px",
-   "height": "45.6562px",
+   "width": "96.8594px",
+   "height": "70.3125px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "10px",
@@ -2112,14 +2112,14 @@
    "__rect": [
     305,
     5452,
-    128,
-    46
+    97,
+    70
    ]
   },
   "td": {
    "display": "table-cell",
    "position": "static",
-   "width": "127.5px",
+   "width": "96.8594px",
    "height": "78.9688px",
    "marginLeft": "0px",
    "marginTop": "0px",
@@ -2142,8 +2142,8 @@
    "zIndex": "auto",
    "__rect": [
     305,
-    5498,
-    128,
+    5523,
+    97,
     79
    ]
   },
@@ -2173,7 +2173,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    7765,
+    7908,
     812,
     255
    ]
@@ -2182,7 +2182,7 @@
    "display": "block",
    "position": "static",
    "width": "812px",
-   "height": "524.234px",
+   "height": "554.75px",
    "marginLeft": "0px",
    "marginTop": "20px",
    "paddingTop": "16px",
@@ -2204,9 +2204,9 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    5992,
+    6105,
     812,
-    524
+    555
    ]
   },
   ".analogy-box": {
@@ -2266,7 +2266,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    15766,
+    16107,
     812,
     414
    ]
@@ -2297,7 +2297,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    14384,
+    14527,
     812,
     814
    ]
@@ -2328,7 +2328,7 @@
    "zIndex": "auto",
    "__rect": [
     459,
-    14506,
+    14649,
     502,
     402
    ]
@@ -2426,7 +2426,7 @@
     45
    ]
   },
-  "__docHeight": 22689,
+  "__docHeight": 23030,
   "__preCount": 21
  },
  "chapter04.html": {
@@ -3244,7 +3244,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "15669px",
+   "height": "16207.8px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -3268,14 +3268,14 @@
     0,
     0,
     1576,
-    15669
+    16208
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "15669px",
+   "height": "16207.8px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -3299,7 +3299,7 @@
     280,
     0,
     860,
-    15669
+    16208
    ]
   },
   ".sidebar-nav": {
@@ -3681,7 +3681,7 @@
    "display": "block",
    "position": "static",
    "width": "762px",
-   "height": "147.641px",
+   "height": "208.672px",
    "marginLeft": "0px",
    "marginTop": "20px",
    "paddingTop": "16px",
@@ -3703,16 +3703,16 @@
    "zIndex": "auto",
    "__rect": [
     329,
-    11340,
+    11581,
     762,
-    148
+    209
    ]
   },
   ".warn-box": {
    "display": "block",
    "position": "static",
    "width": "812px",
-   "height": "178.156px",
+   "height": "255.188px",
    "marginLeft": "0px",
    "marginTop": "20px",
    "paddingTop": "16px",
@@ -3734,9 +3734,9 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    9453,
+    9480,
     812,
-    178
+    255
    ]
   },
   ".analogy-box": {
@@ -3774,7 +3774,7 @@
    "display": "block",
    "position": "static",
    "width": "812px",
-   "height": "1030.52px",
+   "height": "1259.19px",
    "marginLeft": "0px",
    "marginTop": "24px",
    "paddingTop": "20px",
@@ -3796,16 +3796,16 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    10870,
+    11112,
     812,
-    1031
+    1259
    ]
   },
   ".demo-box": {
    "display": "block",
    "position": "relative",
    "width": "812px",
-   "height": "617.344px",
+   "height": "694.375px",
    "marginLeft": "0px",
    "marginTop": "24px",
    "paddingTop": "24px",
@@ -3827,9 +3827,9 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    9728,
+    9832,
     812,
-    617
+    694
    ]
   },
   "canvas": {
@@ -3858,7 +3858,7 @@
    "zIndex": "auto",
    "__rect": [
     459,
-    9848,
+    10028,
     502,
     402
    ]
@@ -3956,7 +3956,7 @@
     45
    ]
   },
-  "__docHeight": 15669,
+  "__docHeight": 16208,
   "__preCount": 8
  },
  "chapter06.html": {
@@ -5554,7 +5554,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "30794px",
+   "height": "31081.5px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -5578,14 +5578,14 @@
     0,
     0,
     1576,
-    30794
+    31081
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "880px",
-   "height": "30794px",
+   "height": "31081.5px",
    "marginLeft": "218px",
    "marginTop": "0px",
    "paddingTop": "40px",
@@ -5609,7 +5609,7 @@
     478,
     0,
     880,
-    30794
+    31081
    ]
   },
   ".sidebar-nav": {
@@ -5926,7 +5926,7 @@
    "display": "block",
    "position": "relative",
    "width": "832px",
-   "height": "651.5px",
+   "height": "678px",
    "marginLeft": "0px",
    "marginTop": "20px",
    "paddingTop": "20px",
@@ -5948,9 +5948,9 @@
    "zIndex": "auto",
    "__rect": [
     502,
-    4224,
+    4289,
     832,
-    652
+    678
    ]
   },
   "code": {
@@ -6134,7 +6134,7 @@
    "zIndex": "auto",
    "__rect": [
     502,
-    5430,
+    5658,
     832,
     315
    ]
@@ -6165,7 +6165,7 @@
    "zIndex": "auto",
    "__rect": [
     502,
-    3072,
+    3136,
     832,
     389
    ]
@@ -6196,7 +6196,7 @@
    "zIndex": "auto",
    "__rect": [
     502,
-    20569,
+    20824,
     832,
     532
    ]
@@ -6227,7 +6227,7 @@
    "zIndex": "auto",
    "__rect": [
     502,
-    18160,
+    18416,
     832,
     200
    ]
@@ -6258,7 +6258,7 @@
    "zIndex": "auto",
    "__rect": [
     540,
-    19214,
+    19469,
     362,
     242
    ]
@@ -6356,7 +6356,7 @@
     45
    ]
   },
-  "__docHeight": 30794,
+  "__docHeight": 31081,
   "__preCount": 16
  },
  "chapter09.html": {
@@ -6364,7 +6364,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "24559.5px",
+   "height": "24591.8px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -6388,14 +6388,14 @@
     0,
     0,
     1576,
-    24560
+    24592
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "920px",
-   "height": "24559.5px",
+   "height": "24591.8px",
    "marginLeft": "328px",
    "marginTop": "0px",
    "paddingTop": "40px",
@@ -6419,7 +6419,7 @@
     328,
     0,
     920,
-    24560
+    24592
    ]
   },
   ".sidebar-nav": {
@@ -6696,7 +6696,7 @@
    "zIndex": "auto",
    "__rect": [
     377,
-    880,
+    912,
     822,
     36
    ]
@@ -6758,7 +6758,7 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    1694,
+    1726,
     872,
     413
    ]
@@ -6788,7 +6788,7 @@
    "opacity": "1",
    "zIndex": "auto",
    "__rect": [
-    969,
+    1020,
     278,
     71,
     25
@@ -6820,7 +6820,7 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    2680,
+    2712,
     872,
     451
    ]
@@ -6851,7 +6851,7 @@
    "zIndex": "auto",
    "__rect": [
     353,
-    2681,
+    2713,
     174,
     47
    ]
@@ -6882,7 +6882,7 @@
    "zIndex": "auto",
    "__rect": [
     353,
-    2728,
+    2760,
     174,
     82
    ]
@@ -6913,7 +6913,7 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    3693,
+    3725,
     872,
     153
    ]
@@ -6944,7 +6944,7 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    7147,
+    7179,
     872,
     186
    ]
@@ -6975,7 +6975,7 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    2127,
+    2159,
     872,
     195
    ]
@@ -7006,7 +7006,7 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    14441,
+    14473,
     872,
     659
    ]
@@ -7037,7 +7037,7 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    13100,
+    13132,
     872,
     726
    ]
@@ -7068,7 +7068,7 @@
    "zIndex": "auto",
    "__rect": [
     537,
-    13268,
+    13300,
     502,
     402
    ]
@@ -7166,7 +7166,7 @@
     45
    ]
   },
-  "__docHeight": 24560,
+  "__docHeight": 24592,
   "__preCount": 18
  },
  "chapter10.html": {
@@ -7954,7 +7954,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "27183.4px",
+   "height": "27632.1px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -7978,14 +7978,14 @@
     0,
     0,
     1576,
-    27183
+    27632
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "920px",
-   "height": "27183.4px",
+   "height": "27632.1px",
    "marginLeft": "328px",
    "marginTop": "0px",
    "paddingTop": "40px",
@@ -8009,7 +8009,7 @@
     328,
     0,
     920,
-    27183
+    27632
    ]
   },
   ".sidebar-nav": {
@@ -8286,7 +8286,7 @@
    "zIndex": "auto",
    "__rect": [
     377,
-    1017,
+    1049,
     822,
     36
    ]
@@ -8348,7 +8348,7 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    2426,
+    2459,
     872,
     784
    ]
@@ -8378,8 +8378,8 @@
    "opacity": "1",
    "zIndex": "auto",
    "__rect": [
-    1023,
-    375,
+    377,
+    407,
     98,
     25
    ]
@@ -8410,7 +8410,7 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    4862,
+    4894,
     872,
     255
    ]
@@ -8441,7 +8441,7 @@
    "zIndex": "auto",
    "__rect": [
     353,
-    4862,
+    4895,
     121,
     47
    ]
@@ -8472,7 +8472,7 @@
    "zIndex": "auto",
    "__rect": [
     353,
-    4910,
+    4942,
     121,
     52
    ]
@@ -8503,7 +8503,7 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    4566,
+    4598,
     872,
     153
    ]
@@ -8512,7 +8512,7 @@
    "display": "block",
    "position": "static",
    "width": "872px",
-   "height": "319.359px",
+   "height": "352.062px",
    "marginLeft": "0px",
    "marginTop": "20px",
    "paddingTop": "16px",
@@ -8534,9 +8534,9 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    7982,
+    8220,
     872,
-    319
+    352
    ]
   },
   ".analogy-box": {
@@ -8565,7 +8565,7 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    3230,
+    3263,
     872,
     368
    ]
@@ -8574,7 +8574,7 @@
    "display": "block",
    "position": "static",
    "width": "872px",
-   "height": "535.125px",
+   "height": "649.234px",
    "marginLeft": "0px",
    "marginTop": "24px",
    "paddingTop": "20px",
@@ -8596,9 +8596,9 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    16135,
+    16485,
     872,
-    535
+    649
    ]
   },
   ".demo-box": {
@@ -8627,7 +8627,7 @@
    "zIndex": "auto",
    "__rect": [
     352,
-    14614,
+    14964,
     872,
     906
    ]
@@ -8658,7 +8658,7 @@
    "zIndex": "auto",
    "__rect": [
     527,
-    14739,
+    15089,
     522,
     522
    ]
@@ -8756,7 +8756,7 @@
     45
    ]
   },
-  "__docHeight": 27183,
+  "__docHeight": 27632,
   "__preCount": 17
  },
  "chapter12.html": {
@@ -10954,7 +10954,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "27937.1px",
+   "height": "28016.6px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -10978,14 +10978,14 @@
     0,
     0,
     1576,
-    27937
+    28017
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "27937.1px",
+   "height": "28016.6px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -11009,7 +11009,7 @@
     280,
     0,
     860,
-    27937
+    28017
    ]
   },
   ".sidebar-nav": {
@@ -11596,7 +11596,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    17059,
+    17138,
     812,
     445
    ]
@@ -11627,7 +11627,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    15577,
+    15656,
     812,
     914
    ]
@@ -11658,7 +11658,7 @@
    "zIndex": "auto",
    "__rect": [
     330,
-    15698,
+    15778,
     802,
     502
    ]
@@ -11756,7 +11756,7 @@
     45
    ]
   },
-  "__docHeight": 27937,
+  "__docHeight": 28017,
   "__preCount": 25
  },
  "chapter16.html": {
@@ -14044,7 +14044,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "21019px",
+   "height": "21805.8px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -14068,14 +14068,14 @@
     0,
     0,
     1576,
-    21019
+    21806
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "21019px",
+   "height": "21805.8px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -14099,7 +14099,7 @@
     280,
     0,
     860,
-    21019
+    21806
    ]
   },
   ".sidebar-nav": {
@@ -14846,7 +14846,7 @@
     45
    ]
   },
-  "__docHeight": 21019,
+  "__docHeight": 21806,
   "__preCount": 13
  },
  "chapter19.html": {
@@ -14854,7 +14854,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "29120px",
+   "height": "29858px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -14878,14 +14878,14 @@
     0,
     0,
     1576,
-    29120
+    29858
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "29120px",
+   "height": "29858px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -14909,7 +14909,7 @@
     280,
     0,
     860,
-    29120
+    29858
    ]
   },
   ".sidebar-nav": {
@@ -15626,7 +15626,7 @@
     45
    ]
   },
-  "__docHeight": 29120,
+  "__docHeight": 29858,
   "__preCount": 15
  },
  "chapter20.html": {
@@ -15634,7 +15634,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "28939.4px",
+   "height": "30664.9px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -15658,14 +15658,14 @@
     0,
     0,
     1576,
-    28939
+    30665
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "28939.4px",
+   "height": "30664.9px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -15689,7 +15689,7 @@
     280,
     0,
     860,
-    28939
+    30665
    ]
   },
   ".sidebar-nav": {
@@ -16436,7 +16436,7 @@
     45
    ]
   },
-  "__docHeight": 28939,
+  "__docHeight": 30665,
   "__preCount": 28
  },
  "chapter21.html": {
@@ -16444,7 +16444,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "18539.9px",
+   "height": "20204.3px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -16468,14 +16468,14 @@
     0,
     0,
     1576,
-    18540
+    20204
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "18539.9px",
+   "height": "20204.3px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -16499,7 +16499,7 @@
     280,
     0,
     860,
-    18540
+    20204
    ]
   },
   ".sidebar-nav": {
@@ -17246,7 +17246,7 @@
     45
    ]
   },
-  "__docHeight": 18540,
+  "__docHeight": 20204,
   "__preCount": 16
  },
  "chapter22.html": {
@@ -17254,7 +17254,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "19652px",
+   "height": "21316.5px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -17278,14 +17278,14 @@
     0,
     0,
     1576,
-    19652
+    21316
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "19652px",
+   "height": "21316.5px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -17309,7 +17309,7 @@
     280,
     0,
     860,
-    19652
+    21316
    ]
   },
   ".sidebar-nav": {
@@ -18056,7 +18056,7 @@
     45
    ]
   },
-  "__docHeight": 19652,
+  "__docHeight": 21316,
   "__preCount": 21
  },
  "chapter23.html": {
@@ -18064,7 +18064,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "20339.9px",
+   "height": "22018.9px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -18088,14 +18088,14 @@
     0,
     0,
     1576,
-    20340
+    22019
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "20339.9px",
+   "height": "22018.9px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -18119,7 +18119,7 @@
     280,
     0,
     860,
-    20340
+    22019
    ]
   },
   ".sidebar-nav": {
@@ -18866,7 +18866,7 @@
     45
    ]
   },
-  "__docHeight": 20340,
+  "__docHeight": 22019,
   "__preCount": 19
  },
  "chapter24.html": {
@@ -18874,7 +18874,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "20981.9px",
+   "height": "22660.9px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -18898,14 +18898,14 @@
     0,
     0,
     1576,
-    20982
+    22661
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "20981.9px",
+   "height": "22660.9px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -18929,7 +18929,7 @@
     280,
     0,
     860,
-    20982
+    22661
    ]
   },
   ".sidebar-nav": {
@@ -19676,7 +19676,7 @@
     45
    ]
   },
-  "__docHeight": 20982,
+  "__docHeight": 22661,
   "__preCount": 18
  },
  "chapter25.html": {
@@ -19684,7 +19684,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "22581.7px",
+   "height": "24321.7px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -19708,14 +19708,14 @@
     0,
     0,
     1576,
-    22582
+    24322
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "22581.7px",
+   "height": "24321.7px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -19739,7 +19739,7 @@
     280,
     0,
     860,
-    22582
+    24322
    ]
   },
   ".sidebar-nav": {
@@ -20456,7 +20456,7 @@
     45
    ]
   },
-  "__docHeight": 22582,
+  "__docHeight": 24322,
   "__preCount": 22
  },
  "chapter26.html": {
@@ -20464,7 +20464,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "16999.5px",
+   "height": "17105.5px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -20488,14 +20488,14 @@
     0,
     0,
     1576,
-    16999
+    17105
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "16999.5px",
+   "height": "17105.5px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -20519,7 +20519,7 @@
     280,
     0,
     860,
-    16999
+    17105
    ]
   },
   ".sidebar-nav": {
@@ -21016,7 +21016,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    10493,
+    10599,
     812,
     363
    ]
@@ -21047,7 +21047,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    8968,
+    9074,
     812,
     926
    ]
@@ -21078,7 +21078,7 @@
    "zIndex": "auto",
    "__rect": [
     330,
-    9090,
+    9196,
     802,
     502
    ]
@@ -21176,7 +21176,7 @@
     45
    ]
   },
-  "__docHeight": 16999,
+  "__docHeight": 17105,
   "__preCount": 12
  },
  "chapter27.html": {
@@ -23524,7 +23524,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "63091.6px",
+   "height": "64041.2px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -23548,14 +23548,14 @@
     0,
     48,
     1576,
-    63092
+    64041
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "63091.6px",
+   "height": "64041.2px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -23579,7 +23579,7 @@
     280,
     48,
     860,
-    63092
+    64041
    ]
   },
   ".sidebar-nav": {
@@ -23980,7 +23980,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    58683,
+    58744,
     812,
     254
    ]
@@ -24011,7 +24011,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    58683,
+    58744,
     152,
     50
    ]
@@ -24042,7 +24042,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    58733,
+    58794,
     152,
     51
    ]
@@ -24073,7 +24073,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    61264,
+    62214,
     812,
     284
    ]
@@ -24140,7 +24140,37 @@
     187
    ]
   },
-  ".exercise-box": null,
+  ".exercise-box": {
+   "display": "block",
+   "position": "static",
+   "width": "762px",
+   "height": "601.281px",
+   "marginLeft": "0px",
+   "marginTop": "28px",
+   "paddingTop": "24px",
+   "paddingLeft": "24px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgba(34, 197, 94, 0.05) 0%, rgba(34, 197, 94, 0.02) 100%)",
+   "borderLeftWidth": "1px",
+   "borderLeftColor": "rgba(34, 197, 94, 0.2)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "12px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    329,
+    61445,
+    762,
+    601
+   ]
+  },
   ".demo-box": null,
   "canvas": null,
   ".back-top": {
@@ -24236,7 +24266,7 @@
     45
    ]
   },
-  "__docHeight": 63140,
+  "__docHeight": 64089,
   "__preCount": 38
  },
  "chapterW1.html": {
@@ -24244,7 +24274,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "16095.7px",
+   "height": "16246.7px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -24268,14 +24298,14 @@
     0,
     0,
     1576,
-    16096
+    16247
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "16095.7px",
+   "height": "16246.7px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -24299,7 +24329,7 @@
     280,
     0,
     860,
-    16096
+    16247
    ]
   },
   ".sidebar-nav": {
@@ -24576,7 +24606,7 @@
    "zIndex": "auto",
    "__rect": [
     329,
-    921,
+    982,
     762,
     34
    ]
@@ -24638,7 +24668,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    1992,
+    2053,
     812,
     126
    ]
@@ -24700,7 +24730,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    3201,
+    3262,
     849,
     216
    ]
@@ -24731,7 +24761,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    3201,
+    3262,
     216,
     50
    ]
@@ -24762,7 +24792,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    3251,
+    3312,
     216,
     55
    ]
@@ -24793,7 +24823,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    3441,
+    3502,
     812,
     156
    ]
@@ -24824,7 +24854,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    4252,
+    4313,
     812,
     156
    ]
@@ -24855,7 +24885,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    1687,
+    1748,
     812,
     227
    ]
@@ -24886,7 +24916,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    13569,
+    13689,
     812,
     798
    ]
@@ -24918,7 +24948,7 @@
    "zIndex": "auto",
    "__rect": [
     336,
-    6470,
+    6531,
     362,
     242
    ]
@@ -25016,7 +25046,7 @@
     45
    ]
   },
-  "__docHeight": 16096,
+  "__docHeight": 16247,
   "__preCount": 12
  },
  "chapterW2.html": {
@@ -25024,7 +25054,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "18757px",
+   "height": "19150.2px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -25048,14 +25078,14 @@
     0,
     0,
     1576,
-    18757
+    19150
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "18757px",
+   "height": "19150.2px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -25079,7 +25109,7 @@
     280,
     0,
     860,
-    18757
+    19150
    ]
   },
   ".sidebar-nav": {
@@ -25666,7 +25696,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    16226,
+    16558,
     812,
     802
    ]
@@ -25698,7 +25728,7 @@
    "zIndex": "auto",
    "__rect": [
     336,
-    11804,
+    12076,
     362,
     242
    ]
@@ -25796,7 +25826,7 @@
     45
    ]
   },
-  "__docHeight": 18757,
+  "__docHeight": 19150,
   "__preCount": 12
  },
  "chapterW3.html": {
@@ -25804,7 +25834,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "15853.1px",
+   "height": "15975.2px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -25828,14 +25858,14 @@
     0,
     0,
     1576,
-    15853
+    15975
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "15853.1px",
+   "height": "15975.2px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -25859,7 +25889,7 @@
     280,
     0,
     860,
-    15853
+    15975
    ]
   },
   ".sidebar-nav": {
@@ -26446,7 +26476,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    13324,
+    13446,
     812,
     800
    ]
@@ -26546,7 +26576,7 @@
     45
    ]
   },
-  "__docHeight": 15853,
+  "__docHeight": 15975,
   "__preCount": 13
  },
  "chapterW4.html": {
@@ -26554,7 +26584,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "20682.8px",
+   "height": "20713.3px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -26578,14 +26608,14 @@
     0,
     0,
     1576,
-    20683
+    20713
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "20682.8px",
+   "height": "20713.3px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -26609,7 +26639,7 @@
     280,
     0,
     860,
-    20683
+    20713
    ]
   },
   ".sidebar-nav": {
@@ -26886,7 +26916,7 @@
    "zIndex": "auto",
    "__rect": [
     329,
-    1125,
+    1155,
     762,
     34
    ]
@@ -26948,7 +26978,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    3648,
+    3678,
     812,
     228
    ]
@@ -27010,7 +27040,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    1860,
+    1890,
     812,
     214
    ]
@@ -27041,7 +27071,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    1860,
+    1890,
     144,
     50
    ]
@@ -27072,7 +27102,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    1909,
+    1940,
     144,
     54
    ]
@@ -27103,7 +27133,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    2695,
+    2726,
     812,
     186
    ]
@@ -27134,7 +27164,7 @@
    "zIndex": "auto",
    "__rect": [
     333,
-    671,
+    701,
     754,
     340
    ]
@@ -27165,7 +27195,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    2097,
+    2128,
     812,
     227
    ]
@@ -27196,7 +27226,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    18050,
+    18081,
     812,
     804
    ]
@@ -27296,7 +27326,7 @@
     45
    ]
   },
-  "__docHeight": 20683,
+  "__docHeight": 20713,
   "__preCount": 15
  },
  "chapterW5.html": {

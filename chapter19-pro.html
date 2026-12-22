@@ -1234,6 +1234,24 @@ console.log("各层节点数：", counts);</code></pre>
 
 <hr>
 
+<!-- ========== 优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<p>前面"内存效率对比"已经展示了 SVO 的收益，这里把它变成三条可以照着做的优化：</p>
+
+<table>
+<tr><th>手段</th><th>省下了什么</th><th>代价 / 注意点</th></tr>
+<tr><td><strong>空分支不建</strong>：用 <code>childMask</code> 记录 27 个方向里哪些有内容，位为 0 的方向不分配子节点</td><td>空洞越多，省下的节点越多；迭代越深收益越大</td><td>遍历时要先查位，再算 <code>childOffset</code></td></tr>
+<tr><td><strong>区域合并</strong>：<code>isEntirelySolid</code> 判定整块都是实心时直接建叶节点，不再递归</td><td>避免为一块实心区域生成 1 + 27 + 729 = 757 个节点</td><td>判定本身有开销；可以像任务 3 那样利用门格海绵的自相似性做 O(1) 判断</td></tr>
+<tr><td><strong>节点压紧</strong>：每个节点只存 <code>childMask</code> + <code>childOffset</code> 两个 <code>u32</code>（8 字节）</td><td>273 个节点不到 3 KB；规模上去后比"每节点存 27 个子指针"省一个数量级</td><td>只能表示"有 / 没有"；要存材质时得在叶节点加字段（见卡壳点 3）</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>构建一次，复用多次：</strong>静态场景的 SVO 不需要每帧重建——构建完上传到 GPU 后，渲染阶段只读它。如果世界会变化，再考虑局部重建或把 SVO 遍历搬到计算着色器里（第 23 章）。</p>
+</div>
+
+<hr>
+
 <!-- ========== 第八点五部分：常见卡壳点 ========== -->
 <h2>💡 常见卡壳点</h2>
 

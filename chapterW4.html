@@ -23,7 +23,7 @@
 <div class="nav-box">
 <h2>📋 章节导航</h2>
 <p><strong>🔗 上回说到：</strong></p>
-<p>在 W3 里，我们把"宿主给值、给代码"讲清楚了：<code>constants::</code> 常量注入、虚拟模块，以及它们与 <code>override</code> 的本质区别。你也亲手跑通了一次最小示例，看到 <code>const NumLights = 7;</code> 出现在产物里、数组长度被宿主注入。到这里，<strong>"写一个自己的着色器库"在技术上已经没有障碍了</strong>。</p>
+<p>在 W3 里，我们把"宿主给值、给代码"讲清楚了：<code>constants::</code> 常量注入、虚拟模块，以及它们与 <code>override</code> 的本质区别。你也亲手跑通了一次最小示例，看到 <code>const NumLights = 7;</code> 出现在产物里，数组声明引用这个链接期常量（<code>array&lt;vec3f, NumLights&gt;</code>）。到这里，<strong>"写一个自己的着色器库"在技术上已经没有障碍了</strong>。</p>
 <p>但技术能力解决不了另一个问题：<strong>把库交出去以后，谁能看到什么？</strong></p>
 <p><strong>🎯 本章目标：</strong></p>
 <p>这一章只攻一个核心概念：<strong>可见性控制"谁能引用"，流水线可见性控制"宿主能选谁"</strong>。学完本章，你将能够：</p>

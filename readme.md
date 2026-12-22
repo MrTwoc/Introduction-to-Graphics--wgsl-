@@ -2,9 +2,9 @@
 
 > ### ⚡ 这个项目是 **Vibe Coding** 出来的，不是手写的。
 
-整个课程 **44 个页面**（前言 + 第 1–30 章 + 第 19-pro 番外 + 6 个 WESL 专题 + 6 个附录页）、**22.7 万汉字**的正文 + 每章可运行的互动演示，**一行代码都没有手动敲**——全部通过与 AI 对话（vibe coding）生成。每一章的 prompt（提示词）都在仓库里，欢迎围观、复现和魔改。
+整个课程 **44 个页面**（前言 + 第 1–30 章 + 第 19-pro 番外 + 6 个 WESL 专题 + 6 个附录页）、**22.9 万汉字**的正文 + 30 页含 canvas 的互动演示（其中 6 页是可编辑着色器实验台；W3–W6 需本地 linker，不含页内演示），**一行代码都没有手动敲**——全部通过与 AI 对话（vibe coding）生成。每一章的 prompt（提示词）都在仓库里，欢迎围观、复现和魔改。
 
-<sub>体量口径可复现（`node .workbuddy/content-stats.js`）：正文课程（前言 + 30 章 + 19-pro + W1–W6）汉字 227,467（含代码注释），其中不含代码块的讲解文字 166,325 汉字；附录 6 页另有 48,521 汉字；全站合计 44 页、2.29 MB。</sub>
+<sub>体量口径可复现（`node .workbuddy/content-stats.js`）：正文课程（前言 + 30 章 + 19-pro + W1–W6）汉字 228,655（含代码注释），其中不含代码块的讲解文字 167,497 汉字；附录 6 页另有 48,521 汉字；全站合计 44 页、2.29 MB。</sub>
 
 ---
 
@@ -78,10 +78,10 @@
 
 ```bash
 # 克隆仓库
-git clone https://github.com/你的用户名/图形学零基础课程.git
+git clone https://github.com/MrTwoc/Introduction-to-Graphics--wgsl-.git
 
 # 直接打开首页
-cd 图形学零基础课程
+cd Introduction-to-Graphics--wgsl-
 start index.html        # Windows
 open index.html         # macOS
 ```
@@ -99,9 +99,9 @@ open index.html         # macOS
 |------|------|
 | 🎮 **《我的世界》类比** | 每个概念都用 Minecraft 场景讲解 |
 | 📐 **数学降到小学水平** | 无代数公式，只有加减乘除+方格纸 |
-| 🖱️ **每章互动演示** | 拖拽滑块、实时观察变化 |
+| 🖱️ **互动演示** | 30 页含 canvas 的演示（6 页是可编辑着色器实验台）+ 3 页迷你链接器；W3–W6 涉及真实 linker/构建链，不含页内演示 |
 | 📝 **逐行代码注释** | 每段代码都有中文逐行注释 |
-| ⚡ **每章一个优化** | 从缓冲复用到 Hi-Z，实战优化 |
+| ⚡ **优化时刻** | 从缓冲复用到 Hi-Z；第 19 章讲实例化与生成结果缓存，第 19-pro 讲 SVO 压缩 |
 | 💡 **预判卡壳点** | 5-7 个常见困惑，提前打预防针 |
 | 🤖 **Vibe Coding 生成** | 全部内容由 AI 对话生成，非手写 |
 | 🧭 **统一导航组件** | 侧边栏/翻页/复制/进度全站一致，新增章节只改一处 |
@@ -116,7 +116,7 @@ open index.html         # macOS
 一条命令跑完全部校验：
 
 ```bash
-npm run check          # 快速回归：导航 / 链接 / 标签配平 / 代码块 / WGSL 编译 / 可访问性
+npm run check          # 回归：导航 / 链接 / 标签配平 / 代码块 / WGSL 编译 / 可访问性 / 章节自测 / 迷你链接器
 npm run check:full     # 再加上 7 个 WebGPU 演示的像素级验证与样式指纹快照
 ```
 
@@ -129,6 +129,9 @@ npm run tags     # node .workbuddy/tag-balance.js      HTML 标签配平
 npm run pre      # node .workbuddy/verify-pre.js       代码块显示文本 vs 源码逐块比对
 npm run wgsl     # node .workbuddy/wgsl-runner.js      无头 Chrome + SwiftShader 逐块真实编译
 npm run a11y     # node .workbuddy/a11y-check.js       44 页 ARIA 断言
+npm run quiz     # node .workbuddy/quiz-check.js       37 页章节自测全对 / 全错双向判分
+npm run ml       # node .workbuddy/ml-test.js          迷你链接器 14 条断言
+npm run wesl-verify  # 官方 wesl linker 复核（可选，先 npm i --no-save --no-package-lock wesl@0.7.31）
 npm run stats    # node .workbuddy/content-stats.js    体量口径
 ```
 
@@ -142,9 +145,12 @@ npm run stats    # node .workbuddy/content-stats.js    体量口径
 | 代码块未被 HTML 吞掉 | 683 个 `<pre>` 显示文本与源码逐字节一致 |
 | WGSL 编译 | 685 个代码块 → 141 个进入真实编译：60 个直接通过，81 个为教学片段/多写法对照/WESL/JS 风格伪代码而豁免（各条豁免都有理由），**真错误 0** |
 | 可访问性 | 44 个页面 ARIA 断言全部通过 |
+| 章节自测 | 37 个章节页的 `data-quiz` 全部通过全对 / 全错双向判分 |
+| 迷你链接器 | 14 条逻辑断言全部通过 |
 | WebGPU 演示 | 7 个关键演示像素级验证「确实出画了」 |
+| WESL 官方 linker（可选） | `wesl@0.7.31` 复核 19 项：常量注入 / 虚拟模块 / `@elif` 通过；未提供开关目前静默 `false`（规范要求报错）；通配导入与 `public` 按预期不支持 |
 
-详情见 `代码校验报告-2026-10-02.md`。
+WGSL 编译明细见 `代码校验报告-2026-10-02.md`（2026-10 历史口径）；WESL 官方 linker 实测见 `WESL官方链接器实测-2026-12-22.md`。
 
 而这一轮校验确实挖出了人眼漏掉的问题，其中三类最值得记下来：
 
@@ -178,9 +184,10 @@ npm run stats    # node .workbuddy/content-stats.js    体量口径
 ├── 坐标系修复总结.md        ← 坐标系问题修复记录
 ├── 修复清单-2026-10-01.md   ← 语法与代码修复记录
 ├── WESL部分评审与优化建议.md ← 第 8 章 WESL 内容的评审与重写依据
+├── WESL官方链接器实测-2026-12-22.md ← wesl@0.7.31 复核 W1–W6 关键示例的记录
 ├── index.html              ← 课程首页（导航目录）
 ├── preface.html            ← 前言
-├── chapter01.html ~ chapter30.html, chapter19-pro.html, chapterW1.html ~ chapterW6.html  ← 38 个正文页面
+├── chapter01.html ~ chapter30.html, chapter19-pro.html, chapterW1.html ~ chapterW6.html  ← 37 个正文页面（另有前言）
 ├── learning-paths.html     ← 附录：学习路径与前置知识自测
 ├── knowledge-map.html      ← 附录：知识地图（概念依赖与复用）
 ├── project-spine.html      ← 附录：项目串线（从零搭一个体素小游戏）
@@ -205,7 +212,7 @@ npm run stats    # node .workbuddy/content-stats.js    体量口径
 └── svo-builder.js          ← 稀疏体素八叉树构建器
 ```
 
-`.workbuddy/` 里的脚本分三类：**新增内容的生成器**（`new-page.js` 生成逐字节一致的页面骨架）、**一次性迁移工具**（`dedup-css.js` 清掉各页重复的侧边栏 CSS、`apply-tip-anchors.js` 给 145 条「卡壳点」注入锚点）、以及**常驻回归校验**（`check-all.js` 串起下面 8 个脚本，也是 `npm run check` 的实际入口）。
+`.workbuddy/` 里的脚本分三类：**新增内容的生成器**（`new-page.js` 生成逐字节一致的页面骨架）、**一次性迁移工具**（`dedup-css.js` 清掉各页重复的侧边栏 CSS、`apply-tip-anchors.js` 给 145 条「卡壳点」注入锚点）、以及**常驻回归校验**（`check-all.js` 串起 9 个常驻脚本，也是 `npm run check` 的实际入口；`--full` 再加 7 个演示出画检查与样式指纹快照；`wesl-verify.mjs` 是可选脚本，需临时安装官方 `wesl` 包）。
 
 每个 HTML 文件都是**独立、可直接运行**的——打开即学，无需配置（公共外壳由 `js/` 里的小组件注入，不依赖服务器）。
 

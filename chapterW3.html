@@ -24,7 +24,7 @@
 <div class="nav-box">
 <h2>📋 章节导航</h2>
 <p><strong>🔗 上回说到：</strong></p>
-<p>在 W2 里，我们把条件翻译彻底讲透了：<code>@if</code> / <code>@elif</code> / <code>@else</code> 组成条件链、翻译期作用域是个独立命名空间、哪些位置能挂哪些不能挂、没提供的开关是链接期错误，最后还把 <strong><code>@if</code> / 普通 <code>if</code> / <code>override</code> / <code>constants::</code></strong> 排成了一张按"决定时间"分类的表。那张表的最后一行，我们留了个钩子——<code>constants::</code> 到底是什么？</p>
+<p>在 W2 里，我们把条件翻译彻底讲透了：<code>@if</code> / <code>@elif</code> / <code>@else</code> 组成条件链、翻译期作用域是个独立命名空间、哪些位置能挂哪些不能挂、没提供的开关按规范是链接期错误（实测 JS 实现目前仍静默当 false），最后还把 <strong><code>@if</code> / 普通 <code>if</code> / <code>override</code> / <code>constants::</code></strong> 排成了一张按"决定时间"分类的表。那张表的最后一行，我们留了个钩子——<code>constants::</code> 到底是什么？</p>
 <p>这一课就来回答它。</p>
 <p><strong>🎯 本章目标：</strong></p>
 <p>这一章只攻一个核心概念：<strong>宿主可以把"值"或"代码"注入进模块树，弥补 <code>override</code> 覆盖不到的场景</strong>。学完本章，你将能够：</p>
@@ -283,18 +283,18 @@ const linked = await link({
 
 console.log(linked.dest);</code></pre>
 
-<p><strong>预期结果：</strong>你会在输出里看到 <code>const NumLights = 7;</code> 这条声明，以及 <code>array&lt;vec3f, 7&gt;</code>——<strong>数组长度被宿主注入了</strong>。</p>
+<p><strong>预期结果：</strong>你会在输出里看到 <code>const NumLights = 7;</code> 这条声明，而源码里的 <code>array&lt;vec3f, NumLights&gt;</code> 会原样保留——<strong>宿主注入的是这个链接期常量，WGSL 编译器再把它解析成数组长度 7</strong>。（<code>wesl@0.7.31</code> 实测输出就是如此，并不会直接把源码改写成字面量 7。）</p>
 
 <h3>三个值得顺手验证的点</h3>
 
 <ol>
-<li><strong>把 <code>NumLights</code> 改成 <code>3</code> 再跑一次</strong>——输出里的数组长度跟着变。这验证了"链接时决定"这件事。</li>
-<li><strong>把 <code>constants</code> 整个删掉再跑</strong>——会得到一个明确的链接错误，而不是"悄悄用了默认值"。这和 W2 讲的"没提供的开关是链接期错误"是同一种严格性。</li>
-<li><strong>加一个 <code>string</code> 类型的常量</strong>，比如 <code>CENTER: "vec2f(0.5, 0.75)"</code>，看输出里是不是<strong>原样</strong>变成 <code>const CENTER = vec2f(0.5, 0.75);</code>。</li>
+<li><strong>把 <code>NumLights</code> 改成 <code>3</code> 再跑一次</strong>——输出里的 <code>const NumLights = 3;</code> 跟着变（数组声明仍是 <code>array&lt;vec3f, NumLights&gt;</code>，由 WGSL 编译器解析）。这验证了"链接时决定"这件事。</li>
+<li><strong>把 <code>constants</code> 整个删掉再跑</strong>——会得到一个明确的链接错误（<code>module not found for 'constants::NumLights'</code>），而不是"悄悄用了默认值"。这和 W2 讲的"没提供的开关按规范是链接期错误"是同一种严格性；区别是<strong>这一条在当前 JS 实现里确实会报错</strong>。</li>
+<li><strong>加一个 <code>string</code> 类型的常量</strong>，比如 <code>CENTER: "vec2f(0.5, 0.75)"</code>，看输出里是不是<strong>原样</strong>变成 <code>const CENTER = vec2f(0.5, 0.75);</code>（如果着色器里自己声明了同名常量，linker 会给注入的常量加后缀避免冲突）。</li>
 </ol>
 
 <div class="tip-box">
-<p>第 2 点特别值得做一次。<strong>它会让你对"linker 的严格性"形成肌肉记忆</strong>——WESL 在"你没给够信息"这件事上从不难为你，但也从不替你猜。</p>
+<p>第 2 点特别值得做一次。<strong>它会让你对"linker 的严格性"形成肌肉记忆</strong>——至少在 <code>constants::</code> 这件事上，WESL 从不替你猜；用到的常量请全部显式提供。</p>
 </div>
 
 <hr>

@@ -1788,14 +1788,14 @@
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 1042,
-  "lines": 23,
-  "text": "// ===== 两者的包含关系 =====\n//\n// ┌──────────────────────────────────────────────────┐\n// │            WESL（超集）                          │\n// │                                                  │\n// │   ┌──────────────────────────────────────────┐   │\n// │   │        WGSL（子集，官方标准）            │   │\n// │   │                                          │   │\n// │   │  @vertex / @fragment / @compute          │   │\n// │   │  var / let / const                       │   │\n// │   │  vec2f / vec3f / vec4f / mat4x4f         │   │\n// │   │  @group / @binding                       │   │\n// │   │  struct / fn / return                    │   │\n// │   │  …… 你在第1～7章学的全部内容             │   │\n// │   └──────────────────────────────────────────┘   │\n// │                                                  │\n// │   + import        模块导入（:: 路径）            │\n// │   + @if(开关)     条件翻译                       │\n// │   + package       可发布的着色器库               │\n// └──────────────────────────────────────────────────┘\n//\n// 注意：右边只有 3 行，不是 5 行、也不是 8 行。\n// WESL 的官方定义里就这三件事。"
+  "chars": 1104,
+  "lines": 24,
+  "text": "// ===== 两者的包含关系 =====\n//\n// ┌──────────────────────────────────────────────────┐\n// │            WESL（超集）                          │\n// │                                                  │\n// │   ┌──────────────────────────────────────────┐   │\n// │   │        WGSL（子集，官方标准）            │   │\n// │   │                                          │   │\n// │   │  @vertex / @fragment / @compute          │   │\n// │   │  var / let / const                       │   │\n// │   │  vec2f / vec3f / vec4f / mat4x4f         │   │\n// │   │  @group / @binding                       │   │\n// │   │  struct / fn / return                    │   │\n// │   │  …… 你在第1～7章学的全部内容             │   │\n// │   └──────────────────────────────────────────┘   │\n// │                                                  │\n// │   + import        模块导入（:: 路径）            │\n// │   + @if(开关)     条件翻译                       │\n// │   + package       可发布的着色器库               │\n// └──────────────────────────────────────────────────┘\n//\n// 上面画的是最核心、最稳定的三项基础特性。\n// 完整特性清单目前共六项：再加 Visibility（新规范）、\n// Const Injection 与 Virtual Modules（实验性）——见 W1–W6 专题。"
  },
  {
   "file": "chapter08.html",
   "idx": 1,
-  "line": 239,
+  "line": 241,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -1806,7 +1806,7 @@
  {
   "file": "chapter08.html",
   "idx": 2,
-  "line": 281,
+  "line": 283,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -1817,7 +1817,7 @@
  {
   "file": "chapter08.html",
   "idx": 3,
-  "line": 312,
+  "line": 314,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -1828,7 +1828,7 @@
  {
   "file": "chapter08.html",
   "idx": 4,
-  "line": 344,
+  "line": 346,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -1839,7 +1839,7 @@
  {
   "file": "chapter08.html",
   "idx": 5,
-  "line": 370,
+  "line": 372,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -1850,7 +1850,7 @@
  {
   "file": "chapter08.html",
   "idx": 6,
-  "line": 402,
+  "line": 404,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1861,7 +1861,7 @@
  {
   "file": "chapter08.html",
   "idx": 7,
-  "line": 437,
+  "line": 439,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -1872,7 +1872,7 @@
  {
   "file": "chapter08.html",
   "idx": 8,
-  "line": 495,
+  "line": 497,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -1883,7 +1883,7 @@
  {
   "file": "chapter08.html",
   "idx": 9,
-  "line": 625,
+  "line": 627,
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
@@ -1894,7 +1894,7 @@
  {
   "file": "chapter08.html",
   "idx": 10,
-  "line": 639,
+  "line": 641,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -1905,7 +1905,7 @@
  {
   "file": "chapter08.html",
   "idx": 11,
-  "line": 657,
+  "line": 659,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -1916,7 +1916,7 @@
  {
   "file": "chapter08.html",
   "idx": 12,
-  "line": 703,
+  "line": 705,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -1927,7 +1927,7 @@
  {
   "file": "chapter08.html",
   "idx": 13,
-  "line": 781,
+  "line": 783,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -4193,7 +4193,7 @@
  {
   "file": "chapter19.html",
   "idx": 14,
-  "line": 1523,
+  "line": 1540,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -6822,7 +6822,7 @@
  {
   "file": "chapterW2.html",
   "idx": 7,
-  "line": 326,
+  "line": 330,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -6833,7 +6833,7 @@
  {
   "file": "chapterW2.html",
   "idx": 8,
-  "line": 340,
+  "line": 344,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -6844,7 +6844,7 @@
  {
   "file": "chapterW2.html",
   "idx": 9,
-  "line": 388,
+  "line": 392,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,

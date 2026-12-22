@@ -24,9 +24,11 @@
  *   link-check    站内链接与资源引用 0 断链
  *   verify-pre    每个 <pre> 的显示文本必须与源码一致（防 <uniform> 被 HTML 吞掉）
  *   wgsl-runner   可独立编译的 WGSL 必须 0 真错误（豁免项必须有理由）
- *   a11y-check    38 个页面的 ARIA 断言
- *   demo-check    关键 WebGPU 演示必须真的往画布上画了像素
- *   fingerprint   改动公共 CSS 后，33 个页面的计算样式必须逐字节不变
+ *   a11y-check    44 个页面的 ARIA 断言
+ *   quiz-check    37 个章节页的自测：全对 / 全错双向判分
+ *   ml-test       迷你链接器 14 条逻辑断言
+ *   demo-check    关键 WebGPU 演示必须真的往画布上画了像素（--full）
+ *   fingerprint   改动公共 CSS 后，全站计算样式快照会重新输出（--full）
  */
 'use strict';
 const fs = require('fs');
@@ -177,6 +179,15 @@ async function step(label, file, args, async, digest) {
     const a = (o.match(/检查页面：.*/) || [''])[0];
     const b = (o.match(/★.*/) || [''])[0];
     return a + '   ' + b;
+  });
+
+  await step('章节自测 quiz-check', '.workbuddy/quiz-check.js', [], true, o =>
+    (o.match(/★.*/) || [''])[0]);
+
+  await step('迷你链接器 ml-test', '.workbuddy/ml-test.js', [], false, o => {
+    const n = (o.match(/^\s*✅/gm) || []).length;
+    const r = (o.match(/全部断言通过.*/) || [''])[0];
+    return r ? (n + ' 条断言通过') : '';
   });
 
   if (FULL) {

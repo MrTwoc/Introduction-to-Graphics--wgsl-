@@ -260,7 +260,11 @@ fn main() -&gt; vec4f {
 <p>官方规范对这件事说得很明确：</p>
 
 <div class="warn-box">
-<p><strong>用了却没提供给 linker 的翻译期特性，是链接期错误（link-time error）。</strong>它不会"静默当作 false"，更不会悄悄给你一个默认行为。</p>
+<p><strong>按官方规范：用了却没提供给 linker 的翻译期特性，是链接期错误（link-time error）。</strong>规范不希望它"静默当作 false"，也不希望你依赖某个默认行为。</p>
+</div>
+
+<div class="warn-box">
+<p><strong>⚠️ 但截至 2026 年 12 月，实测 npm <code>wesl@0.7.31</code> 的 JS 实现还没有严格执行这一条：</strong>缺少开关时它不会报错，而是静默按 <code>false</code> 处理（源码里就是 <code>conditions[name] ?? false</code>），行为和本页迷你链接器一样。这是"规范 ≠ 实现"的又一个实例。写项目时请<strong>显式传入所有用到的开关</strong>，不要依赖这种未定义行为；Rust 实现是否已按规范报错，请以你所用版本为准。</p>
 </div>
 
 <p>反过来也有一条宽松规则：<strong>给 linker 传了没用到的开关不算错</strong>（实现可以选择给出警告）。</p>
@@ -277,7 +281,7 @@ fn main() -&gt; vec4f {
 <p>最终产物必须是合法 WGSL——如果跑完最后一趟还有特性没定下来，就是链接期错误。</p>
 
 <div class="warn-box">
-<p><strong>⚠️ 实现现状：目前只有 Rust 实现（wesl-rs）支持增量翻译。</strong>JavaScript 侧的 <code>wesl</code> 包需要一次性给出所有开关。这又是"规范 ≠ 实现"的一个实例——记住它，W4 还会遇到更大的一个。</p>
+<p><strong>⚠️ 实现现状：目前只有 Rust 实现（wesl-rs）支持增量翻译。</strong>JavaScript 侧的 <code>wesl</code> 包需要一次性给出所有开关（但如上所述，<code>0.7.31</code> 实测缺少开关时并不会报错，而是按 <code>false</code> 处理）。这又是"规范 ≠ 实现"的一个实例——记住它，W4 还会遇到更大的一个。</p>
 </div>
 
 <h3>C6：四个"条件"，到底该用哪个</h3>
@@ -344,7 +348,7 @@ console.log('产物里还有 @if 吗？', c.wgsl.includes('@if'));</code></pre>
 <p><strong>预期结果：</strong>两个都是 <code>false</code>。<strong>演示器把没提供的开关静默当成了 false。</strong></p>
 
 <div class="warn-box">
-<p><strong>⚠️ 但真实的 linker 会直接报链接期错误</strong>（见 C5）。这是演示器与真实工具的又一处差异，而且是<strong>最危险的一处</strong>：演示器让你以为"没传也没事"，真实项目里这会直接构建失败。请把这条差异刻在脑子里。</p>
+<p><strong>⚠️ 按规范，真实的 linker 应直接报链接期错误</strong>（见 C5）。但截至 2026 年 12 月，实测 npm <code>wesl@0.7.31</code> 的 JS 实现和演示器一样，<strong>静默把没提供的开关当成 <code>false</code></strong>——这是实现尚未跟上规范，不代表这种写法可靠。真实项目里请把用到的开关全部显式传入；不要因为"现在没报错"就以为以后也不会报错。</p>
 </div>
 
 <h3>实验 3：<code>@elif</code> / <code>@else</code> 演示器跑不了——怎么办</h3>
@@ -365,7 +369,7 @@ console.log('产物里还有 @if 吗？', c.wgsl.includes('@if'));</code></pre>
 <!-- ========== 模块E：优化时刻 ========== -->
 <h2>⚡ 优化时刻</h2>
 
-<p>我们先复述一下本章前面写了什么：我们讲了 <code>@if</code> 的链接期删除本质、<code>@elif</code>/<code>@else</code> 条件链的规则、翻译期作用域这个独立命名空间、可挂与不可挂的位置清单、没提供开关的链接期错误与增量翻译，最后把四个"条件"排成了一张表。现在，<strong>我们只改动其中一个环节</strong>，看看它能省下什么。</p>
+<p>我们先复述一下本章前面写了什么：我们讲了 <code>@if</code> 的链接期删除本质、<code>@elif</code>/<code>@else</code> 条件链的规则、翻译期作用域这个独立命名空间、可挂与不可挂的位置清单、没提供开关的规范要求（链接期错误）与当前 JS 实现的落差、增量翻译，最后把四个"条件"排成了一张表。现在，<strong>我们只改动其中一个环节</strong>，看看它能省下什么。</p>
 
 <p>这个环节就是：<strong>把"运行时判断"换成"链接期删除"</strong>。</p>
 
@@ -444,7 +448,7 @@ let shadow = sampleShadow(uv, 1);</code></pre>
 <label><input type="radio" name="q3_chW2" value="b"> 结构体成员</label><br>
 <label><input type="radio" name="q3_chW2" value="c"> <code>return</code> 语句</label><br>
 <br>
-<p><strong>4. 在真实 linker 里，用了一个没有提供给 linker 的开关会怎样？</strong></p>
+<p><strong>4. 按 WESL 规范，用了一个没有提供给 linker 的开关会怎样？</strong></p>
 <label><input type="radio" name="q4_chW2" value="a"> 静默当作 <code>false</code></label><br>
 <label><input type="radio" name="q4_chW2" value="b"> 编译成警告，产物照常生成</label><br>
 <label><input type="radio" name="q4_chW2" value="c"> 链接期错误</label><br>
@@ -462,9 +466,9 @@ let shadow = sampleShadow(uv, 1);</code></pre>
 <li><strong>条件链 <code>@if</code> / <code>@elif</code> / <code>@else</code></strong>——一个节点最多一个；<code>@elif</code>/<code>@else</code> 装饰下一个兄弟节点；<code>@else</code> 不接参数；<strong>它保证同一时刻最多一个分支存活</strong></li>
 <li><strong>翻译期作用域独立于模块作用域</strong>——<code>@if(...)</code> 里的名字永远是开关，不会被源码里的声明遮蔽</li>
 <li><strong>可挂位置清单</strong>——声明、结构体成员、形参、指令、<code>const_assert</code>、各类语句与 <code>switch</code> 子句；<strong>表达式、函数返回类型、花括号本体不能挂</strong></li>
-<li><strong>没提供的开关是链接期错误</strong>；传了没用到的开关不算错；<strong>增量翻译目前只有 Rust 实现支持</strong></li>
+<li><strong>没提供的开关按规范是链接期错误</strong>；传了没用到的开关不算错；<strong>增量翻译目前只有 Rust 实现支持</strong>；但实测 <code>wesl@0.7.31</code> 的 JS 实现缺少开关时仍静默按 <code>false</code> 处理</li>
 <li><strong>四个"条件"的时间点</strong>——<code>@if</code> 链接期、<code>override</code> 管线期、普通 <code>if</code> 运行时、<code>constants::</code> 链接期</li>
-<li><strong>演示器与真实 linker 的差异</strong>——演示器只实现 <code>@if</code>，且把没提供的开关静默当 false</li>
+<li><strong>演示器与真实 linker 的差异</strong>——演示器只实现 <code>@if</code>；未提供的开关按规范是链接期错误，但当前 JS 实现与演示器一样静默当 <code>false</code></li>
 </ul>
 </div>
 
