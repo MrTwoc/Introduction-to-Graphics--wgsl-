@@ -3,10 +3,12 @@
  *
  * 流程：
  *   1. 读 code-inventory.json，取出 wgsl-module 块
+ *   1b. 读 wesl-linked.json（wesl-verify.js 产出）：WESL 链接产物必须真实编译通过，
+ *       且**不参与任何豁免**（链接出的就是 WGSL，编译失败就是真错误）
  *   2. 生成自包含 harness.html（源码内联，无需文件访问权限）
  *   3. 启动无头 Chrome + SwiftShader，CDP 驱动，真实时间等待
  *   4. 逐块 createShaderModule + getCompilationInfo，收集诊断
- *   5. 写出 wgsl-report.json / wgsl-report.txt
+ *   5. 写出 wgsl-report.json / wgsl-report.txt；有真错误即 exitCode=1
  *
  * 用法： node .workbuddy/wgsl-runner.js [--include-func]
  */
@@ -27,9 +29,35 @@ const blocks = inv.filter(b =>
   b.lang === 'wgsl-module' || (INCLUDE_FUNC && b.lang === 'wgsl-func')
 );
 
+// WESL 链接产物（wesl-verify.js 写出）：必须存在，且每份都要通过 WGSL 编译，不能豁免
+const linkedPath = path.join(__dirname, 'wesl-linked.json');
+const linked = [];
+let linkedError = null;
+if (!fs.existsSync(linkedPath)) {
+  linkedError = '缺少 .workbuddy/wesl-linked.json —— 请先运行 node .workbuddy/wesl-verify.js（npm run check 会自动先跑）';
+} else {
+  try {
+    const j = JSON.parse(fs.readFileSync(linkedPath, 'utf8'));
+    if (!j || !Array.isArray(j.outputs) || !j.outputs.length) {
+      linkedError = 'wesl-linked.json 里没有链接产物（wesl-verify.js 未导出任何输出？）';
+    } else {
+      j.outputs.forEach((o, i) => {
+        linked.push({
+          file: 'WESL链接产物', line: i, lang: 'wesl-linked', linked: true,
+          name: o.name || ('output ' + i), source: o.source || '', code: o.code || ''
+        });
+      });
+    }
+  } catch (e) {
+    linkedError = '解析 wesl-linked.json 失败：' + e.message;
+  }
+}
+
 // ---------- 生成 harness ----------
-const payload = JSON.stringify(blocks.map(b => ({
-  file: b.file, line: b.line, lang: b.lang, code: b.text
+const allBlocks = blocks.concat(linked);
+const payload = JSON.stringify(allBlocks.map(b => ({
+  file: b.file, line: b.line, lang: b.lang, code: b.code !== undefined ? b.code : b.text,
+  linked: !!b.linked, name: b.name || '', source: b.source || ''
 }))).replace(/</g, '\\u003c');
 
 const harness = `<!DOCTYPE html>
@@ -47,7 +75,8 @@ window.FATAL = null;
     const device = await adapter.requestDevice();
     const BLOCKS = ${payload};
     for (const b of BLOCKS) {
-      const r = { file: b.file, line: b.line, lang: b.lang, ok: false, errors: [], warnings: [], msgs: [] };
+      const r = { file: b.file, line: b.line, lang: b.lang, linked: b.linked, name: b.name, source: b.source,
+        ok: false, errors: [], warnings: [], msgs: [] };
       try {
         const mod = device.createShaderModule({ code: b.code });
         const info = await mod.getCompilationInfo();
@@ -79,7 +108,8 @@ window.FATAL = null;
 
 const harnessPath = path.join(__dirname, 'wgsl-harness.html');
 fs.writeFileSync(harnessPath, harness, 'utf8');
-console.log('harness 已生成：', harnessPath, '（', blocks.length, '块 ）');
+console.log('harness 已生成：', harnessPath, '（ 课程代码块 ', blocks.length, '块 + WESL 链接产物 ', linked.length, '份 ）');
+if (linkedError) console.error('⚠️ ' + linkedError);
 
 // ---------- CDP 工具 ----------
 function getJSON(url) {
@@ -166,7 +196,7 @@ class CDP {
       }).catch(() => null);
       if (r && r.result && r.result.value) {
         const s = JSON.parse(r.result.value);
-        process.stdout.write(`\r编译进度 ${s.n}/${blocks.length}   `);
+        process.stdout.write(`\r编译进度 ${s.n}/${allBlocks.length}   `);
         if (s.done) { done = true; break; }
       }
     }
@@ -200,24 +230,39 @@ class CDP {
 
   const lines = [];
   const exempt = [], real = [];
+  if (linkedError) {
+    real.push({
+      r: { file: 'WESL链接产物', line: 0, linked: true, errors: [{ line: 0, pos: 0, msg: linkedError }] },
+      why: 'WESL 链接产物校验缺失（必跑项）'
+    });
+  }
   bad.forEach(r => {
+    // WESL 链接产物本身就是 WGSL：编译失败一律算真错误，绝不走豁免判定
+    if (r.linked) {
+      real.push({ r, why: 'WESL 链接产物（' + (r.name || '') + '，不可豁免）' });
+      return;
+    }
     const b = byKey.get(r.file + ':' + r.line);
     const msgs = r.errors.map(e => e.msg.split('\n')[0]).join(' | ');
     const v = verdict(b ? b.text : '', msgs, b);
     (v.exempt ? exempt : real).push({ r, why: v.why });
   });
 
+  const linkedResults = results.filter(r => r.linked);
+  const linkedOk = linkedResults.filter(r => r.ok).length;
   lines.push('=== WGSL 批量编译校验 ===');
-  lines.push(`编译块数：${results.length}   通过：${results.length - bad.length}   失败：${bad.length}`);
+  lines.push(`编译块数：${results.length}（课程代码块 ${blocks.length} + WESL 链接产物 ${linkedResults.length}）   通过：${results.length - bad.length}   失败：${bad.length}`);
   lines.push(`  其中：可豁免 ${exempt.length}（片段/对照/WESL/JS），真错误 ${real.length}`);
+  lines.push(`  WESL 链接产物：${linkedOk}/${linkedResults.length} 通过（wesl@${(() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'wesl-linked.json'), 'utf8')).weslVersion; } catch (e) { return '?'; } })()}，不可豁免）`);
   lines.push('');
 
   if (real.length === 0) {
-    lines.push('★ 可独立编译的 WGSL 模块：全部通过，无未处理错误。');
+    lines.push('★ 可独立编译的 WGSL 模块与 WESL 链接产物：全部通过，无未处理错误。');
   } else {
     lines.push('=== 真错误（需要修） ===');
     real.forEach(({ r, why }) => {
-      lines.push(`--- ${r.file}:${r.line}   ${why}`);
+      const where = r.linked ? `${r.file} #${r.line}  ${r.name || ''}` : `${r.file}:${r.line}`;
+      lines.push(`--- ${where}   ${why}`);
       r.errors.slice(0, 6).forEach(e => {
         lines.push(`    行 ${e.line}:${e.pos}  ${e.msg.split('\n')[0]}`);
       });
@@ -242,4 +287,7 @@ class CDP {
   const txt = lines.join('\n');
   fs.writeFileSync(path.join(__dirname, 'wgsl-report.txt'), txt, 'utf8');
   console.log(txt.slice(0, 8000));
+
+  // 真错误（含 WESL 链接产物编译失败 / 校验缺失）必须让整个步骤失败
+  if (real.length > 0 || fatal || linkedError) process.exitCode = 1;
 })();

@@ -106,10 +106,10 @@
 
 <h1>速查卡 · Cheat Sheet</h1>
 
-<p class="cs-lead">这不是一节要读的课，而是一张<b>贴在显示器旁边</b>的参考卡。它把全书最容易记混、写错、搞反的 WGSL / WebGPU 事实压成六块，<b>出问题先来这里对一眼</b>，再回 <a href="debug-cookbook.html">错误手册</a> 按症状查病因。</p>
+<p class="cs-lead">这不是一节要读的课，而是一张<b>贴在显示器旁边</b>的参考卡。它把全书最容易记混、写错、搞反的 WGSL / WebGPU 事实压成七块，<b>出问题先来这里对一眼</b>，再回 <a href="debug-cookbook.html">错误手册</a> 按症状查病因。</p>
 
 <div class="tip-box">
-<b>六个板块：</b>① 类型 ② 存储类与地址空间 ③ 入口点与 IO ④ 内置函数 ⑤ WebGPU 最小流程 ⑥ 等价写法对照。
+<b>七个板块：</b>① 类型 ② 存储类与地址空间 ③ 入口点与 IO ④ 内置函数 ⑤ WebGPU 最小流程 ⑥ 等价写法对照 ⑦ WESL 工程速查。
 按 <b>Ctrl + P</b> 打印时，侧边栏、翻页按钮、复制按钮会自动隐藏（规则写在 <code>styles/course.css</code> 的 <code>@media print</code> 里），版式已调成双栏夹紧。
 </div>
 
@@ -625,9 +625,9 @@ fn fs(@builtin(position) fragCoord: vec4f) -> @location(0) vec4f {
 
 <hr>
 
-<h2 id="t7">⑦ WESL 工程速查（专题 W1-W6）</h2>
+<h2 id="t7">⑦ WESL 工程速查（主线 W1-W7）</h2>
 
-<p class="cs-mini">这一区只收<strong>容易记错的事实</strong>：WESL 到底有什么、哪些现在不能用、宿主怎么接进来。原理与推导见专题六课。</p>
+<p class="cs-mini">这一区只收<strong>容易记错的事实</strong>：WESL 到底有什么、哪些现在不能用、宿主怎么接进来。原理与推导见主线七课（W1–W7）。<strong>三条红线：WESL 必须先链接成 WGSL 才能运行；WESL 尚未标准化；WGSL 永远是地基。</strong></p>
 
 <div class="cs-grid">
 
@@ -699,7 +699,8 @@ lygia                 → lygia</code></pre>
 <tr><td><code>public</code> / <code>private</code> 可见性</td><td>✅ 已定义</td><td>❌ 不接受，不要用</td></tr>
 <tr><td><code>public import</code> 重导出</td><td>✅ 已定义</td><td>❌ 不接受，不要用</td></tr>
 <tr><td>通配导入 <code>import x::*;</code></td><td>✅ 已定义</td><td>❌ 不接受 <code>*</code></td></tr>
-<tr><td><code>@elif</code> / <code>@else</code></td><td>✅ 已引入</td><td>⚠️ 课程演示器只实现 <code>@if</code></td></tr>
+<tr><td><code>@elif</code> / <code>@else</code></td><td>✅ 已引入</td><td>✅ 当前 linker 支持；课程迷你演示器只实现 <code>@if</code></td></tr>
+<tr><td><code>@if</code> 用到了没提供的开关</td><td>应报链接期错误</td><td>⚠️ <code>wesl@0.7.31</code> 实测静默当 <code>false</code>，务必核对条件名</td></tr>
 <tr><td><code>wesl.toml</code> 的 <code>dependencies</code></td><td>格式仍在变化</td><td>❌ 未实现，不要写</td></tr>
 </table>
 <div class="tip-box"><b>今天"什么都不写"就是 package 可见</b>——这正是当前 linker 的实际行为，而且在可见性落地后语义也不变，所以现有代码不需要迁移。</div>
@@ -710,11 +711,11 @@ lygia                 → lygia</code></pre>
 <table class="cs-table">
 <tr><th></th><th><code>?static</code></th><th><code>?link</code></th></tr>
 <tr><td>链接时机</td><td>构建期</td><td>运行期</td></tr>
-<tr><td>产物</td><td>普通 WGSL 字符串</td><td>运行时生成</td></tr>
+<tr><td>产物</td><td>普通 WGSL 字符串</td><td>配置对象；再调 <code>link()</code> 才得到 <code>dest</code>（WGSL 字符串）</td></tr>
 <tr><td>运行时依赖</td><td><b>无</b></td><td>+&lt;20KB Brotli</td></tr>
-<tr><td>条件能改吗</td><td>不能，要重新构建</td><td>能</td></tr>
+<tr><td>条件能改吗</td><td>不能，要重新构建</td><td>能（每次 <code>link()</code> 传新的 <code>conditions</code> / <code>constants</code>）</td></tr>
 </table>
-<div class="tip-box"><b>官方推荐大多数项目用 <code>?static</code></b>。只有条件必须运行时才知道（设备能力、用户设置）才用 <code>?link</code>。省的不是性能——瓶颈在 GPU 驱动编译——是<b>简单</b>。</div>
+<div class="tip-box"><b>官方推荐大多数项目用 <code>?static</code></b>。只有条件必须运行时才知道（设备能力、用户设置）才用 <code>?link</code>。省的不是性能——瓶颈在 GPU 驱动编译——是<b>简单</b>。无论哪种，<code>link()</code> 成功都不等于 WGSL 编译通过，还要交给 <code>createShaderModule()</code> + <code>getCompilationInfo()</code> 真编译验证。</div>
 </div>
 
 <div class="cs-card">
@@ -741,7 +742,7 @@ npx wesl-packager --rootDir src/shaders --outDir dist</code></pre>
 <tr><td><code>env::u</code>（resolution / time / mouse）</td><td><b>wgsl-play 工具</b></td><td>否</td></tr>
 <tr><td><code>requestWeslDevice()</code></td><td><code>wesl</code> 包的 WebGPU 层</td><td>否（<code>wesl/core</code> 里没有）</td></tr>
 </table>
-<div class="tip-box">把工具提供的语法当成语言特性，是本专题反复强调的坑。<b>换个工具它就没了</b>——所以 README 里必须标清楚。</div>
+<div class="tip-box">把工具提供的语法当成语言特性，是这条主线反复强调的坑。<b>换个工具它就没了</b>——所以 README 里必须标清楚。</div>
 </div>
 
 </div><!-- .cs-grid -->
@@ -749,7 +750,7 @@ npx wesl-packager --rootDir src/shaders --outDir dist</code></pre>
 <hr>
 
 <div class="tip-box">
-<b>找不到你要的那一条？</b>先翻 <a href="debug-cookbook.html">错误手册</a> 的「症状速查表」（按画面现象找）和「报错词典」（按控制台原文找）；概念上的困惑，那里还有 169 条卡壳点总索引。
+<b>找不到你要的那一条？</b>先翻 <a href="debug-cookbook.html">错误手册</a> 的「症状速查表」（按画面现象找）和「报错词典」（按控制台原文找）；概念上的困惑，那里还有 191 条卡壳点总索引。
 </div>
 
 <div class="warn-box">

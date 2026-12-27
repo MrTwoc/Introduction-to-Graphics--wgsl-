@@ -22,10 +22,15 @@
  * 每一项的判据：
  *   nav-audit     磁盘上的章节必须全部登记且仅登记一次
  *   link-check    站内链接与资源引用 0 断链
+ *   tag-balance   标签配平
  *   verify-pre    每个 <pre> 的显示文本必须与源码一致（防 <uniform> 被 HTML 吞掉）
- *   wgsl-runner   可独立编译的 WGSL 必须 0 真错误（豁免项必须有理由）
- *   a11y-check    44 个页面的 ARIA 断言
- *   quiz-check    37 个章节页的自测：全对 / 全错双向判分
+ *   extract-code  重新抽取全站代码块（后续编译校验读这份清单）
+ *   wesl-verify   官方 wesl linker 必跑项：锁定 wesl@0.7.31，复核 W1–W7 示例（W7 含示例工程），
+ *                 并把链接产物写到 wesl-linked.json 供 wgsl-runner 真编译
+ *   wgsl-runner   可独立编译的 WGSL 必须 0 真错误（豁免项必须有理由）；
+ *                 WESL 链接产物必须 0 编译错误且不可豁免
+ *   a11y-check    全部页面（当前 45 个）的 ARIA 断言
+ *   quiz-check    全部章节页（当前 38 个）的自测：全对 / 全错双向判分
  *   ml-test       迷你链接器 14 条逻辑断言
  *   demo-check    关键 WebGPU 演示必须真的往画布上画了像素（--full）
  *   fingerprint   改动公共 CSS 后，全站计算样式快照会重新输出（--full）
@@ -168,11 +173,19 @@ async function step(label, file, args, async, digest) {
   await step('代码块抽取 extract-code', '.workbuddy/extract-code.js', [], false,
     o => (o.match(/文件数：.*/) || [''])[0]);
 
+  // WESL：官方 linker 必跑项。必须在 wgsl-runner 之前，因为它要写出 wesl-linked.json
+  await step('WESL 链接校验 wesl-verify', '.workbuddy/wesl-verify.js', [], true,
+    o => (o.match(/★.*/) || [''])[0]);
+
   await step('WGSL 编译校验 wgsl-runner', '.workbuddy/wgsl-runner.js', ['--include-func'], true, () => {
     const rep = path.join(__dirname, 'wgsl-report.txt');
     if (!fs.existsSync(rep)) return '';
     const t = fs.readFileSync(rep, 'utf8');
-    return [(t.match(/编译块数：.*/) || [''])[0], (t.match(/其中：可豁免.*/) || [''])[0]].join('\n');
+    return [
+      (t.match(/编译块数：.*/) || [''])[0],
+      (t.match(/其中：可豁免.*/) || [''])[0],
+      (t.match(/  WESL 链接产物：.*/) || [''])[0].trim()
+    ].join('\n');
   });
 
   await step('可访问性 a11y-check', '.workbuddy/a11y-check.js', [], true, o => {

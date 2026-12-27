@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WESL 体素世界 —— 最小可运行工程</title>
+</head>
+<body>
+<main>
+  <h1>WESL 体素世界</h1>
+  <canvas id="gpu" width="960" height="540"></canvas>
+  <div class="bar">
+    <label><input type="checkbox" id="quality" checked> HIGH_QUALITY（高画质变体）</label>
+    <span id="status">加载中…</span>
+  </div>
+  <p class="hint">勾选切换会重新调用 <code>link()</code>：HIGH_QUALITY=true 保留 constants::NumSamples 采样循环，false 时整段代码在链接期被删掉。</p>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

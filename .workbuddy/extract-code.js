@@ -24,7 +24,7 @@ const APPENDIX = [
 ];
 
 function listHtml() {
-  // chapterW<数字> 是「WESL 工程化专题」轨（第 25 章之后插入，不占 1–30 章号）。
+  // chapterW<数字> 是「WESL 工程主线」轨（第 25 章之后插入，不占 1–30 章号）。
   // ⚠️ 必须把它纳入抽取范围：正则若只认 chapter\d+，W 系列的代码块会**静默逃过**编译校验，
   //    等于新增内容没有任何人管 —— 这正是「分类器假阴性比不校验更危险」那条教训。
   return fs.readdirSync(ROOT)

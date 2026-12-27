@@ -227,7 +227,7 @@ window.NAV_CONFIG = {
     },
     {
       "id": "wesl-eng",
-      "label": "🩵 WESL工程化专题",
+      "label": "🩵 WESL工程主线",
       "chapters": [
         {
           "id": "chW1",
@@ -264,6 +264,12 @@ window.NAV_CONFIG = {
           "num": "W6",
           "title": "综合实战——做一个 voxel_wgsl 包",
           "file": "chapterW6.html"
+        },
+        {
+          "id": "chW7",
+          "num": "W7",
+          "title": "工程收官——把体素着色器接进真实工具链",
+          "file": "chapterW7.html"
         }
       ]
     },

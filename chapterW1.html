@@ -36,7 +36,7 @@
 <li>分清<strong>课程演示器和真实 linker 的差异</strong>（以及一处"规范要求了、但当前实现还没跟上"的落差）——哪些行为本页能演示，哪些不能</li>
 <li>知道 <code>enable</code> 与 <code>const_assert</code> 的继承规则，以及哪些语法<strong>规范里有、但现在不能用</strong></li>
 </ol>
-<p><strong>📌 本章定位：</strong>这是<strong>🩵 WESL 工程化专题</strong>的第一课。这个专题一共 6 课（W1–W6），专门讲"着色器代码怎么组织、怎么变体、怎么测试、怎么分发"。它<strong>不改变</strong>前面 25 章的任何结论：WGSL 依然是地基，课程正文的主体代码依然是标准 WGSL。</p>
+<p><strong>📌 本章定位：</strong>这是<strong>🩵 WESL 工程主线</strong>的第一课。这条主线一共 7 课（W1–W7），专门讲"着色器代码怎么组织、怎么变体、怎么测试、怎么分发，最后怎么接进真实工具链跑起来"。它<strong>不改变</strong>前面 25 章的任何结论：WGSL 依然是地基，课程正文的主体代码依然是标准 WGSL；WESL 必须先链接成 WGSL 才能运行，而且目前尚未标准化。</p>
 </div>
 
 <div class="word-card">
@@ -407,7 +407,7 @@ console.log(r2.wgsl.split('\n').filter(l =&gt; l.includes('hash21')).join('\n'))
 <p><strong>🔗 相关章节：</strong></p>
 <ul>
 <li>第 8 章：WGSL 的超集——WESL 登场（WESL 三大特性入门）</li>
-<li>第 25 章：着色器调试与性能分析（本专题的入口）</li>
+<li>第 25 章：着色器调试与性能分析（这条主线的入口）</li>
 <li>W2：条件翻译进阶——<code>@if</code> / <code>@elif</code> / <code>@else</code>（下一课）</li>
 </ul>
 </div>

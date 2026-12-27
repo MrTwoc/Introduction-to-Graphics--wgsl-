@@ -27,7 +27,7 @@
 <h2>📋 章节导航</h2>
 <p><strong>🔗 上回说到：</strong></p>
 <p>在 W5 里，我们把 WESL 真正接进了工程：<code>?static</code> 构建期链接与 <code>?link</code> 运行期链接的取舍、<code>wesl</code> 与 <code>wesl/core</code> 两个入口、<code>wesl.toml</code> 配置与"不要写 dependencies"、<code>wesl-plugin</code> 接入各类打包器、命令行工具、<code>requestWeslDevice()</code> 的源映射报错，以及用 <code>@test</code> 给着色器写 GPU 测试。</p>
-<p>到这里，<strong>WESL 的能力已经全部讲完了</strong>：</p>
+<p>到这里，<strong>WESL 的语言能力已经全部讲完</strong>；下一课 W7 会把它们接进真实工具链，做成一个能构建、能运行的应用：</p>
 <table>
 <tr><th>课</th><th>解决了什么</th></tr>
 <tr><td>W1</td><td>怎么拆模块、链接到底做了什么</td></tr>
@@ -35,6 +35,7 @@
 <tr><td>W3</td><td>怎么让宿主注入值和代码</td></tr>
 <tr><td>W4</td><td>怎么划分权限（规范已定义，工具待支持）</td></tr>
 <tr><td>W5</td><td>怎么接进工程、怎么写测试</td></tr>
+<tr><td>W7</td><td>怎么把体素着色器接进真实工具链并跑起来</td></tr>
 </table>
 <p><strong>🎯 本章目标：</strong></p>
 <p>这一课<strong>不再引入新概念</strong>——它是把前面五课<strong>合成一件事</strong>：<strong>亲手做一个 <code>voxel_wgsl</code> 包，并让另一个应用真正用上它</strong>。学完本章，你将能够：</p>
@@ -238,7 +239,7 @@ public fn voxel_fragment() -&gt; @location(0) vec4f { ... }</code></pre>
 
 <div class="warn-box">
 <p><strong>上面这段代码现在跑不了</strong>——这正是 W4 反复强调的现状。所以库的 README 必须写清楚：<strong>哪些是"按规范设计的意图"，哪些是"当前实际生效的行为"。</strong></p>
-<p>漏标这一点是本专题量规里专门占一维（20%）的原因：<strong>它会直接害使用者在错误的时机采用你的库。</strong></p>
+<p>漏标这一点是本主线量规里专门占一维（20%）的原因：<strong>它会直接害使用者在错误的时机采用你的库。</strong></p>
 </div>
 
 <h3>C7：打包——<code>wesl-packager</code> 与 <code>package.json</code></h3>
@@ -399,7 +400,7 @@ fn test_palette_first_color() {
 
 <div class="warn-box">
 <p><strong>⚠️ 本页无法演示打包与发布。</strong>打包、发布、<code>npm install</code>、CI 测试全都发生在课程页面之外。所以这一课是<strong>在你自己的机器上完成一份作品</strong>，然后用本章的量规给自己打分。</p>
-<p>这是整个专题唯一的<strong>综合任务</strong>——它不检查你记住了什么，而是检查你<strong>能不能把五课的东西合起来用</strong>。</p>
+<p>这是<strong>库作者视角的综合任务</strong>——它不检查你记住了什么，而是检查你<strong>能不能把 W1–W5 的东西合起来用</strong>。下一课 W7 会换到应用作者视角，再做一次端到端的综合。</p>
 </div>
 
 <div class="task-card">
@@ -455,7 +456,7 @@ fn test_palette_first_color() {
 <!-- ========== 模块E：优化时刻 ========== -->
 <h2>⚡ 优化时刻</h2>
 
-<p>我们先复述一下本章前面写了什么：我们讲了库作者的四个问题、包名与清洗规则、模块树设计、变体与注入、公开 API 与现状标注、打包与 <code>package.json</code>、<code>lib.wesl</code> 根级寻址、使用方写法、测试，以及 README 必须写清的三件事。现在我们<strong>把整个专题串起来看一遍</strong>，会发现这六课其实构成了一条完整的链路。</p>
+<p>我们先复述一下本章前面写了什么：我们讲了库作者的四个问题、包名与清洗规则、模块树设计、变体与注入、公开 API 与现状标注、打包与 <code>package.json</code>、<code>lib.wesl</code> 根级寻址、使用方写法、测试，以及 README 必须写清的三件事。现在我们<strong>把这六课串起来看一遍</strong>，会发现它们构成了一条完整的"造库"链路；下一课 W7 再把这条链路接到真实应用上。</p>
 
 <table>
 <tr><th>课</th><th>库作者用它做什么</th><th>缺了会怎样</th></tr>
@@ -468,12 +469,12 @@ fn test_palette_first_color() {
 </table>
 
 <div class="analogy-box">
-<p>这六课就像<strong>开一家面包店</strong>：W1 是后厨分区（揉面、发酵、烘烤各在一处），W2 是给顾客的规格选择（大小、甜度），W3 是按订单调整配方，W4 是规定哪些柜台对外、哪些是后厨重地，W5 是收银系统和质检，W6 是<strong>把店真正开张</strong>。</p>
+<p>这六课就像<strong>开一家面包店</strong>：W1 是后厨分区（揉面、发酵、烘烤各在一处），W2 是给顾客的规格选择（大小、甜度），W3 是按订单调整配方，W4 是规定哪些柜台对外、哪些是后厨重地，W5 是收银系统和质检，W6 是<strong>把店真正开张</strong>。下一课 W7 则是把它接进真实的线上订单和配送系统——店开起来，还要让顾客真的能下单收到货。</p>
 <p>少任何一步店都开不起来——但只有最后一步才能让顾客真的买到面包。</p>
 </div>
 
 <div class="tip-box">
-<p><strong>这条链路也解释了本专题和第 26–29 章（进阶优化技术）的区别：</strong>那一组讲<strong>让 GPU 跑得更快</strong>；本专题讲<strong>让项目在变大的过程中不出事故</strong>。</p>
+<p><strong>这条链路也解释了 WESL 工程主线和第 26–29 章（进阶优化技术）的区别：</strong>那一组讲<strong>让 GPU 跑得更快</strong>；这条主线讲<strong>让项目在变大的过程中不出事故</strong>。</p>
 <p>两者不冲突，而且都必要——<strong>一个结构清晰但很慢的项目，可以通过优化技术救回来；一个跑得飞快但没人敢改的项目，只能重写。</strong></p>
 </div>
 
@@ -601,34 +602,17 @@ fn test_palette_first_color() {
 </ul>
 </div>
 
-<!-- ========== 专题收官 ========== -->
+<!-- ========== 下一课预告 ========== -->
 <div class="nav-box" style="border-color: #58a6ff;">
-<h3 style="color: #58a6ff; margin-top: 0;">🎉 恭喜完成 WESL 工程化专题！</h3>
-<p>你已经完成了 <strong>🩵 WESL 工程化专题</strong> 的全部 6 课：</p>
+<h3 style="color: #58a6ff; margin-top: 0;">🎯 库做完了，下一步：让它真正跑起来</h3>
+<p>到这里，你已经走完了 WESL 工程主线的<strong>库作者六课</strong>（W1–W6）：从拆模块、条件翻译、宿主注入、可见性、工程接入，一路做到一个可发布的 <code>voxel_wgsl</code> 包。</p>
+<p>但库做出来，最终是要被<strong>应用</strong>用起来的。下一课 <strong>W7：工程收官——把体素着色器接进真实工具链</strong> 会换到应用作者视角，把这门课的体素着色器拆成四个模块，配上 <code>wesl.toml</code> 与 <code>wesl-plugin/vite</code>，用 <code>?link</code> 做出能在页面上切换高画质 / 低画质的可运行工程：</p>
 <ul>
-<li><strong>W1</strong> 模块系统深潜——从拆文件到懂链接</li>
-<li><strong>W2</strong> 条件翻译进阶——<code>@if</code> / <code>@elif</code> / <code>@else</code></li>
-<li><strong>W3</strong> 宿主注入——<code>constants::</code> 与虚拟模块</li>
-<li><strong>W4</strong> 可见性与流水线接口——库作者的一课</li>
-<li><strong>W5</strong> 工程化落地——<code>wesl.toml</code> / <code>?static</code> / <code>@test</code></li>
-<li><strong>W6</strong> 综合实战——做一个 <code>voxel_wgsl</code> 包</li>
+<li><strong>W1–W3 全部用上</strong>：四模块拆分、<code>@if(HIGH_QUALITY)</code> 变体、<code>constants::NumSamples</code> 注入</li>
+<li><strong>W5 的工具链接上</strong>：<code>wesl.toml</code> + <code>wesl-plugin/vite</code> + <code>link()</code> + <code>createShaderModule()</code></li>
+<li><strong>验收有硬标准</strong>：链接产物必须再通过真实 WGSL 编译，不是"link 没报错"就算完</li>
 </ul>
-<p>回头看，这六课其实只讲了一件事：<strong>当着色器项目变大以后，怎么让它不出事故。</strong></p>
-<p>而贯穿全部六课的那条主线是——<strong>规范 ≠ 工具现状</strong>。你在 W1 遇到通配导入、在 W2 遇到 <code>@elif</code> 与演示器的差距、在 W3 遇到实验性特性、在 W4 遇到完整的可见性规范尚未被工具接受、在 W5 遇到 <code>dependencies</code> 未实现。<strong>识别并诚实标注这种差距，本身就是一项工程能力。</strong></p>
-<p><strong>最后再强调一次定位：WGSL 是地基，永远是优先级第一位。</strong>这个专题教你的不是"用 WESL 替代 WGSL"，而是<strong>"当项目需要模块化时，你有比拼字符串更好的选择"</strong>。</p>
-</div>
-
-<div class="nav-box">
-<h3 style="margin-top: 0;">🔮 接下来去哪</h3>
-<p>WESL 专题到此结束。下一阶段是 <strong>🟤 进阶优化技术</strong>（第 26–29 章），那里的话题从"代码怎么组织"切回"画面怎么跑得更快"：</p>
-<ul>
-<li><strong>第 26 章</strong> LOD 技术——用距离换性能</li>
-<li><strong>第 27 章</strong> 视锥体剔除——不画看不见的东西</li>
-<li><strong>第 28 章</strong> GPU 端剔除——让 GPU 自己决定</li>
-<li><strong>第 29 章</strong> 纹理压缩与内存优化</li>
-</ul>
-<p>你会发现那两个专题并不冲突：<strong>本专题让代码"敢改"，第 26–29 章让代码"跑得快"</strong>。一个真正能长期维护的项目，两者都需要。</p>
-<p>准备好了吗？我们继续！🚀</p>
+<p>配套工程已经放在仓库的 <code>examples/wesl-voxel/</code>，W7 会带你逐文件读懂它，并亲手改造它。</p>
 </div>
 
 <div class="tip-box">
@@ -637,8 +621,8 @@ fn test_palette_first_color() {
 <li>第 8 章：WGSL 的超集——WESL 登场（<code>hash21</code>、颜色常量都出自这里）</li>
 <li>第 9–10 章：纹理采样与纹理图集（<code>atlas</code> 模块的来源）</li>
 <li>第 15 章：光与影的数学（<code>lighting</code> 模块的来源）</li>
-<li>W1–W5：本专题的全部前置</li>
-<li>第 26 章：LOD 技术——用距离换性能（下一阶段）</li>
+<li>W1–W5：本课的全部前置</li>
+<li><a href="chapterW7.html">W7：工程收官——把体素着色器接进真实工具链</a>（下一课）</li>
 </ul>
 </div>
 

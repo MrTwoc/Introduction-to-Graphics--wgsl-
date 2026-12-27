@@ -37,7 +37,7 @@ registered.forEach(c => {
 });
 
 // ---- 2. 磁盘上的章节文件 ----
-// chapterW<数字> 是「WESL 工程化专题」轨（插在第 25 章之后，不占 1–30 章号），
+// chapterW<数字> 是「WESL 工程主线」轨（插在第 25 章之后，不占 1–30 章号），
 // 必须一并纳入「未登记」检查，否则它会悄悄变成读者点不到的页面。
 const onDisk = fs.readdirSync(ROOT)
   .filter(f => /^(preface|chapter(\d+|W\d+)(?:-pro)?)\.html$/.test(f) && /\.html$/.test(f))

@@ -1,0 +1,76 @@
+{
+ "date": "2026-12-27",
+ "weslVersion": "0.7.31",
+ "outputs": [
+  {
+   "name": "W1/W2 迷你示例 DEBUG=false USE_DIRT=true",
+   "source": "js/mini-linker.js sources（W1/W2 演示）",
+   "code": "\n\nstruct VOut {\n  @builtin(position) pos: vec4f,\n  @location(0) uv: vec2f,\n}\n\n\n@vertex fn vs(@builtin(vertex_index) vi: u32) -> VOut {\n  var corners = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));\n  let p = corners[vi];\n  var o: VOut;\n  o.pos = vec4f(p, 0.0, 1.0);\n  o.uv = p * 0.5 + vec2f(0.5, 0.5);\n  return o;\n}\n\n@fragment fn fs(input: VOut) -> @location(0) vec4f {\n  var color = GRASS;\n  color = DIRT;\n  let n = hash21(input.uv * 8.0);\n  color = color * (0.75 + 0.5 * n);\n  return vec4f(color, 1.0);\n}\n\n// 调色板模块 —— 只负责定义颜色，不画任何东西\n// 在 WESL 里，一个 .wesl 文件就是一个「模块」\nconst GRASS: vec3f = vec3f(0.30, 0.80, 0.20);\n\n// 随机数模块 —— 给画面加一点颗粒感\n// 想用这个函数的人，必须自己 import 进来\nfn hash21(p: vec2f) -> f32 {\n  let h = dot(p, vec2f(127.1, 311.7));\n  return fract(sin(h) * 43758.5453);\n}\n\n// 开关关掉时，这个常量连「存在」都谈不上\nconst DIRT: vec3f = vec3f(0.55, 0.35, 0.15);"
+  },
+  {
+   "name": "W1/W2 迷你示例 DEBUG=true USE_DIRT=false",
+   "source": "js/mini-linker.js sources（W1/W2 演示）",
+   "code": "\n\nstruct VOut {\n  @builtin(position) pos: vec4f,\n  @location(0) uv: vec2f,\n}\n\n\n@vertex fn vs(@builtin(vertex_index) vi: u32) -> VOut {\n  var corners = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));\n  let p = corners[vi];\n  var o: VOut;\n  o.pos = vec4f(p, 0.0, 1.0);\n  o.uv = p * 0.5 + vec2f(0.5, 0.5);\n  return o;\n}\n\n@fragment fn fs(input: VOut) -> @location(0) vec4f {\n  var color = GRASS;\n  let n = hash21(input.uv * 8.0);\n  color = color * (0.75 + 0.5 * n);\n  color = DEBUG_TINT;\n  return vec4f(color, 1.0);\n}\n\n// 调色板模块 —— 只负责定义颜色，不画任何东西\n// 在 WESL 里，一个 .wesl 文件就是一个「模块」\nconst GRASS: vec3f = vec3f(0.30, 0.80, 0.20);\n\n// 随机数模块 —— 给画面加一点颗粒感\n// 想用这个函数的人，必须自己 import 进来\nfn hash21(p: vec2f) -> f32 {\n  let h = dot(p, vec2f(127.1, 311.7));\n  return fract(sin(h) * 43758.5453);\n}\n\n// 调试模块 —— 只有 DEBUG 开关打开时，这个常量才存在\n// 注意 @if 写在声明的「前面」，而不是包住它\nconst DEBUG_TINT: vec3f = vec3f(1.0, 0.0, 1.0);"
+  },
+  {
+   "name": "W2 @elif 分支（DEBUG=false LOW_END=true）",
+   "source": "chapterW2.html @if/@elif/@else 链",
+   "code": "\n\nconst TINT: vec3f = vec3f(0.0, 1.0, 0.0);\n\n@fragment fn fs() -> @location(0) vec4f {\n  return vec4f(TINT, 1.0);\n}"
+  },
+  {
+   "name": "W2 @else 分支（DEBUG=false LOW_END=false）",
+   "source": "chapterW2.html @if/@elif/@else 链",
+   "code": "\n\nconst TINT: vec3f = vec3f(0.0, 0.0, 1.0);\n\n@fragment fn fs() -> @location(0) vec4f {\n  return vec4f(TINT, 1.0);\n}"
+  },
+  {
+   "name": "W2 未提供开关（0.7.31 静默 false）",
+   "source": "chapterW2.html 未提供开关对照",
+   "code": "\n\n@fragment fn fs() -> @location(0) vec4f {\n  var c = vec3f(0.5);\n  return vec4f(c, 1.0);\n}"
+  },
+  {
+   "name": "W3 constants::NumLights=7",
+   "source": "chapterW3.html constants 注入",
+   "code": "\n\nvar<private> lights: array<vec3f, NumLights>;\n\n@fragment fn fs() -> @location(0) vec4f {\n  return vec4f(lights[0], 1.0);\n}\n\nconst NumLights = 7;"
+  },
+  {
+   "name": "W3 @binding(constants::slot)",
+   "source": "chapterW3.html constants 用于 attribute",
+   "code": "\n\n@group(0) @binding(slot) var<uniform> u: f32;\n\n@fragment fn fs() -> @location(0) vec4f {\n  return vec4f(u);\n}\n\nconst slot = 3;"
+  },
+  {
+   "name": "W3 virtualLibs 虚拟模块",
+   "source": "chapterW3.html virtualLibs",
+   "code": "\n\n@fragment fn fs() -> @location(0) vec4f {\n  return vec4f(generated());\n}\n\nfn generated() -> f32 {\n  return 1.0;\n}"
+  },
+  {
+   "name": "W5 app.wesl DEBUG=false",
+   "source": "chapterW5.html 最小工程 shaders/app.wesl",
+   "code": "\n\nfn base_color() -> vec3f {\n  return vec3f(0.30, 0.80, 0.20); // 草绿\n}\n\n@fragment fn fs_main() -> @location(0) vec4f {\n  var c = base_color();\n  return vec4f(c, 1.0);\n}"
+  },
+  {
+   "name": "W5 app.wesl DEBUG=true",
+   "source": "chapterW5.html 最小工程 shaders/app.wesl",
+   "code": "\n\nfn base_color() -> vec3f {\n  return vec3f(0.30, 0.80, 0.20); // 草绿\n}\n\n@fragment fn fs_main() -> @location(0) vec4f {\n  var c = base_color();\n  c = vec3f(1.0, 0.0, 1.0); // 调试品红\n  return vec4f(c, 1.0);\n}"
+  },
+  {
+   "name": "W6 voxel_wgsl 包 + lib.wesl 根级寻址",
+   "source": "chapterW6.html 使用方 main.wesl",
+   "code": "\n\n@fragment fn fs_main() -> @location(0) vec4f {\n  let c = shade(vec3f(0.0, 1.0, 0.0), GRASS);\n  let v = voxel_color(0u);\n  return vec4f(c * (0.8 + 0.2 * hash21(vec2f(1.0, 2.0))) + v * 0.1, 1.0);\n}\n\nfn shade(normal: vec3f, albedo: vec3f) -> vec3f {\n  let ndotl = max(dot(normal, vec3f(0.0, 1.0, 0.0)), 0.0);\n  return albedo * ndotl;\n}\n\nconst GRASS: vec3f = vec3f(0.30, 0.80, 0.20);\n\nfn voxel_color(id: u32) -> vec3f {\n  if (id == 0u) {\n    return GRASS;\n  }\n  if (id == 1u) {\n    return DIRT;\n  }\n  return vec3f(0.5);\n}\n\nfn hash21(p: vec2f) -> f32 {\n  let h = dot(p, vec2f(127.1, 311.7));\n  return fract(sin(h) * 43758.5453);\n}\n\nconst DIRT: vec3f = vec3f(0.55, 0.35, 0.15);"
+  },
+  {
+   "name": "W7 示例 HIGH_QUALITY=true NumSamples=8",
+   "source": "examples/wesl-voxel/shaders/*.wesl",
+   "code": "\n\nstruct VOut {\n  @builtin(position) pos: vec4f,\n  @location(0) uv: vec2f,\n}\n\n\n// 全屏三角形：用 3 个顶点盖满整个画面，片元着色器里再按格子画体素\n@vertex fn vs(@builtin(vertex_index) vi: u32) -> VOut {\n  var corners = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));\n  let p = corners[vi];\n  var o: VOut;\n  o.pos = vec4f(p, 0.0, 1.0);\n  o.uv = p * 0.5 + vec2f(0.5, 0.5);\n  return o;\n}\n\nconst ASPECT: f32 = 16.0 / 9.0;\n\nconst GRID_H: f32 = 11.0; // 竖直方向一共 11 格\n\nconst GROUND: f32 = 2.0; // 地面最低从下往上数第 2 格\n\n@fragment fn fs(input: VOut) -> @location(0) vec4f {\n  // 等比例坐标：x 约 [-0.89, 0.89]，y 约 [-0.5, 0.5]\n  let p = vec2f((input.uv.x - 0.5) * ASPECT, input.uv.y - 0.5);\n  // 把画面切成正方形小格子：每格就是一个\"方块像素\"\n  let g = p * GRID_H;\n  let cell = floor(g);\n  let f = fract(g);\n\n  // 这一列的地形高度（从下往上数）\n  let h = GROUND + column_height(cell.x);\n  // cy：当前格子从下往上数是第几格（0 = 最底下一格）\n  let cy = cell.y + GRID_H * 0.5;\n\n  // 天空：上深下浅的渐变\n  let sky_t = clamp(input.uv.y, 0.0, 1.0);\n  var color = mix(SKY_LOW, SKY_TOP, sky_t);\n  if (cy < h) {\n    // 最上一层是草，往下两层是土，再往下全是石头\n    let depth = h - cy;\n    var albedo = STONE;\n    if (depth <= 3.0) {\n      albedo = DIRT;\n    }\n    if (depth <= 1.0) {\n      albedo = GRASS;\n    }\n\n    // 方块之间的缝隙（描边）\n    let edge = step(0.06, f.x) * step(f.x, 0.94) * step(0.06, f.y) * step(f.y, 0.94);\n\n    // 用 4x4 的小格做\"像素颗粒\"纹理\n    let grain = hash21(cell * 2.0 + floor(f * 4.0));\n    albedo = albedo * (0.85 + 0.30 * grain);\n\n    // 假 3D：把每个方块拆成顶面 / 左侧面 / 正面，给不同法线\n    var normal = vec3f(0.0, 0.0, 1.0);\n    if (f.y > 0.76) {\n      normal = vec3f(0.0, 1.0, 0.0);\n    } else if (f.x < 0.24) {\n      normal = vec3f(-1.0, 0.0, 0.0);\n    }\n    let lit = shade(normal, albedo, cell);\n    color = mix(MORTAR, lit, edge);\n  }\n  return vec4f(color, 1.0);\n}\n\nfn column_height(cx: f32) -> f32 {\n  // 每一列的地面高度：2 到 6 格，看起来像起伏的小山坡\n  return 2.0 + floor(hash21(vec2f(cx, 7.3)) * 5.0);\n}\n\nconst SKY_LOW: vec3f = vec3f(0.55, 0.78, 0.92);\n\nconst SKY_TOP: vec3f = vec3f(0.10, 0.32, 0.62);\n\nconst STONE: vec3f = vec3f(0.48, 0.50, 0.54);\n\n// noise.wesl —— 哈希与地形函数（源自第 8 章的 hash21）\n// 模块路径：package::noise\nfn hash21(p: vec2f) -> f32 {\n  let h = dot(p, vec2f(127.1, 311.7));\n  return fract(sin(h) * 43758.5453);\n}\n\nfn shade(normal: vec3f, albedo: vec3f, seed: vec2f) -> vec3f {\n  // 1) 四个方向光取平均，再加一点点基础环境光\n  var acc = albedo * 0.18;\n  for (var i = 0u; i < 4u; i = i + 1u) {\n    let ndotl = max(dot(normal, normalize(LIGHT_DIRS[i])), 0.0);\n    acc = acc + albedo * ndotl * 0.30;\n  }\n  {\n    // 2) 高画质：做 constants::NumSamples 次抖动采样，模拟柔和的云影\n    var soft = 0.0;\n    for (var s = 0u; s < NumSamples; s = s + 1u) {\n      soft = soft + hash21(seed + vec2f(f32(s) * 1.37, f32(s) * 0.71));\n    }\n    soft = soft / f32(NumSamples);\n    acc = acc * (0.80 + 0.40 * soft);\n  }\n  return saturate(acc);\n}\n\nconst MORTAR: vec3f = vec3f(0.08, 0.09, 0.12);\n\nconst DIRT: vec3f = vec3f(0.52, 0.34, 0.16);\n\n// colors.wesl —— 《我的世界》配色（第 7 章的色板）\n// 模块路径：package::colors（相对 shaders/ 的字典序模块树）\nconst GRASS: vec3f = vec3f(0.30, 0.72, 0.22);\n\nconst LIGHT_DIRS: array<vec3f, 4> = array<vec3f, 4>(vec3f(0.40, 0.80, 0.45), vec3f(-0.60, 0.25, 0.30), vec3f(0.15, 0.45, -0.85), vec3f(-0.20, 0.60, -0.50));\n\nconst NumSamples = 8;"
+  },
+  {
+   "name": "W7 示例 HIGH_QUALITY=false NumSamples=8",
+   "source": "examples/wesl-voxel/shaders/*.wesl",
+   "code": "\n\nstruct VOut {\n  @builtin(position) pos: vec4f,\n  @location(0) uv: vec2f,\n}\n\n\n// 全屏三角形：用 3 个顶点盖满整个画面，片元着色器里再按格子画体素\n@vertex fn vs(@builtin(vertex_index) vi: u32) -> VOut {\n  var corners = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));\n  let p = corners[vi];\n  var o: VOut;\n  o.pos = vec4f(p, 0.0, 1.0);\n  o.uv = p * 0.5 + vec2f(0.5, 0.5);\n  return o;\n}\n\nconst ASPECT: f32 = 16.0 / 9.0;\n\nconst GRID_H: f32 = 11.0; // 竖直方向一共 11 格\n\nconst GROUND: f32 = 2.0; // 地面最低从下往上数第 2 格\n\n@fragment fn fs(input: VOut) -> @location(0) vec4f {\n  // 等比例坐标：x 约 [-0.89, 0.89]，y 约 [-0.5, 0.5]\n  let p = vec2f((input.uv.x - 0.5) * ASPECT, input.uv.y - 0.5);\n  // 把画面切成正方形小格子：每格就是一个\"方块像素\"\n  let g = p * GRID_H;\n  let cell = floor(g);\n  let f = fract(g);\n\n  // 这一列的地形高度（从下往上数）\n  let h = GROUND + column_height(cell.x);\n  // cy：当前格子从下往上数是第几格（0 = 最底下一格）\n  let cy = cell.y + GRID_H * 0.5;\n\n  // 天空：上深下浅的渐变\n  let sky_t = clamp(input.uv.y, 0.0, 1.0);\n  var color = mix(SKY_LOW, SKY_TOP, sky_t);\n  if (cy < h) {\n    // 最上一层是草，往下两层是土，再往下全是石头\n    let depth = h - cy;\n    var albedo = STONE;\n    if (depth <= 3.0) {\n      albedo = DIRT;\n    }\n    if (depth <= 1.0) {\n      albedo = GRASS;\n    }\n\n    // 方块之间的缝隙（描边）\n    let edge = step(0.06, f.x) * step(f.x, 0.94) * step(0.06, f.y) * step(f.y, 0.94);\n\n    // 用 4x4 的小格做\"像素颗粒\"纹理\n    let grain = hash21(cell * 2.0 + floor(f * 4.0));\n    albedo = albedo * (0.85 + 0.30 * grain);\n\n    // 假 3D：把每个方块拆成顶面 / 左侧面 / 正面，给不同法线\n    var normal = vec3f(0.0, 0.0, 1.0);\n    if (f.y > 0.76) {\n      normal = vec3f(0.0, 1.0, 0.0);\n    } else if (f.x < 0.24) {\n      normal = vec3f(-1.0, 0.0, 0.0);\n    }\n    let lit = shade(normal, albedo, cell);\n    color = mix(MORTAR, lit, edge);\n  }\n  return vec4f(color, 1.0);\n}\n\nfn column_height(cx: f32) -> f32 {\n  // 每一列的地面高度：2 到 6 格，看起来像起伏的小山坡\n  return 2.0 + floor(hash21(vec2f(cx, 7.3)) * 5.0);\n}\n\nconst SKY_LOW: vec3f = vec3f(0.55, 0.78, 0.92);\n\nconst SKY_TOP: vec3f = vec3f(0.10, 0.32, 0.62);\n\nconst STONE: vec3f = vec3f(0.48, 0.50, 0.54);\n\n// noise.wesl —— 哈希与地形函数（源自第 8 章的 hash21）\n// 模块路径：package::noise\nfn hash21(p: vec2f) -> f32 {\n  let h = dot(p, vec2f(127.1, 311.7));\n  return fract(sin(h) * 43758.5453);\n}\n\nfn shade(normal: vec3f, albedo: vec3f, seed: vec2f) -> vec3f {\n  // 1) 四个方向光取平均，再加一点点基础环境光\n  var acc = albedo * 0.18;\n  for (var i = 0u; i < 4u; i = i + 1u) {\n    let ndotl = max(dot(normal, normalize(LIGHT_DIRS[i])), 0.0);\n    acc = acc + albedo * ndotl * 0.30;\n  }\n  return saturate(acc);\n}\n\nconst MORTAR: vec3f = vec3f(0.08, 0.09, 0.12);\n\nconst DIRT: vec3f = vec3f(0.52, 0.34, 0.16);\n\n// colors.wesl —— 《我的世界》配色（第 7 章的色板）\n// 模块路径：package::colors（相对 shaders/ 的字典序模块树）\nconst GRASS: vec3f = vec3f(0.30, 0.72, 0.22);\n\nconst LIGHT_DIRS: array<vec3f, 4> = array<vec3f, 4>(vec3f(0.40, 0.80, 0.45), vec3f(-0.60, 0.25, 0.30), vec3f(0.15, 0.45, -0.85), vec3f(-0.20, 0.60, -0.50));"
+  },
+  {
+   "name": "W7 示例 HIGH_QUALITY=true NumSamples=4",
+   "source": "examples/wesl-voxel/shaders/*.wesl",
+   "code": "\n\nstruct VOut {\n  @builtin(position) pos: vec4f,\n  @location(0) uv: vec2f,\n}\n\n\n// 全屏三角形：用 3 个顶点盖满整个画面，片元着色器里再按格子画体素\n@vertex fn vs(@builtin(vertex_index) vi: u32) -> VOut {\n  var corners = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));\n  let p = corners[vi];\n  var o: VOut;\n  o.pos = vec4f(p, 0.0, 1.0);\n  o.uv = p * 0.5 + vec2f(0.5, 0.5);\n  return o;\n}\n\nconst ASPECT: f32 = 16.0 / 9.0;\n\nconst GRID_H: f32 = 11.0; // 竖直方向一共 11 格\n\nconst GROUND: f32 = 2.0; // 地面最低从下往上数第 2 格\n\n@fragment fn fs(input: VOut) -> @location(0) vec4f {\n  // 等比例坐标：x 约 [-0.89, 0.89]，y 约 [-0.5, 0.5]\n  let p = vec2f((input.uv.x - 0.5) * ASPECT, input.uv.y - 0.5);\n  // 把画面切成正方形小格子：每格就是一个\"方块像素\"\n  let g = p * GRID_H;\n  let cell = floor(g);\n  let f = fract(g);\n\n  // 这一列的地形高度（从下往上数）\n  let h = GROUND + column_height(cell.x);\n  // cy：当前格子从下往上数是第几格（0 = 最底下一格）\n  let cy = cell.y + GRID_H * 0.5;\n\n  // 天空：上深下浅的渐变\n  let sky_t = clamp(input.uv.y, 0.0, 1.0);\n  var color = mix(SKY_LOW, SKY_TOP, sky_t);\n  if (cy < h) {\n    // 最上一层是草，往下两层是土，再往下全是石头\n    let depth = h - cy;\n    var albedo = STONE;\n    if (depth <= 3.0) {\n      albedo = DIRT;\n    }\n    if (depth <= 1.0) {\n      albedo = GRASS;\n    }\n\n    // 方块之间的缝隙（描边）\n    let edge = step(0.06, f.x) * step(f.x, 0.94) * step(0.06, f.y) * step(f.y, 0.94);\n\n    // 用 4x4 的小格做\"像素颗粒\"纹理\n    let grain = hash21(cell * 2.0 + floor(f * 4.0));\n    albedo = albedo * (0.85 + 0.30 * grain);\n\n    // 假 3D：把每个方块拆成顶面 / 左侧面 / 正面，给不同法线\n    var normal = vec3f(0.0, 0.0, 1.0);\n    if (f.y > 0.76) {\n      normal = vec3f(0.0, 1.0, 0.0);\n    } else if (f.x < 0.24) {\n      normal = vec3f(-1.0, 0.0, 0.0);\n    }\n    let lit = shade(normal, albedo, cell);\n    color = mix(MORTAR, lit, edge);\n  }\n  return vec4f(color, 1.0);\n}\n\nfn column_height(cx: f32) -> f32 {\n  // 每一列的地面高度：2 到 6 格，看起来像起伏的小山坡\n  return 2.0 + floor(hash21(vec2f(cx, 7.3)) * 5.0);\n}\n\nconst SKY_LOW: vec3f = vec3f(0.55, 0.78, 0.92);\n\nconst SKY_TOP: vec3f = vec3f(0.10, 0.32, 0.62);\n\nconst STONE: vec3f = vec3f(0.48, 0.50, 0.54);\n\n// noise.wesl —— 哈希与地形函数（源自第 8 章的 hash21）\n// 模块路径：package::noise\nfn hash21(p: vec2f) -> f32 {\n  let h = dot(p, vec2f(127.1, 311.7));\n  return fract(sin(h) * 43758.5453);\n}\n\nfn shade(normal: vec3f, albedo: vec3f, seed: vec2f) -> vec3f {\n  // 1) 四个方向光取平均，再加一点点基础环境光\n  var acc = albedo * 0.18;\n  for (var i = 0u; i < 4u; i = i + 1u) {\n    let ndotl = max(dot(normal, normalize(LIGHT_DIRS[i])), 0.0);\n    acc = acc + albedo * ndotl * 0.30;\n  }\n  {\n    // 2) 高画质：做 constants::NumSamples 次抖动采样，模拟柔和的云影\n    var soft = 0.0;\n    for (var s = 0u; s < NumSamples; s = s + 1u) {\n      soft = soft + hash21(seed + vec2f(f32(s) * 1.37, f32(s) * 0.71));\n    }\n    soft = soft / f32(NumSamples);\n    acc = acc * (0.80 + 0.40 * soft);\n  }\n  return saturate(acc);\n}\n\nconst MORTAR: vec3f = vec3f(0.08, 0.09, 0.12);\n\nconst DIRT: vec3f = vec3f(0.52, 0.34, 0.16);\n\n// colors.wesl —— 《我的世界》配色（第 7 章的色板）\n// 模块路径：package::colors（相对 shaders/ 的字典序模块树）\nconst GRASS: vec3f = vec3f(0.30, 0.72, 0.22);\n\nconst LIGHT_DIRS: array<vec3f, 4> = array<vec3f, 4>(vec3f(0.40, 0.80, 0.45), vec3f(-0.60, 0.25, 0.30), vec3f(0.15, 0.45, -0.85), vec3f(-0.20, 0.60, -0.50));\n\nconst NumSamples = 4;"
+  }
+ ]
+}

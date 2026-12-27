@@ -2,7 +2,8 @@
  * build-cookbook.js —— 生成 debug-cookbook.html（错误手册）
  *
  * 为什么要生成而不是手写：
- *   第三部分「卡壳点总索引」有 145 条，散落在 28 个章节文件里。
+ *   第三部分「卡壳点总索引」由 .workbuddy/tips.json 自动汇总（当前 191 条，
+ *   散落在 38 个章节文件里）。
  *   手抄必然漏、必然与原文不一致。这里从 .workbuddy/tips.json 自动汇总，
  *   改一处章节内容，重跑本脚本即可同步。
  *
@@ -443,6 +444,47 @@ const ERRORS = [
         tip: '这样设计的好处：部署到 GitHub Pages / 服务器时用真实 <code>.wgsl</code> 文件（GitHub 能正确识别语言），本地双击时回退到内联字符串，两种场景都能跑。'
       }
     ]
+  },
+  {
+    group: 'D. WESL 链接期报错（主线 W1-W7）',
+    items: [
+      {
+        title: '用了 @if 却没给 linker 传那个开关',
+        err: `（规范要求链接期错误；wesl@0.7.31 实测不报错，静默当 false）`,
+        why: 'WESL 规范规定：<b>用了却没提供给 linker 的翻译期特性，是链接期错误</b>，不会静默当 <code>false</code>。但当前 JS 实现（<code>wesl@0.7.31</code>，2026-12-27 复核）还没有跟上：漏传条件不会报错，只会让那一支悄悄变成 <code>false</code>。把条件名拼错同样会被当成没传而不报错。',
+        bad: `// 着色器里写了 @if(DEBUG)，但宿主没传 conditions
+const linked = await link({ ...appWesl });`,
+        good: `const linked = await link({
+  ...appWesl,
+  conditions: { DEBUG: true }   // 用到的开关必须都传
+});`,
+        tip: '<b>⚠️ 规范 ≠ 工具现状</b>：课程迷你链接器与 <code>wesl@0.7.31</code> 都会把没提供的开关静默当 <code>false</code>；规范要求报错。别依赖这个静默行为——所有条件名都显式传，并核对拼写与大小写。详见 <a href="chapterW2.html">W2 · 条件翻译进阶</a> 与 <a href="chapterW7.html#tip-chW7-3">W7 卡壳点 3</a>。'
+      },
+      {
+        title: '通配导入 x::* 不被接受',
+        err: `（linker 解析 import 失败 / 语法错误）`,
+        why: 'WESL <b>规范里定义了</b>通配导入，但<b>当前已发布的 linker 不接受 <code>*</code></b>。这是「规范 ≠ 工具现状」的典型例子。',
+        bad: `import package::utils::*;   // 规范里有，linker 不接受`,
+        good: `import package::utils::{dot2, cross2};`,
+        tip: '官方给 AI 助手的实操指南写得很直接：<b>不要用通配导入，应按名称 import items</b>。详见 <a href="chapterW1.html">W1 · 模块系统深潜</a>。'
+      },
+      {
+        title: '写了 public / private 可见性关键字',
+        err: `（linker 不接受该语法）`,
+        why: '可见性是 WESL <b>新近规范化</b>的特性，<b>当前已发布的 linker 尚不支持</b>这些关键字，也不支持 <code>public import</code> 重导出。官方明确说「实现状态请查阅你所用 linker 的发布说明」。',
+        bad: `public fn dot2(v: vec2f) -> f32 { return dot(v, v); }`,
+        good: `fn dot2(v: vec2f) -> f32 { return dot(v, v); }\n// 什么都不写 = package 可见，正是当前 linker 的实际行为`,
+        tip: '好消息：<b>「什么都不写」在可见性落地之后语义不变</b>（都是 package 可见），所以现在的代码不需要为将来迁移。详见 <a href="chapterW4.html">W4 · 可见性与流水线接口</a>。'
+      },
+      {
+        title: '子模块的 enable 指令在根模块没重复',
+        err: `（链接后产物缺语言扩展，导致编译失败）`,
+        why: 'WESL 的 <code>enable</code> 指令<b>不会自动继承</b>：某个子模块用了它，<b>根模块也必须写一遍</b>。官方的理由是「这样每个文件都是自解释的」。',
+        bad: `// utils/half.wesl\nenable f16;\n// main.wesl —— 根模块没有重复声明\nimport package::utils::half;`,
+        good: `// utils/half.wesl\nenable f16;\n// main.wesl —— 根模块必须重复一遍\nenable f16;\nimport package::utils::half;`,
+        tip: '同样的建议适用于 <code>requires</code>：库作者最好在每个用到语言扩展的模块里都写一遍，并在根模块重复。详见 <a href="chapterW1.html">W1 · 模块系统深潜</a> 的 C6。'
+      }
+    ]
   }
 ];
 
@@ -454,12 +496,14 @@ const THEMES = [
   { name: '② 着色器与渲染管线', emoji: '🔀', files: ['chapter04.html', 'chapter05.html', 'chapter07.html', 'chapter21.html'] },
   { name: '③ 3D 变换与摄像机', emoji: '📷', files: ['chapter06.html'] },
   { name: '④ 纹理与采样', emoji: '🖼️', files: ['chapter09.html', 'chapter10.html', 'chapter22.html', 'chapter29.html'] },
-  { name: '⑤ 体素数据与缓冲区', emoji: '🧱', files: ['chapter11.html', 'chapter13.html', 'chapter14.html', 'chapter24.html'] },
-  { name: '⑥ 计算着色器与并行', emoji: '⚙️', files: ['chapter12.html', 'chapter18.html', 'chapter23.html'] },
+  { name: '⑤ 体素数据与缓冲区', emoji: '🧱', files: ['chapter11.html', 'chapter13.html', 'chapter14.html', 'chapter19-pro.html', 'chapter24.html'] },
+  { name: '⑥ 计算着色器与并行', emoji: '⚙️', files: ['chapter12.html', 'chapter18.html', 'chapter19.html', 'chapter23.html'] },
   { name: '⑦ 光照计算', emoji: '💡', files: ['chapter15.html'] },
   { name: '⑧ 深度测试与剔除', emoji: '🔍', files: ['chapter16.html', 'chapter17.html', 'chapter27.html', 'chapter28.html'] },
   { name: '⑨ LOD 与性能优化', emoji: '🚀', files: ['chapter25.html', 'chapter26.html'] },
-  { name: '⑩ WESL 与工具链', emoji: '🔧', files: ['chapter08.html'] }
+  { name: '⑩ WESL 与工具链', emoji: '🔧', files: ['chapter08.html'] },
+  { name: '⑪ 图形学进阶（速览）', emoji: '🔮', files: ['chapter30.html'] },
+  { id: 'wesl', name: 'WESL 工程主线（W1-W7）', emoji: '🩵', files: ['chapterW1.html', 'chapterW2.html', 'chapterW3.html', 'chapterW4.html', 'chapterW5.html', 'chapterW6.html', 'chapterW7.html'] }
 ];
 
 // ============================================================
@@ -542,7 +586,7 @@ ${items}
   <span class="ck-src">第 ${esc(ch ? ch.num : '?')} 章</span>
 </li>`;
     }).join('\n  ');
-    return `<section class="ck-theme" id="theme-${ti + 1}">
+    return `<section class="ck-theme" id="${t.id ? 'theme-' + t.id : 'theme-' + (ti + 1)}">
   <h3>${t.emoji} ${esc(t.name)}<span class="ck-count">${items.length} 条</span></h3>
   <ul class="ck-tiplist">
   ${lis}
@@ -584,7 +628,7 @@ ${symptomCards}
 
 <h2 id="part2">二、报错词典 <span class="ck-h2sub">按控制台原文找解法</span></h2>
 
-<p>分为三组：<b>A</b> 是 WGSL 编译期报错（红色字、代码根本没跑起来），<b>B</b> 是 WebGPU 运行期报错（JS 侧），<b>C</b> 是这门课在写作过程中真踩过的坑（不报错，但结果不对）。</p>
+<p>分为四组：<b>A</b> 是 WGSL 编译期报错（红色字、代码根本没跑起来），<b>B</b> 是 WebGPU 运行期报错（JS 侧），<b>C</b> 是这门课在写作过程中真踩过的坑（不报错，但结果不对），<b>D</b> 是 WESL 链接期报错（主线 W1-W7，含规范与当前实现的落差）。</p>
 
 <div class="ck-list" id="listErrors">
 ${errorGroups}

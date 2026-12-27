@@ -772,6 +772,10 @@ tick();  // 启动！</code></pre>
 
 <h3>C8（可选）：拆成 WESL 模块会是什么样</h3>
 
+<div class="tip-box">
+<p><strong>⚠️ 这一段只是 WESL 写法对照，不是可直接运行的源码：</strong>它需要真实 linker 先把 <code>.wesl</code> 链接成 WGSL，浏览器才能运行（不要和本页下面的 WGSL 演示混在一起改）。完整的模块拆分、工具链接线与可运行工程见 WESL 工程主线 <a href="chapterW1.html">W1</a>–<a href="chapterW7.html">W7</a>，版本与链接实测见 <a href="chapterW5.html">W5</a> 和 W7。</p>
+</div>
+
 <p>如果你在用 WESL，生命游戏的"规则"可以单独拆成一个模块，主模块只负责调度。下面左边是 3 个 WESL 模块，右边是 linker 拼出来的结果：</p>
 
 <pre><code>//   package::life   ← 生命游戏规则      }

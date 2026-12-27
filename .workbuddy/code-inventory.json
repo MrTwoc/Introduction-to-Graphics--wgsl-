@@ -2,7 +2,7 @@
  {
   "file": "learning-paths.html",
   "idx": 0,
-  "line": 492,
+  "line": 497,
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
@@ -24,7 +24,7 @@
  {
   "file": "project-spine.html",
   "idx": 0,
-  "line": 727,
+  "line": 734,
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
@@ -35,7 +35,7 @@
  {
   "file": "project-spine.html",
   "idx": 1,
-  "line": 736,
+  "line": 743,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -552,7 +552,7 @@
  {
   "file": "debug-cookbook.html",
   "idx": 46,
-  "line": 789,
+  "line": 788,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": true,
@@ -563,7 +563,7 @@
  {
   "file": "debug-cookbook.html",
   "idx": 47,
-  "line": 791,
+  "line": 790,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -574,7 +574,7 @@
  {
   "file": "debug-cookbook.html",
   "idx": 48,
-  "line": 804,
+  "line": 803,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": true,
@@ -585,7 +585,7 @@
  {
   "file": "debug-cookbook.html",
   "idx": 49,
-  "line": 805,
+  "line": 804,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -596,7 +596,7 @@
  {
   "file": "debug-cookbook.html",
   "idx": 50,
-  "line": 815,
+  "line": 814,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": true,
@@ -607,7 +607,7 @@
  {
   "file": "debug-cookbook.html",
   "idx": 51,
-  "line": 816,
+  "line": 815,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -618,7 +618,7 @@
  {
   "file": "debug-cookbook.html",
   "idx": 52,
-  "line": 827,
+  "line": 826,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": true,
@@ -629,7 +629,7 @@
  {
   "file": "debug-cookbook.html",
   "idx": 53,
-  "line": 831,
+  "line": 830,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -750,7 +750,7 @@
  {
   "file": "cheat-sheet.html",
   "idx": 10,
-  "line": 722,
+  "line": 723,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -1788,9 +1788,9 @@
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 1104,
+  "chars": 1106,
   "lines": 24,
-  "text": "// ===== 两者的包含关系 =====\n//\n// ┌──────────────────────────────────────────────────┐\n// │            WESL（超集）                          │\n// │                                                  │\n// │   ┌──────────────────────────────────────────┐   │\n// │   │        WGSL（子集，官方标准）            │   │\n// │   │                                          │   │\n// │   │  @vertex / @fragment / @compute          │   │\n// │   │  var / let / const                       │   │\n// │   │  vec2f / vec3f / vec4f / mat4x4f         │   │\n// │   │  @group / @binding                       │   │\n// │   │  struct / fn / return                    │   │\n// │   │  …… 你在第1～7章学的全部内容             │   │\n// │   └──────────────────────────────────────────┘   │\n// │                                                  │\n// │   + import        模块导入（:: 路径）            │\n// │   + @if(开关)     条件翻译                       │\n// │   + package       可发布的着色器库               │\n// └──────────────────────────────────────────────────┘\n//\n// 上面画的是最核心、最稳定的三项基础特性。\n// 完整特性清单目前共六项：再加 Visibility（新规范）、\n// Const Injection 与 Virtual Modules（实验性）——见 W1–W6 专题。"
+  "text": "// ===== 两者的包含关系 =====\n//\n// ┌──────────────────────────────────────────────────┐\n// │            WESL（超集）                          │\n// │                                                  │\n// │   ┌──────────────────────────────────────────┐   │\n// │   │        WGSL（子集，官方标准）            │   │\n// │   │                                          │   │\n// │   │  @vertex / @fragment / @compute          │   │\n// │   │  var / let / const                       │   │\n// │   │  vec2f / vec3f / vec4f / mat4x4f         │   │\n// │   │  @group / @binding                       │   │\n// │   │  struct / fn / return                    │   │\n// │   │  …… 你在第1～7章学的全部内容             │   │\n// │   └──────────────────────────────────────────┘   │\n// │                                                  │\n// │   + import        模块导入（:: 路径）            │\n// │   + @if(开关)     条件翻译                       │\n// │   + package       可发布的着色器库               │\n// └──────────────────────────────────────────────────┘\n//\n// 上面画的是最核心、最稳定的三项基础特性。\n// 完整特性清单目前共六项：再加 Visibility（新规范）、\n// Const Injection 与 Virtual Modules（实验性）——见 W1–W7 工程主线。"
  },
  {
   "file": "chapter08.html",
@@ -3753,7 +3753,7 @@
  {
   "file": "chapter18.html",
   "idx": 10,
-  "line": 777,
+  "line": 781,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3764,7 +3764,7 @@
  {
   "file": "chapter18.html",
   "idx": 11,
-  "line": 883,
+  "line": 887,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3775,7 +3775,7 @@
  {
   "file": "chapter18.html",
   "idx": 12,
-  "line": 886,
+  "line": 890,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3786,7 +3786,7 @@
  {
   "file": "chapter18.html",
   "idx": 13,
-  "line": 907,
+  "line": 911,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3797,7 +3797,7 @@
  {
   "file": "chapter18.html",
   "idx": 14,
-  "line": 920,
+  "line": 924,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3808,7 +3808,7 @@
  {
   "file": "chapter18.html",
   "idx": 15,
-  "line": 938,
+  "line": 942,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3819,7 +3819,7 @@
  {
   "file": "chapter18.html",
   "idx": 16,
-  "line": 967,
+  "line": 971,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3830,7 +3830,7 @@
  {
   "file": "chapter18.html",
   "idx": 17,
-  "line": 1112,
+  "line": 1116,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3841,7 +3841,7 @@
  {
   "file": "chapter18.html",
   "idx": 18,
-  "line": 1162,
+  "line": 1166,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3852,7 +3852,7 @@
  {
   "file": "chapter18.html",
   "idx": 19,
-  "line": 1189,
+  "line": 1193,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3863,7 +3863,7 @@
  {
   "file": "chapter18.html",
   "idx": 20,
-  "line": 1217,
+  "line": 1221,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3874,7 +3874,7 @@
  {
   "file": "chapter18.html",
   "idx": 21,
-  "line": 1232,
+  "line": 1236,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3885,7 +3885,7 @@
  {
   "file": "chapter18.html",
   "idx": 22,
-  "line": 1258,
+  "line": 1262,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -7350,7 +7350,7 @@
  {
   "file": "chapterW6.html",
   "idx": 0,
-  "line": 79,
+  "line": 80,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -7361,7 +7361,7 @@
  {
   "file": "chapterW6.html",
   "idx": 1,
-  "line": 86,
+  "line": 87,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -7372,7 +7372,7 @@
  {
   "file": "chapterW6.html",
   "idx": 2,
-  "line": 140,
+  "line": 141,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -7383,7 +7383,7 @@
  {
   "file": "chapterW6.html",
   "idx": 3,
-  "line": 163,
+  "line": 164,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -7394,7 +7394,7 @@
  {
   "file": "chapterW6.html",
   "idx": 4,
-  "line": 178,
+  "line": 179,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -7405,7 +7405,7 @@
  {
   "file": "chapterW6.html",
   "idx": 5,
-  "line": 198,
+  "line": 199,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -7416,7 +7416,7 @@
  {
   "file": "chapterW6.html",
   "idx": 6,
-  "line": 212,
+  "line": 213,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -7427,7 +7427,7 @@
  {
   "file": "chapterW6.html",
   "idx": 7,
-  "line": 231,
+  "line": 232,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -7438,7 +7438,7 @@
  {
   "file": "chapterW6.html",
   "idx": 8,
-  "line": 248,
+  "line": 249,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -7449,7 +7449,7 @@
  {
   "file": "chapterW6.html",
   "idx": 9,
-  "line": 254,
+  "line": 255,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -7460,7 +7460,7 @@
  {
   "file": "chapterW6.html",
   "idx": 10,
-  "line": 272,
+  "line": 273,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -7471,7 +7471,7 @@
  {
   "file": "chapterW6.html",
   "idx": 11,
-  "line": 304,
+  "line": 305,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -7482,7 +7482,7 @@
  {
   "file": "chapterW6.html",
   "idx": 12,
-  "line": 310,
+  "line": 311,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -7493,7 +7493,7 @@
  {
   "file": "chapterW6.html",
   "idx": 13,
-  "line": 319,
+  "line": 320,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -7504,7 +7504,7 @@
  {
   "file": "chapterW6.html",
   "idx": 14,
-  "line": 335,
+  "line": 336,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -7515,7 +7515,7 @@
  {
   "file": "chapterW6.html",
   "idx": 15,
-  "line": 352,
+  "line": 353,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -7526,12 +7526,221 @@
  {
   "file": "chapterW6.html",
   "idx": 16,
-  "line": 366,
+  "line": 367,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
   "chars": 167,
   "lines": 6,
   "text": "// ⚠️ @test 来自 wgsl-test 工具，不是 WESL 语言特性、也不是 WGSL 语法\n@test\n@compute @workgroup_size(1)\nfn test_palette_first_color() {\n  // 断言写在 GPU 上执行的代码里：草绿应该是 (0.30, 0.80, 0.20)\n}"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 0,
+  "line": 78,
+  "lang": "other",
+  "reason": "无法判定",
+  "expectFail": false,
+  "chars": 150,
+  "lines": 6,
+  "text": "变体数 = 2 × 2 × … × 2 = 2ⁿ     （n = 条件个数）\n\nn = 1 → 2 种变体      比如本工程：HIGH_QUALITY = true / false\nn = 2 → 4 种变体\nn = 3 → 8 种变体\nn = 10 → 1024 种变体   ← 别这样设计！"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 1,
+  "line": 160,
+  "lang": "wgsl-snippet",
+  "reason": "只有类型/属性，无函数定义",
+  "expectFail": false,
+  "chars": 362,
+  "lines": 8,
+  "text": "// colors.wesl —— 《我的世界》配色（第 7 章的色板）\n// 模块路径：package::colors（相对 shaders/ 的字典序模块树）\nconst GRASS: vec3f = vec3f(0.30, 0.72, 0.22);\nconst DIRT:  vec3f = vec3f(0.52, 0.34, 0.16);\nconst STONE: vec3f = vec3f(0.48, 0.50, 0.54);\nconst SKY_TOP: vec3f = vec3f(0.10, 0.32, 0.62);\nconst SKY_LOW: vec3f = vec3f(0.55, 0.78, 0.92);\nconst MORTAR: vec3f = vec3f(0.08, 0.09, 0.12);"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 2,
+  "line": 170,
+  "lang": "wgsl-func",
+  "reason": "含 fn/struct 定义，无入口点",
+  "expectFail": false,
+  "chars": 294,
+  "lines": 11,
+  "text": "// noise.wesl —— 哈希与地形函数（源自第 8 章的 hash21）\n// 模块路径：package::noise\nfn hash21(p: vec2f) -> f32 {\n  let h = dot(p, vec2f(127.1, 311.7));\n  return fract(sin(h) * 43758.5453);\n}\n\nfn column_height(cx: f32) -> f32 {\n  // 每一列的地面高度：2 到 6 格，看起来像起伏的小山坡\n  return 2.0 + floor(hash21(vec2f(cx, 7.3)) * 5.0);\n}"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 3,
+  "line": 188,
+  "lang": "wgsl-module",
+  "reason": "含入口点属性",
+  "expectFail": false,
+  "chars": 2010,
+  "lines": 77,
+  "text": "// main.wesl —— 根模块：入口点必须写在这里（W1 的规则）\n// 模块路径：package::main（在 wesl-plugin 中由 ./shaders/main.wesl 推断）\nimport package::colors::{GRASS, DIRT, STONE, SKY_TOP, SKY_LOW, MORTAR};\nimport package::noise::{hash21, column_height};\nimport package::lighting::shade;\n\nstruct VOut {\n  @builtin(position) pos: vec4f,\n  @location(0) uv: vec2f,\n};\n\n// 全屏三角形：用 3 个顶点盖满整个画面，片元着色器里再按格子画体素\n@vertex\nfn vs(@builtin(vertex_index) vi: u32) -> VOut {\n  var corners = array<vec2f, 3>(\n    vec2f(-1.0, -1.0),\n    vec2f( 3.0, -1.0),\n    vec2f(-1.0,  3.0)\n  );\n  let p = corners[vi];\n  var o: VOut;\n  o.pos = vec4f(p, 0.0, 1.0);\n  o.uv = p * 0.5 + vec2f(0.5, 0.5);\n  return o;\n}\n\nconst ASPECT: f32 = 16.0 / 9.0;\nconst GRID_H: f32 = 11.0;   // 竖直方向一共 11 格\nconst GROUND: f32 = 2.0;    // 地面最低从下往上数第 2 格\n\n@fragment\nfn fs(input: VOut) -> @location(0) vec4f {\n  // 等比例坐标：x 约 [-0.89, 0.89]，y 约 [-0.5, 0.5]\n  let p = vec2f((input.uv.x - 0.5) * ASPECT, input.uv.y - 0.5);\n  // 把画面切成正方形小格子：每格就是一个\"方块像素\"\n  let g = p * GRID_H;\n  let cell = floor(g);\n  let f = fract(g);\n\n  // 这一列的地形高度（从下往上数）\n  let h = GROUND + column_height(cell.x);\n  // cy：当前格子从下往上数是第几格（0 = 最底下一格）\n  let cy = cell.y + GRID_H * 0.5;\n\n  // 天空：上深下浅的渐变\n  let sky_t = clamp(input.uv.y, 0.0, 1.0);\n  var color = mix(SKY_LOW, SKY_TOP, sky_t);\n\n  if (cy < h) {\n    // 最上一层是草，往下两层是土，再往下全是石头\n    let depth = h - cy;\n    var albedo = STONE;\n    if (depth <= 3.0) { albedo = DIRT; }\n    if (depth <= 1.0) { albedo = GRASS; }\n\n    // 方块之间的缝隙（描边）\n    let edge = step(0.06, f.x) * step(f.x, 0.94)\n             * step(0.06, f.y) * step(f.y, 0.94);\n\n    // 用 4x4 的小格做\"像素颗粒\"纹理\n    let grain = hash21(cell * 2.0 + floor(f * 4.0));\n    albedo = albedo * (0.85 + 0.30 * grain);\n\n    // 假 3D：把每个方块拆成顶面 / 左侧面 / 正面，给不同法线\n    var normal = vec3f(0.0, 0.0, 1.0);\n    if (f.y > 0.76) {\n      normal = vec3f(0.0, 1.0, 0.0);\n    } else if (f.x < 0.24) {\n      normal = vec3f(-1.0, 0.0, 0.0);\n    }\n\n    let lit = shade(normal, albedo, cell);\n    color = mix(MORTAR, lit, edge);\n  }\n\n  return vec4f(color, 1.0);\n}"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 4,
+  "line": 276,
+  "lang": "wgsl-func",
+  "reason": "含 fn/struct 定义，无入口点",
+  "expectFail": false,
+  "chars": 895,
+  "lines": 31,
+  "text": "// lighting.wesl —— 光照模块：@if 开关与 constants:: 注入都在这里\n// 模块路径：package::lighting\nimport package::noise::hash21;\n\nconst LIGHT_DIRS: array<vec3f, 4> = array<vec3f, 4>(\n  vec3f(0.40, 0.80, 0.45),\n  vec3f(-0.60, 0.25, 0.30),\n  vec3f(0.15, 0.45, -0.85),\n  vec3f(-0.20, 0.60, -0.50),\n);\n\nfn shade(normal: vec3f, albedo: vec3f, seed: vec2f) -> vec3f {\n  // 1) 四个方向光取平均，再加一点点基础环境光\n  var acc = albedo * 0.18;\n  for (var i = 0u; i < 4u; i = i + 1u) {\n    let ndotl = max(dot(normal, normalize(LIGHT_DIRS[i])), 0.0);\n    acc = acc + albedo * ndotl * 0.30;\n  }\n\n  @if(HIGH_QUALITY) {\n    // 2) 高画质：做 constants::NumSamples 次抖动采样，模拟柔和的云影\n    var soft = 0.0;\n    for (var s = 0u; s < constants::NumSamples; s = s + 1u) {\n      soft = soft + hash21(seed + vec2f(f32(s) * 1.37, f32(s) * 0.71));\n    }\n    soft = soft / f32(constants::NumSamples);\n    acc = acc * (0.80 + 0.40 * soft);\n  }\n\n  return saturate(acc);\n}"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 5,
+  "line": 324,
+  "lang": "other",
+  "reason": "无法判定",
+  "expectFail": false,
+  "chars": 76,
+  "lines": 3,
+  "text": "edition = \"2026_pre\"\nroot = \"./shaders\"\ninclude = [\"./shaders/**/*.w[eg]sl\"]"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 6,
+  "line": 335,
+  "lang": "other",
+  "reason": "shell/注释等",
+  "expectFail": false,
+  "chars": 323,
+  "lines": 9,
+  "text": "import { defineConfig } from \"vite\";\nimport viteWesl from \"wesl-plugin/vite\";\n\n// wesl-plugin/vite 让 `./shaders/main.wesl?link` 和 `?static` 这类 import 能被解析。\n// root 指向本目录：这样在仓库根目录执行 `npm run example:build` 也能正确找到 index.html 与 wesl.toml。\nexport default defineConfig({\n  root: import.meta.dirname,\n  plugins: [viteWesl()],\n});"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 7,
+  "line": 348,
+  "lang": "other",
+  "reason": "无法判定",
+  "expectFail": false,
+  "chars": 407,
+  "lines": 18,
+  "text": "{\n  \"name\": \"wesl-voxel-example\",\n  \"private\": true,\n  \"version\": \"1.0.0\",\n  \"type\": \"module\",\n  \"description\": \"W7 配套：WESL 体素着色器最小可运行工程（Vite + wesl-plugin）\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"vite build\",\n    \"preview\": \"vite preview\",\n    \"link-preview\": \"node scripts/link-preview.mjs\"\n  },\n  \"devDependencies\": {\n    \"vite\": \"8.4.6\",\n    \"wesl\": \"0.7.31\",\n    \"wesl-plugin\": \"0.6.81\"\n  }\n}"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 8,
+  "line": 376,
+  "lang": "other",
+  "reason": "无法判定",
+  "expectFail": false,
+  "chars": 102,
+  "lines": 3,
+  "text": "import { link } from \"wesl\";\nimport mainShader from \"../shaders/main.wesl?link\";\nimport \"./style.css\";"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 9,
+  "line": 382,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 522,
+  "lines": 16,
+  "text": "// 运行期链接：\n//   conditions  → 决定 @if(HIGH_QUALITY) / @if(DEBUG) 这些链接期分支（W2）\n//   constants   → 注入 constants::NumSamples（W3，实验性特性）\nconst linked = await link({\n  ...mainShader,\n  conditions: { HIGH_QUALITY: quality.checked },\n  constants: { NumSamples: 8 },\n});\n\nconst module = device.createShaderModule({ code: linked.dest });\nconst info = await module.getCompilationInfo();\nconst errors = info.messages.filter(m => m.type === \"error\");\nif (errors.length) {\n  status.textContent = \"着色器编译失败：\" + errors[0].message;\n  return;\n}"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 10,
+  "line": 408,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 2340,
+  "lines": 74,
+  "text": "// 宿主侧：把 main.wesl 交给 wesl-plugin 打包成 ?link 模块，再在运行时链接。\n// ?link = 运行期链接：开关来自页面上的复选框（W5 的两种链接时机）。\nimport { link } from \"wesl\";\nimport mainShader from \"../shaders/main.wesl?link\";\nimport \"./style.css\";\n\nconst canvas = document.querySelector(\"#gpu\");\nconst status = document.querySelector(\"#status\");\nconst quality = document.querySelector(\"#quality\");\n\nasync function start() {\n  if (!navigator.gpu) {\n    status.textContent = \"这个浏览器不支持 WebGPU（请用新版 Chrome / Edge）。\";\n    return;\n  }\n  const adapter = await navigator.gpu.requestAdapter();\n  if (!adapter) {\n    status.textContent = \"没有可用的 GPU adapter。\";\n    return;\n  }\n  const device = await adapter.requestDevice();\n  const context = canvas.getContext(\"webgpu\");\n  const format = navigator.gpu.getPreferredCanvasFormat();\n  context.configure({ device, format, alphaMode: \"opaque\" });\n\n  async function draw() {\n    // 运行期链接：\n    //   conditions  → 决定 @if(HIGH_QUALITY) / @if(DEBUG) 这些链接期分支（W2）\n    //   constants   → 注入 constants::NumSamples（W3，实验性特性）\n    const linked = await link({\n      ...mainShader,\n      conditions: { HIGH_QUALITY: quality.checked },\n      constants: { NumSamples: 8 },\n    });\n\n    const module = device.createShaderModule({ code: linked.dest });\n    const info = await module.getCompilationInfo();\n    const errors = info.messages.filter(m => m.type === \"error\");\n    if (errors.length) {\n      status.textContent = \"着色器编译失败：\" + errors[0].message;\n      return;\n    }\n\n    const pipeline = device.createRenderPipeline({\n      layout: \"auto\",\n      vertex: { module, entryPoint: \"vs\" },\n      fragment: { module, entryPoint: \"fs\", targets: [{ format }] },\n      primitive: { topology: \"triangle-list\" },\n    });\n\n    const encoder = device.createCommandEncoder();\n    const pass = encoder.beginRenderPass({\n      colorAttachments: [{\n        view: context.getCurrentTexture().createView(),\n        clearValue: { r: 0.05, g: 0.07, b: 0.12, a: 1 },\n        loadOp: \"clear\",\n        storeOp: \"store\",\n      }],\n    });\n    pass.setPipeline(pipeline);\n    pass.draw(3);\n    pass.end();\n    device.queue.submit([encoder.finish()]);\n    status.textContent = quality.checked ? \"HIGH_QUALITY = true\" : \"HIGH_QUALITY = false\";\n  }\n\n  quality.addEventListener(\"change\", draw);\n  draw();\n}\n\nstart().catch(err => {\n  status.textContent = String(err);\n  console.error(err);\n});"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 11,
+  "line": 503,
+  "lang": "other",
+  "reason": "shell/注释等",
+  "expectFail": false,
+  "chars": 187,
+  "lines": 4,
+  "text": "// 构建期固定开关：?static 支持把条件写在查询串里（示意，本工程未使用）\nimport fastShader from \"../shaders/main.wesl?HIGH_QUALITY=false&static\";\n// fastShader 已经是 WGSL 字符串，可直接 createShaderModule({ code: fastShader })\n"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 12,
+  "line": 516,
+  "lang": "other",
+  "reason": "shell/注释等",
+  "expectFail": false,
+  "chars": 565,
+  "lines": 18,
+  "text": "// scripts/link-preview.mjs 的关键部分\nimport { link } from \"wesl/core\";\n\nconst weslSrc = {};\nfor (const f of fs.readdirSync(shadersDir).filter(f => f.endsWith(\".wesl\")).sort()) {\n  weslSrc[f] = fs.readFileSync(path.join(shadersDir, f), \"utf8\");\n}\n\nfor (const HIGH_QUALITY of [true, false]) {\n  const linked = await link({\n    weslSrc,\n    rootModuleName: \"main\",\n    conditions: { HIGH_QUALITY },\n    constants: { NumSamples: 8 },\n  });\n  const name = HIGH_QUALITY ? \"main-hq.wgsl\" : \"main-fast.wgsl\";\n  fs.writeFileSync(path.join(outDir, name), linked.dest, \"utf8\");\n}"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 13,
+  "line": 537,
+  "lang": "other",
+  "reason": "无法判定",
+  "expectFail": false,
+  "chars": 130,
+  "lines": 2,
+  "text": "HIGH_QUALITY=true  →  dist-linked/main-hq.wgsl  119 行 / 3767 字节\nHIGH_QUALITY=false  →  dist-linked/main-fast.wgsl  108 行 / 3426 字节"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 14,
+  "line": 563,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 285,
+  "lines": 7,
+  "text": "const module = device.createShaderModule({ code: linked.dest });\nconst info = await module.getCompilationInfo();\nconst errors = info.messages.filter(m => m.type === \"error\");\nif (errors.length) {\n  status.textContent = \"着色器编译失败：\" + errors[0].message;\n  return;   // 不创建管线，直接把错误显示在页面上\n}"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 15,
+  "line": 592,
+  "lang": "other",
+  "reason": "shell/注释等",
+  "expectFail": false,
+  "chars": 282,
+  "lines": 10,
+  "text": "# 在仓库根目录\nnpm install\nnpm run example:build     # 等价于在 examples/wesl-voxel 下执行 vite build\nnpm run example:preview   # 起本地预览服务器，默认 http://localhost:4173\n\n# 或者进入示例目录单独操作\ncd examples/wesl-voxel\nnpm install\nnpm run dev               # 开发服务器，改代码自动刷新\nnpm run link-preview      # 看两种变体的链接产物"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 16,
+  "line": 649,
+  "lang": "wgsl-snippet",
+  "reason": "只有类型/属性，无函数定义",
+  "expectFail": false,
+  "chars": 49,
+  "lines": 1,
+  "text": "@if(DEBUG_TINT) { color = vec3f(1.0, 0.0, 1.0); }"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 17,
+  "line": 722,
+  "lang": "other",
+  "reason": "shell/注释等",
+  "expectFail": false,
+  "chars": 70,
+  "lines": 5,
+  "text": "cd examples/wesl-voxel\nnpm run build\n\n# 或者在仓库根目录\nnpm run example:build"
+ },
+ {
+  "file": "chapterW7.html",
+  "idx": 18,
+  "line": 731,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 279,
+  "lines": 6,
+  "text": "// ❌ 错：把配置对象当代码\nconst module = device.createShaderModule({ code: mainShader });\n\n// ✅ 对：先 link，再用 dest\nconst linked = await link({ ...mainShader, conditions: { HIGH_QUALITY: true }, constants: { NumSamples: 8 } });\nconst module = device.createShaderModule({ code: linked.dest });"
  }
 ]

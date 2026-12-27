@@ -95,7 +95,7 @@
   .route-seq a:hover { background: #263049; border-color: #388bfd; color: #e6edf3; }
   .route-seq .arrow { color: #6e7681; font-size: 13px; }
 
-  /* 正统线的阶段列表（9 个阶段，各为一个 li） */
+  /* 正统线的阶段列表（10 个阶段，各为一个 li） */
   .stage-list { list-style: none; padding-left: 0; margin: 6px 0 14px; }
   .stage-list li {
     padding: 9px 12px; margin-bottom: 8px;
@@ -173,7 +173,7 @@
   .lp-footnote { font-size: 13.5px; color: #8b949e; margin-top: 10px; }
 </style>
 
-<p class="lp-lead">这门课一共 <b>30 章</b>加一篇前言，从"屏幕上一个点"一直走到"带光照的体素世界 + 各种优化"。但没人规定必须按顺序一章不落地读完。下面是三条经过验证的学习路径——<b>先选一条走到底，再回来补课</b>，比"每章都读一遍但都停在第三章"有用得多。三条路径都没有外部依赖，双击 HTML 就能开跑。</p>
+<p class="lp-lead">这门课一共 <b>30 章正文 + 7 课 WESL 工程主线</b>加一篇前言，从"屏幕上一个点"一直走到"带光照的体素世界 + 各种优化"。但没人规定必须按顺序一章不落地读完。下面是三条经过验证的学习路径——<b>先选一条走到底，再回来补课</b>，比"每章都读一遍但都停在第三章"有用得多。三条路径都没有外部依赖，双击 HTML 就能开跑。</p>
 
 <h2 id="routes">一、三条学习路径</h2>
 
@@ -227,11 +227,11 @@
   <!-- ============ B. 正统线 ============ -->
   <section class="route-card route-b">
     <h3>B · 正统线（默认推荐）</h3>
-    <p class="route-sub">按官方目录的 9 个阶段，1 到 30 章顺序走完。</p>
+    <p class="route-sub">按官方目录的 10 个阶段：第 1–25 章 → WESL 工程主线 W1–W7 → 第 26–30 章，顺序走完。</p>
 
     <p><span class="route-tag">适合谁</span>第一次接触图形学、愿意按部就班把地基打牢的人；也适合想留一份"完整参考"随时回来查的人。</p>
 
-    <p><span class="route-tag">章号序列</span>全 30 章，按下面 9 个阶段依次走（点章号直达）：</p>
+    <p><span class="route-tag">章号序列</span>全 30 章 + WESL 工程主线 7 课，按下面 10 个阶段依次走（点章号直达）：</p>
     <ul class="stage-list" id="orthodoxPath">
       <li>
         <span class="stage-label">🟢 基础入门</span>
@@ -267,6 +267,11 @@
         <span class="stage-label">🟡 WGSL着色器深入</span>
         <a href="chapter20.html">20</a> → <a href="chapter21.html">21</a> → <a href="chapter22.html">22</a> → <a href="chapter23.html">23</a> → <a href="chapter24.html">24</a> → <a href="chapter25.html">25</a>
         <span class="lp-footnote">　类型系统、插值、采样混合、工作组、缓冲区、调试。</span>
+      </li>
+      <li>
+        <span class="stage-label">🩵 WESL工程主线</span>
+        <a href="chapterW1.html">W1</a> → <a href="chapterW2.html">W2</a> → <a href="chapterW3.html">W3</a> → <a href="chapterW4.html">W4</a> → <a href="chapterW5.html">W5</a> → <a href="chapterW6.html">W6</a> → <a href="chapterW7.html">W7</a>
+        <span class="lp-footnote">　模块链接、条件翻译、宿主注入、可见性、工程接入、发布着色器包、真实工具链接线。</span>
       </li>
       <li>
         <span class="stage-label">🟤 进阶优化技术</span>
@@ -719,17 +724,17 @@
     </tr>
     <tr>
       <td>着色器我能写了，但项目一变大，代码就乱成一团、不敢改。</td>
-      <td>学完<a href="chapter25.html">第 25 章</a>后走 <strong>WESL 工程化专题</strong>（<a href="chapterW1.html">W1</a>-<a href="chapterW6.html">W6</a>）。</td>
+      <td>学完<a href="chapter25.html">第 25 章</a>后走正统线的 <strong>WESL 工程主线</strong>（<a href="chapterW1.html">W1</a>-<a href="chapterW7.html">W7</a>），再继续第 26–30 章。</td>
     </tr>
   </tbody>
 </table>
 
 <div class="converge-box">
-  <h3>WESL 工程化专题（W1-W6）什么时候学</h3>
-  <p>这个专题<b>不在任何一条主路线里</b>——它是选学的。原因是它讲的不是"怎么把画面画出来"，而是<b>"项目变大以后怎么不出事故"</b>：模块怎么拆、代码怎么按开关裁掉、宿主怎么注入参数、权限怎么划分、怎么接进构建链、怎么发布成包。</p>
-  <p><b>前置要求是学完第 20-25 章。</b>W3 的常量注入要改数组长度、W4 的流水线接口涉及 <code>@binding</code> 与入口点、W5 的 <code>@test</code> 要写计算着色器断言——这些概念在第 8 章时你还没学过，所以专题<b>刻意放在第 25 章之后</b>，而不是紧跟第 8 章。</p>
-  <p><b>什么时候值得学？</b>当你开始写"不止一个文件"的着色器、或者要把着色器交给别人用时。<b>只写练习作品的话可以一直跳过</b>——WGSL 才是地基，这个专题不改变前面 25 章的任何结论。</p>
-  <p>另外请记住贯穿专题的一条主线：<b>规范 ≠ 工具现状</b>。W4 的可见性规范已经写好，但当前已发布的 linker 还不接受它——学会识别并诚实标注这种差距，本身就是一项工程能力。</p>
+  <h3>WESL 工程主线（W1-W7）在正统线里的位置</h3>
+  <p>它<b>是正统线在第 25 章之后的正式阶段</b>（阶段八），不是选学支线。它讲的不是"怎么把画面画出来"，而是<b>"项目变大以后怎么不出事故"</b>：模块怎么拆、代码怎么按开关裁掉、宿主怎么注入参数、权限怎么划分、怎么接进构建链、怎么发布成包，最后在 W7 把一个体素着色器真正接进 Vite + <code>wesl-plugin</code> 的构建链并在浏览器里跑起来。</p>
+  <p><b>前置要求是学完第 20-25 章。</b>W3 的常量注入要改数组长度、W4 的流水线接口涉及 <code>@binding</code> 与入口点、W5 的 <code>@test</code> 要写计算着色器断言——这些概念在第 8 章时你还没学过，所以主线<b>刻意放在第 25 章之后、第 26 章之前</b>，而不是紧跟第 8 章。走完 W1–W7 再回到第 26–30 章的性能与进阶内容。</p>
+  <p><b>学完你能做什么？</b>当你要写"不止一个文件"的着色器、把着色器交给别人用，或者需要在页面 / 构建链里切换着色器变体时，这条主线给的就是工程方法。<b>但请记住三条红线：</b>WESL 必须先链接成 WGSL 才能运行；WESL 尚未标准化（模块系统仍在提案流程中）；WGSL 永远是地基，第 1–25 章和后续章节的主体代码都是标准 WGSL。</p>
+  <p>另外请记住贯穿主线的一条主线：<b>规范 ≠ 工具现状</b>。W4 的可见性规范已经写好，但当前已发布的 linker 还不接受它；W2 里规范要求缺失条件报链接错误，而 <code>wesl@0.7.31</code> 实测会静默当 <code>false</code>——学会识别并诚实标注这种差距，本身就是一项工程能力。</p>
 </div>
 
 <div class="converge-box">

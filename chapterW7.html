@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>W7：工程收官——把体素着色器接进真实工具链 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 本页特有：文件树与验收清单 */
+  .file-tree { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px 20px; margin: 20px 0; font-family: "Fira Code", "Cascadia Code", "Consolas", monospace; font-size: 14px; line-height: 1.8; white-space: pre; overflow-x: auto; color: #e6edf3; }
+  .file-tree .dim { color: #8b949e; }
+  .check-list { list-style: none; padding-left: 0; }
+  .check-list li { padding: 8px 0 8px 28px; position: relative; border-bottom: 1px dashed #30363d; }
+  .check-list li:last-child { border-bottom: none; }
+  .check-list li::before { content: "☐"; position: absolute; left: 4px; top: 8px; color: #58a6ff; font-size: 16px; }
+  .task-card { background: #161b22; border: 1px solid #30363d; border-left: 4px solid #58a6ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 18px 0; }
+  .task-card h4 { margin-top: 0; }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>W7：工程收官——把体素着色器接进真实工具链</h1>
+
+<!-- ========== 模块A：章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>在 W6 里，我们以<strong>库作者</strong>的视角做了一个 <code>voxel_wgsl</code> 包：拆模块、给变体、注入常量、设计 API、打包，还写了一份诚实的 README。</p>
+<p>但一个库再漂亮，<strong>没有人把它接进真实应用</strong>，就只是躺在磁盘上的一堆文件。这一课我们换到<strong>使用方（应用作者）</strong>的视角：把这门课一路写过来的体素着色器，真正接进 <strong>Vite + <code>wesl-plugin</code> + 官方 <code>link()</code></strong> 的工具链，做成一个<strong>能装、能构建、能运行、能切换变体</strong>的最小工程。</p>
+<p>这就是 <strong>🩵 WESL 工程主线</strong>的收官课：</p>
+<table>
+<tr><th>课</th><th>解决了什么</th></tr>
+<tr><td>W1</td><td>怎么拆模块、链接到底做了什么</td></tr>
+<tr><td>W2</td><td>怎么按开关删代码、四个"条件"怎么选</td></tr>
+<tr><td>W3</td><td>怎么让宿主注入值和代码</td></tr>
+<tr><td>W4</td><td>怎么划分权限（规范已定义，工具待支持）</td></tr>
+<tr><td>W5</td><td>怎么接进工程、怎么写测试</td></tr>
+<tr><td>W6</td><td>怎么把可复用的部分做成一个 <code>voxel_wgsl</code> 包</td></tr>
+<tr><td><strong>W7</strong></td><td><strong>怎么把一个体素着色器真正跑进构建链和浏览器</strong></td></tr>
+</table>
+<p><strong>🎯 本章目标：</strong></p>
+<p>这一课会把前面六课<strong>全部用一遍</strong>，但落点从"库"变成"能跑的应用"。学完本章，你将能够：</p>
+<ol>
+<li>把一个体素着色器拆成 <code>colors</code> / <code>noise</code> / <code>lighting</code> / <code>main</code> 四个职责清楚的 <code>.wesl</code> 模块</li>
+<li>用 <code>@if(HIGH_QUALITY)</code> 和 <code>constants::NumSamples</code> 做出两个真实变体，并说清链接期删掉了什么</li>
+<li>配置 <code>wesl.toml</code>、<code>vite.config.js</code> 与 <code>wesl-plugin/vite</code>，理解 <code>?link</code> 与 <code>?static</code> 的分工</li>
+<li>在宿主里正确拿到 <code>?link</code> 配置、调用 <code>link()</code>，再把产物交给 <code>createShaderModule()</code> 做真编译</li>
+<li>用 <code>link-preview</code> 对比两个变体的链接产物，并知道"链接成功"不等于"WGSL 编译通过"</li>
+<li>能把这个最小工程跑起来，按验收清单逐条确认它真的在工作</li>
+</ol>
+</div>
+
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>工具链（toolchain）</strong>——把源码变成可运行产物的整套工具：打包器、插件、链接器、浏览器，缺一环就走不到最后</li>
+<li><strong>Vite</strong>——现代前端构建工具；<code>npm run dev</code> 起开发服务器，<code>npm run build</code> 产出静态文件</li>
+<li><strong><code>wesl-plugin</code></strong>——WESL 官方打包器插件；在 Vite 里写成 <code>viteWesl()</code>，负责把 <code>.wesl</code> 导入变成可链接的模块</li>
+<li><strong><code>?link</code> 查询导入</strong>——<code>import mainShader from "../shaders/main.wesl?link"</code>；拿到的<strong>不是字符串</strong>，而是可交给 <code>link()</code> 的配置对象</li>
+<li><strong><code>?static</code> 查询导入</strong>——构建期就把 WESL 链成 WGSL 字符串；开关在构建时固定，运行期不能再改</li>
+<li><strong>链接产物（linked output）</strong>——<code>link()</code> 返回的 <code>dest</code> 字符串：一份去掉了 <code>import</code> / <code>@if</code>、补上常量与依赖的纯 WGSL</li>
+<li><strong>端到端验收（E2E）</strong>——不只检查"代码写得对"，而是从构建、启动、加载、切换到画面输出整条链路都验证一遍</li>
+</ul>
+</div>
+
+<!-- ========== 模块B：数学工具箱 ========== -->
+<h2>🔢 数学工具箱</h2>
+
+<p>本章<strong>没有新的数学运算</strong>。但有几道简单的"账"值得当场算清楚——它们决定了你为什么要关心<strong>链接期删代码</strong>。</p>
+
+<h3>第一笔账：两个开关，能组合出几个变体？</h3>
+<p>每多一个布尔条件，可能的变体数量就<strong>翻一倍</strong>：</p>
+<pre><code>变体数 = 2 × 2 × … × 2 = 2ⁿ     （n = 条件个数）
+
+n = 1 → 2 种变体      比如本工程：HIGH_QUALITY = true / false
+n = 2 → 4 种变体
+n = 3 → 8 种变体
+n = 10 → 1024 种变体   ← 别这样设计！</code></pre>
+<p>这就是为什么本书的示例只保留一个 <code>HIGH_QUALITY</code> 条件：工程上的原则是<strong>只把真正影响生成代码结构的选择做成链接期条件</strong>，其余放到运行时用 <code>if</code> 或 uniform 控制。</p>
+
+<h3>第二笔账：关掉 <code>HIGH_QUALITY</code>，产物少了多少？</h3>
+<p>用本工程自带的 <code>npm run link-preview</code>，在 <code>wesl@0.7.31</code> 下实测（2026-12-27，源文件含中文注释）：</p>
+<table>
+<tr><th>变体</th><th>产物文件</th><th>行数</th><th>字节数</th></tr>
+<tr><td><code>HIGH_QUALITY = true</code></td><td><code>main-hq.wgsl</code></td><td>119 行</td><td>3767 字节</td></tr>
+<tr><td><code>HIGH_QUALITY = false</code></td><td><code>main-fast.wgsl</code></td><td>108 行</td><td>3426 字节</td></tr>
+<tr><td><strong>差值</strong></td><td>—</td><td><strong>-11 行（约 9.2%）</strong></td><td><strong>-341 字节</strong></td></tr>
+</table>
+<p>算一下：<code>11 ÷ 119 ≈ 0.0924</code>，也就是行数少了约 <strong>9.2%</strong>；字节少了 <code>341 ÷ 3767 ≈ 9.1%</code>。</p>
+
+<div class="tip-box">
+<p><strong>真正值钱的不是这 341 字节，而是被删掉的那段循环。</strong></p>
+<p><code>HIGH_QUALITY = true</code> 时，每个片元里 <code>shade()</code> 要做 <code>NumSamples = 8</code> 次 <code>hash21</code> 抖动采样；关掉后<strong>整个循环连同 <code>const NumSamples = 8;</code> 都不存在</strong>——GPU 根本不会执行它。行数只是"删掉了"的旁证，<strong>省下的是每个像素的实时开销</strong>。</p>
+</div>
+
+<div class="analogy-box">
+<p>这就像给《我的世界》做两种画质包：高画质版多带了一整套云影光影包，低画质版<strong>连这些资源文件都没打进去</strong>——不是进游戏后再用开关关掉，而是<strong>出门前就换了另一个更轻的行李</strong>。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块C：核心理论与代码实现 ========== -->
+<h2>📖 核心理论与代码实现</h2>
+
+<h3>C1：任务总览——把"证明过的知识"变成"跑起来的工程"</h3>
+
+<p>先看我们要做的成品长什么样。配套工程就在仓库的 <code>examples/wesl-voxel/</code>：</p>
+
+<div class="file-tree">examples/wesl-voxel/
+├── index.html              <span class="dim"># 一个画布 + 一个 HIGH_QUALITY 复选框</span>
+├── package.json            <span class="dim"># 锁定 vite / wesl / wesl-plugin 版本</span>
+├── wesl.toml               <span class="dim"># edition、root、include</span>
+├── vite.config.js          <span class="dim"># 挂载 viteWesl()</span>
+├── shaders/
+│   ├── colors.wesl         <span class="dim"># 调色板常量</span>
+│   ├── noise.wesl          <span class="dim"># hash21 与地形高度</span>
+│   ├── lighting.wesl       <span class="dim"># 光照 + @if(HIGH_QUALITY) + constants::NumSamples</span>
+│   └── main.wesl           <span class="dim"># 根模块：入口点 vs / fs</span>
+├── src/
+│   ├── main.js             <span class="dim"># 宿主：?link → link() → createShaderModule() → 绘制</span>
+│   └── style.css
+└── scripts/
+    └── link-preview.mjs    <span class="dim"># 不开浏览器，直接对比两种变体的链接产物</span></div>
+
+<p>这个工程做的事一句话就能说完：<strong>片元着色器按格子画一片《我的世界》风格的小山坡，右上角的复选框切换高画质 / 低画质，每次切换都重新链接并重绘。</strong></p>
+
+<p>它就是前面各章知识的"合体"：</p>
+<table>
+<tr><th>来自哪里</th><th>在 W7 里的样子</th></tr>
+<tr><td>第 7 章的配色</td><td><code>shaders/colors.wesl</code> 的草绿、泥土、石头、天空、缝隙色</td></tr>
+<tr><td>第 8 章的 <code>hash21</code></td><td><code>shaders/noise.wesl</code> 的哈希与地形高度函数</td></tr>
+<tr><td>第 15 章的光照</td><td><code>shaders/lighting.wesl</code> 的四方向光 + 高画质柔影采样</td></tr>
+<tr><td>W1 / W2 / W3</td><td>模块拆分、<code>@if(HIGH_QUALITY)</code>、<code>constants::NumSamples</code></td></tr>
+<tr><td>W5</td><td><code>wesl.toml</code>、<code>wesl-plugin/vite</code>、<code>?link</code> 与 <code>?static</code></td></tr>
+<tr><td>W6</td><td>把"库"换成"应用"：这里不打包发布，只让一个应用真正跑起来</td></tr>
+</table>
+
+<h3>C2：先定模块树——四个文件，各管一件事</h3>
+
+<p>模块不是"一个函数一个文件"，而是<strong>按职责切</strong>。这个工程的四个模块可以画成这样：</p>
+
+<table>
+<tr><th>文件</th><th>模块路径</th><th>职责</th><th>依赖谁</th></tr>
+<tr><td><code>colors.wesl</code></td><td><code>package::colors</code></td><td>调色板常量：<code>GRASS</code> / <code>DIRT</code> / <code>STONE</code> / <code>SKY_TOP</code> / <code>SKY_LOW</code> / <code>MORTAR</code></td><td>不依赖别人</td></tr>
+<tr><td><code>noise.wesl</code></td><td><code>package::noise</code></td><td>纯函数：<code>hash21</code> 与 <code>column_height</code></td><td>不依赖别人</td></tr>
+<tr><td><code>lighting.wesl</code></td><td><code>package::lighting</code></td><td><code>shade()</code>：方向光 + <code>@if(HIGH_QUALITY)</code> 柔影采样 + <code>constants::NumSamples</code></td><td><code>package::noise::hash21</code></td></tr>
+<tr><td><code>main.wesl</code></td><td><code>package::main</code></td><td>根模块：<code>VOut</code>、入口点 <code>vs</code> / <code>fs</code>、格子与地形绘制</td><td>colors、noise、lighting</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>模块路径不是随口起的。</strong><code>wesl.toml</code> 把 <code>root</code> 设为 <code>"./shaders"</code>，于是 <code>shaders/</code> 下的 <code>colors.wesl</code> 就自动对应 <code>package::colors</code>，<code>shaders/main.wesl</code> 对应 <code>package::main</code>。在 <code>main.wesl</code> 里写 <code>import package::colors::{GRASS, ...};</code> 时，路径要和文件位置严格对上。</p>
+</div>
+
+<p><strong><code>colors.wesl</code>——只放常量和颜色：</strong></p>
+<pre><code>// colors.wesl —— 《我的世界》配色（第 7 章的色板）
+// 模块路径：package::colors（相对 shaders/ 的字典序模块树）
+const GRASS: vec3f = vec3f(0.30, 0.72, 0.22);
+const DIRT:  vec3f = vec3f(0.52, 0.34, 0.16);
+const STONE: vec3f = vec3f(0.48, 0.50, 0.54);
+const SKY_TOP: vec3f = vec3f(0.10, 0.32, 0.62);
+const SKY_LOW: vec3f = vec3f(0.55, 0.78, 0.92);
+const MORTAR: vec3f = vec3f(0.08, 0.09, 0.12);</code></pre>
+
+<p><strong><code>noise.wesl</code>——只放纯函数：</strong></p>
+<pre><code>// noise.wesl —— 哈希与地形函数（源自第 8 章的 hash21）
+// 模块路径：package::noise
+fn hash21(p: vec2f) -&gt; f32 {
+  let h = dot(p, vec2f(127.1, 311.7));
+  return fract(sin(h) * 43758.5453);
+}
+
+fn column_height(cx: f32) -&gt; f32 {
+  // 每一列的地面高度：2 到 6 格，看起来像起伏的小山坡
+  return 2.0 + floor(hash21(vec2f(cx, 7.3)) * 5.0);
+}</code></pre>
+
+<p>这两个模块<strong>没有 <code>import</code>、没有 <code>@if</code>、没有入口点</strong>——它们是最底层的积木，谁需要谁引。</p>
+
+<h3>C3：根模块与入口点——<code>main.wesl</code> 只做"组装"</h3>
+
+<p>W1 的规则在这里原样生效：<strong>入口点必须写在根模块里</strong>。根模块选 <code>main.wesl</code>，所以 <code>@vertex fn vs</code> 和 <code>@fragment fn fs</code> 都写在这里；其他三个模块只提供函数和常量。</p>
+
+<pre><code>// main.wesl —— 根模块：入口点必须写在这里（W1 的规则）
+// 模块路径：package::main（在 wesl-plugin 中由 ./shaders/main.wesl 推断）
+import package::colors::{GRASS, DIRT, STONE, SKY_TOP, SKY_LOW, MORTAR};
+import package::noise::{hash21, column_height};
+import package::lighting::shade;
+
+struct VOut {
+  @builtin(position) pos: vec4f,
+  @location(0) uv: vec2f,
+};
+
+// 全屏三角形：用 3 个顶点盖满整个画面，片元着色器里再按格子画体素
+@vertex
+fn vs(@builtin(vertex_index) vi: u32) -&gt; VOut {
+  var corners = array&lt;vec2f, 3&gt;(
+    vec2f(-1.0, -1.0),
+    vec2f( 3.0, -1.0),
+    vec2f(-1.0,  3.0)
+  );
+  let p = corners[vi];
+  var o: VOut;
+  o.pos = vec4f(p, 0.0, 1.0);
+  o.uv = p * 0.5 + vec2f(0.5, 0.5);
+  return o;
+}
+
+const ASPECT: f32 = 16.0 / 9.0;
+const GRID_H: f32 = 11.0;   // 竖直方向一共 11 格
+const GROUND: f32 = 2.0;    // 地面最低从下往上数第 2 格
+
+@fragment
+fn fs(input: VOut) -&gt; @location(0) vec4f {
+  // 等比例坐标：x 约 [-0.89, 0.89]，y 约 [-0.5, 0.5]
+  let p = vec2f((input.uv.x - 0.5) * ASPECT, input.uv.y - 0.5);
+  // 把画面切成正方形小格子：每格就是一个"方块像素"
+  let g = p * GRID_H;
+  let cell = floor(g);
+  let f = fract(g);
+
+  // 这一列的地形高度（从下往上数）
+  let h = GROUND + column_height(cell.x);
+  // cy：当前格子从下往上数是第几格（0 = 最底下一格）
+  let cy = cell.y + GRID_H * 0.5;
+
+  // 天空：上深下浅的渐变
+  let sky_t = clamp(input.uv.y, 0.0, 1.0);
+  var color = mix(SKY_LOW, SKY_TOP, sky_t);
+
+  if (cy &lt; h) {
+    // 最上一层是草，往下两层是土，再往下全是石头
+    let depth = h - cy;
+    var albedo = STONE;
+    if (depth &lt;= 3.0) { albedo = DIRT; }
+    if (depth &lt;= 1.0) { albedo = GRASS; }
+
+    // 方块之间的缝隙（描边）
+    let edge = step(0.06, f.x) * step(f.x, 0.94)
+             * step(0.06, f.y) * step(f.y, 0.94);
+
+    // 用 4x4 的小格做"像素颗粒"纹理
+    let grain = hash21(cell * 2.0 + floor(f * 4.0));
+    albedo = albedo * (0.85 + 0.30 * grain);
+
+    // 假 3D：把每个方块拆成顶面 / 左侧面 / 正面，给不同法线
+    var normal = vec3f(0.0, 0.0, 1.0);
+    if (f.y &gt; 0.76) {
+      normal = vec3f(0.0, 1.0, 0.0);
+    } else if (f.x &lt; 0.24) {
+      normal = vec3f(-1.0, 0.0, 0.0);
+    }
+
+    let lit = shade(normal, albedo, cell);
+    color = mix(MORTAR, lit, edge);
+  }
+
+  return vec4f(color, 1.0);
+}</code></pre>
+
+<p>注意两件事：</p>
+<ul>
+<li>三个 <code>import</code> 全部是<strong>按名字导入</strong>（没有通配 <code>*</code>）——W1 说过，当前 linker 不接受通配导入。</li>
+<li>文件里<strong>没有任何 <code>@if</code></strong>：链接后 <code>main.wesl</code> 会被拆开，与依赖模块合成一份纯 WGSL，<code>import</code> 行会消失。</li>
+</ul>
+
+<h3>C4：把变体写进 <code>lighting.wesl</code>——<code>@if</code> + <code>constants::</code></h3>
+
+<p>真正的"开关"藏在 <code>lighting.wesl</code> 里。它同时演示了 W2 的<strong>条件翻译</strong>和 W3 的<strong>常量注入</strong>：</p>
+
+<pre><code>// lighting.wesl —— 光照模块：@if 开关与 constants:: 注入都在这里
+// 模块路径：package::lighting
+import package::noise::hash21;
+
+const LIGHT_DIRS: array&lt;vec3f, 4&gt; = array&lt;vec3f, 4&gt;(
+  vec3f(0.40, 0.80, 0.45),
+  vec3f(-0.60, 0.25, 0.30),
+  vec3f(0.15, 0.45, -0.85),
+  vec3f(-0.20, 0.60, -0.50),
+);
+
+fn shade(normal: vec3f, albedo: vec3f, seed: vec2f) -&gt; vec3f {
+  // 1) 四个方向光取平均，再加一点点基础环境光
+  var acc = albedo * 0.18;
+  for (var i = 0u; i &lt; 4u; i = i + 1u) {
+    let ndotl = max(dot(normal, normalize(LIGHT_DIRS[i])), 0.0);
+    acc = acc + albedo * ndotl * 0.30;
+  }
+
+  @if(HIGH_QUALITY) {
+    // 2) 高画质：做 constants::NumSamples 次抖动采样，模拟柔和的云影
+    var soft = 0.0;
+    for (var s = 0u; s &lt; constants::NumSamples; s = s + 1u) {
+      soft = soft + hash21(seed + vec2f(f32(s) * 1.37, f32(s) * 0.71));
+    }
+    soft = soft / f32(constants::NumSamples);
+    acc = acc * (0.80 + 0.40 * soft);
+  }
+
+  return saturate(acc);
+}</code></pre>
+
+<p>两个关键点，分别对应两课：</p>
+<table>
+<tr><th>写法</th><th>发生在什么时候</th><th>关掉 / 注入后产物里是什么</th></tr>
+<tr><td><code>@if(HIGH_QUALITY) { ... }</code></td><td><strong>链接期</strong></td><td><code>false</code> 时整个代码块连同里面的 <code>hash21</code> 调用、<code>soft</code> 变量一起被删掉；<code>true</code> 时只留下花括号里的语句</td></tr>
+<tr><td><code>constants::NumSamples</code></td><td><strong>链接期</strong></td><td>宿主传 <code>8</code> 时，产物末尾注入 <code>const NumSamples = 8;</code>，循环条件写成 <code>s &lt; NumSamples</code>，循环体里的 <code>f32(NumSamples)</code> 也保留常量名</td></tr>
+</table>
+
+<div class="warn-box">
+<p><strong>别把 <code>constants::</code> 当成运行期变量。</strong>它不是 uniform，也不是可以每帧改的参数——它是链接期注入的常量。改 <code>NumSamples</code> 的值意味着<strong>重新链接出一份新的 WGSL</strong>。真正每帧变化的量（摄像机位置、时间）应该走 uniform buffer。</p>
+</div>
+
+<h3>C5：配置工具链——三个文件把插件接上</h3>
+
+<p>W5 讲过 <code>wesl.toml</code> 与 <code>wesl-plugin</code> 的原理，这里给出<strong>能直接照抄的完整配置</strong>。</p>
+
+<p><strong>① <code>wesl.toml</code>：告诉工具 edition、根目录和包含哪些文件</strong></p>
+<pre><code>edition = "2026_pre"
+root = "./shaders"
+include = ["./shaders/**/*.w[eg]sl"]</code></pre>
+
+<ul>
+<li><code>edition = "2026_pre"</code>：使用 WESL 当前的预览版规范——<code>@if</code>、<code>constants::</code> 等写法都在这个 edition 下解析。</li>
+<li><code>root = "./shaders"</code>：模块路径 <code>package::xxx</code> 的根目录。写错它，最常见的结果就是 <code>root module not found</code>。</li>
+<li><code>include</code>：哪些文件算作 WESL 模块；<code>.w[eg]sl</code> 同时匹配 <code>.wesl</code> 和 <code>.wgsl</code>。</li>
+</ul>
+
+<p><strong>② <code>vite.config.js</code>：挂上 <code>viteWesl()</code></strong></p>
+<pre><code>import { defineConfig } from "vite";
+import viteWesl from "wesl-plugin/vite";
+
+// wesl-plugin/vite 让 `./shaders/main.wesl?link` 和 `?static` 这类 import 能被解析。
+// root 指向本目录：这样在仓库根目录执行 `npm run example:build` 也能正确找到 index.html 与 wesl.toml。
+export default defineConfig({
+  root: import.meta.dirname,
+  plugins: [viteWesl()],
+});</code></pre>
+
+<p><code>viteWesl()</code> 的默认扩展已经包含 <code>?link</code> 和 <code>?static</code>，所以本工程不用手写 <code>extensions</code>。Vite 看到 <code>import ... from "../shaders/main.wesl?link"</code> 时，会把请求交给 <code>wesl-plugin</code>，由它解析 <code>wesl.toml</code>、读取 <code>shaders/</code> 下所有模块、生成宿主可用的配置对象。</p>
+
+<p><strong>③ <code>package.json</code>：把版本钉死</strong></p>
+<pre><code>{
+  "name": "wesl-voxel-example",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "W7 配套：WESL 体素着色器最小可运行工程（Vite + wesl-plugin）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "link-preview": "node scripts/link-preview.mjs"
+  },
+  "devDependencies": {
+    "vite": "8.4.6",
+    "wesl": "0.7.31",
+    "wesl-plugin": "0.6.81"
+  }
+}</code></pre>
+
+<div class="tip-box">
+<p><strong>为什么要精确锁版本（不写 <code>^</code>）？</strong>因为 WESL 还在快速演进，linker 的行为（哪些语法接受、报什么错、产物长什么样）会随版本变化。本课程的所有 WESL 实测都锁定在 <code>wesl@0.7.31</code>；仓库根目录的 <code>package.json</code> 也钉在同一组版本上，<code>npm run check</code> 会校验当前安装版本<strong>严格等于</strong> <code>0.7.31</code>，版本不对直接失败。这样示例和文档不会在你不知道的时候悄悄"变样"。</p>
+</div>
+
+<h3>C6：宿主接线——<code>?link</code> 拿配置，<code>link()</code> 出 WGSL</h3>
+
+<p>接下来是最关键的一步：<code>src/main.js</code>。它只做四件事：<strong>导入配置 → 调 <code>link()</code> → 编译并创建管线 → 画到画布</strong>。</p>
+
+<p>先看顶部两行导入，<strong>它和普通 JS 导入长得几乎一样，但含义完全不同</strong>：</p>
+<pre><code>import { link } from "wesl";
+import mainShader from "../shaders/main.wesl?link";
+import "./style.css";</code></pre>
+
+<p>这里的 <code>mainShader</code> <strong>不是 WGSL 字符串</strong>，而是 <code>wesl-plugin</code> 在构建时准备好的配置对象（包含根模块、模块源码等）。它必须交给 <code>link()</code>，并且调用时要补上<strong>运行期决定的开关和常量</strong>：</p>
+
+<pre><code>// 运行期链接：
+//   conditions  → 决定 @if(HIGH_QUALITY) / @if(DEBUG) 这些链接期分支（W2）
+//   constants   → 注入 constants::NumSamples（W3，实验性特性）
+const linked = await link({
+  ...mainShader,
+  conditions: { HIGH_QUALITY: quality.checked },
+  constants: { NumSamples: 8 },
+});
+
+const module = device.createShaderModule({ code: linked.dest });
+const info = await module.getCompilationInfo();
+const errors = info.messages.filter(m =&gt; m.type === "error");
+if (errors.length) {
+  status.textContent = "着色器编译失败：" + errors[0].message;
+  return;
+}</code></pre>
+
+<ul>
+<li><code>...mainShader</code>：把插件准备的配置展开进来（<code>weslSrc</code>、<code>rootModuleName</code> 等）。</li>
+<li><code>conditions</code>：<strong>每次</strong>链接都要显式给出用到的开关。这里直接读 <code>quality.checked</code>，所以用户一勾选、重新调用 <code>draw()</code>，就会链接出另一份 WGSL。</li>
+<li><code>constants</code>：<code>NumSamples: 8</code> 对应着色器里的 <code>constants::NumSamples</code>。</li>
+<li><code>linked.dest</code> 是<strong>纯 WGSL 文本</strong>；<code>device.createShaderModule</code> 和 <code>getCompilationInfo()</code> 才会做真正的 WGSL 编译检查。</li>
+</ul>
+
+<p>然后把每一步串起来，完整的 <code>src/main.js</code> 如下（含 WebGPU 初始化、管线和重绘）：</p>
+
+<pre><code>// 宿主侧：把 main.wesl 交给 wesl-plugin 打包成 ?link 模块，再在运行时链接。
+// ?link = 运行期链接：开关来自页面上的复选框（W5 的两种链接时机）。
+import { link } from "wesl";
+import mainShader from "../shaders/main.wesl?link";
+import "./style.css";
+
+const canvas = document.querySelector("#gpu");
+const status = document.querySelector("#status");
+const quality = document.querySelector("#quality");
+
+async function start() {
+  if (!navigator.gpu) {
+    status.textContent = "这个浏览器不支持 WebGPU（请用新版 Chrome / Edge）。";
+    return;
+  }
+  const adapter = await navigator.gpu.requestAdapter();
+  if (!adapter) {
+    status.textContent = "没有可用的 GPU adapter。";
+    return;
+  }
+  const device = await adapter.requestDevice();
+  const context = canvas.getContext("webgpu");
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  context.configure({ device, format, alphaMode: "opaque" });
+
+  async function draw() {
+    // 运行期链接：
+    //   conditions  → 决定 @if(HIGH_QUALITY) / @if(DEBUG) 这些链接期分支（W2）
+    //   constants   → 注入 constants::NumSamples（W3，实验性特性）
+    const linked = await link({
+      ...mainShader,
+      conditions: { HIGH_QUALITY: quality.checked },
+      constants: { NumSamples: 8 },
+    });
+
+    const module = device.createShaderModule({ code: linked.dest });
+    const info = await module.getCompilationInfo();
+    const errors = info.messages.filter(m =&gt; m.type === "error");
+    if (errors.length) {
+      status.textContent = "着色器编译失败：" + errors[0].message;
+      return;
+    }
+
+    const pipeline = device.createRenderPipeline({
+      layout: "auto",
+      vertex: { module, entryPoint: "vs" },
+      fragment: { module, entryPoint: "fs", targets: [{ format }] },
+      primitive: { topology: "triangle-list" },
+    });
+
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginRenderPass({
+      colorAttachments: [{
+        view: context.getCurrentTexture().createView(),
+        clearValue: { r: 0.05, g: 0.07, b: 0.12, a: 1 },
+        loadOp: "clear",
+        storeOp: "store",
+      }],
+    });
+    pass.setPipeline(pipeline);
+    pass.draw(3);
+    pass.end();
+    device.queue.submit([encoder.finish()]);
+    status.textContent = quality.checked ? "HIGH_QUALITY = true" : "HIGH_QUALITY = false";
+  }
+
+  quality.addEventListener("change", draw);
+  draw();
+}
+
+start().catch(err =&gt; {
+  status.textContent = String(err);
+  console.error(err);
+});</code></pre>
+
+<div class="tip-box">
+<p><strong>注意 <code>status.textContent = quality.checked ? ... : ...</code> 这一行。</strong>它不只是给用户看的提示——在 <code>?link</code> 链路里，它也是验收时的直接证据：页面加载后应显示 <code>HIGH_QUALITY = true</code>，取消勾选后应变成 <code>HIGH_QUALITY = false</code>，再次勾选又变回来，且控制台没有报错。</p>
+</div>
+
+<h3>C7：<code>?link</code> 还是 <code>?static</code>？——两种链接时机</h3>
+
+<p>W5 已经对比过这两种后缀。放到这个具体工程里，选择标准非常清楚：</p>
+
+<table>
+<tr><th>对比项</th><th><code>?link</code>（本工程采用）</th><th><code>?static</code></th></tr>
+<tr><td>什么时候链接</td><td>浏览器里运行时调用 <code>link()</code></td><td>Vite 构建时</td></tr>
+<tr><td>导入得到什么</td><td>配置对象，需再调用 <code>link()</code></td><td>已经是 WGSL 字符串，直接交给 <code>createShaderModule</code></td></tr>
+<tr><td>开关能不能在运行期改</td><td><strong>能</strong>——每次 <code>link()</code> 传不同的 <code>conditions</code></td><td><strong>不能</strong>——构建时写死在查询串里</td></tr>
+<tr><td>能否在运行期改 <code>constants</code></td><td>能</td><td>不能（构建时固定）</td></tr>
+<tr><td>浏览器里要不要带 linker</td><td>要（包体更大，本工程产物 JS 约 80.7 kB）</td><td>不要（产物最小）</td></tr>
+<tr><td>适合什么场景</td><td>设置面板切画质、调试开关、多套主题</td><td>发布时确定的一种配置、对首屏和体积敏感的页面</td></tr>
+</table>
+
+<p>如果这个工程不需要页面上的复选框、只想要一个固定的低画质版本，就可以把导入改成：</p>
+
+<pre><code>// 构建期固定开关：?static 支持把条件写在查询串里（示意，本工程未使用）
+import fastShader from "../shaders/main.wesl?HIGH_QUALITY=false&amp;static";
+// fastShader 已经是 WGSL 字符串，可直接 createShaderModule({ code: fastShader })
+</code></pre>
+
+<div class="warn-box">
+<p><strong>两个常见误区：</strong>第一，<code>?static</code> 不是"静态类型"的意思，它指<strong>构建期静态链接</strong>；第二，<code>?link</code> 导入得到的东西<strong>不能</strong>直接当成 WGSL 文本传给 <code>createShaderModule</code>，必须先 <code>link()</code>。选错了会在浏览器里看到类型错误或着色器编译失败。</p>
+</div>
+
+<h3>C8：不开浏览器，看看两种变体到底长什么样</h3>
+
+<p>我们写了一个小脚本 <code>scripts/link-preview.mjs</code>，它只做一件事：<strong>读 <code>shaders/</code> 下所有 <code>.wesl</code>，用官方 <code>link()</code> 分别链接 <code>HIGH_QUALITY=true</code> 和 <code>false</code>，把产物写到 <code>dist-linked/</code>。</strong></p>
+
+<pre><code>// scripts/link-preview.mjs 的关键部分
+import { link } from "wesl/core";
+
+const weslSrc = {};
+for (const f of fs.readdirSync(shadersDir).filter(f =&gt; f.endsWith(".wesl")).sort()) {
+  weslSrc[f] = fs.readFileSync(path.join(shadersDir, f), "utf8");
+}
+
+for (const HIGH_QUALITY of [true, false]) {
+  const linked = await link({
+    weslSrc,
+    rootModuleName: "main",
+    conditions: { HIGH_QUALITY },
+    constants: { NumSamples: 8 },
+  });
+  const name = HIGH_QUALITY ? "main-hq.wgsl" : "main-fast.wgsl";
+  fs.writeFileSync(path.join(outDir, name), linked.dest, "utf8");
+}</code></pre>
+
+<p>在 <code>examples/wesl-voxel/</code> 目录运行 <code>npm run link-preview</code>（或在仓库根目录运行 <code>npm run example:link-preview</code>）：</p>
+
+<pre><code>HIGH_QUALITY=true  →  dist-linked/main-hq.wgsl  119 行 / 3767 字节
+HIGH_QUALITY=false  →  dist-linked/main-fast.wgsl  108 行 / 3426 字节</code></pre>
+
+<p>打开两份产物对照，你会看到三个事实：</p>
+
+<ol>
+<li><strong><code>import</code> 行全部消失</strong>：<code>colors</code>、<code>noise</code>、<code>lighting</code> 里的声明被合并进同一份 WGSL；那三行导入注释留在产物里，但 <code>import package::...</code> 语句已经没有了。</li>
+<li><strong>高画质产物里有一段柔影采样，低画质产物里完全找不到 <code>soft</code> 和 <code>NumSamples</code></strong>：说明 <code>@if(HIGH_QUALITY)</code> 是<strong>链接期裁剪</strong>，不是运行期 <code>if</code>。</li>
+<li><strong>高画质产物末尾有 <code>const NumSamples = 8;</code>，低画质产物里完全找不到 <code>NumSamples</code></strong>——链接器只为"裁剪后仍被引用的常量"注入声明；低画质分支把唯一的引用删掉了，所以常量本身也不会写进产物。把值改成 <code>4</code> 再链接，高画质产物里的常量就变成 <code>const NumSamples = 4;</code>，循环条件也跟着变。</li>
+</ol>
+
+<div class="warn-box">
+<p><strong>为什么 <code>link-preview.mjs</code> 不用 <code>?link</code> 导入？</strong>因为它是普通 Node 脚本，没有跑 Vite 插件。它自己把 <code>shaders/</code> 下所有文件读成 <code>weslSrc</code> 字典，并把 <code>rootModuleName</code> 设为 <code>"main"</code>——这和 <code>?link</code> 插件生成配置的底层数据结构是一回事，只是这里手工喂给 <code>link()</code>。读懂这个脚本，你就能在 CI、测试脚本或自定义构建里脱离 Vite 直接调用 linker。</p>
+</div>
+
+<h3>C9：链接通过 ≠ 着色器能跑——必须再过 WGSL 编译这一关</h3>
+
+<p>这是本课<strong>最容易产生错觉</strong>的地方。有人看到 <code>await link()</code> 没抛错、拿到 <code>linked.dest</code>，就以为大功告成。不是的：</p>
+
+<ul>
+<li><code>link()</code> 负责的是 <strong>WESL 层面</strong>的事：按模块路径找到声明、消解 <code>import</code>、按 <code>conditions</code> 裁剪 <code>@if</code>、把 <code>constants</code> 注入成 <code>const</code>、合并名字并处理冲突。</li>
+<li>它<strong>不负责</strong>保证拼出来的 WGSL 满足所有类型规则、语法规则和 WebGPU 绑定限制。那些要由 <code>device.createShaderModule({ code: linked.dest })</code> 之后的 <code>getCompilationInfo()</code>（浏览器里的 Tint 编译器）来判。</li>
+</ul>
+
+<p>所以 <code>src/main.js</code> 在 <code>link()</code> 之后立刻做了一次编译检查：</p>
+
+<pre><code>const module = device.createShaderModule({ code: linked.dest });
+const info = await module.getCompilationInfo();
+const errors = info.messages.filter(m =&gt; m.type === "error");
+if (errors.length) {
+  status.textContent = "着色器编译失败：" + errors[0].message;
+  return;   // 不创建管线，直接把错误显示在页面上
+}</code></pre>
+
+<p>本仓库的回归校验也按同样的思路做了两层：</p>
+
+<table>
+<tr><th>层级</th><th>脚本</th><th>做什么</th><th>失败意味着什么</th></tr>
+<tr><td>WESL 链接</td><td><code>npm run wesl-verify</code></td><td>用锁定版本 <code>wesl@0.7.31</code> 对 W1–W6 关键例子和本工程两个变体（含不同 <code>NumSamples</code>）共 14 份输出逐条链接断言，并导出到 <code>.workbuddy/wesl-linked.json</code></td><td>模块路径、条件、常量注入或规范行为与记录的版本不一致</td></tr>
+<tr><td>WGSL 编译</td><td><code>npm run wgsl</code></td><td>把导出的 14 份<strong>链接产物</strong>和课程里的 WGSL 模块一起交给无头 Chrome + SwiftShader 真实编译；链接产物<strong>不参与任何豁免</strong>，有错就是真错误</td><td>链接出来的 WGSL 过不了编译器——哪怕 linker 没报错</td></tr>
+</table>
+
+<div class="warn-box">
+<p><strong>三条红线，做 WESL 项目时请刻在脑子里：</strong></p>
+<ol>
+<li><strong>WESL 必须链接成 WGSL 才能运行</strong>——浏览器只认 WGSL；没有"浏览器直接跑 <code>.wesl</code>"这回事。</li>
+<li><strong>WESL 不是 W3C 标准</strong>——它是 WGSL 的社区超集；其模块系统正在以提案形式进入标准化流程，但目前仍未标准化，工具行为以你锁定的版本为准。</li>
+<li><strong>WGSL 是地基</strong>——本课程第 1–25 章及后续章节的主线代码仍然是标准 WGSL；WESL 解决的是项目变大后的组织问题，不是替代 WGSL。</li>
+</ol>
+</div>
+
+<h3>C10：跑起来，按验收清单逐条确认</h3>
+
+<p>工程与课程站点不同：它需要 Node 和一次依赖安装。推荐在仓库根目录安装（根目录的 <code>devDependencies</code> 已锁定相同版本，W7 的示例和校验共用）：</p>
+
+<pre><code># 在仓库根目录
+npm install
+npm run example:build     # 等价于在 examples/wesl-voxel 下执行 vite build
+npm run example:preview   # 起本地预览服务器，默认 http://localhost:4173
+
+# 或者进入示例目录单独操作
+cd examples/wesl-voxel
+npm install
+npm run dev               # 开发服务器，改代码自动刷新
+npm run link-preview      # 看两种变体的链接产物</code></pre>
+
+<div class="warn-box">
+<p><strong>不要用 <code>file://</code> 直接双击打开构建后的 <code>index.html</code>。</strong>Vite 的产物用 ES module 脚本并依赖本地服务器；同时 WebGPU 在部分浏览器的非安全上下文里不可用。请使用 <code>npm run preview</code> 或 <code>npm run dev</code> 提供的 <code>http://localhost</code> 地址。</p>
+<p><strong>浏览器要求：</strong>需要支持 WebGPU 的新版 Chrome / Edge（桌面端）。如果页面提示"这个浏览器不支持 WebGPU"，先换浏览器，不是代码的问题。</p>
+</div>
+
+<p>页面打开后，你会看到一个 <strong>960 × 540</strong> 的画布：上面是蓝色渐变天空，下面是按列起伏的草地 / 泥土 / 石头方块山坡，方块之间有深色缝隙，每个方块还有轻微的颗粒纹理和"假 3D"明暗。画布下方是 <code>HIGH_QUALITY</code> 复选框和一行绿色状态文字。</p>
+
+<h4>验收清单</h4>
+<ul class="check-list">
+<li><strong>构建成功</strong>：<code>npm run example:build</code> 结束时有 <code>built in ...</code>，<code>examples/wesl-voxel/dist/</code> 下生成 <code>index.html</code> 与 <code>assets/</code>（一个 JS 和一个 CSS 文件）。</li>
+<li><strong>页面能开</strong>：用 <code>preview</code> 的地址打开，状态栏显示 <code>HIGH_QUALITY = true</code>，画布不是纯黑或纯背景色。</li>
+<li><strong>默认画质正确</strong>：初始勾选状态为已勾选；高画质下光照更有层次（云影抖动采样被启用）。</li>
+<li><strong>切换生效</strong>：取消勾选，状态文字变为 <code>HIGH_QUALITY = false</code>，画面重绘（高画质柔影消失）；再次勾选恢复并显示 <code>HIGH_QUALITY = true</code>。</li>
+<li><strong>控制台干净</strong>：DevTools Console 没有红色报错，没有未捕获的 Promise 异常。</li>
+<li><strong>链接产物符合预期</strong>：<code>link-preview</code> 生成两份文件，行数不同；低画质文件里搜不到 <code>soft</code> 与 <code>NumSamples</code>，两份都搜不到 <code>@if</code> 和 <code>import</code> 语句。</li>
+<li><strong>回归校验通过</strong>：在仓库根目录执行 <code>npm run check</code>，其中 <code>wesl-verify</code> 全部断言通过，<code>wgsl-runner</code> 报告 <code>WESL 链接产物：14/14 通过</code>。</li>
+</ul>
+
+<div class="tip-box">
+<p><strong>我们实际验收过吗？</strong>是的。在 2026-12-27 的复核里：<code>npm run example:build</code> 成功（约 80.7 kB 的 JS 产物）；无头 Chrome 用 SwiftShader 对两套变体共 14 份链接产物做真实 WGSL 编译，全部通过；另外用浏览器端到端测试打开构建产物，确认页面加载时状态为 <code>HIGH_QUALITY = true</code>，取消勾选后变为 <code>false</code>，控制台无错误。你在自己的机器上按清单再走一遍，就是一次完整的端到端确认。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块D：动手改代码 ========== -->
+<h2>✏️ 动手改代码——五项工程任务</h2>
+
+<div class="warn-box">
+<p><strong>⚠️ 本页无法直接替你启动 Vite 或打开 WebGPU 画布。</strong>本课的动手部分在配套工程 <code>examples/wesl-voxel/</code> 里完成。你可以只跑通它，也可以按下面的任务逐项改造——每改一项都重新构建 / 预览，用验收清单检查是否仍然正确。</p>
+</div>
+
+<div class="task-card">
+<h4>任务 1：先原样跑通，记录三个观察</h4>
+<p>在仓库根目录执行 <code>npm install</code>、<code>npm run example:build</code>、<code>npm run example:preview</code>，打开页面。记录：① 初始状态文字；② 取消勾选后的状态文字和画面变化；③ 浏览器控制台有没有报错。再运行一次 <code>npm run example:link-preview</code>，记下两份产物的行数。</p>
+<p><strong>自查：</strong>你的构建产物里能看到几个 JS 文件？<code>dist/</code> 下有没有多出 <code>.wesl</code> 文件？（提示：插件已经把着色器配置打进 JS bundle，<code>dist/</code> 不应出现源码 <code>.wesl</code> 文件。）</p>
+</div>
+
+<div class="task-card">
+<h4>任务 2：读懂两份链接产物，找出"被删掉的那段"</h4>
+<p>分别打开 <code>dist-linked/main-hq.wgsl</code> 和 <code>main-fast.wgsl</code>，找到 <code>fn shade</code>。用注释标出：高画质版本里哪几行属于 <code>@if(HIGH_QUALITY)</code> 的块；低画质版本里这些行去了哪里。再搜索 <code>@if</code>、<code>import</code>、<code>const NumSamples</code> 各出现在哪些文件里。</p>
+<p><strong>自查：</strong>低画质产物里为什么连 <code>const NumSamples = 8;</code> 都找不到？如果链接低画质变体时<strong>不传</strong> <code>constants</code>，链接会成功还是报错？如果链接高画质变体时不传 <code>constants</code> 呢？（提示：先想想裁剪后还有没有代码引用 <code>constants::NumSamples</code>，再对照 W3 的"缺少 constants 直接报链接错误"。）</p>
+</div>
+
+<div class="task-card">
+<h4>任务 3：加一个属于你自己的变体开关</h4>
+<p>例如在 <code>main.wesl</code> 里给天空加一个调试着色：</p>
+<pre><code>@if(DEBUG_TINT) { color = vec3f(1.0, 0.0, 1.0); }</code></pre>
+<p>然后在 <code>src/main.js</code> 的 <code>link()</code> 中给 <code>conditions</code> 加上 <code>DEBUG_TINT: /* 你的开关 */</code>。要求：默认 <code>false</code> 时画面不变；打开时天空变成品红。再给 <code>link-preview.mjs</code> 加一个对应的预览输出，对比产物。</p>
+<p><strong>自查：</strong>如果你只改了着色器、忘了在宿主传 <code>DEBUG_TINT</code>，会发生什么？（提示：<code>wesl@0.7.31</code> 会把未提供的条件静默当 <code>false</code>——这是 W2 记录的规范/实现落差，别让拼写错误悄悄骗过你。）</p>
+</div>
+
+<div class="task-card">
+<h4>任务 4：让宿主决定采样次数</h4>
+<p>把 <code>src/main.js</code> 里的 <code>NumSamples: 8</code> 改成 <code>4</code>（或页面上的一个数字输入框），重新构建，运行 <code>link-preview</code>，确认产物里出现 <code>const NumSamples = 4;</code> 且原来的 <code>8</code> 不再出现。观察画面是否仍然正确（高画质下采样减少，光照会略有变化但不应该报错）。</p>
+<p><strong>自查：</strong>改 <code>NumSamples</code> 时，<code>main.wesl</code> 或 <code>lighting.wesl</code> 需要改一行代码吗？为什么不需要？</p>
+</div>
+
+<div class="task-card">
+<h4>任务 5（进阶）：拆出第五个模块</h4>
+<p>新建 <code>shaders/fog.wesl</code>（模块路径 <code>package::fog</code>），实现一个纯函数，例如 <code>fn apply_fog(color: vec3f, t: f32) -&gt; vec3f</code>，在 <code>main.wesl</code> 里 <code>import package::fog::apply_fog;</code> 并用它给远处（比如天空下半部或低处的方块）加一点雾化。不要新增入口点。</p>
+<p><strong>自查：</strong>链接后的产物里还能找到 <code>import package::fog</code> 吗？<code>fog.wesl</code> 里的函数是否出现在产物中？如果 <code>main.wesl</code> 只 import 了 <code>fog</code> 但没调用它的任何函数，它还会进产物吗？（这是 W1 的传递引用收集。）</p>
+</div>
+
+<h4>提交物清单</h4>
+<table>
+<tr><th>序号</th><th>提交物</th><th>对应任务</th></tr>
+<tr><td>1</td><td>成功构建的 <code>examples/wesl-voxel/</code>（含 <code>shaders/</code>、<code>src/</code>、<code>wesl.toml</code>、<code>vite.config.js</code>）</td><td>任务 1</td></tr>
+<tr><td>2</td><td>两份链接产物（<code>main-hq.wgsl</code> / <code>main-fast.wgsl</code>）与你的对比批注</td><td>任务 2</td></tr>
+<tr><td>3</td><td>新增条件开关的着色器与宿主代码，以及两种条件的产物对比</td><td>任务 3</td></tr>
+<tr><td>4</td><td><code>NumSamples</code> 改成 4（或可调）后的产物与验收记录</td><td>任务 4</td></tr>
+<tr><td>5</td><td>第五个模块 <code>fog.wesl</code> 及其在产物中的证据</td><td>任务 5</td></tr>
+</table>
+
+<hr>
+
+<!-- ========== 模块E：优化时刻 ========== -->
+<h2>⚡ 优化时刻</h2>
+
+<p>现在把整个工程从"源码"到"屏幕上的像素"串起来看一遍。它其实是一条<strong>四层流水线</strong>，每一层都可能出问题，也各有各的优化点：</p>
+
+<table>
+<tr><th>层</th><th>输入 → 输出</th><th>谁负责</th><th>常见故障</th></tr>
+<tr><td>① 源文件层</td><td><code>.wesl</code> 模块树 + <code>wesl.toml</code></td><td>你</td><td>模块路径写错、入口点放错文件、通配导入</td></tr>
+<tr><td>② 链接层</td><td>模块 + <code>conditions</code> + <code>constants</code> → 一份 WGSL</td><td><code>link()</code> / <code>wesl-plugin</code></td><td>漏传条件、漏传常量、<code>?link</code> 当成字符串用</td></tr>
+<tr><td>③ 编译层</td><td>WGSL 文本 → GPU 着色器模块</td><td>浏览器 Tint（<code>getCompilationInfo()</code>）</td><td>类型不匹配、语法错误、绑定或入口点问题</td></tr>
+<tr><td>④ 绘制层</td><td>着色器 + 管线 + 画布 → 像素</td><td>WebGPU / 驱动</td><td>画布没 configure、管线创建失败、没提交命令</td></tr>
+</table>
+
+<p><strong>链接期优化究竟优化了什么？</strong>不是把同一份代码"跑得更快一点"，而是<strong>让不需要的代码根本不进入第 ③ 层</strong>：</p>
+
+<ul>
+<li>高画质变体里，<code>shade()</code> 每个片元执行 <strong>8 次额外的 <code>hash21</code></strong>（每次哈希里还有 <code>sin</code>、<code>dot</code>、<code>fract</code>），再加上循环与除法；低画质变体里这些指令<strong>在 WGSL 文本里就不存在</strong>。GPU 的寄存器压力和执行时间都不会为它们买单。</li>
+<li>被删掉的还有分支本身：<code>@if(HIGH_QUALITY)</code> 不会变成 WGSL 里的 <code>if (HIGH_QUALITY)</code>，所以也不存在"每个像素判断一次开关"的额外开销。</li>
+</ul>
+
+<p>但链接期也有代价——<strong>每个变体都是一份独立的 WGSL，需要分别创建 shader module 与管线</strong>。如果页面频繁来回切换，每次都重新 <code>link()</code> + 编译会有卡顿。工程上的折中是：</p>
+
+<ol>
+<li><strong>只把结构性的选择做成链接期条件</strong>（例如高画质 / 低画质，决定有没有采样循环、有没有某段代码）；每帧变化的值走 uniform buffer。</li>
+<li><strong>缓存链接结果</strong>：比如用一个 <code>Map</code> 以 <code>HIGH_QUALITY</code> 的布尔值为键，第二次切回同一档时直接复用已链接的 <code>dest</code> 甚至已创建的管线。</li>
+<li><strong>发布固定配置用 <code>?static</code></strong>：如果面向用户的版本只有一种画质，构建期就链好，浏览器不用带 linker。</li>
+</ol>
+
+<div class="analogy-box">
+<p>这就像开自助餐厅：与其把所有 20 道菜都摆出来、每位客人再挑自己吃不吃（<code>@if</code> 变普通 <code>if</code>），不如按午市 / 晚市<strong>只端出当天要卖的那几道</strong>（链接期裁剪）。但如果你中午晚上都想吃，来回换菜单就得重新备菜（重新链接 + 编译）——所以真正的优化是"该裁的裁、该缓存的缓存"。</p>
+</div>
+
+<div class="tip-box">
+<p><strong>别忘了工具链本身的维护成本。</strong>本工程为了跑通真实的 WESL 工具链，根目录装了 27 个 npm 包（含 Vite 的依赖）；而课程站点本身仍然是<strong>零依赖、双击即开</strong>的静态 HTML。工具链是给"需要构建的示例工程"用的，不是给课程页面用的。<code>wesl-verify</code> 成为 <code>npm run check</code> 必跑项，就是为了让这组依赖和示例在每次回归里都真的被跑一遍，而不是停留在文档里。</p>
+</div>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-chW7-1">卡壳点 1："构建时报 <code>root module not found: 'package::..::examples::wesl-voxel::shaders::main'</code> 怎么办？"</h3>
+<p>这个报错几乎总是因为<strong>在错误的目录运行 Vite，或 <code>wesl.toml</code> 的配置与项目位置对不上</strong>。插件会从当前项目根找 <code>wesl.toml</code>、<code>include</code> 和 <code>./shaders/main.wesl</code>；如果你在仓库根目录直接跑 <code>vite build</code> 却把示例的 config 硬塞进来，根路径就可能错位。</p>
+<p>本仓库的推荐做法是进入示例目录运行，或使用已经配好的脚本：</p>
+<pre><code>cd examples/wesl-voxel
+npm run build
+
+# 或者在仓库根目录
+npm run example:build</code></pre>
+<p>同时检查三件事：<code>wesl.toml</code> 里 <code>root = "./shaders"</code> 写对了吗？<code>shaders/main.wesl</code> 存在吗？<code>vite.config.js</code> 里挂了 <code>viteWesl()</code> 吗？</p>
+
+<h3 id="tip-chW7-2">卡壳点 2："<code>?link</code> 导入的 <code>mainShader</code> 为什么不能直接当 WGSL 交给 <code>createShaderModule</code>？"</h3>
+<p>因为 <code>?link</code> 导入得到的是<strong>配置对象</strong>，不是字符串。它携带的是源模块和根模块信息，要交给 <code>link()</code> 才会产出 <code>dest</code>——一份真正的 WGSL 字符串。</p>
+<pre><code>// ❌ 错：把配置对象当代码
+const module = device.createShaderModule({ code: mainShader });
+
+// ✅ 对：先 link，再用 dest
+const linked = await link({ ...mainShader, conditions: { HIGH_QUALITY: true }, constants: { NumSamples: 8 } });
+const module = device.createShaderModule({ code: linked.dest });</code></pre>
+<p>如果你在 <code>linked.dest</code> 里还看到 <code>@if</code>、<code>import</code> 或 <code>constants::</code>，那通常不是链接器坏了，而是你<strong>把原始源码字符串直接传给了 linker</strong>，或者 <code>?link</code> 没被插件处理、退回了普通文本导入。检查 <code>vite.config.js</code> 是否挂了 <code>viteWesl()</code>，并确认导入路径带 <code>?link</code>。</p>
+
+<h3 id="tip-chW7-3">卡壳点 3："我改了复选框、也重新 <code>draw()</code> 了，为什么画面或状态没变化？"</h3>
+<p>按顺序检查这四处：</p>
+<ul>
+<li><strong>条件名拼对了吗？</strong>着色器里是 <code>@if(HIGH_QUALITY)</code>，宿主就必须传 <code>conditions: { HIGH_QUALITY: ... }</code>，大小写完全一致。注意 <code>wesl@0.7.31</code> 对未提供的条件会<strong>静默当 <code>false</code></strong>（W2 记录过：规范要求报链接错误，当前实现还没跟上），所以拼错不会报错，只会悄悄走低画质分支。</li>
+<li><strong>每次 <code>link()</code> 都是新读的值吗？</strong>要在 <code>draw()</code> 里读取 <code>quality.checked</code>，而不是在 <code>start()</code> 里读一次存进常量。</li>
+<li><strong>事件监听挂上了吗？</strong>复选框用 <code>change</code> 事件（不是 <code>click</code>，虽然很多场景也能用），监听函数要调用同一个 <code>draw()</code>。</li>
+<li><strong>画布真的重绘了吗？</strong><code>draw()</code> 里要创建新的 shader module / pipeline，重新编码 render pass 并 <code>device.queue.submit()</code>；只改状态文字而不提交绘制命令，画面不会变。</li>
+</ul>
+
+<h3 id="tip-chW7-4">卡壳点 4："<code>link()</code> 没报错、页面也开了，但着色器报编译错误 / 画面全黑，怎么回事？"</h3>
+<p><strong>先看 <code>getCompilationInfo()</code> 的错误信息。</strong>链接通过只说明模块解析、条件翻译、常量注入这些 WESL 层面的工作完成了；类型不匹配、语法问题、绑定冲突等是 <strong>WGSL 编译器</strong>的职责。把 <code>errors[0].message</code> 打印出来（本工程会显示在页面的绿色状态栏位置），按报错行号对照链接产物 <code>dest</code> 里的实际代码排查。</p>
+<p>另外别忽略两个环境问题：页面必须是 <code>http://localhost</code>（<code>npm run preview</code> / <code>npm run dev</code>），不要双击 <code>dist/index.html</code> 用 <code>file://</code> 打开；浏览器要支持 WebGPU。最后记住：<strong>WESL 产物必须过真编译才算数</strong>，这也是仓库里 <code>npm run check</code> 会把 14 份链接产物全部交给无头 Chrome 编译、且不允许任何豁免的原因。</p>
+
+<hr>
+
+<!-- ========== 📝 本章自测 ========== -->
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-chW7" data-quiz="chW7" data-answers="c,b,b,a">
+<p><strong>1. <code>import mainShader from "../shaders/main.wesl?link"</code> 拿到的 <code>mainShader</code> 是什么？</strong></p>
+<label><input type="radio" name="q1_chW7" value="a"> 已经链接好的 WGSL 字符串，可直接传给 <code>createShaderModule</code></label><br>
+<label><input type="radio" name="q1_chW7" value="b"> 一个 WebGPU 的 <code>GPUShaderModule</code> 对象</label><br>
+<label><input type="radio" name="q1_chW7" value="c"> 一份供 <code>link()</code> 使用的配置对象，需要展开后调用 <code>link()</code> 才能得到 WGSL</label><br>
+<br>
+<p><strong>2. 当 <code>HIGH_QUALITY = false</code> 时，<code>lighting.wesl</code> 里的 <code>@if(HIGH_QUALITY) { ... }</code> 会怎样？</strong></p>
+<label><input type="radio" name="q2_chW7" value="a"> 保留在产物里，变成运行期 <code>if (HIGH_QUALITY)</code> 每个像素判断</label><br>
+<label><input type="radio" name="q2_chW7" value="b"> 在链接期被整段删掉，里面的 <code>soft</code> 采样循环与 <code>NumSamples</code> 引用都不进入产物</label><br>
+<label><input type="radio" name="q2_chW7" value="c"> 链接器报错，因为条件为假时不允许出现该块</label><br>
+<br>
+<p><strong>3. 为什么这个工程的复选框切换要配合 <code>?link</code>，而不是 <code>?static</code>？</strong></p>
+<label><input type="radio" name="q3_chW7" value="a"> <code>?static</code> 不支持 <code>constants::</code> 注入</label><br>
+<label><input type="radio" name="q3_chW7" value="b"> <code>?static</code> 在构建期就把条件固定下来，运行期无法再选另一个变体；<code>?link</code> 才能在每次 <code>link()</code> 时传入新的 <code>conditions</code></label><br>
+<label><input type="radio" name="q3_chW7" value="c"> <code>?link</code> 不需要读 <code>wesl.toml</code>，而 <code>?static</code> 需要</label><br>
+<br>
+<p><strong>4. 关于"WESL 链接成功"和"着色器能运行"，下面哪句正确？</strong></p>
+<label><input type="radio" name="q4_chW7" value="a"> <code>link()</code> 返回 <code>dest</code> 只代表 WESL 层面链接完成；还要把 <code>dest</code> 交给 WGSL 编译器（<code>createShaderModule</code> + <code>getCompilationInfo()</code>）验证，而且 WESL 尚未标准化、必须链接成 WGSL 才能运行</label><br>
+<label><input type="radio" name="q4_chW7" value="b"> 只要 <code>link()</code> 没抛错，链接产物就一定满足所有 WGSL 编译规则，不会再有编译错误</label><br>
+<label><input type="radio" name="q4_chW7" value="c"> WESL 已经被 W3C 标准化，浏览器可以直接运行 <code>.wesl</code> 文件，不需要链接成 WGSL</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;cursor:pointer;padding:8px 20px;margin-top:12px;">提交答案</button>
+<div id="quiz-result-chW7" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- ========== 📋 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h3 style="color: #3fb950; margin-top: 0;">🎯 本章你学到了</h3>
+<ul>
+<li><strong>一个能跑的 WESL 工程 = 源文件层 + 链接层 + 编译层 + 绘制层</strong>——四层各有各的职责，也各有各的故障点</li>
+<li><strong>按职责拆模块</strong>——<code>colors</code>（常量）、<code>noise</code>（纯函数）、<code>lighting</code>（光照与变体）、<code>main</code>（根模块与入口点）；根模块必须持有 <code>@vertex</code> / <code>@fragment</code> 入口点</li>
+<li><strong><code>@if(HIGH_QUALITY)</code> 是链接期裁剪</strong>——低画质变体里柔影采样循环被整段删除，产物从 119 行降到 108 行（少 341 字节，约 9.2% 行数），更关键的是省掉了每个片元的额外采样计算</li>
+<li><strong><code>constants::NumSamples</code> 是链接期注入</strong>——宿主传 <code>constants: { NumSamples: 8 }</code>，产物出现 <code>const NumSamples = 8;</code>；改值要重新链接，不是运行期 uniform</li>
+<li><strong>工具链接线三件套</strong>——<code>wesl.toml</code>（<code>edition = "2026_pre"</code>、<code>root = "./shaders"</code>、<code>include</code>）；<code>vite.config.js</code> 挂 <code>viteWesl()</code>；<code>src/main.js</code> 用 <code>?link</code> 导入配置并调用 <code>link()</code></li>
+<li><strong><code>?link</code> vs <code>?static</code></strong>——运行期切换变体用 <code>?link</code>（浏览器带 linker，可传 <code>conditions</code> / <code>constants</code>）；发布固定配置用 <code>?static</code>（构建期出 WGSL 字符串，产物更小）</li>
+<li><strong>链接成功 ≠ WGSL 编译通过</strong>——<code>linked.dest</code> 必须经过 <code>createShaderModule</code> + <code>getCompilationInfo()</code> 真编译；本仓库 <code>wesl-verify</code>（锁定 <code>wesl@0.7.31</code>）导出 14 份链接产物，<code>wgsl-runner</code> 全部真编译且零豁免</li>
+<li><strong>三条红线</strong>——WESL 必须先链接成 WGSL 才能运行；WESL 目前尚未标准化；WGSL 永远是地基，WESL 解决工程组织问题</li>
+</ul>
+</div>
+
+<!-- ========== 工程主线收官 ========== -->
+<div class="nav-box" style="border-color: #58a6ff;">
+<h3 style="color: #58a6ff; margin-top: 0;">🎉 恭喜完成 WESL 工程主线（W1–W7）！</h3>
+<p>你已经走完了 <strong>🩵 WESL 工程主线</strong> 的全部 7 课：</p>
+<ul>
+<li><strong>W1</strong> 模块系统深潜——从拆文件到懂链接</li>
+<li><strong>W2</strong> 条件翻译进阶——<code>@if</code> / <code>@elif</code> / <code>@else</code></li>
+<li><strong>W3</strong> 宿主注入——<code>constants::</code> 与虚拟模块</li>
+<li><strong>W4</strong> 可见性与流水线接口——库作者的一课</li>
+<li><strong>W5</strong> 工程化落地——<code>wesl.toml</code> / <code>?static</code> / <code>@test</code></li>
+<li><strong>W6</strong> 综合实战——做一个 <code>voxel_wgsl</code> 包</li>
+<li><strong>W7</strong> 工程收官——把体素着色器接进真实工具链</li>
+</ul>
+<p>回头看，这七课其实只讲了一件事：<strong>当着色器项目变大以后，怎么让它不出事故。</strong>从拆模块、删变体、注参数、划边界，到接构建链、写测试、打包发布，最后真正跑进浏览器——这是一条完整的工程闭环。</p>
+<p>而贯穿全部七课的主线有两条：<strong>第一条是"规范 ≠ 工具现状"</strong>——W1 的通配导入、W2 的缺省条件、W3 的实验性特性、W4 尚未被接受的可见性语法、W5 的 <code>dependencies</code>、W7 的 <code>?link</code> 与编译边界；识别并诚实标注差距，本身就是工程能力。<strong>第二条是"WGSL 是地基"</strong>——这个主线教你的不是"用 WESL 替代 WGSL"，而是"当项目需要模块化时，你有比拼字符串更好的选择"；WESL 必须链接为 WGSL 才能运行，且它目前尚未标准化，所以锁定 <code>wesl@0.7.31</code>、把官方 linker 与 WGSL 编译都纳入 <code>npm run check</code> 才是稳妥的工程做法。</p>
+</div>
+
+<div class="nav-box">
+<h3 style="margin-top: 0;">🔮 接下来去哪</h3>
+<p>WESL 工程主线到此收官。下一站回到标准 WGSL 的性能战场——<strong>🟤 进阶优化技术</strong>（第 26–29 章），话题从"代码怎么组织"切回"画面怎么跑得更快"：</p>
+<ul>
+<li><strong>第 26 章</strong> LOD 技术——用距离换性能</li>
+<li><strong>第 27 章</strong> 视锥体剔除——不画看不见的东西</li>
+<li><strong>第 28 章</strong> GPU 端剔除——让 GPU 自己决定</li>
+<li><strong>第 29 章</strong> 纹理压缩与内存优化</li>
+</ul>
+<p>你会发现两条线并不冲突：<strong>WESL 工程主线让代码"敢改"，第 26–29 章让代码"跑得快"</strong>。一个真正能长期维护的项目，两者都需要。</p>
+<p>准备好了吗？我们继续！🚀</p>
+</div>
+
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong></p>
+<ul>
+<li><a href="chapterW5.html">W5：工程化落地</a>——<code>wesl.toml</code>、<code>?static</code> / <code>?link</code>、<code>wesl-plugin</code> 的来龙去脉</li>
+<li><a href="chapterW6.html">W6：综合实战</a>——把可复用部分做成 <code>voxel_wgsl</code> 包（库作者视角）</li>
+<li><a href="chapterW1.html">W1–W4</a>——模块规则、条件翻译、宿主注入、可见性</li>
+<li><a href="chapter08.html">第 8 章</a>：WGSL 的超集——WESL 登场（<code>hash21</code> 与颜色常量的来源）</li>
+<li><a href="chapter15.html">第 15 章</a>：光与影的数学（<code>lighting.wesl</code> 的方向光与漫反射）</li>
+<li><a href="chapter25.html">第 25 章</a>：着色器调试与性能分析（遇到编译错误怎么查）</li>
+<li><a href="chapter26.html">第 26 章</a>：LOD 技术——用距离换性能（下一站）</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

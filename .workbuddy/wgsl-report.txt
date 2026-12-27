@@ -1,14 +1,15 @@
 === WGSL 批量编译校验 ===
-编译块数：141   通过：60   失败：81
-  其中：可豁免 81（片段/对照/WESL/JS），真错误 0
+编译块数：158（课程代码块 144 + WESL 链接产物 14）   通过：75   失败：83
+  其中：可豁免 83（片段/对照/WESL/JS），真错误 0
+  WESL 链接产物：14/14 通过（wesl@0.7.31，不可豁免）
 
-★ 可独立编译的 WGSL 模块：全部通过，无未处理错误。
+★ 可独立编译的 WGSL 模块与 WESL 链接产物：全部通过，无未处理错误。
 
 === 已豁免（不参与单独编译，原因如下） ===
   knowledge-map.html:365  →  教学片段：引用其他代码块里定义的结构体/变量
   debug-cookbook.html:501  →  预期失败：错误手册中的 ❌ 反例（失败即正确）
   debug-cookbook.html:620  →  预期失败：错误手册中的 ❌ 反例（失败即正确）
-  debug-cookbook.html:815  →  预期失败：错误手册中的 ❌ 反例（失败即正确）
+  debug-cookbook.html:814  →  预期失败：错误手册中的 ❌ 反例（失败即正确）
   cheat-sheet.html:596  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter03.html:440  →  同块内并列多份对照写法（函数故意重名）
   chapter03.html:587  →  同块内并列多份对照写法（函数故意重名）
@@ -30,10 +31,10 @@
   chapter15.html:721  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter18.html:346  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter18.html:475  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter18.html:777  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapter18.html:883  →  只有属性行，没有函数体（任务是让读者自己改）
-  chapter18.html:886  →  只有属性行，没有函数体（任务是让读者自己改）
-  chapter18.html:967  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter18.html:781  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapter18.html:887  →  只有属性行，没有函数体（任务是让读者自己改）
+  chapter18.html:890  →  只有属性行，没有函数体（任务是让读者自己改）
+  chapter18.html:971  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter20.html:299  →  教学片段：多段代码拼在一起，缺函数外壳
   chapter20.html:942  →  教学片段：多段代码拼在一起，缺函数外壳
   chapter21.html:127  →  教学片段：引用其他代码块里定义的结构体/变量
@@ -79,10 +80,12 @@
   chapterW4.html:417  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
   chapterW5.html:336  →  着色器工具生态语法（wgsl-test 的 @test 属性 / wgsl-play 的 env::u 内置 uniform），不是 WGSL
   chapterW5.html:408  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapterW6.html:198  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapterW6.html:212  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapterW6.html:231  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapterW6.html:304  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapterW6.html:319  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapterW6.html:335  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapterW6.html:366  →  着色器工具生态语法（wgsl-test 的 @test 属性 / wgsl-play 的 env::u 内置 uniform），不是 WGSL
+  chapterW6.html:199  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapterW6.html:213  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapterW6.html:232  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapterW6.html:305  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapterW6.html:320  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapterW6.html:336  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapterW6.html:367  →  着色器工具生态语法（wgsl-test 的 @test 属性 / wgsl-play 的 env::u 内置 uniform），不是 WGSL
+  chapterW7.html:188  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapterW7.html:276  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）

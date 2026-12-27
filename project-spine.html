@@ -96,8 +96,8 @@
 
 <div class="warn-box">
 <p><strong>先把话说清楚：这门课不是「跟着做完，最后自动得到一款游戏」。</strong></p>
-<p>本课程的 44 个页面里，有 32 个是<strong>各自独立、能单独打开运行的小演示</strong>。它们之间没有一根「自动拼起来」的线：第 12 章生成的地形，不会自己跑进第 14 章的实例化演示；第 15 章调好的光照，也不会自动贴到第 13 章那 9 个区块上。每一章的画布、每一章的代码都是从零写起、当场演示、然后就停在那里。</p>
-<p>另外 6 个页面是 <strong>WESL 工程化专题（W1-W6）</strong>——它们<strong>没有页面内演示</strong>，因为讲的是构建期 / 运行期链接、命令行、测试与发布，这些都必须在你自己的机器上搭工程才能跑（专题里给了可照做的最小示例）。剩下的 6 个是附录工具页。</p>
+<p>本课程的 45 个页面里，有 32 个是<strong>各自独立、能单独打开运行的小演示</strong>。它们之间没有一根「自动拼起来」的线：第 12 章生成的地形，不会自己跑进第 14 章的实例化演示；第 15 章调好的光照，也不会自动贴到第 13 章那 9 个区块上。每一章的画布、每一章的代码都是从零写起、当场演示、然后就停在那里。</p>
+<p>另外 7 个页面是 <strong>WESL 工程主线（W1-W7）</strong>——它们<strong>没有页面内演示</strong>，因为讲的是构建期 / 运行期链接、命令行、测试与发布，这些都必须在你自己的机器上搭工程才能跑（主线里给了可照做的最小示例；W7 还配套了可构建、可运行的 <code>examples/wesl-voxel/</code> 工程）。剩下的 6 个是附录工具页。</p>
 <p>那这一页是干什么的？它把这 32 个演示<strong>映射</strong>成一台「体素游戏主机」的<strong>模块清单</strong>：哪几个零件负责「画面」，哪几个负责「几何」，哪几个负责「外观」，哪几个负责「性能」。读完它，你会知道手上这些零件分别装在整机的哪个位置、缺了哪一块会出什么问题、以及要真拼出一台能跑的机器还差哪些胶水。</p>
 <p>换句话说：<strong>这一页不是施工，是装配图。</strong>它不会让你多出一个能玩的游戏，但会让你在学完每一章之后，心里清楚它将来用在哪里。</p>
 </div>
@@ -128,7 +128,7 @@
 <tr><td>方块几何（顶点 + 索引）</td><td>第 5 章</td><td>完整（24 顶点 / 36 索引的立方体）</td></tr>
 <tr><td>摄像机与透视</td><td>第 6、7 章</td><td>完整（旋转立方体 + MVP 矩阵）</td></tr>
 <tr><td>着色器模块化（WESL 入门）</td><td>第 8 章</td><td>demo 级（内置迷你链接器，没接真工具链）</td></tr>
-<tr><td>着色器工程化（WESL 专题）</td><td>W1~W6</td><td>原理 + 任务单（模块系统、条件翻译、宿主注入、可见性、工程接入；<strong>页面内无法演示，需自建工程实跑</strong>）</td></tr>
+<tr><td>着色器工程化（WESL 主线）</td><td>W1~W7</td><td>原理 + 任务单 + 可运行示例工程（模块系统、条件翻译、宿主注入、可见性、工程接入、库打包；<strong>W7 配套 examples/wesl-voxel 可构建可运行</strong>）</td></tr>
 <tr><td>方块表面纹样</td><td>第 9、10 章</td><td>完整（程序生成纹理 + 纹理图集）</td></tr>
 <tr><td>区块数据结构</td><td>第 11 章</td><td>demo 级（内存布局讲全了，示例是 C 风格代码 + 一个切片查看器）</td></tr>
 <tr><td>GPU 并行生成地形</td><td>第 12 章</td><td>demo 级（只生成 16×16×16 一个区块）</td></tr>
@@ -147,7 +147,7 @@
 </table>
 </div>
 
-<h2>🧩 模块装配表：44 个页面、32 个可跑零件，各自装在哪儿</h2>
+<h2>🧩 模块装配表：45 个页面、32 个可跑零件，各自装在哪儿</h2>
 
 <p>下面按课程导航的阶段分组，逐章列出：这一章你到底会<strong>拿到什么</strong>、它在整机里的位置、缺了它会怎样、以及它踩在前面哪几章的肩上。阶段名称与课程导航逐字一致（导航里共 11 个阶段）。</p>
 
@@ -470,7 +470,7 @@
 </table>
 </div>
 
-<h3 class="stage-h">🩵 WESL 工程化专题（选学）</h3>
+<h3 class="stage-h">🩵 WESL 工程主线</h3>
 <div class="table-scroll">
 <table class="module">
 <thead>
@@ -518,6 +518,13 @@
 <td>工程化：把前面五课合成一个能发布的包</td>
 <td>前五课学的东西散在脑子里，从来没合起来做成一件完整的事。</td>
 <td class="dep"><a href="chapterW1.html">W1</a>-<a href="chapterW5.html">W5</a>、<a href="chapter18.html">第 18</a> 章</td>
+</tr>
+<tr>
+<td class="ch-cell"><a href="chapterW7.html">W7</a><span>工程收官——把体素着色器接进真实工具链</span></td>
+<td>一个可构建、可运行的最小工程（<code>examples/wesl-voxel/</code>）：四个 <code>.wesl</code> 模块、<code>@if(HIGH_QUALITY)</code> 两个变体、<code>constants::NumSamples</code> 注入、<code>wesl.toml</code> + <code>viteWesl()</code>、<code>?link</code> → <code>link()</code> → <code>createShaderModule()</code> 的完整链路，外加两份链接产物对照与验收清单。</td>
+<td>工程化：把着色器真正接进构建链和浏览器</td>
+<td>库和模块都懂了，却从没在真实工具链里跑通一遍；一遇到 <code>?link</code>、配置路径或编译错误就无从下手。</td>
+<td class="dep"><a href="chapterW1.html">W1</a>-<a href="chapterW3.html">W3</a>、<a href="chapterW5.html">W5</a>、<a href="chapter08.html">第 8</a>、<a href="chapter15.html">15</a> 章</td>
 </tr>
 </tbody>
 </table>

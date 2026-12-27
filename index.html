@@ -257,7 +257,7 @@
 <!-- ===== 课程简介 ===== -->
 <h2>📖 课程简介</h2>
 
-<p>这是一本<strong>系统性学习教材</strong>，不是速查手册。全书共 30 章正文、1 个番外篇（第 19-pro）、6 课 WESL 工程化专题与 6 个附录页，从最基础的"屏幕画布与坐标"讲起，一步步带你走进 GPU 编程的世界，最终实现一个能旋转、贴纹理、有光照的体素（方块）世界，并用计算着色器在 GPU 上模拟《康威生命游戏》。</p>
+<p>这是一本<strong>系统性学习教材</strong>，不是速查手册。全书共 30 章正文、1 个番外篇（第 19-pro）、7 课 WESL 工程主线（W1–W7）与 6 个附录页，从最基础的"屏幕画布与坐标"讲起，一步步带你走进 GPU 编程的世界，最终实现一个能旋转、贴纹理、有光照的体素（方块）世界，并用计算着色器在 GPU 上模拟《康威生命游戏》。</p>
 
 <div class="analogy-box">
 <p>如果你玩过《我的世界》，那你已经具备了学习本课程的全部前置知识。每一个图形学概念都会用《我的世界》中的场景来类比——坐标是"方格纸上的格子"，矩阵是"旋转打包盒"，纹理是"给方块穿衣服"，光照是"朝向对得越齐就越亮"。</p>
@@ -587,8 +587,8 @@
   </li>
 </ul>
 
-<!-- 第八阶段：WESL工程化专题 -->
-<h3 style="color:#39c5cf;">第八阶段：WESL 工程化专题（W1-W6，选学）</h3>
+<!-- 第八阶段：WESL工程主线 -->
+<h3 style="color:#39c5cf;">第八阶段：WESL 工程主线（W1-W7）</h3>
 <ul class="chapter-list">
   <li>
     <span class="ch-num">W1</span>
@@ -643,6 +643,15 @@
       <div class="ch-tags"><span class="ch-tag new">综合实战</span><span class="ch-tag">量规</span><span class="ch-tag">发布包</span></div>
     </div>
     <a class="ch-link" href="chapterW6.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">W7</span>
+    <div class="ch-info">
+      <div class="ch-title">工程收官——把体素着色器接进真实工具链</div>
+      <div class="ch-desc">四模块体素着色器 · @if(HIGH_QUALITY) 变体 · constants::NumSamples · Vite + wesl-plugin · ?link 运行期链接 · 链接产物真编译验收</div>
+      <div class="ch-tags"><span class="ch-tag new">真实工具链</span><span class="ch-tag">?link</span><span class="ch-tag">端到端验收</span></div>
+    </div>
+    <a class="ch-link" href="chapterW7.html">打开 →</a>
   </li>
 </ul>
 
@@ -736,7 +745,7 @@
     <span class="ch-num">错</span>
     <div class="ch-info">
       <div class="ch-title">错误手册 · Debug Cookbook</div>
-      <div class="ch-desc">看到的现象 → 30 秒判断路径 · WGSL 编译错误 / WebGPU 运行时报错 / 本项目特有的坑 · 145 条「卡壳点」索引</div>
+      <div class="ch-desc">看到的现象 → 30 秒判断路径 · WGSL 编译错误 / WebGPU 运行时报错 / 本项目特有的坑 · 191 条「卡壳点」索引</div>
       <div class="ch-tags"><span class="ch-tag new">报错先查这里</span><span class="ch-tag">可搜索</span></div>
     </div>
     <a class="ch-link" href="debug-cookbook.html">打开 →</a>
@@ -754,8 +763,8 @@
     <span class="ch-num">词</span>
     <div class="ch-info">
       <div class="ch-title">术语表 · Glossary</div>
-      <div class="ch-desc">186 条术语（中英对照 + 一句话定义 + 首次出现章节链接）· 按数学 / 着色器 / 纹理 / 缓冲区 / 光照 / 性能 / 计算 / WESL / 体素分组</div>
-      <div class="ch-tags"><span class="ch-tag new">186 条</span><span class="ch-tag">可搜索</span></div>
+      <div class="ch-desc">205 条术语（中英对照 + 一句话定义 + 首次出现章节链接）· 按数学 / 着色器 / 纹理 / 缓冲区 / 光照 / 性能 / 计算 / WESL / 体素分组</div>
+      <div class="ch-tags"><span class="ch-tag new">205 条</span><span class="ch-tag">可搜索</span></div>
     </div>
     <a class="ch-link" href="glossary.html">打开 →</a>
   </li>
@@ -767,7 +776,7 @@
 <div class="progress-bar">
   <h4>课程进度</h4>
   <div class="bar-outer"><div class="bar-inner"></div></div>
-  <div class="bar-text">30 章正文 + 6 课专题 + 6 个附录 · 全部可直接在浏览器中运行</div>
+  <div class="bar-text">30 章正文 + 7 课 WESL 工程主线 + 6 个附录 · 页面可直接在浏览器中打开阅读</div>
 </div>
 
 <table>
@@ -779,7 +788,7 @@
   <tr><td>🔴 光照与优化</td><td>第 15-17 章</td><td>法线光照、Early-Z、Hi-Z</td><td>2-3 小时</td></tr>
   <tr><td>⚪ 终极实战</td><td>第 18-19 章</td><td>计算着色器完整项目、生命游戏、门格海绵</td><td>2-3 小时</td></tr>
   <tr><td>🟡 WGSL着色器深入</td><td>第 20-25 章</td><td>类型系统、顶点/片元/计算着色器深入、缓冲区、调试优化</td><td>4-5 小时</td></tr>
-  <tr><td>🩵 WESL工程化专题</td><td>W1-W6（选学）</td><td>模块系统、条件翻译、宿主注入、可见性、工程接入、发布着色器包</td><td>4-6 小时</td></tr>
+  <tr><td>🩵 WESL工程主线</td><td>W1-W7</td><td>模块系统、条件翻译、宿主注入、可见性、工程接入、发布着色器包、真实工具链落地</td><td>5-7 小时</td></tr>
   <tr><td>🟤 进阶优化技术</td><td>第 26-29 章</td><td>LOD、视锥体剔除、GPU端剔除、纹理压缩</td><td>3-4 小时</td></tr>
   <tr><td>🔮 图形学进阶</td><td>第 30 章</td><td>高级光照、后处理、延迟渲染、法线贴图、动画、粒子系统</td><td>2-3 小时</td></tr>
   <tr><td>🧰 附录与速查</td><td>6 个附录页</td><td>选路线、查前置、查报错、查语法、查术语</td><td>随用随查</td></tr>
@@ -795,7 +804,7 @@
   <tr><td><strong>WGSL</strong>（WebGPU Shading Language）</td><td>GPU 着色器语言（全书主线）</td><td>第 2-30 章</td></tr>
   <tr><td><strong>JavaScript</strong></td><td>CPU 端控制与数据准备</td><td>第 1-30 章</td></tr>
   <tr><td><strong>WebGPU API</strong></td><td>浏览器 GPU 接口</td><td>第 2-30 章</td></tr>
-  <tr><td><strong>WESL</strong>（WGSL 超集）</td><td>模块导入 import、条件翻译 @if、着色器库 package；专题课深入模块系统、宿主注入、可见性与工程接入</td><td>第 8 章、W1-W6</td></tr>
+  <tr><td><strong>WESL</strong>（WGSL 超集）</td><td>模块导入 import、条件翻译 @if、着色器库 package；工程主线深入模块系统、宿主注入、可见性与工具链接入，最后把体素着色器接进 Vite + wesl-plugin（需先链接成 WGSL 才能运行）</td><td>第 8 章、W1-W7</td></tr>
   <tr><td><strong>Canvas 2D API</strong></td><td>CPU 端基础绘图</td><td>第 1 章</td></tr>
   <tr><td><strong>HTML / CSS</strong></td><td>页面容器与样式</td><td>全部 30 章</td></tr>
 </table>

@@ -2,7 +2,7 @@
   "name": "voxel-shader-course",
   "version": "1.0.0",
   "private": true,
-  "description": "《体素世界的光影之旅：WGSL 与 WebGPU 着色器》互动式教材 —— 纯静态站，双击 HTML 即可阅读。本文件只用于承载回归校验命令，课程本身零依赖。",
+  "description": "《体素世界的光影之旅：WGSL 与 WebGPU 着色器》互动式教材 —— 课程站点纯静态、双击 HTML 即可阅读；devDependencies 只服务于回归校验（官方 WESL linker / 链接产物 WGSL 编译校验）与 W7 示例工程（Vite + wesl-plugin）。",
   "scripts": {
     "check": "node .workbuddy/check-all.js",
     "check:full": "node .workbuddy/check-all.js --full",
@@ -14,7 +14,16 @@
     "a11y": "node .workbuddy/a11y-check.js",
     "quiz": "node .workbuddy/quiz-check.js",
     "ml": "node .workbuddy/ml-test.js",
-    "wesl-verify": "node .workbuddy/wesl-verify.mjs",
+    "wesl-verify": "node .workbuddy/wesl-verify.js",
+    "example:dev": "cd examples/wesl-voxel && vite",
+    "example:build": "cd examples/wesl-voxel && vite build",
+    "example:preview": "cd examples/wesl-voxel && vite preview",
+    "example:link-preview": "cd examples/wesl-voxel && node scripts/link-preview.mjs",
     "stats": "node .workbuddy/content-stats.js"
+  },
+  "devDependencies": {
+    "vite": "8.4.6",
+    "wesl": "0.7.31",
+    "wesl-plugin": "0.6.81"
   }
 }

@@ -172,7 +172,7 @@
 <ol class="ck-paths">
   <li><b>画面出问题了</b> → 直接翻 <a href="#part1">第一部分：症状速查表</a>。按你眼睛看到的现象对号入座。</li>
   <li><b>控制台报红了</b> → 翻 <a href="#part2">第二部分：报错词典</a>。用报错原文里的关键词找（比如搜 <code>module-scope</code>）。</li>
-  <li><b>不是报错，是想不明白</b> → 翻 <a href="#part3">第三部分：卡壳点总索引</a>。169 条概念困惑按主题分好了，点进去就是原章那一节。</li>
+  <li><b>不是报错，是想不明白</b> → 翻 <a href="#part3">第三部分：卡壳点总索引</a>。191 条概念困惑按主题分好了，点进去就是原章那一节。</li>
 </ol>
 <p class="ck-note">下面的搜索框会同时过滤这三部分的所有条目。</p>
 </div>
@@ -464,7 +464,7 @@
 
 <h2 id="part2">二、报错词典 <span class="ck-h2sub">按控制台原文找解法</span></h2>
 
-<p>分为四组：<b>A</b> 是 WGSL 编译期报错（红色字、代码根本没跑起来），<b>B</b> 是 WebGPU 运行期报错（JS 侧），<b>C</b> 是这门课在写作过程中真踩过的坑（不报错，但结果不对），<b>D</b> 是 WESL 链接期报错（专题 W1-W6）。</p>
+<p>分为四组：<b>A</b> 是 WGSL 编译期报错（红色字、代码根本没跑起来），<b>B</b> 是 WebGPU 运行期报错（JS 侧），<b>C</b> 是这门课在写作过程中真踩过的坑（不报错，但结果不对），<b>D</b> 是 WESL 链接期报错（主线 W1-W7，含规范与当前实现的落差）。</p>
 
 <div class="ck-list" id="listErrors">
 <section class="ck-group">
@@ -521,15 +521,15 @@ fn computeMain() {
   <div class="tip-box"><b>注意参数顺序</b>：<code>select(条件为假时取的值, 条件为真时取的值, 条件)</code> —— 和直觉相反，假值在前。</div>
 </article>
 
-<article class="ck-error" data-search="clamp / min / max / mix 不许标量向量混用 no matching call to 'clamp(vec3 , f32, f32)' GLSL 允许 clamp(v, 0.0, 1.0) 这种偷懒写法，WGSL 不允许：三个参数要么全是标量，要么全是向量。">
-  <h3>clamp / min / max / mix 不许标量向量混用</h3>
+<article class="ck-error" data-search="clamp / min / max / step / pow 不许标量向量混用 no matching call to 'clamp(vec3 , f32, f32)' GLSL 允许 clamp(v, 0.0, 1.0) 这种偷懒写法，WGSL 不允许：几个参数要么全是标量，要么全是向量。">
+  <h3>clamp / min / max / step / pow 不许标量向量混用</h3>
   <div class="ck-errline"><code>no matching call to 'clamp(vec3&lt;f32&gt;, f32, f32)'</code></div>
-  <p class="ck-why">GLSL 允许 <code>clamp(v, 0.0, 1.0)</code> 这种偷懒写法，WGSL 不允许：三个参数要么全是标量，要么全是向量。</p>
+  <p class="ck-why">GLSL 允许 <code>clamp(v, 0.0, 1.0)</code> 这种偷懒写法，WGSL 不允许：几个参数要么全是标量，要么全是向量。</p>
   <div class="ck-code-pair">
     <div class="ck-code bad"><div class="ck-code-label">❌ 错误写法</div><pre><code>clamp(color, 0.0, 1.0)</code></pre></div>
     <div class="ck-code good"><div class="ck-code-label">✅ 正确写法</div><pre><code>clamp(color, vec3f(0.0), vec3f(1.0))</code></pre></div>
   </div>
-  <div class="tip-box">同理：<code>mix(a, b, 0.5)</code> 要把 0.5 写成 <code>vec3f(0.5)</code>；<code>max(v, 0.0)</code> 要写成 <code>max(v, vec3f(0.0))</code>。</div>
+  <div class="tip-box"><b>唯一例外是 <code>mix</code></b>。本书用无头 Chrome 实测过（<code>.workbuddy/wgsl-overload-test.js</code>）：<code>clamp</code>、<code>min</code>、<code>max</code>、<code>step</code>、<code>smoothstep</code>、<code>pow</code> 混用一律报 <code>no matching call</code>；只有 <code>mix(vec3f, vec3f, 0.5)</code> 编译通过（规范给它留了 <code>mix(vecN&lt;T&gt;, vecN&lt;T&gt;, T)</code> 重载）。不过本课程为了减少记忆负担，统一都写成向量形式。</div>
 </article>
 
 <article class="ck-error" data-search="log / pow 之类对负数或零求值 （不报错，但结果是 NaN，画面整块变黑） log(0) 是负无穷， pow(负数, 小数) 是 NaN。NaN 会在后续运算里「传染」，最后输出被裁成黑色。">
@@ -779,12 +779,11 @@ const src = await loadShaderSource('shaders/ch06.wgsl', INLINE_WGSL);</code></pr
 </section>
 
 <section class="ck-group">
-<h3 class="ck-group-title">D. WESL 链接期报错（专题 W1-W6）</h3>
-
-<article class="ck-error" data-search="WESL 用了没提供的开关 链接期错误 link-time error translate-time feature 条件翻译 conditions">
-  <h3>用了 <code>@if</code> 却没给 linker 传那个开关</h3>
-  <div class="ck-errline"><code>link-time error: translate-time feature 'DEBUG' was not provided</code></div>
-  <p class="ck-why">WESL 规范规定：<b>用了却没提供给 linker 的翻译期特性，是链接期错误</b>。它不会静默当 <code>false</code>，更不会替你猜默认值。</p>
+<h3 class="ck-group-title">D. WESL 链接期报错（主线 W1-W7）</h3>
+<article class="ck-error" data-search="用了 @if 却没给 linker 传那个开关 （规范要求链接期错误；wesl@0.7.31 实测不报错，静默当 false） WESL 规范规定： 用了却没提供给 linker 的翻译期特性，是链接期错误 ，不会静默当 false 。但当前 JS 实现（ wesl@0.7.31 ，2026-12-27 复核）还没有跟上：漏传条件不会报错，只会让那一支悄悄变成 false 。把条件名拼错同样会被当成没传而不报错。">
+  <h3>用了 @if 却没给 linker 传那个开关</h3>
+  <div class="ck-errline"><code>（规范要求链接期错误；wesl@0.7.31 实测不报错，静默当 false）</code></div>
+  <p class="ck-why">WESL 规范规定：<b>用了却没提供给 linker 的翻译期特性，是链接期错误</b>，不会静默当 <code>false</code>。但当前 JS 实现（<code>wesl@0.7.31</code>，2026-12-27 复核）还没有跟上：漏传条件不会报错，只会让那一支悄悄变成 <code>false</code>。把条件名拼错同样会被当成没传而不报错。</p>
   <div class="ck-code-pair">
     <div class="ck-code bad"><div class="ck-code-label">❌ 错误写法</div><pre><code>// 着色器里写了 @if(DEBUG)，但宿主没传 conditions
 const linked = await link({ ...appWesl });</code></pre></div>
@@ -793,34 +792,34 @@ const linked = await link({ ...appWesl });</code></pre></div>
   conditions: { DEBUG: true }   // 用到的开关必须都传
 });</code></pre></div>
   </div>
-  <div class="tip-box"><b>⚠️ 课程演示器会骗你</b>：第 8 章与 W1/W2 用的迷你链接器把没提供的开关<b>静默当 false</b>，而真实 linker 直接报错。别用演示器的行为推断真实项目。详见 <a href="chapterW2.html">W2 · 条件翻译进阶</a>。</div>
+  <div class="tip-box"><b>⚠️ 规范 ≠ 工具现状</b>：课程迷你链接器与 <code>wesl@0.7.31</code> 都会把没提供的开关静默当 <code>false</code>；规范要求报错。别依赖这个静默行为——所有条件名都显式传，并核对拼写与大小写。详见 <a href="chapterW2.html">W2 · 条件翻译进阶</a> 与 <a href="chapterW7.html#tip-chW7-3">W7 卡壳点 3</a>。</div>
 </article>
 
-<article class="ck-error" data-search="WESL 通配导入 wildcard import 星号 不接受 模块路径">
-  <h3>通配导入 <code>x::*</code> 不被接受</h3>
+<article class="ck-error" data-search="通配导入 x::* 不被接受 （linker 解析 import 失败 / 语法错误） WESL 规范里定义了 通配导入，但 当前已发布的 linker 不接受 * 。这是「规范 ≠ 工具现状」的典型例子。">
+  <h3>通配导入 x::* 不被接受</h3>
   <div class="ck-errline"><code>（linker 解析 import 失败 / 语法错误）</code></div>
   <p class="ck-why">WESL <b>规范里定义了</b>通配导入，但<b>当前已发布的 linker 不接受 <code>*</code></b>。这是「规范 ≠ 工具现状」的典型例子。</p>
   <div class="ck-code-pair">
-    <div class="ck-code bad"><div class="ck-code-label">❌ 当前不可用</div><pre><code>import package::utils::*;   // 规范里有，linker 不接受</code></pre></div>
-    <div class="ck-code good"><div class="ck-code-label">✅ 按名字导入</div><pre><code>import package::utils::{dot2, cross2};</code></pre></div>
+    <div class="ck-code bad"><div class="ck-code-label">❌ 错误写法</div><pre><code>import package::utils::*;   // 规范里有，linker 不接受</code></pre></div>
+    <div class="ck-code good"><div class="ck-code-label">✅ 正确写法</div><pre><code>import package::utils::{dot2, cross2};</code></pre></div>
   </div>
   <div class="tip-box">官方给 AI 助手的实操指南写得很直接：<b>不要用通配导入，应按名称 import items</b>。详见 <a href="chapterW1.html">W1 · 模块系统深潜</a>。</div>
 </article>
 
-<article class="ck-error" data-search="WESL 可见性 public private 关键字 不接受 语法错误 visibility">
-  <h3>写了 <code>public</code> / <code>private</code> 可见性关键字</h3>
+<article class="ck-error" data-search="写了 public / private 可见性关键字 （linker 不接受该语法） 可见性是 WESL 新近规范化 的特性， 当前已发布的 linker 尚不支持 这些关键字，也不支持 public import 重导出。官方明确说「实现状态请查阅你所用 linker 的发布说明」。">
+  <h3>写了 public / private 可见性关键字</h3>
   <div class="ck-errline"><code>（linker 不接受该语法）</code></div>
   <p class="ck-why">可见性是 WESL <b>新近规范化</b>的特性，<b>当前已发布的 linker 尚不支持</b>这些关键字，也不支持 <code>public import</code> 重导出。官方明确说「实现状态请查阅你所用 linker 的发布说明」。</p>
   <div class="ck-code-pair">
-    <div class="ck-code bad"><div class="ck-code-label">❌ 当前不可用</div><pre><code>public fn dot2(v: vec2f) -&gt; f32 { return dot(v, v); }</code></pre></div>
-    <div class="ck-code good"><div class="ck-code-label">✅ 现在能跑的写法</div><pre><code>fn dot2(v: vec2f) -&gt; f32 { return dot(v, v); }
+    <div class="ck-code bad"><div class="ck-code-label">❌ 错误写法</div><pre><code>public fn dot2(v: vec2f) -&gt; f32 { return dot(v, v); }</code></pre></div>
+    <div class="ck-code good"><div class="ck-code-label">✅ 正确写法</div><pre><code>fn dot2(v: vec2f) -&gt; f32 { return dot(v, v); }
 // 什么都不写 = package 可见，正是当前 linker 的实际行为</code></pre></div>
   </div>
   <div class="tip-box">好消息：<b>「什么都不写」在可见性落地之后语义不变</b>（都是 package 可见），所以现在的代码不需要为将来迁移。详见 <a href="chapterW4.html">W4 · 可见性与流水线接口</a>。</div>
 </article>
 
-<article class="ck-error" data-search="WESL enable 指令不继承 根模块必须重复 f16 语言扩展">
-  <h3>子模块的 <code>enable</code> 指令在根模块没重复</h3>
+<article class="ck-error" data-search="子模块的 enable 指令在根模块没重复 （链接后产物缺语言扩展，导致编译失败） WESL 的 enable 指令 不会自动继承 ：某个子模块用了它， 根模块也必须写一遍 。官方的理由是「这样每个文件都是自解释的」。">
+  <h3>子模块的 enable 指令在根模块没重复</h3>
   <div class="ck-errline"><code>（链接后产物缺语言扩展，导致编译失败）</code></div>
   <p class="ck-why">WESL 的 <code>enable</code> 指令<b>不会自动继承</b>：某个子模块用了它，<b>根模块也必须写一遍</b>。官方的理由是「这样每个文件都是自解释的」。</p>
   <div class="ck-code-pair">
@@ -839,9 +838,9 @@ import package::utils::half;</code></pre></div>
 </section>
 </div>
 
-<h2 id="part3">三、卡壳点总索引 <span class="ck-h2sub">169 条概念困惑</span></h2>
+<h2 id="part3">三、卡壳点总索引 <span class="ck-h2sub">191 条概念困惑</span></h2>
 
-<p>下面是从全部 28 个章节与 WESL 专题 6 课里汇总出来的 169 条「常见卡壳点」，按主题重新归了类。点击标题会跳到原章对应那一节，看完整解释和类比。</p>
+<p>下面是从全部 38 个章节里汇总出来的 191 条「常见卡壳点」，按主题重新归了类。点击标题会跳到原章对应那一节，看完整解释和类比。</p>
 
 <div class="ck-list" id="listTips">
 <section class="ck-theme" id="theme-1">
@@ -1113,7 +1112,7 @@ import package::utils::half;</code></pre></div>
 </section>
 
 <section class="ck-theme" id="theme-5">
-  <h3>🧱 ⑤ 体素数据与缓冲区<span class="ck-count">20 条</span></h3>
+  <h3>🧱 ⑤ 体素数据与缓冲区<span class="ck-count">26 条</span></h3>
   <ul class="ck-tiplist">
   <li data-search=""为什么索引公式是 x + z×16 + y×256，而不是 x + y×16 + z×256？"">
   <a href="chapter11.html#tip-ch11-1">"为什么索引公式是 x + z×16 + y×256，而不是 x + y×16 + z×256？"</a>
@@ -1183,6 +1182,30 @@ import package::utils::half;</code></pre></div>
   <a href="chapter14.html#tip-ch14-6">"如何在着色器中访问实例化缓冲区的数据？"</a>
   <span class="ck-src">第 14 章</span>
 </li>
+  <li data-search=""标题写着'八叉树'，可节点有 27 个孩子，是不是写错了？"">
+  <a href="chapter19-pro.html#tip-ch19pro-1">"标题写着'八叉树'，可节点有 27 个孩子，是不是写错了？"</a>
+  <span class="ck-src">第 19-pro 章</span>
+</li>
+  <li data-search=""27³ 的密集数组也就 77 KB，为什么还要费劲建树？"">
+  <a href="chapter19-pro.html#tip-ch19pro-2">"27³ 的密集数组也就 77 KB，为什么还要费劲建树？"</a>
+  <span class="ck-src">第 19-pro 章</span>
+</li>
+  <li data-search=""节点里只有 childMask 和 childOffset，那'这个格子是什么方块'存哪儿了？"">
+  <a href="chapter19-pro.html#tip-ch19pro-3">"节点里只有 childMask 和 childOffset，那'这个格子是什么方块'存哪儿了？"</a>
+  <span class="ck-src">第 19-pro 章</span>
+</li>
+  <li data-search="" isEntirelySolid 是干什么的？它自己遍历一遍不会更慢吗？"">
+  <a href="chapter19-pro.html#tip-ch19pro-4">" isEntirelySolid 是干什么的？它自己遍历一遍不会更慢吗？"</a>
+  <span class="ck-src">第 19-pro 章</span>
+</li>
+  <li data-search=""代码里既存 childMask 又存 children 数组，真上 GPU 也能这么写吗？"">
+  <a href="chapter19-pro.html#tip-ch19pro-5">"代码里既存 childMask 又存 children 数组，真上 GPU 也能这么写吗？"</a>
+  <span class="ck-src">第 19-pro 章</span>
+</li>
+  <li data-search=""SVO 查找是 O(log n)，比扁平数组的 O(1) 慢，那不就亏了？"">
+  <a href="chapter19-pro.html#tip-ch19pro-6">"SVO 查找是 O(log n)，比扁平数组的 O(1) 慢，那不就亏了？"</a>
+  <span class="ck-src">第 19-pro 章</span>
+</li>
   <li data-search=""Uniform和Storage缓冲区有什么区别？"">
   <a href="chapter24.html#tip-ch24-1">"Uniform和Storage缓冲区有什么区别？"</a>
   <span class="ck-src">第 24 章</span>
@@ -1199,7 +1222,7 @@ import package::utils::half;</code></pre></div>
 </section>
 
 <section class="ck-theme" id="theme-6">
-  <h3>⚙️ ⑥ 计算着色器与并行<span class="ck-count">16 条</span></h3>
+  <h3>⚙️ ⑥ 计算着色器与并行<span class="ck-count">22 条</span></h3>
   <ul class="ck-tiplist">
   <li data-search=""计算着色器和渲染着色器能放在同一个文件里吗？"">
   <a href="chapter12.html#tip-ch12-1">"计算着色器和渲染着色器能放在同一个文件里吗？"</a>
@@ -1252,6 +1275,30 @@ import package::utils::half;</code></pre></div>
   <li data-search=""Uniform buffer 数据对齐问题"">
   <a href="chapter18.html#tip-ch18-6">"Uniform buffer 数据对齐问题"</a>
   <span class="ck-src">第 18 章</span>
+</li>
+  <li data-search=""网格大小为什么必须是 3 的幂？27、81 我理解，但 30 不行吗？"">
+  <a href="chapter19.html#tip-ch19-1">"网格大小为什么必须是 3 的幂？27、81 我理解，但 30 不行吗？"</a>
+  <span class="ck-src">第 19 章</span>
+</li>
+  <li data-search=""27³ 也就 19683 个格子，CPU 算一下不行吗？为什么非要上 GPU？"">
+  <a href="chapter19.html#tip-ch19-2">"27³ 也就 19683 个格子，CPU 算一下不行吗？为什么非要上 GPU？"</a>
+  <span class="ck-src">第 19 章</span>
+</li>
+  <li data-search=""为什么每个体素都要自己跑一遍完整递归？不能先算出要挖哪些格子再标记吗？"">
+  <a href="chapter19.html#tip-ch19-3">"为什么每个体素都要自己跑一遍完整递归？不能先算出要挖哪些格子再标记吗？"</a>
+  <span class="ck-src">第 19 章</span>
+</li>
+  <li data-search="" middleCount &gt;= 2 这条规则，怎么就等于'挖掉中心 7 个'了？"">
+  <a href="chapter19.html#tip-ch19-4">" middleCount &gt;= 2 这条规则，怎么就等于'挖掉中心 7 个'了？"</a>
+  <span class="ck-src">第 19 章</span>
+</li>
+  <li data-search="" workgroup_size(4, 4, 4) 而网格是 27，27 ÷ 4 除不尽，会不会漏格子？"">
+  <a href="chapter19.html#tip-ch19-5">" workgroup_size(4, 4, 4) 而网格是 27，27 ÷ 4 除不尽，会不会漏格子？"</a>
+  <span class="ck-src">第 19 章</span>
+</li>
+  <li data-search=""GPU 明明算完了，为什么还要把结果拷回 CPU 再建模？"">
+  <a href="chapter19.html#tip-ch19-6">"GPU 明明算完了，为什么还要把结果拷回 CPU 再建模？"</a>
+  <span class="ck-src">第 19 章</span>
 </li>
   <li data-search=""什么时候需要同步屏障？"">
   <a href="chapter23.html#tip-ch23-1">"什么时候需要同步屏障？"</a>
@@ -1484,104 +1531,150 @@ import package::utils::half;</code></pre></div>
   </ul>
 </section>
 
-<section class="ck-theme" id="theme-wesl">
-  <h3>🩵 WESL 工程化专题（W1-W6）<span class="ck-count">24 条</span></h3>
+<section class="ck-theme" id="theme-11">
+  <h3>🔮 ⑪ 图形学进阶（速览）<span class="ck-count">6 条</span></h3>
   <ul class="ck-tiplist">
-  <li data-search="WESL import 了为什么产物里没有它 模块 传递引用">
+  <li data-search=""这一章一下塞了几十个知识点，每个都要学吗？"">
+  <a href="chapter30.html#tip-ch30-1">"这一章一下塞了几十个知识点，每个都要学吗？"</a>
+  <span class="ck-src">第 30 章</span>
+</li>
+  <li data-search=""PBR 和我第 15 章学的光照是什么关系？要把之前学的推翻吗？"">
+  <a href="chapter30.html#tip-ch30-2">"PBR 和我第 15 章学的光照是什么关系？要把之前学的推翻吗？"</a>
+  <span class="ck-src">第 30 章</span>
+</li>
+  <li data-search=""法线贴图为什么能在平面上做出凹凸感？明明没有增加任何多边形。"">
+  <a href="chapter30.html#tip-ch30-3">"法线贴图为什么能在平面上做出凹凸感？明明没有增加任何多边形。"</a>
+  <span class="ck-src">第 30 章</span>
+</li>
+  <li data-search=""后处理为什么是全屏做一遍？只处理有变化的地方不行吗？"">
+  <a href="chapter30.html#tip-ch30-4">"后处理为什么是全屏做一遍？只处理有变化的地方不行吗？"</a>
+  <span class="ck-src">第 30 章</span>
+</li>
+  <li data-search=""延迟渲染和前面学的正向渲染，我到底该选哪个？"">
+  <a href="chapter30.html#tip-ch30-5">"延迟渲染和前面学的正向渲染，我到底该选哪个？"</a>
+  <span class="ck-src">第 30 章</span>
+</li>
+  <li data-search=""阴影映射用的深度图，跟我第 16 章学的深度缓冲区是同一个东西吗？"">
+  <a href="chapter30.html#tip-ch30-6">"阴影映射用的深度图，跟我第 16 章学的深度缓冲区是同一个东西吗？"</a>
+  <span class="ck-src">第 30 章</span>
+</li>
+  </ul>
+</section>
+
+<section class="ck-theme" id="theme-wesl">
+  <h3>🩵 WESL 工程主线（W1-W7）<span class="ck-count">28 条</span></h3>
+  <ul class="ck-tiplist">
+  <li data-search=""我 import 了，为什么产物里没有它？"">
   <a href="chapterW1.html#tip-chW1-1">"我 import 了，为什么产物里没有它？"</a>
-  <span class="ck-src">W1</span>
+  <span class="ck-src">第 W1 章</span>
 </li>
-  <li data-search="WESL 入口点写在子模块里不行吗 根模块 名称改写">
+  <li data-search=""入口点写在子模块里不行吗？"">
   <a href="chapterW1.html#tip-chW1-2">"入口点写在子模块里不行吗？"</a>
-  <span class="ck-src">W1</span>
+  <span class="ck-src">第 W1 章</span>
 </li>
-  <li data-search="WESL 文件名带连字符 模块路径 下划线 减号">
+  <li data-search=""文件名带连字符会怎样？"">
   <a href="chapterW1.html#tip-chW1-3">"文件名带连字符会怎样？"</a>
-  <span class="ck-src">W1</span>
+  <span class="ck-src">第 W1 章</span>
 </li>
-  <li data-search="WESL 演示器能跑 真实 linker 差异 死代码消除">
+  <li data-search=""演示器能跑，是不是就说明真实 linker 也这样？"">
   <a href="chapterW1.html#tip-chW1-4">"演示器能跑，是不是就说明真实 linker 也这样？"</a>
-  <span class="ck-src">W1</span>
+  <span class="ck-src">第 W1 章</span>
 </li>
-  <li data-search="WESL elif else 演示器不支持 条件链">
-  <a href="chapterW2.html#tip-chW2-1">"@elif / @else 在这个页面的演示器里能跑吗？"</a>
-  <span class="ck-src">W2</span>
+  <li data-search="" @elif / @else 在这个页面的演示器里能跑吗？"">
+  <a href="chapterW2.html#tip-chW2-1">" @elif / @else 在这个页面的演示器里能跑吗？"</a>
+  <span class="ck-src">第 W2 章</span>
 </li>
-  <li data-search="WESL 两个 @if 代替 elif 重复声明 条件链">
+  <li data-search=""我用两个 @if 代替 @elif 不行吗？"">
   <a href="chapterW2.html#tip-chW2-2">"我用两个 @if 代替 @elif 不行吗？"</a>
-  <span class="ck-src">W2</span>
+  <span class="ck-src">第 W2 章</span>
 </li>
-  <li data-search="WESL @if 不能挂在表达式上 语法 翻译期">
+  <li data-search=""为什么 @if 不能挂在表达式上？"">
   <a href="chapterW2.html#tip-chW2-3">"为什么 @if 不能挂在表达式上？"</a>
-  <span class="ck-src">W2</span>
+  <span class="ck-src">第 W2 章</span>
 </li>
-  <li data-search="WESL 变量和开关重名 翻译期作用域 独立命名空间">
+  <li data-search=""我的变量和开关重名了，会不会出怪事？"">
   <a href="chapterW2.html#tip-chW2-4">"我的变量和开关重名了，会不会出怪事？"</a>
-  <span class="ck-src">W2</span>
+  <span class="ck-src">第 W2 章</span>
 </li>
-  <li data-search="WESL constants 运行时能改吗 链接期固化 const override">
-  <a href="chapterW3.html#tip-chW3-1">"constants:: 的值在运行时能改吗？"</a>
-  <span class="ck-src">W3</span>
+  <li data-search="" constants:: 的值在运行时能改吗？"">
+  <a href="chapterW3.html#tip-chW3-1">" constants:: 的值在运行时能改吗？"</a>
+  <span class="ck-src">第 W3 章</span>
 </li>
-  <li data-search="WESL 虚拟模块 普通文件模块 区别 宿主生成">
+  <li data-search=""虚拟模块和普通文件模块有什么不一样？"">
   <a href="chapterW3.html#tip-chW3-2">"虚拟模块和普通文件模块有什么不一样？"</a>
-  <span class="ck-src">W3</span>
+  <span class="ck-src">第 W3 章</span>
 </li>
-  <li data-search="WESL constants override 该用哪个 数组长度 binding">
-  <a href="chapterW3.html#tip-chW3-3">"constants:: 和 override 我到底该用哪个？"</a>
-  <span class="ck-src">W3</span>
+  <li data-search="" constants:: 和 override 我到底该用哪个？"">
+  <a href="chapterW3.html#tip-chW3-3">" constants:: 和 override 我到底该用哪个？"</a>
+  <span class="ck-src">第 W3 章</span>
 </li>
-  <li data-search="WESL 实验性特性 该不该用 规格可能变">
+  <li data-search=""实验性特性，我该不该用？"">
   <a href="chapterW3.html#tip-chW3-4">"实验性特性，我该不该用？"</a>
-  <span class="ck-src">W3</span>
+  <span class="ck-src">第 W3 章</span>
 </li>
-  <li data-search="WESL package 是关键字吗 可见性 默认级别">
-  <a href="chapterW4.html#tip-chW4-1">"package 是关键字吗？我想显式声明 package 可见"</a>
-  <span class="ck-src">W4</span>
+  <li data-search="" package 是关键字吗？我想显式声明 package 可见"">
+  <a href="chapterW4.html#tip-chW4-1">" package 是关键字吗？我想显式声明 package 可见"</a>
+  <span class="ck-src">第 W4 章</span>
 </li>
-  <li data-search="WESL public fn 宿主能选中吗 入口点 流水线可见">
-  <a href="chapterW4.html#tip-chW4-2">"我写了 public fn，宿主是不是就能选中它了？"</a>
-  <span class="ck-src">W4</span>
+  <li data-search=""我写了 public fn helper() ，宿主是不是就能选中它了？"">
+  <a href="chapterW4.html#tip-chW4-2">"我写了 public fn helper() ，宿主是不是就能选中它了？"</a>
+  <span class="ck-src">第 W4 章</span>
 </li>
-  <li data-search="WESL 入口点不能标 private override 可以 流水线相关项">
-  <a href="chapterW4.html#tip-chW4-3">"为什么入口点不能标 private，而 override 可以？"</a>
-  <span class="ck-src">W4</span>
+  <li data-search=""为什么入口点不能标 private ，而 override 可以？"">
+  <a href="chapterW4.html#tip-chW4-3">"为什么入口点不能标 private ，而 override 可以？"</a>
+  <span class="ck-src">第 W4 章</span>
 </li>
-  <li data-search="WESL 规范写好了为什么不能用 规范不等于工具 可见性">
+  <li data-search=""规范都写好了，我为什么不能用？"">
   <a href="chapterW4.html#tip-chW4-4">"规范都写好了，我为什么不能用？"</a>
-  <span class="ck-src">W4</span>
+  <span class="ck-src">第 W4 章</span>
 </li>
-  <li data-search="WESL linker 必须运行在页面里吗 构建期 static 运行时依赖">
+  <li data-search=""linker 是不是必须运行在页面里？"">
   <a href="chapterW5.html#tip-chW5-1">"linker 是不是必须运行在页面里？"</a>
-  <span class="ck-src">W5</span>
+  <span class="ck-src">第 W5 章</span>
 </li>
-  <li data-search="WESL static 运行时改条件 构建期烘焙 link">
-  <a href="chapterW5.html#tip-chW5-2">"我用 ?static，是不是也能在运行时改条件？"</a>
-  <span class="ck-src">W5</span>
+  <li data-search=""我用 ?static ，是不是也能在运行时改条件？"">
+  <a href="chapterW5.html#tip-chW5-2">"我用 ?static ，是不是也能在运行时改条件？"</a>
+  <span class="ck-src">第 W5 章</span>
 </li>
-  <li data-search="WESL @test 是语法吗 wgsl-test 工具 生态">
-  <a href="chapterW5.html#tip-chW5-3">"@test 是 WESL 的语法吗？"</a>
-  <span class="ck-src">W5</span>
+  <li data-search="" @test 是 WESL 的语法吗？"">
+  <a href="chapterW5.html#tip-chW5-3">" @test 是 WESL 的语法吗？"</a>
+  <span class="ck-src">第 W5 章</span>
 </li>
-  <li data-search="WESL wesl.toml dependencies 没生效 未实现 依赖">
+  <li data-search=""我在 wesl.toml 里写了 dependencies，怎么没生效？"">
   <a href="chapterW5.html#tip-chW5-4">"我在 wesl.toml 里写了 dependencies，怎么没生效？"</a>
-  <span class="ck-src">W5</span>
+  <span class="ck-src">第 W5 章</span>
 </li>
-  <li data-search="WESL 包名连字符 import 前缀 清洗规则 双下划线">
+  <li data-search=""我的包名有连字符，import 前缀会变成什么？"">
   <a href="chapterW6.html#tip-chW6-1">"我的包名有连字符，import 前缀会变成什么？"</a>
-  <span class="ck-src">W6</span>
+  <span class="ck-src">第 W6 章</span>
 </li>
-  <li data-search="WESL lib.wesl 放什么 根级寻址 门面">
-  <a href="chapterW6.html#tip-chW6-2">"我该把什么放进 lib.wesl？"</a>
-  <span class="ck-src">W6</span>
+  <li data-search=""我该把什么放进 lib.wesl ？"">
+  <a href="chapterW6.html#tip-chW6-2">"我该把什么放进 lib.wesl ？"</a>
+  <span class="ck-src">第 W6 章</span>
 </li>
-  <li data-search="WESL 写了 public fn 跑不起来 可见性 linker 不接受">
-  <a href="chapterW6.html#tip-chW6-3">"我按 W4 写了 public fn，为什么跑不起来？"</a>
-  <span class="ck-src">W6</span>
+  <li data-search=""我按 W4 写了 public fn ，为什么跑不起来？"">
+  <a href="chapterW6.html#tip-chW6-3">"我按 W4 写了 public fn ，为什么跑不起来？"</a>
+  <span class="ck-src">第 W6 章</span>
 </li>
-  <li data-search="WESL 实验特性写进 README 推荐用法 标注">
+  <li data-search=""实验特性能写进 README 当推荐用法吗？"">
   <a href="chapterW6.html#tip-chW6-4">"实验特性能写进 README 当推荐用法吗？"</a>
-  <span class="ck-src">W6</span>
+  <span class="ck-src">第 W6 章</span>
+</li>
+  <li data-search=""构建时报 root module not found: 'package::..::examples::wesl-voxel::shaders::main' 怎么办？"">
+  <a href="chapterW7.html#tip-chW7-1">"构建时报 root module not found: 'package::..::examples::wesl-voxel::shaders::main' 怎么办？"</a>
+  <span class="ck-src">第 W7 章</span>
+</li>
+  <li data-search="" ?link 导入的 mainShader 为什么不能直接当 WGSL 交给 createShaderModule ？"">
+  <a href="chapterW7.html#tip-chW7-2">" ?link 导入的 mainShader 为什么不能直接当 WGSL 交给 createShaderModule ？"</a>
+  <span class="ck-src">第 W7 章</span>
+</li>
+  <li data-search=""我改了复选框、也重新 draw() 了，为什么画面或状态没变化？"">
+  <a href="chapterW7.html#tip-chW7-3">"我改了复选框、也重新 draw() 了，为什么画面或状态没变化？"</a>
+  <span class="ck-src">第 W7 章</span>
+</li>
+  <li data-search="" link() 没报错、页面也开了，但着色器报编译错误 / 画面全黑，怎么回事？"">
+  <a href="chapterW7.html#tip-chW7-4">" link() 没报错、页面也开了，但着色器报编译错误 / 画面全黑，怎么回事？"</a>
+  <span class="ck-src">第 W7 章</span>
 </li>
   </ul>
 </section>
@@ -1592,7 +1685,7 @@ import package::utils::half;</code></pre></div>
 
 <div class="tip-box">
 <b>这本手册是怎么来的？</b><br>
-第一部分和第二部分是人工整理的；第三部分的 169 条是从各章 HTML 里<b>脚本抽取</b>出来的，不是手抄的 —— 所以永远不会和正文对不上。改完某一章的内容后，重跑一次生成脚本就会自动同步。
+第一部分和第二部分是人工整理的；第三部分的 191 条是从各章 HTML 里<b>脚本抽取</b>出来的，不是手抄的 —— 所以永远不会和正文对不上。改完某一章的内容后，重跑一次生成脚本就会自动同步。
 </div>
 
 <div class="warn-box">
