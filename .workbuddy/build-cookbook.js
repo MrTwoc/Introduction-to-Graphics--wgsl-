@@ -2,8 +2,8 @@
  * build-cookbook.js —— 生成 debug-cookbook.html（错误手册）
  *
  * 为什么要生成而不是手写：
- *   第三部分「卡壳点总索引」由 .workbuddy/tips.json 自动汇总（当前 191 条，
- *   散落在 38 个章节文件里）。
+ *   第三部分「卡壳点总索引」由 .workbuddy/tips.json 自动汇总（当前 198 条，
+ *   散落在 39 个章节文件里）。
  *   手抄必然漏、必然与原文不一致。这里从 .workbuddy/tips.json 自动汇总，
  *   改一处章节内容，重跑本脚本即可同步。
  *
@@ -497,7 +497,7 @@ const THEMES = [
   { name: '③ 3D 变换与摄像机', emoji: '📷', files: ['chapter06.html'] },
   { name: '④ 纹理与采样', emoji: '🖼️', files: ['chapter09.html', 'chapter10.html', 'chapter22.html', 'chapter29.html'] },
   { name: '⑤ 体素数据与缓冲区', emoji: '🧱', files: ['chapter11.html', 'chapter13.html', 'chapter14.html', 'chapter19-pro.html', 'chapter24.html'] },
-  { name: '⑥ 计算着色器与并行', emoji: '⚙️', files: ['chapter12.html', 'chapter18.html', 'chapter19.html', 'chapter23.html'] },
+  { name: '⑥ 计算着色器与并行', emoji: '⚙️', files: ['chapter12.html', 'chapter18.html', 'chapter19.html', 'chapter23.html', 'chapter23-pro.html'] },
   { name: '⑦ 光照计算', emoji: '💡', files: ['chapter15.html'] },
   { name: '⑧ 深度测试与剔除', emoji: '🔍', files: ['chapter16.html', 'chapter17.html', 'chapter27.html', 'chapter28.html'] },
   { name: '⑨ LOD 与性能优化', emoji: '🚀', files: ['chapter25.html', 'chapter26.html'] },

@@ -1021,7 +1021,8 @@ fn computeMain(
 <li>第12章：并行生成世界——计算着色器实战（计算着色器基础）</li>
 <li>第18章：终极实战——康威生命游戏（计算着色器应用）</li>
 <li>第22章：片元着色器深入——采样与混合（上一章）</li>
-<li>第24章：缓冲区类型详解——uniform/storage/vertex（下一章）</li>
+<li>第23-pro章：计算着色器实战——图像后处理、双缓冲粒子与共享内存规约（下一章 · 番外）</li>
+<li>第24章：缓冲区类型详解——uniform/storage/vertex（回到主线）</li>
 </ul>
 </div>
 
@@ -1036,7 +1037,7 @@ fn computeMain(
 <li><strong>工作组投票</strong>：工作组内线程的集体决策</li>
 <li><strong>性能优化</strong>：使用共享内存减少全局内存访问</li>
 </ul>
-<p>这些知识将帮助你写出更高效的计算着色器。下一章我们将深入学习<strong>缓冲区类型</strong>的详细内容！</p>
+<p>这些知识将帮助你写出更高效的计算着色器。下一页的番外（第 23-pro 章）我们先看这些零件怎么拼成三个完整内核，之后再回到主线第 24 章深入学习<strong>缓冲区类型</strong>的详细内容！</p>
 </div>
 
 <hr>
@@ -1076,8 +1077,15 @@ fn computeMain(
 </ul>
 </div>
 <h2>🔮 下一章预告</h2>
-<p>这一章我们让工作组里的线程学会了"协同干活"：先搬数据、吹哨集合、再排队改计数。可这些数据是从哪来的、算完又该放到哪去？答案是<strong>缓冲区</strong>——CPU 和 GPU 之间唯一的货物通道。</p>
-<p>在<strong>第24章</strong>中，我们将学习：</p>
+<p>这一章我们让工作组里的线程学会了"协同干活"：先搬数据、吹哨集合、再排队改计数。可这些零件拼在一起怎么用？下一页的番外先把它们装成三台能真干活的机器，之后再回到主线看<strong>缓冲区</strong>——CPU 和 GPU 之间唯一的货物通道。</p>
+<p>在<strong>第23-pro章（番外）</strong>中，我们将学习：</p>
+<ul>
+<li><strong>图像后处理</strong>——每个像素一个线程，<code>textureLoad</code> 读、<code>textureStore</code> 写，带阈值滑块的真 WebGPU 演示</li>
+<li><strong>双缓冲粒子</strong>——只读旧 buffer、只写新 buffer，每帧交换绑定组，零拷贝避免数据竞争</li>
+<li><strong>共享内存规约</strong>——树形折半 + 两遍调度，把 100 万个数加成一个</li>
+<li><strong>边界清单、性能模型与选型决策</strong>——上线前逐项打勾，先算带宽账再优化</li>
+</ul>
+<p>随后在<strong>第24章</strong>中，我们将学习：</p>
 <ul>
 <li><strong>缓冲区类型全景图</strong>——uniform / storage / vertex / index 各管什么</li>
 <li><strong>绑定组与绑定布局</strong>——按门牌号把缓冲区打包在一起</li>

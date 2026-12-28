@@ -37,7 +37,8 @@ function listHtml() {
         const w = /^chapterW(\d+)/.exec(f);
         if (w) return 100 + parseInt(w[1], 10);
         if (f === 'preface.html') return -1;
-        return parseInt((f.match(/\d+/) || [0])[0], 10);
+        const n = parseInt((f.match(/\d+/) || [0])[0], 10);
+        return /-pro\.html$/.test(f) ? n + 0.5 : n;
       };
       return rank(a) - rank(b) || a.localeCompare(b);
     });

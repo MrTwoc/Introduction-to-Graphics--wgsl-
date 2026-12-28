@@ -111,7 +111,7 @@
 
 <h1>📖 术语表 · Glossary</h1>
 
-<p class="gl-lead">这本课程里会反复冒出一堆"听起来很吓人"的词：裁剪空间、绑定组、Early-Z、SVO …… 其实每一个都能用《我的世界》讲明白。这一页把全书出现过的 <b>205 个术语</b>按主题整理成"一句话定义 + 首次出现章节"，遇到不懂的词，直接 Ctrl+F 或按 <code>/</code> 搜就行。</p>
+<p class="gl-lead">这本课程里会反复冒出一堆"听起来很吓人"的词：裁剪空间、绑定组、Early-Z、SVO …… 其实每一个都能用《我的世界》讲明白。这一页把全书出现过的 <b>213 个术语</b>按主题整理成"一句话定义 + 首次出现章节"，遇到不懂的词，直接 Ctrl+F 或按 <code>/</code> 搜就行。</p>
 
 <div class="nav-box">
 <h2>🧭 快速跳转</h2>
@@ -1131,6 +1131,62 @@
   <h3>Subgroup <span class="gl-cn">（子组）</span></h3>
   <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>比工作组更小、由硬件直接管理的线程组。</p>
   <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter23.html">第 23 章 · 工作组与共享内存</a></p>
+</div>
+
+<div class="word-card gl-card" data-search="规约 reduction 求和 最大值 归并 折半">
+  <h3>Reduction <span class="gl-cn">（规约）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把一大堆数合并成一个数（求和、求最大值等），GPU 上常用共享内存树形折半完成。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter23-pro.html">第 23-pro 章 · 计算着色器实战</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像淘汰赛：两人一组合并结果，一轮轮筛到只剩一个总分。</p>
+</div>
+
+<div class="word-card gl-card" data-search="前缀和 prefix sum scan 扫描 累计 编号">
+  <h3>Prefix Sum <span class="gl-cn">（前缀和 / 扫描）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>算出每个位置之前所有元素的累计和，常用来给通过筛选的元素分配连续编号。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter23-pro.html">第 23-pro 章 · 计算着色器实战</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像排队发号：每个人拿到的号码等于前面所有人的总数。</p>
+</div>
+
+<div class="word-card gl-card" data-search="合并访存 coalesced access 连续 相邻 线程 显存事务">
+  <h3>Coalesced Access <span class="gl-cn">（合并访存）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>让相邻线程访问相邻的连续地址，硬件能把多次零散请求并成少数大事务。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter23-pro.html">第 23-pro 章 · 计算着色器实战</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像全班按座位顺序依次领书，比每人乱跑一趟快得多。</p>
+</div>
+
+<div class="word-card gl-card" data-search="银行冲突 bank conflict 共享内存 bank 32 填充 padding">
+  <h3>Bank Conflict <span class="gl-cn">（银行冲突）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>同一时刻多个线程访问共享内存里落在同一 bank 的不同地址，只能排队等待。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter23-pro.html">第 23-pro 章 · 计算着色器实战</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像 32 个收银台只开了 1 个，其他人都得排这一队。</p>
+</div>
+
+<div class="word-card gl-card" data-search="占用率 occupancy 寄存器 共享内存 活跃 线程 隐藏延迟">
+  <h3>Occupancy <span class="gl-cn">（占用率）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>GPU 上同时驻留的线程（工作组）占硬件上限的比例，太低就藏不住显存延迟。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter23-pro.html">第 23-pro 章 · 计算着色器实战</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像餐厅同时开张的餐桌比例：桌子太少，后厨上菜再快也留不住客人。</p>
+</div>
+
+<div class="word-card gl-card" data-search="时间戳查询 timestamp query GPU 计时 性能 打点">
+  <h3>Timestamp Query <span class="gl-cn">（时间戳查询）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>让 GPU 在命令开始或结束处自己记录时间戳，比 CPU 秒表更接近真实 GPU 耗时。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter23-pro.html">第 23-pro 章 · 计算着色器实战</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像在工地两头打卡，记录这一段路真正走了多久。</p>
+</div>
+
+<div class="word-card gl-card" data-search="间接调度 indirect dispatch dispatchWorkgroupsIndirect GPU 驱动 参数 缓冲区">
+  <h3>Indirect Dispatch <span class="gl-cn">（间接调度）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>把要派多少个工作组写进 GPU 缓冲区，由 GPU 上的内核决定后直接发起下一轮调度。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter23-pro.html">第 23-pro 章 · 计算着色器实战</a>（第 28 章展开）</p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像工头不喊人数，而是看一眼记分牌上的“合格人数”自己决定发多少工具。</p>
+</div>
+
+<div class="word-card gl-card" data-search="线程发散 thread divergence 分支 子组 串行 掩码">
+  <h3>Thread Divergence <span class="gl-cn">（线程发散）</span></h3>
+  <p class="gl-line gl-def"><span class="gl-tag">一句话定义</span>同一子组或工作组内的线程走了不同分支，硬件只能把各分支依次执行、其余线程先等着。</p>
+  <p class="gl-line gl-first"><span class="gl-tag">首次出现在</span><a href="chapter23-pro.html">第 23-pro 章 · 计算着色器实战</a></p>
+  <p class="gl-line gl-analogy"><span class="gl-tag">类比</span>像一队人遇到岔路口，队长只能先带一拨走完再回来带另一拨，不能同时走两条路。</p>
 </div>
 </section>
 

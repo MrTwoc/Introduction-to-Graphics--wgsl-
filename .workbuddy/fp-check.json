@@ -13264,7 +13264,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "39756px",
+   "height": "39960.2px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -13288,14 +13288,14 @@
     0,
     0,
     1576,
-    39756
+    39960
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "39756px",
+   "height": "39960.2px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -13319,7 +13319,7 @@
     280,
     0,
     860,
-    39756
+    39960
    ]
   },
   ".sidebar-nav": {
@@ -13791,7 +13791,7 @@
    "display": "block",
    "position": "static",
    "width": "812px",
-   "height": "224.672px",
+   "height": "178.156px",
    "marginLeft": "0px",
    "marginTop": "20px",
    "paddingTop": "16px",
@@ -13813,9 +13813,9 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    23646,
+    21892,
     812,
-    225
+    178
    ]
   },
   ".warn-box": null,
@@ -13876,7 +13876,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    25365,
+    25569,
     812,
     740
    ]
@@ -13907,7 +13907,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    23975,
+    24180,
     812,
     822
    ]
@@ -13938,7 +13938,7 @@
    "zIndex": "auto",
    "__rect": [
     453,
-    24097,
+    24301,
     514,
     514
    ]
@@ -14036,7 +14036,7 @@
     45
    ]
   },
-  "__docHeight": 39756,
+  "__docHeight": 39960,
   "__preCount": 23
  },
  "chapter19-pro.html": {
@@ -18059,12 +18059,12 @@
   "__docHeight": 21316,
   "__preCount": 21
  },
- "chapter23.html": {
+ "chapter23-pro.html": {
   "body": {
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "22018.9px",
+   "height": "27655.7px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -18088,14 +18088,14 @@
     0,
     0,
     1576,
-    22019
+    27656
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "22018.9px",
+   "height": "27655.7px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -18119,7 +18119,817 @@
     280,
     0,
     860,
-    22019
+    27656
+   ]
+  },
+  ".sidebar-nav": {
+   "display": "block",
+   "position": "fixed",
+   "width": "260px",
+   "height": "849px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "24px",
+   "paddingLeft": "0px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(rgb(12, 12, 14) 0%, rgb(17, 17, 19) 100%)",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "auto",
+   "opacity": "1",
+   "zIndex": "50",
+   "__rect": [
+    0,
+    0,
+    260,
+    849
+   ]
+  },
+  ".nav-header h2": {
+   "display": "block",
+   "position": "static",
+   "width": "215px",
+   "height": "18.1875px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "14px",
+   "fontWeight": "700",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "18.2px",
+   "color": "rgb(250, 250, 250)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(250, 250, 250)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    20,
+    -1703,
+    215,
+    18
+   ]
+  },
+  ".nav-link": {
+   "display": "flex",
+   "position": "relative",
+   "width": "239px",
+   "height": "45px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "10px",
+   "paddingLeft": "12px",
+   "fontSize": "13.5px",
+   "fontWeight": "500",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "18.9px",
+   "color": "rgb(113, 113, 122)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(113, 113, 122)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "8px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    8,
+    -1517,
+    239,
+    45
+   ]
+  },
+  ".nav-section": {
+   "display": "block",
+   "position": "static",
+   "width": "255px",
+   "height": "44.3438px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "16px",
+   "paddingLeft": "20px",
+   "fontSize": "11px",
+   "fontWeight": "700",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "20.35px",
+   "color": "rgb(63, 63, 70)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(63, 63, 70)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    0,
+    -1577,
+    255,
+    44
+   ]
+  },
+  ".reading-progress": {
+   "display": "block",
+   "position": "fixed",
+   "width": "1576px",
+   "height": "3px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgb(24, 24, 27)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "100",
+   "__rect": [
+    0,
+    0,
+    1576,
+    3
+   ]
+  },
+  ".reading-progress-bar": {
+   "display": "block",
+   "position": "static",
+   "width": "0px",
+   "height": "3px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(90deg, rgb(59, 130, 246), rgb(139, 92, 246))",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    0,
+    0,
+    0,
+    3
+   ]
+  },
+  "h1": {
+   "display": "block",
+   "position": "static",
+   "width": "812px",
+   "height": "87.0938px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "36.3px",
+   "fontWeight": "800",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "43.56px",
+   "color": "rgb(250, 250, 250)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgb(250, 250, 250) 0%, rgb(161, 161, 170) 100%)",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(250, 250, 250)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    108,
+    812,
+    87
+   ]
+  },
+  "h2": {
+   "display": "block",
+   "position": "static",
+   "width": "215px",
+   "height": "18.1875px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "14px",
+   "fontWeight": "700",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "18.2px",
+   "color": "rgb(250, 250, 250)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(250, 250, 250)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    20,
+    -1703,
+    215,
+    18
+   ]
+  },
+  "h3": {
+   "display": "block",
+   "position": "static",
+   "width": "762px",
+   "height": "33.5781px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "18.15px",
+   "fontWeight": "600",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "33.5775px",
+   "color": "rgb(96, 165, 250)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(96, 165, 250)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    329,
+    1091,
+    762,
+    34
+   ]
+  },
+  "p": {
+   "display": "block",
+   "position": "static",
+   "width": "215px",
+   "height": "22.1875px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "12px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "22.2px",
+   "color": "rgb(82, 82, 91)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(82, 82, 91)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    20,
+    -1681,
+    215,
+    22
+   ]
+  },
+  "pre": {
+   "display": "block",
+   "position": "relative",
+   "width": "812px",
+   "height": "1775.5px",
+   "marginLeft": "0px",
+   "marginTop": "24px",
+   "paddingTop": "24px",
+   "paddingLeft": "24px",
+   "fontSize": "14.5px",
+   "fontWeight": "400",
+   "fontFamily": "monospace",
+   "lineHeight": "25.375px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgb(24, 24, 27)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "1px",
+   "borderLeftColor": "rgb(39, 39, 42)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "12px",
+   "textAlign": "start",
+   "overflowX": "auto",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    4956,
+    812,
+    1776
+   ]
+  },
+  "code": {
+   "display": "inline",
+   "position": "static",
+   "width": "auto",
+   "height": "auto",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "2px",
+   "paddingLeft": "8px",
+   "fontSize": "14.52px",
+   "fontWeight": "400",
+   "fontFamily": "\"JetBrains Mono\", \"Fira Code\", \"Cascadia Code\", Consolas, monospace",
+   "lineHeight": "26.862px",
+   "color": "rgb(147, 197, 253)",
+   "backgroundColor": "rgba(59, 130, 246, 0.1)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "1px",
+   "borderLeftColor": "rgba(59, 130, 246, 0.15)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "6px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    692,
+    544,
+    146,
+    22
+   ]
+  },
+  "table": {
+   "display": "table",
+   "position": "static",
+   "width": "812px",
+   "height": "915.969px",
+   "marginLeft": "0px",
+   "marginTop": "24px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "15.675px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "28.9988px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    1989,
+    812,
+    916
+   ]
+  },
+  "th": {
+   "display": "table-cell",
+   "position": "static",
+   "width": "102.797px",
+   "height": "74.3125px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "12px",
+   "paddingLeft": "16px",
+   "fontSize": "13.3238px",
+   "fontWeight": "600",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "24.6489px",
+   "color": "rgb(147, 197, 253)",
+   "backgroundColor": "rgb(24, 24, 27)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(147, 197, 253)",
+   "borderBottomWidth": "2px",
+   "borderRadius": "0px",
+   "textAlign": "left",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    1989,
+    103,
+    74
+   ]
+  },
+  "td": {
+   "display": "table-cell",
+   "position": "static",
+   "width": "102.797px",
+   "height": "85.4688px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "12px",
+   "paddingLeft": "16px",
+   "fontSize": "15.675px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "28.9988px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    2063,
+    103,
+    85
+   ]
+  },
+  ".tip-box": {
+   "display": "block",
+   "position": "static",
+   "width": "812px",
+   "height": "155.641px",
+   "marginLeft": "0px",
+   "marginTop": "24px",
+   "paddingTop": "20px",
+   "paddingLeft": "24px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgba(34, 197, 94, 0.05) 0%, rgba(34, 197, 94, 0.02) 100%)",
+   "borderLeftWidth": "3px",
+   "borderLeftColor": "rgb(34, 197, 94)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "0px 12px 12px 0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    2929,
+    812,
+    156
+   ]
+  },
+  ".warn-box": {
+   "display": "block",
+   "position": "static",
+   "width": "812px",
+   "height": "216.672px",
+   "marginLeft": "0px",
+   "marginTop": "24px",
+   "paddingTop": "20px",
+   "paddingLeft": "24px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgba(234, 179, 8, 0.05) 0%, rgba(234, 179, 8, 0.02) 100%)",
+   "borderLeftWidth": "3px",
+   "borderLeftColor": "rgb(234, 179, 8)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "0px 12px 12px 0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    7246,
+    812,
+    217
+   ]
+  },
+  ".analogy-box": {
+   "display": "block",
+   "position": "static",
+   "width": "812px",
+   "height": "226.578px",
+   "marginLeft": "0px",
+   "marginTop": "24px",
+   "paddingTop": "20px",
+   "paddingLeft": "24px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgba(168, 85, 247, 0.05) 0%, rgba(168, 85, 247, 0.02) 100%)",
+   "borderLeftWidth": "3px",
+   "borderLeftColor": "rgb(168, 85, 247)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "0px 12px 12px 0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    4632,
+    812,
+    227
+   ]
+  },
+  ".exercise-box": {
+   "display": "block",
+   "position": "static",
+   "width": "812px",
+   "height": "877.375px",
+   "marginLeft": "0px",
+   "marginTop": "28px",
+   "paddingTop": "24px",
+   "paddingLeft": "24px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgba(34, 197, 94, 0.05) 0%, rgba(34, 197, 94, 0.02) 100%)",
+   "borderLeftWidth": "1px",
+   "borderLeftColor": "rgba(34, 197, 94, 0.2)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "12px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    25618,
+    812,
+    877
+   ]
+  },
+  ".demo-box": {
+   "display": "block",
+   "position": "relative",
+   "width": "812px",
+   "height": "842.703px",
+   "marginLeft": "0px",
+   "marginTop": "28px",
+   "paddingTop": "28px",
+   "paddingLeft": "28px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgb(24, 24, 27) 0%, rgb(28, 28, 32) 100%)",
+   "borderLeftWidth": "1px",
+   "borderLeftColor": "rgb(39, 39, 42)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "12px",
+   "textAlign": "center",
+   "overflowX": "hidden",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    15735,
+    812,
+    843
+   ]
+  },
+  "canvas": {
+   "display": "block",
+   "position": "static",
+   "width": "642px",
+   "height": "362px",
+   "marginLeft": "56px",
+   "marginTop": "16px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgb(9, 9, 11)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "1px",
+   "borderLeftColor": "rgb(39, 39, 42)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "8px",
+   "textAlign": "center",
+   "overflowX": "clip",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    389,
+    15968,
+    642,
+    362
+   ]
+  },
+  ".back-top": {
+   "display": "none",
+   "position": "fixed",
+   "width": "48px",
+   "height": "48px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "20px",
+   "fontWeight": "400",
+   "fontFamily": "Arial",
+   "lineHeight": "normal",
+   "color": "rgb(255, 255, 255)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgb(59, 130, 246) 0%, rgb(139, 92, 246) 100%)",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(255, 255, 255)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "12px",
+   "textAlign": "center",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "90",
+   "__rect": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "ul": {
+   "display": "block",
+   "position": "static",
+   "width": "255px",
+   "height": "45px",
+   "marginLeft": "0px",
+   "marginTop": "16px",
+   "paddingTop": "0px",
+   "paddingLeft": "8px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    0,
+    -1517,
+    255,
+    45
+   ]
+  },
+  "li": {
+   "display": "list-item",
+   "position": "static",
+   "width": "239px",
+   "height": "45px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    8,
+    -1517,
+    239,
+    45
+   ]
+  },
+  "__docHeight": 27656,
+  "__preCount": 6
+ },
+ "chapter23.html": {
+  "body": {
+   "display": "block",
+   "position": "static",
+   "width": "1576px",
+   "height": "22357.5px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgb(9, 9, 11)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    0,
+    0,
+    1576,
+    22358
+   ]
+  },
+  ".container": {
+   "display": "block",
+   "position": "static",
+   "width": "860px",
+   "height": "22357.5px",
+   "marginLeft": "280px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "24px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    280,
+    0,
+    860,
+    22358
    ]
   },
   ".sidebar-nav": {
@@ -18866,7 +19676,7 @@
     45
    ]
   },
-  "__docHeight": 22019,
+  "__docHeight": 22358,
   "__preCount": 19
  },
  "chapter24.html": {
@@ -18874,7 +19684,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "22660.9px",
+   "height": "22691.4px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -18898,14 +19708,14 @@
     0,
     0,
     1576,
-    22661
+    22691
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "22660.9px",
+   "height": "22691.4px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -18929,7 +19739,7 @@
     280,
     0,
     860,
-    22661
+    22691
    ]
   },
   ".sidebar-nav": {
@@ -18989,7 +19799,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1693,
+    -1773,
     215,
     18
    ]
@@ -19020,7 +19830,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1507,
+    -1587,
     239,
     45
    ]
@@ -19051,7 +19861,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1567,
+    -1647,
     255,
     44
    ]
@@ -19175,7 +19985,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1693,
+    -1773,
     215,
     18
    ]
@@ -19206,7 +20016,7 @@
    "zIndex": "auto",
    "__rect": [
     329,
-    668,
+    698,
     762,
     34
    ]
@@ -19237,7 +20047,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1671,
+    -1751,
     215,
     22
    ]
@@ -19268,7 +20078,7 @@
    "zIndex": "auto",
    "__rect": [
     331,
-    1780,
+    1811,
     760,
     355
    ]
@@ -19299,7 +20109,7 @@
    "zIndex": "auto",
    "__rect": [
     356,
-    1809,
+    1840,
     527,
     295
    ]
@@ -19330,7 +20140,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    3504,
+    3535,
     812,
     271
    ]
@@ -19361,7 +20171,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    3504,
+    3535,
     135,
     50
    ]
@@ -19392,7 +20202,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    3554,
+    3584,
     135,
     55
    ]
@@ -19423,7 +20233,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    7761,
+    7791,
     812,
     233
    ]
@@ -19454,7 +20264,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    11383,
+    11413,
     812,
     186
    ]
@@ -19485,7 +20295,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    1323,
+    1353,
     812,
     328
    ]
@@ -19516,7 +20326,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    8167,
+    8197,
     812,
     501
    ]
@@ -19547,7 +20357,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    14148,
+    14179,
     812,
     714
    ]
@@ -19578,7 +20388,7 @@
    "zIndex": "auto",
    "__rect": [
     710,
-    7209,
+    7239,
     405,
     437
    ]
@@ -19640,7 +20450,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1507,
+    -1587,
     255,
     45
    ]
@@ -19671,12 +20481,12 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1507,
+    -1587,
     239,
     45
    ]
   },
-  "__docHeight": 22661,
+  "__docHeight": 22691,
   "__preCount": 18
  },
  "chapter25.html": {
@@ -19684,7 +20494,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "24321.7px",
+   "height": "24382.7px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -19708,14 +20518,14 @@
     0,
     0,
     1576,
-    24322
+    24383
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "24321.7px",
+   "height": "24382.7px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -19739,7 +20549,7 @@
     280,
     0,
     860,
-    24322
+    24383
    ]
   },
   ".sidebar-nav": {
@@ -19799,7 +20609,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1747,
+    -1826,
     215,
     18
    ]
@@ -19830,7 +20640,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1561,
+    -1640,
     239,
     45
    ]
@@ -19861,7 +20671,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1621,
+    -1700,
     255,
     44
    ]
@@ -19985,7 +20795,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1747,
+    -1826,
     215,
     18
    ]
@@ -20047,7 +20857,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1725,
+    -1804,
     215,
     22
    ]
@@ -20420,7 +21230,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1561,
+    -1640,
     255,
     45
    ]
@@ -20451,12 +21261,12 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1561,
+    -1640,
     239,
     45
    ]
   },
-  "__docHeight": 24322,
+  "__docHeight": 24383,
   "__preCount": 22
  },
  "chapter26.html": {
@@ -20579,7 +21389,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2245,
+    -2386,
     215,
     18
    ]
@@ -20610,7 +21420,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -2063,
+    -2204,
     239,
     45
    ]
@@ -20641,7 +21451,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2119,
+    -2260,
     255,
     44
    ]
@@ -20765,7 +21575,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2245,
+    -2386,
     215,
     18
    ]
@@ -20827,7 +21637,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2223,
+    -2364,
     215,
     22
    ]
@@ -21140,7 +21950,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2063,
+    -2204,
     255,
     45
    ]
@@ -21171,7 +21981,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -2063,
+    -2204,
     239,
     45
    ]
@@ -21299,7 +22109,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2299,
+    -2439,
     215,
     18
    ]
@@ -21330,7 +22140,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -2117,
+    -2257,
     239,
     45
    ]
@@ -21361,7 +22171,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2173,
+    -2313,
     255,
     44
    ]
@@ -21485,7 +22295,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2299,
+    -2439,
     215,
     18
    ]
@@ -21547,7 +22357,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2277,
+    -2417,
     215,
     22
    ]
@@ -21950,7 +22760,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2117,
+    -2257,
     255,
     45
    ]
@@ -21981,7 +22791,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -2117,
+    -2257,
     239,
     45
    ]
@@ -22109,7 +22919,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2360,
+    -2500,
     215,
     18
    ]
@@ -22140,7 +22950,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -2178,
+    -2318,
     239,
     45
    ]
@@ -22171,7 +22981,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2234,
+    -2374,
     255,
     44
    ]
@@ -22295,7 +23105,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2360,
+    -2500,
     215,
     18
    ]
@@ -22357,7 +23167,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2338,
+    -2478,
     215,
     22
    ]
@@ -22670,7 +23480,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2178,
+    -2318,
     255,
     45
    ]
@@ -22701,7 +23511,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -2178,
+    -2318,
     239,
     45
    ]
@@ -22829,7 +23639,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2413,
+    -2555,
     215,
     18
    ]
@@ -22860,7 +23670,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -2231,
+    -2373,
     239,
     45
    ]
@@ -22891,7 +23701,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2287,
+    -2429,
     255,
     44
    ]
@@ -23015,7 +23825,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2413,
+    -2555,
     215,
     18
    ]
@@ -23077,7 +23887,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2391,
+    -2533,
     215,
     22
    ]
@@ -23480,7 +24290,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2231,
+    -2373,
     255,
     45
    ]
@@ -23511,7 +24321,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -2231,
+    -2373,
     239,
     45
    ]
@@ -23639,7 +24449,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2595,
+    -2734,
     215,
     18
    ]
@@ -23670,7 +24480,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -2411,
+    -2550,
     239,
     45
    ]
@@ -23701,7 +24511,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2469,
+    -2608,
     255,
     42
    ]
@@ -23825,7 +24635,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2595,
+    -2734,
     215,
     18
    ]
@@ -23887,7 +24697,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2573,
+    -2712,
     215,
     22
    ]
@@ -24230,7 +25040,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2411,
+    -2550,
     255,
     45
    ]
@@ -24261,7 +25071,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -2411,
+    -2550,
     239,
     45
    ]
@@ -24274,7 +25084,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "16246.7px",
+   "height": "16277.2px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -24298,14 +25108,14 @@
     0,
     0,
     1576,
-    16247
+    16277
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "16246.7px",
+   "height": "16277.2px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -24329,7 +25139,7 @@
     280,
     0,
     860,
-    16247
+    16277
    ]
   },
   ".sidebar-nav": {
@@ -24389,7 +25199,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1882,
+    -1968,
     215,
     18
    ]
@@ -24420,7 +25230,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1696,
+    -1782,
     239,
     45
    ]
@@ -24451,7 +25261,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1756,
+    -1842,
     255,
     44
    ]
@@ -24575,7 +25385,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1882,
+    -1968,
     215,
     18
    ]
@@ -24606,7 +25416,7 @@
    "zIndex": "auto",
    "__rect": [
     329,
-    982,
+    1013,
     762,
     34
    ]
@@ -24637,7 +25447,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1860,
+    -1946,
     215,
     22
    ]
@@ -24668,7 +25478,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    2053,
+    2083,
     812,
     126
    ]
@@ -24730,7 +25540,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    3262,
+    3293,
     849,
     216
    ]
@@ -24761,7 +25571,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    3262,
+    3293,
     216,
     50
    ]
@@ -24792,7 +25602,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    3312,
+    3342,
     216,
     55
    ]
@@ -24823,7 +25633,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    3502,
+    3532,
     812,
     156
    ]
@@ -24854,7 +25664,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    4313,
+    4343,
     812,
     156
    ]
@@ -24885,7 +25695,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    1748,
+    1778,
     812,
     227
    ]
@@ -24916,7 +25726,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    13689,
+    13720,
     812,
     798
    ]
@@ -24948,7 +25758,7 @@
    "zIndex": "auto",
    "__rect": [
     336,
-    6531,
+    6561,
     362,
     242
    ]
@@ -25010,7 +25820,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1696,
+    -1782,
     255,
     45
    ]
@@ -25041,12 +25851,12 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1696,
+    -1782,
     239,
     45
    ]
   },
-  "__docHeight": 16247,
+  "__docHeight": 16277,
   "__preCount": 12
  },
  "chapterW2.html": {
@@ -25169,7 +25979,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1950,
+    -2029,
     215,
     18
    ]
@@ -25200,7 +26010,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1764,
+    -1843,
     239,
     45
    ]
@@ -25231,7 +26041,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1824,
+    -1903,
     255,
     44
    ]
@@ -25355,7 +26165,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1950,
+    -2029,
     215,
     18
    ]
@@ -25417,7 +26227,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1928,
+    -2007,
     215,
     22
    ]
@@ -25790,7 +26600,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1764,
+    -1843,
     255,
     45
    ]
@@ -25821,7 +26631,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1764,
+    -1843,
     239,
     45
    ]
@@ -25949,7 +26759,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2010,
+    -2090,
     215,
     18
    ]
@@ -25980,7 +26790,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1824,
+    -1904,
     239,
     45
    ]
@@ -26011,7 +26821,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1884,
+    -1964,
     255,
     44
    ]
@@ -26135,7 +26945,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2010,
+    -2090,
     215,
     18
    ]
@@ -26197,7 +27007,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -1988,
+    -2068,
     215,
     22
    ]
@@ -26540,7 +27350,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1824,
+    -1904,
     255,
     45
    ]
@@ -26571,7 +27381,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1824,
+    -1904,
     239,
     45
    ]
@@ -26699,7 +27509,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2071,
+    -2151,
     215,
     18
    ]
@@ -26730,7 +27540,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1885,
+    -1965,
     239,
     45
    ]
@@ -26761,7 +27571,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1945,
+    -2025,
     255,
     44
    ]
@@ -26885,7 +27695,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2071,
+    -2151,
     215,
     18
    ]
@@ -26947,7 +27757,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2049,
+    -2129,
     215,
     22
    ]
@@ -27290,7 +28100,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1885,
+    -1965,
     255,
     45
    ]
@@ -27321,7 +28131,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1885,
+    -1965,
     239,
     45
    ]
@@ -27449,7 +28259,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2132,
+    -2212,
     215,
     18
    ]
@@ -27480,7 +28290,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1946,
+    -2026,
     239,
     45
    ]
@@ -27511,7 +28321,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2006,
+    -2086,
     255,
     44
    ]
@@ -27635,7 +28445,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2132,
+    -2212,
     215,
     18
    ]
@@ -27697,7 +28507,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2110,
+    -2190,
     215,
     22
    ]
@@ -28040,7 +28850,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -1946,
+    -2026,
     255,
     45
    ]
@@ -28071,7 +28881,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -1946,
+    -2026,
     239,
     45
    ]
@@ -28084,7 +28894,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "23052.1px",
+   "height": "22558.8px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -28108,14 +28918,14 @@
     0,
     0,
     1576,
-    23052
+    22559
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "23052.1px",
+   "height": "22558.8px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -28139,7 +28949,7 @@
     280,
     0,
     860,
-    23052
+    22559
    ]
   },
   ".sidebar-nav": {
@@ -28199,7 +29009,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2194,
+    -2272,
     215,
     18
    ]
@@ -28230,7 +29040,7 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -2008,
+    -2086,
     239,
     45
    ]
@@ -28261,7 +29071,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2068,
+    -2146,
     255,
     44
    ]
@@ -28385,7 +29195,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2194,
+    -2272,
     215,
     18
    ]
@@ -28416,7 +29226,7 @@
    "zIndex": "auto",
    "__rect": [
     329,
-    1136,
+    1220,
     762,
     34
    ]
@@ -28447,7 +29257,7 @@
    "zIndex": "auto",
    "__rect": [
     20,
-    -2172,
+    -2250,
     215,
     22
    ]
@@ -28478,7 +29288,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    2105,
+    2189,
     812,
     152
    ]
@@ -28518,7 +29328,7 @@
    "display": "table",
    "position": "static",
    "width": "754px",
-   "height": "320.578px",
+   "height": "374.562px",
    "marginLeft": "0px",
    "marginTop": "24px",
    "paddingTop": "0px",
@@ -28540,9 +29350,9 @@
    "zIndex": "auto",
    "__rect": [
     333,
-    377,
+    408,
     754,
-    321
+    375
    ]
   },
   "th": {
@@ -28571,7 +29381,7 @@
    "zIndex": "auto",
    "__rect": [
     333,
-    377,
+    408,
     111,
     50
    ]
@@ -28602,7 +29412,7 @@
    "zIndex": "auto",
    "__rect": [
     333,
-    427,
+    457,
     111,
     54
    ]
@@ -28633,7 +29443,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    2561,
+    2645,
     812,
     233
    ]
@@ -28664,7 +29474,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    5202,
+    5287,
     812,
     233
    ]
@@ -28695,7 +29505,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    2818,
+    2902,
     812,
     180
    ]
@@ -28726,7 +29536,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    19774,
+    19950,
     812,
     803
    ]
@@ -28790,7 +29600,7 @@
    "zIndex": "auto",
    "__rect": [
     0,
-    -2008,
+    -2086,
     255,
     45
    ]
@@ -28821,20 +29631,770 @@
    "zIndex": "auto",
    "__rect": [
     8,
-    -2008,
+    -2086,
     239,
     45
    ]
   },
-  "__docHeight": 23052,
+  "__docHeight": 22559,
   "__preCount": 17
+ },
+ "chapterW7.html": {
+  "body": {
+   "display": "block",
+   "position": "static",
+   "width": "1576px",
+   "height": "30910.4px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgb(9, 9, 11)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    0,
+    0,
+    1576,
+    30910
+   ]
+  },
+  ".container": {
+   "display": "block",
+   "position": "static",
+   "width": "860px",
+   "height": "30910.4px",
+   "marginLeft": "280px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "24px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    280,
+    0,
+    860,
+    30910
+   ]
+  },
+  ".sidebar-nav": {
+   "display": "block",
+   "position": "fixed",
+   "width": "260px",
+   "height": "849px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "24px",
+   "paddingLeft": "0px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(rgb(12, 12, 14) 0%, rgb(17, 17, 19) 100%)",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "auto",
+   "opacity": "1",
+   "zIndex": "50",
+   "__rect": [
+    0,
+    0,
+    260,
+    849
+   ]
+  },
+  ".nav-header h2": {
+   "display": "block",
+   "position": "static",
+   "width": "215px",
+   "height": "18.1875px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "14px",
+   "fontWeight": "700",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "18.2px",
+   "color": "rgb(250, 250, 250)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(250, 250, 250)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    20,
+    -2333,
+    215,
+    18
+   ]
+  },
+  ".nav-link": {
+   "display": "flex",
+   "position": "relative",
+   "width": "239px",
+   "height": "45px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "10px",
+   "paddingLeft": "12px",
+   "fontSize": "13.5px",
+   "fontWeight": "500",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "18.9px",
+   "color": "rgb(113, 113, 122)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(113, 113, 122)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "8px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    8,
+    -2147,
+    239,
+    45
+   ]
+  },
+  ".nav-section": {
+   "display": "block",
+   "position": "static",
+   "width": "255px",
+   "height": "44.3438px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "16px",
+   "paddingLeft": "20px",
+   "fontSize": "11px",
+   "fontWeight": "700",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "20.35px",
+   "color": "rgb(63, 63, 70)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(63, 63, 70)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    0,
+    -2207,
+    255,
+    44
+   ]
+  },
+  ".reading-progress": {
+   "display": "block",
+   "position": "fixed",
+   "width": "1576px",
+   "height": "3px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgb(24, 24, 27)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "100",
+   "__rect": [
+    0,
+    0,
+    1576,
+    3
+   ]
+  },
+  ".reading-progress-bar": {
+   "display": "block",
+   "position": "static",
+   "width": "0px",
+   "height": "3px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(90deg, rgb(59, 130, 246), rgb(139, 92, 246))",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    0,
+    0,
+    0,
+    3
+   ]
+  },
+  "h1": {
+   "display": "block",
+   "position": "static",
+   "width": "812px",
+   "height": "61.0469px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "33px",
+   "fontWeight": "700",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "61.05px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    0,
+    812,
+    61
+   ]
+  },
+  "h2": {
+   "display": "block",
+   "position": "static",
+   "width": "215px",
+   "height": "18.1875px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "14px",
+   "fontWeight": "700",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "18.2px",
+   "color": "rgb(250, 250, 250)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(250, 250, 250)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    20,
+    -2333,
+    215,
+    18
+   ]
+  },
+  "h3": {
+   "display": "block",
+   "position": "static",
+   "width": "762px",
+   "height": "33.5781px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "18.15px",
+   "fontWeight": "600",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "33.5775px",
+   "color": "rgb(96, 165, 250)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(96, 165, 250)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    329,
+    1391,
+    762,
+    34
+   ]
+  },
+  "p": {
+   "display": "block",
+   "position": "static",
+   "width": "215px",
+   "height": "22.1875px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "12px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "22.2px",
+   "color": "rgb(82, 82, 91)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(82, 82, 91)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    20,
+    -2311,
+    215,
+    22
+   ]
+  },
+  "pre": {
+   "display": "block",
+   "position": "relative",
+   "width": "812px",
+   "height": "202.25px",
+   "marginLeft": "0px",
+   "marginTop": "24px",
+   "paddingTop": "24px",
+   "paddingLeft": "24px",
+   "fontSize": "14.5px",
+   "fontWeight": "400",
+   "fontFamily": "monospace",
+   "lineHeight": "25.375px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgb(24, 24, 27)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "1px",
+   "borderLeftColor": "rgb(39, 39, 42)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "12px",
+   "textAlign": "start",
+   "overflowX": "auto",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    2324,
+    812,
+    202
+   ]
+  },
+  "code": {
+   "display": "inline",
+   "position": "static",
+   "width": "auto",
+   "height": "auto",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "2px",
+   "paddingLeft": "8px",
+   "fontSize": "14.52px",
+   "fontWeight": "400",
+   "fontFamily": "\"JetBrains Mono\", \"Fira Code\", \"Cascadia Code\", Consolas, monospace",
+   "lineHeight": "26.862px",
+   "color": "rgb(147, 197, 253)",
+   "backgroundColor": "rgba(59, 130, 246, 0.1)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "1px",
+   "borderLeftColor": "rgba(59, 130, 246, 0.15)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "6px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    638,
+    189,
+    103,
+    22
+   ]
+  },
+  "table": {
+   "display": "table",
+   "position": "static",
+   "width": "754px",
+   "height": "429.547px",
+   "marginLeft": "0px",
+   "marginTop": "24px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "15.675px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "28.9988px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    333,
+    424,
+    754,
+    430
+   ]
+  },
+  "th": {
+   "display": "table-cell",
+   "position": "static",
+   "width": "105.172px",
+   "height": "49.6562px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "12px",
+   "paddingLeft": "16px",
+   "fontSize": "13.3238px",
+   "fontWeight": "600",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "24.6489px",
+   "color": "rgb(147, 197, 253)",
+   "backgroundColor": "rgb(24, 24, 27)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(147, 197, 253)",
+   "borderBottomWidth": "2px",
+   "borderRadius": "0px",
+   "textAlign": "left",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    333,
+    424,
+    105,
+    50
+   ]
+  },
+  "td": {
+   "display": "table-cell",
+   "position": "static",
+   "width": "105.172px",
+   "height": "54.4844px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "12px",
+   "paddingLeft": "16px",
+   "fontSize": "15.675px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "28.9988px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    333,
+    473,
+    105,
+    54
+   ]
+  },
+  ".tip-box": {
+   "display": "block",
+   "position": "static",
+   "width": "812px",
+   "height": "232.672px",
+   "marginLeft": "0px",
+   "marginTop": "24px",
+   "paddingTop": "20px",
+   "paddingLeft": "24px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgba(34, 197, 94, 0.05) 0%, rgba(34, 197, 94, 0.02) 100%)",
+   "borderLeftWidth": "3px",
+   "borderLeftColor": "rgb(34, 197, 94)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "0px 12px 12px 0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    3047,
+    812,
+    233
+   ]
+  },
+  ".warn-box": {
+   "display": "block",
+   "position": "static",
+   "width": "812px",
+   "height": "186.156px",
+   "marginLeft": "0px",
+   "marginTop": "24px",
+   "paddingTop": "20px",
+   "paddingLeft": "24px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgba(234, 179, 8, 0.05) 0%, rgba(234, 179, 8, 0.02) 100%)",
+   "borderLeftWidth": "3px",
+   "borderLeftColor": "rgb(234, 179, 8)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "0px 12px 12px 0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    10032,
+    812,
+    186
+   ]
+  },
+  ".analogy-box": {
+   "display": "block",
+   "position": "static",
+   "width": "812px",
+   "height": "149.547px",
+   "marginLeft": "0px",
+   "marginTop": "24px",
+   "paddingTop": "20px",
+   "paddingLeft": "24px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgba(168, 85, 247, 0.05) 0%, rgba(168, 85, 247, 0.02) 100%)",
+   "borderLeftWidth": "3px",
+   "borderLeftColor": "rgb(168, 85, 247)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "0px 12px 12px 0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    3304,
+    812,
+    150
+   ]
+  },
+  ".exercise-box": {
+   "display": "block",
+   "position": "static",
+   "width": "812px",
+   "height": "902.922px",
+   "marginLeft": "0px",
+   "marginTop": "28px",
+   "paddingTop": "24px",
+   "paddingLeft": "24px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgba(34, 197, 94, 0.05) 0%, rgba(34, 197, 94, 0.02) 100%)",
+   "borderLeftWidth": "1px",
+   "borderLeftColor": "rgba(34, 197, 94, 0.2)",
+   "borderBottomWidth": "1px",
+   "borderRadius": "12px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    304,
+    27128,
+    812,
+    903
+   ]
+  },
+  ".demo-box": null,
+  "canvas": null,
+  ".back-top": {
+   "display": "none",
+   "position": "fixed",
+   "width": "48px",
+   "height": "48px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "20px",
+   "fontWeight": "400",
+   "fontFamily": "Arial",
+   "lineHeight": "normal",
+   "color": "rgb(255, 255, 255)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "linear-gradient(135deg, rgb(59, 130, 246) 0%, rgb(139, 92, 246) 100%)",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(255, 255, 255)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "12px",
+   "textAlign": "center",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "90",
+   "__rect": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "ul": {
+   "display": "block",
+   "position": "static",
+   "width": "255px",
+   "height": "45px",
+   "marginLeft": "0px",
+   "marginTop": "16px",
+   "paddingTop": "0px",
+   "paddingLeft": "8px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    0,
+    -2147,
+    255,
+    45
+   ]
+  },
+  "li": {
+   "display": "list-item",
+   "position": "static",
+   "width": "239px",
+   "height": "45px",
+   "marginLeft": "0px",
+   "marginTop": "0px",
+   "paddingTop": "0px",
+   "paddingLeft": "0px",
+   "fontSize": "16.5px",
+   "fontWeight": "400",
+   "fontFamily": "Inter, \"Microsoft YaHei\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, sans-serif",
+   "lineHeight": "30.525px",
+   "color": "rgb(212, 212, 216)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderLeftWidth": "0px",
+   "borderLeftColor": "rgb(212, 212, 216)",
+   "borderBottomWidth": "0px",
+   "borderRadius": "0px",
+   "textAlign": "start",
+   "overflowX": "visible",
+   "opacity": "1",
+   "zIndex": "auto",
+   "__rect": [
+    8,
+    -2147,
+    239,
+    45
+   ]
+  },
+  "__docHeight": 30910,
+  "__preCount": 19
  },
  "index.html": {
   "body": {
    "display": "block",
    "position": "static",
    "width": "1569px",
-   "height": "17094.5px",
+   "height": "17501.7px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -28858,14 +30418,14 @@
     0,
     0,
     1569,
-    17095
+    17502
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "960px",
-   "height": "17094.5px",
+   "height": "17501.7px",
    "marginLeft": "304.5px",
    "marginTop": "0px",
    "paddingTop": "40px",
@@ -28889,7 +30449,7 @@
     305,
     0,
     960,
-    17095
+    17502
    ]
   },
   ".sidebar-nav": null,
@@ -29306,7 +30866,7 @@
     118
    ]
   },
-  "__docHeight": 17095,
+  "__docHeight": 17502,
   "__preCount": 0
  },
  "preface.html": {
@@ -29314,7 +30874,7 @@
    "display": "block",
    "position": "static",
    "width": "1576px",
-   "height": "12481.9px",
+   "height": "12589.5px",
    "marginLeft": "0px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -29338,14 +30898,14 @@
     0,
     0,
     1576,
-    12482
+    12589
    ]
   },
   ".container": {
    "display": "block",
    "position": "static",
    "width": "860px",
-   "height": "12481.9px",
+   "height": "12589.5px",
    "marginLeft": "280px",
    "marginTop": "0px",
    "paddingTop": "0px",
@@ -29369,7 +30929,7 @@
     280,
     0,
     860,
-    12482
+    12589
    ]
   },
   ".sidebar-nav": {
@@ -29833,7 +31393,7 @@
    "zIndex": "auto",
    "__rect": [
     304,
-    8106,
+    8213,
     812,
     202
    ]
@@ -29966,7 +31526,7 @@
     45
    ]
   },
-  "__docHeight": 12482,
+  "__docHeight": 12589,
   "__preCount": 0
  }
 }

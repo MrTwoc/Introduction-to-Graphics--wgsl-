@@ -2,7 +2,7 @@
  * content-stats.js —— 课程体量实测（readme 里的数字必须由本脚本产出，可复现）
  *
  * 分两组统计，不要混在一起算：
- *   【正文课程】preface + chapter01~30 + chapter19-pro + chapterW1~W7（WESL 工程主线）
+ *   【正文课程】preface + chapter01~30 + chapter19-pro + chapter23-pro + chapterW1~W7（WESL 工程主线）
  *   【附录页】  学习路径 / 知识地图 / 项目串线 / 错误手册 / 速查卡 / 术语表
  * 理由是这两组性质不同：写文章时引用「课程正文 18 万字」与引用「全站 23 万字」
  * 都合理，但混着算就会得出一个既不是正文也不是全站、谁也复现不了的数。
@@ -40,7 +40,9 @@ const files = fs.readdirSync(ROOT)
     if (b === 'preface.html') return 1;
     const rank = (f) => {
       const w = /^chapterW(\d+)/.exec(f);
-      return w ? 100 + parseInt(w[1], 10) : parseInt((f.match(/\d+/) || [0])[0], 10);
+      if (w) return 100 + parseInt(w[1], 10);
+      const n = parseInt((f.match(/\d+/) || [0])[0], 10);
+      return /-pro\.html$/.test(f) ? n + 0.5 : n;
     };
     return rank(a) - rank(b) || a.localeCompare(b);
   });

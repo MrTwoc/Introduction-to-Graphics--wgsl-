@@ -1,7 +1,7 @@
-# 项目长期记忆（精简版，2026-12-27 整理）
+# 项目长期记忆（精简版，2026-12-28 更新）
 
 ## 课程结构（现况，章节编号保持 1–30 不变，勿重排）
-- 📖开篇 preface ｜ 🟢基础 1-4 ｜ 🔵3D基础 5-7 ｜ 🟣进阶工具 8-10 ｜ 🟠体素世界 11-14 ｜ 🔴光照与优化 15-17 ｜ ⚪终极实战 18-19(+19-pro) ｜ 🟡WGSL深入 20-25 ｜ **🩵WESL工程主线 W1-W7** ｜ 🟤进阶优化 26-29 ｜ 🔮图形学进阶 30
+- 📖开篇 preface ｜ 🟢基础 1-4 ｜ 🔵3D基础 5-7 ｜ 🟣进阶工具 8-10 ｜ 🟠体素世界 11-14 ｜ 🔴光照与优化 15-17 ｜ ⚪终极实战 18-19(+19-pro) ｜ 🟡WGSL深入 20-25(+23-pro) ｜ **🩵WESL工程主线 W1-W7** ｜ 🟤进阶优化 26-29 ｜ 🔮图形学进阶 30
 - **W1–W7 WESL 工程主线（W1–W6 于 2026-12-13 落地；W7 于 2026-12-27 落地，正式主线、非选学）**：插在第 25 章之后、第 26 章之前，**不占 1–30 章号**；nav-config 的 `id: chW<n>` / `num: "W<n>"` / `file: chapterW<n>.html`；nav.js 对非数字开头 num 不加「第X章」前缀。阶段标签为 `🩵 WESL工程主线`。
   W1 模块系统深潜 / W2 条件翻译进阶 / W3 宿主注入 / W4 可见性 / W5 工程化落地 / W6 综合实战（voxel_wgsl 包 + 四维量规） / W7 工程收官——把体素着色器接进真实工具链（配套可运行工程 `examples/wesl-voxel/`：Vite + `wesl-plugin/vite` + `?link` + `link()`）。
   ⚠️ W3–W7 **页面内无法演示**（需真实 linker 与构建链），动手环节给最小可运行示例；W1/W2 复用第 8 章的 mini-linker。
@@ -9,7 +9,7 @@
 - 设计原则：零基础、多角度类比（《我的世界》贯穿）、逐行注释、动手练习、常见卡壳点。仅桌面端优化，无需移动端。
 
 ## 课程体量口径（`content-stats.js` 唯一口径，分两组勿混算）
-45 页 = 正文 39（前言+1-30+19-pro+**W1-W7**）+ 附录 6；全站 2,479,711 字节（2.36 MB）；正文课程汉字 236,876（讲解 175,062）+ 附录 50,288；全站汉字 287,164（2026-12-27 实测）。
+46 页 = 正文 40（前言+1-30+19-pro+23-pro+**W1-W7**）+ 附录 6；全站 2,564,321 字节（2.45 MB）；正文课程汉字 246,236（讲解 183,681）+ 附录 52,018；全站汉字 298,254（2026-12-28 实测）。
 附录：`learning-paths` `knowledge-map` `project-spine` `debug-cookbook` `cheat-sheet` `glossary`（登记在 `nav-config.js` 的 appendix 阶段）。
 
 ## 新增页面流程
@@ -19,13 +19,13 @@
 
 ## 回归入口
 - `npm run check` = `.workbuddy/check-all.js`：导航/链接/标签配平/代码块抽取/**wesl-verify（必跑）**/WGSL编译/可访问性/章节自测/迷你链接器（10 项）+ 体量报告
-- `npm run check:full`：再加 7 个 WebGPU 演示像素验证 + 样式指纹
-- 判据（2026-12-27 实测，10/10 通过）：0 孤儿页、0 断链、标签 47/47、702 `<pre>` 完整（全站 704 代码块）、WGSL 编译 158 块（144 课程 + 14 WESL 链接产物）：75 通过 / 83 豁免需理由 / **真错误 0**，链接产物 14/14 零豁免；ARIA 45/45；`quiz-check.js` 38 页自测双向判分；`ml-test.js` 14 条断言；`wesl-verify.js` 32 项断言
+- `npm run check:full`：再加 8 个 WebGPU 演示像素验证 + 样式指纹
+- 判据（2026-12-28 实测，10/10 通过）：0 孤儿页、0 断链、标签 48/48、708 `<pre>` 完整（全站 710 代码块）、WGSL 编译 161 块（147 课程 + 14 WESL 链接产物）：78 通过 / 83 豁免需理由 / **真错误 0**，链接产物 14/14 零豁免；ARIA 46/46；`quiz-check.js` 39 页自测双向判分；`ml-test.js` 14 条断言；`wesl-verify.js` 32 项断言
 - `check-all.js` 用进程内 require 而非 spawn：本机 spawn/spawnSync 一律 EBUSY。Node 22 `process.exitCode` 不可 redefine，跑前清零跑后读。
 - ⚠️ `wgsl-runner` 读的是 `code-inventory.json`：**改完代码块必须先重跑 `extract-code.js` 再跑 runner**，否则改动静默不生效；且 `wesl-verify` 必须排在 `wgsl-runner` 之前（先写出 `wesl-linked.json`）。
 
 ## 验证工具（`.workbuddy/`，均可复用）
-`nav-audit` 页⇄导航 ｜ `link-check` 断链 ｜ `tag-balance` 标签配平 ｜ `verify-pre` `<pre>`显示比对 ｜ `extract-code` 代码抽取 ｜ `wesl-verify` 官方 wesl linker 必跑校验（版本锁 `wesl@0.7.31`，32 项断言，导出 `wesl-linked.json`）｜ `wgsl-runner` Chrome+SwiftShader 真编译（同时编译 WESL 链接产物，零豁免）｜ `wgsl-verdict` 豁免判定 ｜ `a11y-check` ARIA ｜ `quiz-check` 自测双向判分（无参跑全部 38 页）｜ `ml-test` 迷你链接器断言 ｜ `demo-check` canvas像素 ｜ `style-fingerprint` 样式快照 ｜ `content-stats` 体量 ｜ `new-page` 骨架生成
+`nav-audit` 页⇄导航 ｜ `link-check` 断链 ｜ `tag-balance` 标签配平 ｜ `verify-pre` `<pre>`显示比对 ｜ `extract-code` 代码抽取 ｜ `wesl-verify` 官方 wesl linker 必跑校验（版本锁 `wesl@0.7.31`，32 项断言，导出 `wesl-linked.json`）｜ `wgsl-runner` Chrome+SwiftShader 真编译（同时编译 WESL 链接产物，零豁免）｜ `wgsl-verdict` 豁免判定 ｜ `a11y-check` ARIA ｜ `quiz-check` 自测双向判分（无参跑全部 39 页）｜ `ml-test` 迷你链接器断言 ｜ `demo-check` canvas像素 ｜ `style-fingerprint` 样式快照 ｜ `content-stats` 体量 ｜ `new-page` 骨架生成
 - 浏览器统一参数：`--headless=new --enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --allow-file-access-from-files`；**必须真实时间等待**，`--virtual-time-budget` 下 WebGPU 不 resolve。
 - `pg-cdp-check.js` / `pg-all-presets.html`：Shader Playground 预设回归；`ml-test.js`(14断言) / `ml-cdp-check.js`：mini-linker 自测与端到端。
 
@@ -98,3 +98,9 @@
 - 校验升级：删除 `wesl-verify.mjs`，新增 `.workbuddy/wesl-verify.js`（锁定 `wesl@0.7.31`、复核日期 2026-12-27、32 项断言、覆盖 W1–W6 + W7、导出 14 份链接产物到 `wesl-linked.json`）；`wgsl-runner.js` 把 14 份链接产物当零豁免编译项（14/14 通过）；`check-all.js` 将 wesl-verify 列为必跑项（顺序：extract-code → wesl-verify → wgsl-runner）。
 - 文档/数据：`debug-cookbook` 重新生成，新增 D 组「WESL 链接期报错」（4 条，含 0.7.31 缺省开关静默 false）和主题「🩵 WESL 工程主线（W1–W7）」（28 条）；tips 总数 191（tips.json 之前停留在 145 的旧口径已同步）；全站 45 页、38 个自测页、704 代码块（702 `<pre>`）、WGSL 编译 158 块（144 课程 + 14 链接产物：75 通过 / 83 豁免 / 真错误 0）、ARIA 45/45；体量 2.36 MB / 全站汉字 287,164。
 - 注意：历史设计文档 `WESL课程扩充设计-2026-12-13.md` 保留 W1–W6 的旧口径，作为决策留痕未改。
+
+## 2026-12-28 第 23-pro 番外批次
+- 新增 `chapter23-pro.html`（`id: ch23pro`、`num: "23-pro"`，插在第 23 章后、第 24 章前）：三个完整计算内核（图像后处理、双缓冲粒子、共享内存规约）+ 边界清单 / 性能模型 / 选型决策 + 自测 `data-quiz="ch23pro" data-answers="b,b,a,b"`；页内带真实 WebGPU 后处理演示（原图/灰度/阈值/反色/Sobel + 阈值滑块 + 自动扫阈值，640×360，`textureLoad` + storage texture，全屏三角形输出）。
+- 术语表 `#compute` 新增 8 条（Reduction / Prefix Sum / Coalesced Access / Bank Conflict / Occupancy / Timestamp Query / Indirect Dispatch / Thread Divergence），总 213 条；全站导航、`index/preface/chapter23/chapter24/learning-paths/project-spine/knowledge-map/cheat-sheet` 同步加入 23-pro；`quiz-check` 对其 rank 23.5；`content-stats`/`extract-code` 对 `-pro.html` rank n+0.5；`check-all.js` DEMOS 增至 8 个。
+- 重跑 `apply-tip-anchors.js`（198 条、39 章）、`build-cookbook.js`（debug-cookbook 109.9 KB，症状 15 + 报错 27 组）；校验：46 页 / 40 章节、710 代码块（708 `<pre>`）、WGSL 161 块（147 课程 + 14 WESL：78 通过 / 83 豁免 / 真错误 0）、ARIA 46/46、自测 39/39、演示 8/8；体量 2.45 MB、全站汉字 298,254。
+- 注意：`chapter23-pro.html` 内联 WGSL 三块均为完整模块（`wgsl-module`），`wgsl-runner` 真编译通过；演示需维持 `init()` 成功后首帧即 `renderFrame()`，避免无交互时画布空白。

@@ -31,7 +31,7 @@ const FILE_TO_ID = {
   'chapter16.html': 'ch16', 'chapter17.html': 'ch17', 'chapter18.html': 'ch18',
   'chapter19.html': 'ch19', 'chapter19-pro.html': 'ch19pro', 'chapter20.html': 'ch20',
   'chapter21.html': 'ch21', 'chapter22.html': 'ch22', 'chapter23.html': 'ch23',
-  'chapter24.html': 'ch24', 'chapter25.html': 'ch25', 'chapter26.html': 'ch26',
+  'chapter23-pro.html': 'ch23pro', 'chapter24.html': 'ch24', 'chapter25.html': 'ch25', 'chapter26.html': 'ch26',
   'chapter27.html': 'ch27', 'chapter28.html': 'ch28', 'chapter29.html': 'ch29',
   'chapter30.html': 'ch30'
 };

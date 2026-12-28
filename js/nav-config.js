@@ -212,6 +212,12 @@ window.NAV_CONFIG = {
           "file": "chapter23.html"
         },
         {
+          "id": "ch23pro",
+          "num": "23-pro",
+          "title": "计算着色器实战——图像后处理、双缓冲粒子与共享内存规约",
+          "file": "chapter23-pro.html"
+        },
+        {
           "id": "ch24",
           "num": "24",
           "title": "缓冲区类型详解——uniform/storage/vertex",

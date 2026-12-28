@@ -1083,18 +1083,6 @@
    ]
   },
   {
-   "file": "chapter19-pro.html",
-   "line": 841,
-   "lang": "wgsl-module",
-   "linked": false,
-   "name": "",
-   "source": "",
-   "ok": true,
-   "errors": [],
-   "warnings": [],
-   "msgs": []
-  },
-  {
    "file": "chapter19.html",
    "line": 273,
    "lang": "wgsl-module",
@@ -1133,6 +1121,18 @@
   {
    "file": "chapter19.html",
    "line": 979,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapter19-pro.html",
+   "line": 841,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -1652,6 +1652,42 @@
   {
    "file": "chapter23.html",
    "line": 968,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapter23-pro.html",
+   "line": 216,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapter23-pro.html",
+   "line": 329,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapter23-pro.html",
+   "line": 455,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",

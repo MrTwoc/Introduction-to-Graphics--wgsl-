@@ -22,6 +22,7 @@ function defaultTargets() {
     .sort((a, b) => {
       const rank = s => /^chapter\d+\.html$/.test(s) ? parseInt(s.slice(7), 10)
         : s === 'chapter19-pro.html' ? 19.5
+        : s === 'chapter23-pro.html' ? 23.5
         : /^chapterW(\d+)\.html$/.test(s) ? 100 + parseInt(s.match(/W(\d+)/)[1], 10) : 200;
       return rank(a) - rank(b);
     });

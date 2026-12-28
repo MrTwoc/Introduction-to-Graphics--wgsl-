@@ -172,7 +172,7 @@
 <ol class="ck-paths">
   <li><b>画面出问题了</b> → 直接翻 <a href="#part1">第一部分：症状速查表</a>。按你眼睛看到的现象对号入座。</li>
   <li><b>控制台报红了</b> → 翻 <a href="#part2">第二部分：报错词典</a>。用报错原文里的关键词找（比如搜 <code>module-scope</code>）。</li>
-  <li><b>不是报错，是想不明白</b> → 翻 <a href="#part3">第三部分：卡壳点总索引</a>。191 条概念困惑按主题分好了，点进去就是原章那一节。</li>
+  <li><b>不是报错，是想不明白</b> → 翻 <a href="#part3">第三部分：卡壳点总索引</a>。198 条概念困惑按主题分好了，点进去就是原章那一节。</li>
 </ol>
 <p class="ck-note">下面的搜索框会同时过滤这三部分的所有条目。</p>
 </div>
@@ -838,9 +838,9 @@ import package::utils::half;</code></pre></div>
 </section>
 </div>
 
-<h2 id="part3">三、卡壳点总索引 <span class="ck-h2sub">191 条概念困惑</span></h2>
+<h2 id="part3">三、卡壳点总索引 <span class="ck-h2sub">198 条概念困惑</span></h2>
 
-<p>下面是从全部 38 个章节里汇总出来的 191 条「常见卡壳点」，按主题重新归了类。点击标题会跳到原章对应那一节，看完整解释和类比。</p>
+<p>下面是从全部 39 个章节里汇总出来的 198 条「常见卡壳点」，按主题重新归了类。点击标题会跳到原章对应那一节，看完整解释和类比。</p>
 
 <div class="ck-list" id="listTips">
 <section class="ck-theme" id="theme-1">
@@ -1222,7 +1222,7 @@ import package::utils::half;</code></pre></div>
 </section>
 
 <section class="ck-theme" id="theme-6">
-  <h3>⚙️ ⑥ 计算着色器与并行<span class="ck-count">22 条</span></h3>
+  <h3>⚙️ ⑥ 计算着色器与并行<span class="ck-count">29 条</span></h3>
   <ul class="ck-tiplist">
   <li data-search=""计算着色器和渲染着色器能放在同一个文件里吗？"">
   <a href="chapter12.html#tip-ch12-1">"计算着色器和渲染着色器能放在同一个文件里吗？"</a>
@@ -1311,6 +1311,34 @@ import package::utils::half;</code></pre></div>
   <li data-search=""原子操作为什么慢？"">
   <a href="chapter23.html#tip-ch23-3">"原子操作为什么慢？"</a>
   <span class="ck-src">第 23 章</span>
+</li>
+  <li data-search="工作组是 8×8，为什么还要判断 gid 越界？">
+  <a href="chapter23-pro.html#tip-ch23pro-1">工作组是 8×8，为什么还要判断 gid 越界？</a>
+  <span class="ck-src">第 23-pro 章</span>
+</li>
+  <li data-search="为什么计算着色器里用 textureLoad 而不是 textureSample ？">
+  <a href="chapter23-pro.html#tip-ch23pro-2">为什么计算着色器里用 textureLoad 而不是 textureSample ？</a>
+  <span class="ck-src">第 23-pro 章</span>
+</li>
+  <li data-search="双缓冲为什么不能省成一块 buffer 就地写？">
+  <a href="chapter23-pro.html#tip-ch23pro-3">双缓冲为什么不能省成一块 buffer 就地写？</a>
+  <span class="ck-src">第 23-pro 章</span>
+</li>
+  <li data-search="workgroupBarrier() 放进 if 里为什么会卡死或报错？">
+  <a href="chapter23-pro.html#tip-ch23pro-4">workgroupBarrier() 放进 if 里为什么会卡死或报错？</a>
+  <span class="ck-src">第 23-pro 章</span>
+</li>
+  <li data-search="规约为什么需要第二遍？只派一个工作组不行吗？">
+  <a href="chapter23-pro.html#tip-ch23pro-5">规约为什么需要第二遍？只派一个工作组不行吗？</a>
+  <span class="ck-src">第 23-pro 章</span>
+</li>
+  <li data-search="原子操作为什么不能直接给 f32 求和？">
+  <a href="chapter23-pro.html#tip-ch23pro-6">原子操作为什么不能直接给 f32 求和？</a>
+  <span class="ck-src">第 23-pro 章</span>
+</li>
+  <li data-search="CPU 秒表和 GPU 时间戳差很多，该信哪个？">
+  <a href="chapter23-pro.html#tip-ch23pro-7">CPU 秒表和 GPU 时间戳差很多，该信哪个？</a>
+  <span class="ck-src">第 23-pro 章</span>
 </li>
   </ul>
 </section>
@@ -1685,7 +1713,7 @@ import package::utils::half;</code></pre></div>
 
 <div class="tip-box">
 <b>这本手册是怎么来的？</b><br>
-第一部分和第二部分是人工整理的；第三部分的 191 条是从各章 HTML 里<b>脚本抽取</b>出来的，不是手抄的 —— 所以永远不会和正文对不上。改完某一章的内容后，重跑一次生成脚本就会自动同步。
+第一部分和第二部分是人工整理的；第三部分的 198 条是从各章 HTML 里<b>脚本抽取</b>出来的，不是手抄的 —— 所以永远不会和正文对不上。改完某一章的内容后，重跑一次生成脚本就会自动同步。
 </div>
 
 <div class="warn-box">

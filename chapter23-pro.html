@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第23-Pro章：计算着色器实战——图像后处理、双缓冲粒子与共享内存规约 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* ===== 页面特有样式 ===== */
+
+  /* 步骤卡 */
+  .step-card {
+    background: linear-gradient(135deg, #18181b 0%, #1c1c20 100%);
+    border: 1px solid #27272a;
+    border-radius: 12px;
+    padding: 24px;
+    margin: 20px 0;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+  .step-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    color: #fff;
+    font-weight: 800;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .step-card h4 { margin-top: 0; }
+  .step-card p:last-child { margin-bottom: 0; }
+
+  /* 演示控件 */
+  .demo-controls {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    justify-content: center; margin: 18px 0 4px;
+  }
+  .demo-controls button {
+    background: #21262d; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 6px;
+    padding: 8px 16px; font-size: 14px; cursor: pointer;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .demo-controls button:hover { border-color: #58a6ff; color: #fff; }
+  .demo-controls button.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  .threshold-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    justify-content: center; margin: 14px 0 4px;
+    color: #c9d1d9; font-size: 14px;
+  }
+  .threshold-row input[type="range"] { width: 260px; accent-color: #58a6ff; }
+  .threshold-row .threshold-hint { color: #71717a; font-size: 13px; }
+  .demo-output { white-space: pre-wrap; }
+
+  /* 响应式调整 */
+  @media (max-width: 1200px) {
+    .container { margin-left: 280px; margin-right: 24px; }
+  }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<!-- ============================================================ -->
+<!-- 第23-Pro章正文开始                                             -->
+<!-- ============================================================ -->
+
+<!-- 章节 Hero 头部 -->
+<div class="chapter-hero">
+  <div class="chapter-meta">
+    <span class="chapter-num">P</span>
+    <span>第 23-Pro 章 · 计算着色器实战进阶</span>
+    <span>·</span>
+    <span>📖 约 60 分钟</span>
+  </div>
+  <h1>计算着色器实战——图像后处理、双缓冲粒子与共享内存规约</h1>
+  <p class="chapter-subtitle">第 23 章学会了工作组、共享内存、屏障和原子操作；这一篇番外把这些零件拼成三台能真干活的机器：像素流水线、双缓冲粒子、两遍规约。</p>
+  <div class="chapter-tags">
+    <span class="chapter-tag">图像后处理</span>
+    <span class="chapter-tag green">双缓冲粒子</span>
+    <span class="chapter-tag purple">共享内存规约</span>
+  </div>
+</div>
+
+<!-- ========== 章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>第 23 章我们认识了计算着色器的“内部组织”：<code>@workgroup_size</code>、<code>var&lt;workgroup&gt;</code> 共享内存、<code>workgroupBarrier()</code> 同步屏障和 <code>atomicAdd</code> 原子操作，还亲手测出了共享内存版模糊和全局内存版的访问次数差距。</p>
+<p>可那还只是零件。真实项目里，计算着色器通常不是“一个内核解决一切”，而是<strong>一条流水线</strong>：读纹理、写纹理；读旧帧、写新帧；先分组求和、再合并结果。这一篇番外就补上“怎么把零件装成机器”这一课。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<ol>
+<li><strong>看全景</strong>——计算着色器在游戏与图形里到底都在算什么？</li>
+<li><strong>会拆题</strong>——拿到一个新任务，用“五步拆解法”把它拆成线程、资源和调度</li>
+<li><strong>写内核</strong>——图像后处理、双缓冲粒子、共享内存规约三个完整内核</li>
+<li><strong>不踩坑</strong>——边界、同步、对齐、数据竞争的清单</li>
+<li><strong>能选型</strong>——什么时候用 compute、什么时候退回片元着色器或 CPU；先优化什么</li>
+</ol>
+</div>
+
+<!-- ========== 新词卡 ========== -->
+<div class="word-card">
+<h3>📘 本章新词</h3>
+<ul>
+<li><strong>后处理（Post-processing）</strong>——把整张画面当输入纹理，再用一个全屏通道做灰度、阈值、边缘等二次加工</li>
+<li><strong>双缓冲（Double Buffering / ping-pong）</strong>——两块缓冲区轮流当“旧帧”和“新帧”，每帧只交换角色，不搬数据</li>
+<li><strong>规约（Reduction）</strong>——把一大堆数合并成一个数（求和、最大值、计数），常用共享内存树形折半</li>
+<li><strong>前缀和（Prefix Sum / Scan）</strong>——算出每个位置之前所有数的累计和，是流式压缩、排序、剔除的常用地基</li>
+<li><strong>合并访存（Coalesced Access）</strong>——相邻线程读相邻地址，硬件能把多次请求并成少数几笔大事务</li>
+<li><strong>银行冲突（Bank Conflict）</strong>——工作组内多个线程同时访问共享内存的同一个 bank，只能排队</li>
+<li><strong>占用率（Occupancy）</strong>——GPU 上同时挂着的线程/工作组占硬件上限的比例，太低就藏不住延迟</li>
+<li><strong>时间戳查询（Timestamp Query）</strong>——让 GPU 自己在命令开始/结束处打点，比 CPU 秒表更接近真实耗时</li>
+</ul>
+</div>
+
+<hr>
+
+<!-- ========== 第一部分：用例全景 ========== -->
+<h2>🗺️ 用例全景：计算着色器都在算什么？</h2>
+
+<p>很多同学学完第 23 章，脑子里只有“模糊”和“求和”两个例子。其实只要一件事<strong>能拆成很多份互不依赖的小工作</strong>，就值得考虑计算着色器。下面这张表把常见的用途按“输入输出长什么样”排了一遍：</p>
+
+<table>
+<thead>
+<tr><th>用途</th><th>典型输入 → 输出</th><th>关键套路</th><th>主要瓶颈</th><th>《我的世界》类比</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>图像后处理</strong></td><td>一张纹理 → 一张纹理</td><td>每像素一个线程，<code>textureLoad</code> 读、<code>textureStore</code> 写</td><td>显存带宽</td><td>给整张地图画统一调色</td></tr>
+<tr><td><strong>粒子系统</strong></td><td>N 个粒子状态 → 下一帧状态</td><td>storage buffer 双缓冲，每线程管一个粒子</td><td>带宽 + 分支</td><td>一群火把粒子各自飞，互不干扰</td></tr>
+<tr><td><strong>规约求和</strong></td><td>N 个数 → 1 个数</td><td>共享内存树形折半 + 两遍调度</td><td>同步 + 少量访存</td><td>全服玩家统计总在线时长</td></tr>
+<tr><td><strong>前缀和 / 流式压缩</strong></td><td>N 个标记 → N 个偏移</td><td>块内扫描 + 块间扫描 + 加偏移</td><td>同步 + 访存</td><td>给一堆掉落物编号，排好队进背包</td></tr>
+<tr><td><strong>物理 / 元胞自动机</strong></td><td>当前格子状态 → 下一帧</td><td>读旧写新；邻域访问用共享内存 tile + halo</td><td>访存 + 同步</td><td>水流、沙砾下落、生命游戏</td></tr>
+<tr><td><strong>地形 / 体素生成</strong></td><td>坐标 → 方块类型</td><td>一个线程算一个（或一串）体素，噪声函数纯计算</td><td>计算量</td><td>按坐标查表决定这里长草还是长石头</td></tr>
+<tr><td><strong>GPU 端剔除</strong></td><td>实例列表 → 可见实例 + 计数</td><td>compute 写间接绘制参数（<code>drawIndirect</code>）或间接调度（Indirect Dispatch）参数</td><td>原子计数 + 带宽</td><td>先点名，再只让在场的人举手</td></tr>
+<tr><td><strong>直方图 / 计数</strong></td><td>一堆样本 → 每个桶的计数</td><td>共享内存分桶 + <code>atomicAdd</code> 合并</td><td>原子争抢</td><td>统计全地图每种方块的数量</td></tr>
+</tbody>
+</table>
+
+<div class="tip-box">
+<p><strong>选型第一问：</strong>一份工作能不能切成很多份，而且每一份<strong>不需要等别人</strong>就能算？能，就往下看计算着色器；不能，就先找同步点或换算法（比如分两遍）。</p>
+</div>
+
+<!-- ========== 第二部分：五步拆解法 ========== -->
+<h2>🧭 五步拆解法：拿到一个新任务怎么下手</h2>
+
+<p>零基础写 compute 最容易犯的错，是<strong>一上来就写内核</strong>：变量乱绑、边界忘判、同步乱放，最后页面一片黑还不知道从哪查。下面这套顺序，把“写内核”变成填空：</p>
+
+<div class="step-card">
+  <div class="step-num">1</div>
+  <div>
+    <h4>拆数据：一个线程负责什么？</h4>
+    <p>先写出“线程编号 → 工作项”的对应关系。比如后处理是 <code>gid.xy → 一个像素</code>，粒子是 <code>gid.x → 一个粒子</code>，规约是 <code>gid.x + 组内协作 → 一个 tile</code>。</p>
+    <p><strong>验收：</strong>能用一句话说清“第 12345 号线程算的是哪一块”，否则别急着写代码。</p>
+  </div>
+</div>
+
+<div class="step-card">
+  <div class="step-num">2</div>
+  <div>
+    <h4>定资源：数据住在哪、谁读谁写？</h4>
+    <p>列出每个绑定：<code>texture_2d&lt;f32&gt;</code> 只读纹理、<code>texture_storage_2d</code> 可写纹理、<code>var&lt;storage, read&gt;</code> 只读缓冲、<code>var&lt;storage, read_write&gt;</code> 可写缓冲、<code>var&lt;uniform&gt;</code> 小参数。</p>
+    <p><strong>验收：</strong>同一个可写资源绝不被“边读边写”；需要旧帧就准备两块做 ping-pong。</p>
+  </div>
+</div>
+
+<div class="step-card">
+  <div class="step-num">3</div>
+  <div>
+    <h4>写最小内核：先让它跑出正确结果</h4>
+    <p>先不管性能：工作组开小一点、只跑一个工作组、甚至只处理 64 个元素，用 CPU 算一遍对照。<code>getCompilationInfo()</code> 拿到错误行号，先修到能编译、能跑、结果对。</p>
+    <p><strong>验收：</strong>一个极小样例的前几个结果与 CPU 参考值一致。</p>
+  </div>
+</div>
+
+<div class="step-card">
+  <div class="step-num">4</div>
+  <div>
+    <h4>补齐边界与同步：从“能跑”到“不翻车”</h4>
+    <p>算清 <code>dispatchWorkgroups(Math.ceil(N / W))</code>，给越界线程加守卫；在共享内存写后、读前放屏障；检查屏障是否处于所有线程都会走到的统一控制流；纹理坐标做 clamp。</p>
+    <p><strong>验收：</strong>把输入尺寸故意改成不整除的奇数，结果仍然正确。</p>
+  </div>
+</div>
+
+<div class="step-card">
+  <div class="step-num">5</div>
+  <div>
+    <h4>测量与优化：先算账，再动手</h4>
+    <p>先数每帧读了多少字节、写了多少字节，判断是<strong>带宽瓶颈</strong>还是<strong>计算瓶颈</strong>；再试工作组大小、合并访存、共享内存复用、双缓冲省拷贝。每次只改一个变量，用真实设备计时验证。</p>
+    <p><strong>验收：</strong>优化前后数字都记下来，知道“为什么变快”，而不是“碰巧快了”。</p>
+  </div>
+</div>
+
+<hr>
+
+<!-- ========== 第三部分：内核一 ========== -->
+<h2>🧱 内核一：图像后处理——每个像素一个线程</h2>
+
+<p><strong>目标：</strong>输入一张 RGBA8 纹理，输出一张同样大小的纹理。支持原图、灰度、阈值、反色、Sobel 边缘五种模式，阈值从 uniform 参数里读。</p>
+
+<div class="analogy-box">
+<p>想象你要给《我的世界》里一整面 <strong>640×360 格</strong>的大地图画重新上色。最自然的派活方式，是给每一个格子派一名工人：工人只看自己脚下的颜色，按规则改成新颜色，再涂到新画布上。因为每个人只写自己那一格，所以<strong>彼此不需要商量</strong>，也就几乎不需要同步。</p>
+<p>只有“边缘模式”特殊：它要瞥一眼上下左右八格邻居，但依然只读不写旧画布，所以同样安全。</p>
+</div>
+
+<h3>完整内核（可直接编译）</h3>
+
+<pre><code>// ============================================================
+// 图像后处理内核（完整可编译）
+// 输入：srcTex（texture_2d&lt;f32&gt;）  输出：dstTex（rgba8unorm 存储纹理）
+// ============================================================
+struct PostParams {
+  threshold: f32,   // 阈值模式的亮暗分界线（0~1）
+  mode: u32,        // 0 原图 / 1 灰度 / 2 阈值 / 3 反色 / 4 Sobel 边缘
+  width: u32,
+  height: u32,
+};
+
+@group(0) @binding(0) var srcTex: texture_2d&lt;f32&gt;;
+@group(0) @binding(1) var dstTex: texture_storage_2d&lt;rgba8unorm, write&gt;;
+@group(0) @binding(2) var&lt;uniform&gt; params: PostParams;
+
+const W: u32 = 640u;
+const H: u32 = 360u;
+
+// Rec.709 亮度：人眼对绿最敏感、对蓝最不敏感
+fn luminance(c: vec3f) -&gt; f32 {
+  return dot(c, vec3f(0.2126, 0.7152, 0.0722));
+}
+
+// 边缘模式要读邻居，先写一个“带钳制”的读取函数，防止越界
+fn loadClamped(x: i32, y: i32) -&gt; vec4f {
+  let cx = clamp(x, 0, i32(W) - 1);
+  let cy = clamp(y, 0, i32(H) - 1);
+  return textureLoad(srcTex, vec2&lt;i32&gt;(cx, cy), 0);
+}
+
+@compute @workgroup_size(8, 8)
+fn postProcess(@builtin(global_invocation_id) gid: vec3u) {
+  // 一个线程只负责一个像素；超出画布的“尾巴线程”直接退出
+  if (gid.x &gt;= W || gid.y &gt;= H) { return; }
+
+  let p = vec2&lt;i32&gt;(i32(gid.x), i32(gid.y));
+  let color = textureLoad(srcTex, p, 0);
+  var outRgb = color.rgb;
+
+  if (params.mode == 0u) {
+    outRgb = color.rgb;
+  } else if (params.mode == 1u) {
+    let g = luminance(color.rgb);
+    outRgb = vec3f(g);
+  } else if (params.mode == 2u) {
+    let g = luminance(color.rgb);
+    outRgb = select(vec3f(0.0), vec3f(1.0), g &gt;= params.threshold);
+  } else if (params.mode == 3u) {
+    outRgb = vec3f(1.0) - color.rgb;
+  } else {
+    // Sobel：横向 gx 看左右亮度差，纵向 gy 看上下亮度差
+    let tl = luminance(loadClamped(p.x - 1, p.y - 1).rgb);
+    let tc = luminance(loadClamped(p.x,     p.y - 1).rgb);
+    let tr = luminance(loadClamped(p.x + 1, p.y - 1).rgb);
+    let ml = luminance(loadClamped(p.x - 1, p.y).rgb);
+    let mr = luminance(loadClamped(p.x + 1, p.y).rgb);
+    let bl = luminance(loadClamped(p.x - 1, p.y + 1).rgb);
+    let bc = luminance(loadClamped(p.x,     p.y + 1).rgb);
+    let br = luminance(loadClamped(p.x + 1, p.y + 1).rgb);
+
+    let gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
+    let gy = (bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr);
+    let edge = clamp(sqrt(gx * gx + gy * gy), 0.0, 1.0);
+    outRgb = vec3f(edge);
+  }
+
+  textureStore(dstTex, p, vec4f(outRgb, color.a));
+}</code></pre>
+
+<h3>JS 端怎么调度</h3>
+
+<pre><code>// 640×360，每组 8×8 线程：80 × 45 = 3600 个工作组
+const W = 640, H = 360;
+const enc = device.createCommandEncoder();
+const pass = enc.beginComputePass();
+pass.setPipeline(postPipeline);
+pass.setBindGroup(0, postBindGroup);
+pass.dispatchWorkgroups(Math.ceil(W / 8), Math.ceil(H / 8));
+pass.end();
+device.queue.submit([enc.finish()]);</code></pre>
+
+<p>算一笔账：这张图刚好能被 8 整除，所以一共 <strong>80 × 45 = 3,600 个工作组</strong>，每组 64 个线程，合计 <strong>230,400 个线程</strong>，正好等于 640 × 360 个像素。但哪怕刚好整除，<code>if (gid.x &gt;= W || gid.y &gt;= H)</code> 也建议保留——一旦换成 641×361 或者窗口自由缩放，尾巴线程就会越界。</p>
+
+<div class="warn-box">
+<p><strong>为什么 compute 里用 <code>textureLoad</code> 而不是 <code>textureSample</code>？</strong>后者的“自动选 mip、自动算导数”是片元着色器的特权，计算着色器里没有屏幕空间导数，而且它也拿不到 sampler 的隐式过滤。compute 里用 <code>textureLoad</code> 按整数坐标精确取纹素，想要模糊就自己写几个偏移加起来——可控、可复现。</p>
+</div>
+
+<h3>它和“用一个片元着色器画全屏”有什么区别？</h3>
+
+<p>你完全可以在片元着色器里 <code>textureSample</code> 原图做灰度或反色，而且还能白拿硬件双线性过滤和 blending。那为什么还要用 compute？看场景：</p>
+
+<table>
+<tr><th>场景</th><th>更适合片元着色器</th><th>更适合 compute</th></tr>
+<tr><td>单个滤镜直接显示到屏幕</td><td>✅ 少一个中间纹理，少一次读写</td><td>也能做，但多一步采样</td></tr>
+<tr><td>一长串后处理（阈值 → 模糊 → 描边 → 合成）</td><td>要反复画全屏、管理多个帧缓冲</td><td>✅ 每个 pass 独立，中间纹理顺手复用</td></tr>
+<tr><td>结果还要给别的计算用（统计直方图、当物理输入）</td><td>不方便，读回或再采样都别扭</td><td>✅ 直接写 storage 纹理/缓冲</td></tr>
+<tr><td>需要混合、MSAA、多渲染目标（MRT）</td><td>✅ 图形管线原生支持</td><td>要自己模拟，麻烦</td></tr>
+</table>
+
+<hr>
+
+<!-- ========== 第四部分：内核二 ========== -->
+<h2>💫 内核二：双缓冲粒子——为什么不能“就地更新”</h2>
+
+<p><strong>目标：</strong>N 个粒子，每个有位置、速度、生命；每帧受重力下落、碰地反弹、生命耗尽后从出生点重新发射。</p>
+
+<div class="analogy-box">
+<p>想象你在《我的世界》里指挥 1000 个工人抄一份名单。如果让每个人<strong>直接在原地改同一张纸</strong>：A 正在读第 5 行的旧数字，B 已经把第 5 行改成了新数字——A 读到的到底是哪一版？这就是<strong>数据竞争（Data Race）</strong>。</p>
+<p>双缓冲的做法像准备<strong>两张草稿纸</strong>：所有人从“旧纸”读，把结果写到“新纸”；全部写完后，两张纸互换角色。下一帧“旧纸”变成“新纸”，一笔拷贝都不用花。</p>
+</div>
+
+<h3>完整内核（可直接编译）</h3>
+
+<pre><code>// ============================================================
+// 双缓冲粒子内核（完整可编译）
+// srcParticles 只读 · dstParticles 只写 · 每帧结束后交换两块缓冲区
+// ============================================================
+struct Particle {
+  pos: vec2f,
+  vel: vec2f,
+  life: f32,
+  size: f32,
+  pad0: f32,
+  pad1: f32,
+};   // 2+2+1+1+1+1 = 8 个 f32 = 32 字节
+
+struct SimParams {
+  dt: f32,
+  time: f32,
+  count: u32,
+  seed: u32,
+};   // 4 个 4 字节字段 = 16 字节（uniform 的最小对齐）
+
+@group(0) @binding(0) var&lt;storage, read&gt; srcParticles: array&lt;Particle&gt;;
+@group(0) @binding(1) var&lt;storage, read_write&gt; dstParticles: array&lt;Particle&gt;;
+@group(0) @binding(2) var&lt;uniform&gt; sim: SimParams;
+
+const GRAVITY: vec2f = vec2f(0.0, -9.8);
+
+// 简单哈希：同一个粒子 i 每次重生得到同一套随机数，方便复现
+fn hash21(p: vec2f) -&gt; f32 {
+  var q = fract(p * vec2f(123.34, 456.21));
+  q = q + vec2f(dot(q, q + vec2f(45.32)));
+  return fract(q.x * q.y);
+}
+
+@compute @workgroup_size(64)
+fn stepParticles(@builtin(global_invocation_id) gid: vec3u) {
+  let i = gid.x;
+  if (i &gt;= sim.count) { return; }
+
+  // 只从源数组读旧状态
+  let p = srcParticles[i];
+  var pos = p.pos;
+  var vel = p.vel;
+  var life = p.life;
+
+  // 半隐式欧拉：先更新速度，再用新速度更新位置
+  vel = vel + GRAVITY * sim.dt;
+  pos = pos + vel * sim.dt;
+  life = life - sim.dt;
+
+  // 地面在 y = -1：碰地反弹并损失一点能量
+  if (pos.y &lt; -1.0) {
+    pos.y = -1.0;
+    vel.y = -vel.y * 0.6;
+    vel.x = vel.x * 0.98;
+  }
+
+  // 生命耗尽：回到出生点，按粒子编号扇开重新发射
+  if (life &lt;= 0.0) {
+    let r = hash21(vec2f(f32(i), f32(sim.seed)));
+    let angle = 3.14159265 * (0.15 + 0.7 * r);
+    pos = vec2f(0.0, -0.9);
+    vel = vec2f(cos(angle), sin(angle)) * (5.0 + 4.0 * r);
+    life = 1.5 + 2.5 * r;
+  }
+
+  // 只往目标数组写新状态，绝不碰 srcParticles
+  var nextP: Particle;
+  nextP.pos = pos;
+  nextP.vel = vel;
+  nextP.life = life;
+  nextP.size = p.size;
+  nextP.pad0 = 0.0;
+  nextP.pad1 = 0.0;
+  dstParticles[i] = nextP;
+}</code></pre>
+
+<h3>JS 端：两个 Bind Group，交换角色零拷贝</h3>
+
+<pre><code>const makeGroup = (readBuf, writeBuf) =&gt; device.createBindGroup({
+  layout: pipeline.getBindGroupLayout(0),
+  entries: [
+    { binding: 0, resource: { buffer: readBuf } },   // 读旧状态
+    { binding: 1, resource: { buffer: writeBuf } },  // 写新状态
+    { binding: 2, resource: { buffer: paramBuf } },
+  ],
+});
+const groupAB = makeGroup(bufA, bufB);
+const groupBA = makeGroup(bufB, bufA);
+
+let group = groupAB;
+function step() {
+  const enc = device.createCommandEncoder();
+  const pass = enc.beginComputePass();
+  pass.setPipeline(pipeline);
+  pass.setBindGroup(0, group);
+  pass.dispatchWorkgroups(Math.ceil(COUNT / 64));
+  pass.end();
+  device.queue.submit([enc.finish()]);
+
+  group = (group === groupAB) ? groupBA : groupAB;  // 下一帧读写对调
+}</code></pre>
+
+<p>注意这里交换的只是“用哪个 Bind Group”的<strong>引用</strong>，两块缓冲区本身从来没被复制过。如果每帧都 <code>copyBufferToBuffer</code> 把结果搬回源数组，等于白多读一遍再写一遍，N 越大越吃亏。</p>
+
+<div class="warn-box">
+<p><strong>跨工作组没有“组间屏障”。</strong><code>workgroupBarrier()</code> 只能让<strong>同一个工作组</strong>里的线程等齐。如果你想让粒子 i 读取粒子 j 的<strong>同一个新状态</strong>（比如碰撞、邻域排斥），别的组可能还没写完。正确做法只有两种：要么只读旧状态（本内核就是这样），要么拆成两个 dispatch 分两遍算，中间靠资源切换/管线阶段分隔，而不是指望屏障。</p>
+</div>
+
+<h3>内存布局也要算清楚</h3>
+
+<p><code>Particle</code> 用了 8 个 4 字节字段，正好 32 字节，对齐后没有隐藏空洞。初学者常写 <code>vec3f</code> 然后惊讶“怎么大了 12 字节”：WGSL 里 <code>vec3f</code> 的对齐是 16 字节、大小是 12 字节，放进结构体或数组时后面的字段会被顶到下一个 16 字节边界。用 <code>vec2f</code> 或显式 padding 把布局写明白，比事后猜强。</p>
+
+<hr>
+
+<!-- ========== 第五部分：内核三 ========== -->
+<h2>📊 内核三：共享内存规约——把 100 万个数加成一个</h2>
+
+<p><strong>目标：</strong>把 1,048,576 个 <code>f32</code>（4 MiB）加起来，只输出一个数。</p>
+
+<div class="analogy-box">
+<p>《我的世界》里要统计全服 100 万个玩家这一小时挖了多少方块。让一个人从头加到尾，要加 100 万次，慢；让每个玩家都往同一块公告板上写总数，又会挤成一团（原子操作争抢）。</p>
+<p>树形规约像<strong>淘汰赛</strong>：256 个小组，每组 256 人先把各自面前那 1 个数放到小黑板上（共享内存）；然后两两相加——256 变 128、128 变 64……8 轮之后只剩 1 个数。4096 个小组各交 1 个部分和，最后再派 1 个小组用同样办法收尾。</p>
+</div>
+
+<h3>完整内核（可直接编译）</h3>
+
+<pre><code>// ============================================================
+// 两遍共享内存规约（完整可编译）
+// 第一遍：每个工作组把 256 个数压成 1 个部分和 → groupSums[4096]
+// 第二遍：1 个工作组把 4096 个部分和压成最终结果 → finalSum[0]
+// ============================================================
+const N: u32 = 1048576u;          // 1M 个 f32 = 4 MiB
+const TILE: u32 = 256u;           // 每个工作组 256 个线程
+const NUM_GROUPS: u32 = (N + TILE - 1u) / TILE;   // 4096
+
+@group(0) @binding(0) var&lt;storage, read&gt; dataIn: array&lt;f32&gt;;
+@group(0) @binding(1) var&lt;storage, read_write&gt; groupSums: array&lt;f32&gt;;
+@group(0) @binding(2) var&lt;storage, read_write&gt; finalSum: array&lt;f32&gt;;
+
+// 每个工作组独享一块 256 格的“小黑板”
+var&lt;workgroup&gt; tile: array&lt;f32, 256&gt;;
+
+// ---------- 第一遍 ----------
+@compute @workgroup_size(256)
+fn reducePartial(
+  @builtin(local_invocation_id) lid: vec3u,
+  @builtin(workgroup_id) wid: vec3u
+) {
+  // 每个线程把自己负责的数搬进共享内存（这里每组只搬 1 个；写成循环可支持任意 N）
+  let base = wid.x * TILE;
+  var sum = 0.0;
+  for (var i = base + lid.x; i &lt; N; i = i + TILE) {
+    sum = sum + dataIn[i];
+  }
+  tile[lid.x] = sum;
+  workgroupBarrier();
+
+  // 树形规约：256 → 128 → 64 → … → 1，共 8 轮
+  var stride: u32 = 128u;
+  loop {
+    if (stride == 0u) { break; }
+    if (lid.x &lt; stride) {
+      tile[lid.x] = tile[lid.x] + tile[lid.x + stride];
+    }
+    workgroupBarrier();          // ← 每轮必须等所有人写完再减半
+    stride = stride &gt;&gt; 1u;
+  }
+
+  if (lid.x == 0u) {
+    groupSums[wid.x] = tile[0];
+  }
+}
+
+// ---------- 第二遍 ----------
+@compute @workgroup_size(256)
+fn reduceFinal(@builtin(local_invocation_id) lid: vec3u) {
+  // 4096 个部分和 ÷ 256 个线程 = 每个线程先串行加 16 个
+  var sum = 0.0;
+  for (var i = lid.x; i &lt; NUM_GROUPS; i = i + TILE) {
+    sum = sum + groupSums[i];
+  }
+  tile[lid.x] = sum;
+  workgroupBarrier();
+
+  var stride: u32 = 128u;
+  loop {
+    if (stride == 0u) { break; }
+    if (lid.x &lt; stride) {
+      tile[lid.x] = tile[lid.x] + tile[lid.x + stride];
+    }
+    workgroupBarrier();
+    stride = stride &gt;&gt; 1u;
+  }
+
+  if (lid.x == 0u) {
+    finalSum[0] = tile[0];
+  }
+}</code></pre>
+
+<h3>JS 端：两遍分两个 Compute Pass</h3>
+
+<pre><code>const NUM_GROUPS = 4096;
+
+function dispatchReduce(encoder) {
+  const pass1 = encoder.beginComputePass();
+  pass1.setPipeline(reducePartialPipeline);
+  pass1.setBindGroup(0, partialBindGroup);
+  pass1.dispatchWorkgroups(NUM_GROUPS);   // 第一遍：4096 组 × 256 线程
+  pass1.end();
+
+  const pass2 = encoder.beginComputePass();
+  pass2.setPipeline(reduceFinalPipeline);
+  pass2.setBindGroup(0, finalBindGroup);
+  pass2.dispatchWorkgroups(1);            // 第二遍：1 组 × 256 线程
+  pass2.end();
+}</code></pre>
+
+<h3>为什么这样比“一个线程硬加”快？</h3>
+
+<ul>
+<li><strong>并行度：</strong>第一遍同时有 4096 个工作组在跑；每组的 256 个线程并行搬数，再按树形折半。总加法次数还是约 N 次，但分布在很多线程上。</li>
+<li><strong>复杂度和步数：</strong>单线程加 1,048,576 次要 1,048,576 步；树形每轮后活跃线程减半，单组只走 8 轮。虽然总工作量不变，但关键路径从 O(N) 降到 O(log₂N)。</li>
+<li><strong>同步次数：</strong>每组 8 次 <code>workgroupBarrier()</code>。屏障不是免费的，所以不要每加一个数就同步一次，而是“搬完一批、同步、再折半”。</li>
+<li><strong>原子操作为什么不能直接加 <code>f32</code>？</strong>WGSL 的 <code>atomic&lt;T&gt;</code> 只支持整数 <code>i32</code>/<code>u32</code>，没有 <code>atomicAdd(f32)</code>。想要浮点求和，常规办法就是规约；真要用原子，则是先在线程组内汇总成一个整数（比如定点缩放后的值），每组只做一次 <code>atomicAdd</code>，把争抢从 N 次降到几千次。</li>
+</ul>
+
+<div class="warn-box">
+<p><strong>屏障必须所有线程一起走到。</strong>第一遍里 <code>if (lid.x &lt; stride)</code> 只让一部分线程做加法，但 <code>workgroupBarrier()</code> 放在 <code>if</code> 外面；如果把它塞进 <code>if</code> 里，未进入分支的线程就会先走到下一轮甚至退出，硬件等不齐，程序卡死或直接报控制流错误。<strong>规则：加载/计算可以按线程分叉，屏障必须待在统一控制流里。</strong></p>
+</div>
+
+<h3>从这里再走一步：前缀和</h3>
+
+<p>把“树形相加”稍微改一下——每一轮不仅把右边的数加到左边，还让所有位置都保留“自己及之前的总和”——得到的就是<strong>前缀和（Scan）</strong>。它和规约一样属于“两遍/多遍扫描”家族：先把大数组切成块，每块内部扫描并记录块总和，再对块总和做一次扫描，最后把块偏移加回去。第 28 章的 GPU 端剔除、流式压缩里的“给通过筛选的物体分配连续编号”，底层都是这个套路。</p>
+
+<hr>
+
+<!-- ========== 第六部分：实时演示 ========== -->
+<h2>🧪 实时演练：在浏览器里跑图像后处理与阈值</h2>
+
+<div class="demo-box">
+<h3>🎨 真 · WebGPU 后处理演示</h3>
+<p>下面这块画布背后跑的就是<strong>内核一</strong>：CPU 先生成一张 640×360 的测试图（天空、太阳、草方块地面、苦力怕脸和色块），上传到 <code>rgba8unorm</code> 输入纹理；compute pass 用 <code>textureLoad</code> 读、<code>textureStore</code> 写；render pass 再用全屏三角形把输出纹理画到画布上。</p>
+<p>切换模式看看区别，再拖动阈值滑块——阈值模式会把亮度高于阈值的像素变白、低于的变黑。</p>
+
+<canvas id="postCanvas" width="640" height="360"></canvas>
+
+<div class="demo-controls" id="postModes">
+  <button type="button" data-mode="0" class="active">原图</button>
+  <button type="button" data-mode="1">灰度</button>
+  <button type="button" data-mode="2">阈值</button>
+  <button type="button" data-mode="3">反色</button>
+  <button type="button" data-mode="4">Sobel 边缘</button>
+  <button type="button" id="postAuto">自动扫阈值</button>
+</div>
+
+<div class="threshold-row">
+  <label for="postThreshold">阈值 <span id="postThresholdVal">0.50</span></label>
+  <input type="range" id="postThreshold" min="0.05" max="0.95" step="0.01" value="0.50">
+  <span class="threshold-hint">切到「阈值」模式看效果；点「自动扫阈值」会自动切过去</span>
+</div>
+
+<div class="demo-output" id="postInfo">正在初始化 WebGPU…</div>
+</div>
+
+<p><strong>观察三件事：</strong></p>
+<ol>
+<li><strong>阈值滑块：</strong>阈值越高，留在白色一边的像素越少。因为阈值是直接和 <code>luminance()</code> 比，而人眼对绿色的权重（0.7152）远大于蓝色（0.0722），同一亮度的天空和草地谁先变黑，可能和你的直觉不一样。</li>
+<li><strong>边缘模式：</strong>每线程要读 9 次纹理（自己 + 8 个邻居），比原图模式的 1 次多 8 倍读取量；但输出里大部分是黑色，只有轮廓亮起来。这就是“用更多访存换特征提取”。</li>
+<li><strong>信息栏里的调度数：</strong>80×45 个工作组、每组 64 线程、共 230,400 个线程，和 640×360 个像素一一对应——没有任何线程在“空转”（虽然我们仍保留了越界守卫）。</li>
+</ol>
+
+<div class="tip-box">
+<p><strong>动手改一改：</strong>在页面的演示脚本里找到 <code>@workgroup_size(8, 8)</code> 和 <code>dispatchWorkgroups(W / 8, H / 8)</code>，把它们一起改成 <code>16×16</code> 与 <code>W / 16, H / 16</code>（或者改成 <code>8×4</code> 与 <code>W / 8, H / 4</code>）。输出应该完全一样，但信息栏的“工作组数量/线程总数”会变——想一想，如果 360 不能被工作组高度整除，会发生什么？</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var canvas = document.getElementById('postCanvas');
+  var info = document.getElementById('postInfo');
+  var autoBtn = document.getElementById('postAuto');
+  var slider = document.getElementById('postThreshold');
+  var thVal = document.getElementById('postThresholdVal');
+  if (!canvas || !info) return;
+
+  var W = 640, H = 360;
+  var MODES = ['原图', '灰度', '阈值', '反色', 'Sobel 边缘'];
+
+  function fail(msg) {
+    info.textContent = '⚠️ ' + msg;
+    info.className = 'demo-output demo-error';
+  }
+
+  if (!navigator.gpu) {
+    fail('这个浏览器没有 WebGPU。请用 Chrome 113+ / Edge 113+，或在 chrome://flags/#enable-unsafe-webgpu 开启后重启。');
+    return;
+  }
+
+  var COMPUTE_WGSL = [
+    'struct Params {',
+    '  threshold: f32,',
+    '  mode: u32,',
+    '  width: u32,',
+    '  height: u32,',
+    '};',
+    '@group(0) @binding(0) var srcTex: texture_2d<f32>;',
+    '@group(0) @binding(1) var dstTex: texture_storage_2d<rgba8unorm, write>;',
+    '@group(0) @binding(2) var<uniform> params: Params;',
+    '',
+    'const W: u32 = 640u;',
+    'const H: u32 = 360u;',
+    '',
+    'fn luma(c: vec3f) -> f32 {',
+    '  return dot(c, vec3f(0.2126, 0.7152, 0.0722));',
+    '}',
+    '',
+    'fn loadClamped(x: i32, y: i32) -> vec4f {',
+    '  let cx = clamp(x, 0, i32(W) - 1);',
+    '  let cy = clamp(y, 0, i32(H) - 1);',
+    '  return textureLoad(srcTex, vec2<i32>(cx, cy), 0);',
+    '}',
+    '',
+    '@compute @workgroup_size(8, 8)',
+    'fn postProcess(@builtin(global_invocation_id) gid: vec3u) {',
+    '  if (gid.x >= W || gid.y >= H) { return; }',
+    '  let p = vec2<i32>(i32(gid.x), i32(gid.y));',
+    '  let c = textureLoad(srcTex, p, 0);',
+    '  var rgb = c.rgb;',
+    '  if (params.mode == 0u) {',
+    '    rgb = c.rgb;',
+    '  } else if (params.mode == 1u) {',
+    '    let g = luma(c.rgb);',
+    '    rgb = vec3f(g);',
+    '  } else if (params.mode == 2u) {',
+    '    let g = luma(c.rgb);',
+    '    rgb = select(vec3f(0.0), vec3f(1.0), g >= params.threshold);',
+    '  } else if (params.mode == 3u) {',
+    '    rgb = vec3f(1.0) - c.rgb;',
+    '  } else {',
+    '    let tl = luma(loadClamped(p.x - 1, p.y - 1).rgb);',
+    '    let tc = luma(loadClamped(p.x, p.y - 1).rgb);',
+    '    let tr = luma(loadClamped(p.x + 1, p.y - 1).rgb);',
+    '    let ml = luma(loadClamped(p.x - 1, p.y).rgb);',
+    '    let mr = luma(loadClamped(p.x + 1, p.y).rgb);',
+    '    let bl = luma(loadClamped(p.x - 1, p.y + 1).rgb);',
+    '    let bc = luma(loadClamped(p.x, p.y + 1).rgb);',
+    '    let br = luma(loadClamped(p.x + 1, p.y + 1).rgb);',
+    '    let gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);',
+    '    let gy = (bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr);',
+    '    let edge = clamp(sqrt(gx * gx + gy * gy), 0.0, 1.0);',
+    '    rgb = vec3f(edge);',
+    '  }',
+    '  textureStore(dstTex, p, vec4f(rgb, c.a));',
+    '}'
+  ].join('\n');
+
+  var RENDER_WGSL = [
+    '@group(0) @binding(0) var outTex: texture_2d<f32>;',
+    '',
+    '@vertex',
+    'fn vsMain(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4f {',
+    '  var p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));',
+    '  return vec4f(p[vi], 0.0, 1.0);',
+    '}',
+    '',
+    '@fragment',
+    'fn fsMain(@builtin(position) fc: vec4f) -> @location(0) vec4f {',
+    '  let p = vec2<i32>(i32(floor(fc.x)), i32(floor(fc.y)));',
+    '  return textureLoad(outTex, p, 0);',
+    '}'
+  ].join('\n');
+
+  /** 用 2D Canvas 现场画一张有方块味的测试图，返回 RGBA8 像素 */
+  function makeTestImage() {
+    var off = document.createElement('canvas');
+    off.width = W; off.height = H;
+    var g = off.getContext('2d');
+
+    // 天空渐变
+    var sky = g.createLinearGradient(0, 0, 0, H * 0.72);
+    sky.addColorStop(0, '#1d4ed8');
+    sky.addColorStop(0.55, '#38bdf8');
+    sky.addColorStop(1, '#bae6fd');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, W, H);
+
+    // 太阳（带光晕）
+    var sun = g.createRadialGradient(530, 72, 8, 530, 72, 72);
+    sun.addColorStop(0, '#fffbe6');
+    sun.addColorStop(0.45, '#fde047');
+    sun.addColorStop(1, 'rgba(253,224,71,0)');
+    g.fillStyle = sun;
+    g.beginPath(); g.arc(530, 72, 72, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff7cc';
+    g.beginPath(); g.arc(530, 72, 26, 0, Math.PI * 2); g.fill();
+
+    // 方块云
+    function cloud(x, y, s) {
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      g.fillRect(x, y, 76 * s, 18 * s);
+      g.fillRect(x + 16 * s, y - 14 * s, 44 * s, 16 * s);
+      g.fillRect(x - 14 * s, y + 8 * s, 104 * s, 12 * s);
+      g.fillStyle = 'rgba(203,213,225,0.55)';
+      g.fillRect(x, y + 22 * s, 76 * s, 5 * s);
+    }
+    cloud(70, 78, 1);
+    cloud(250, 112, 0.8);
+    cloud(390, 58, 0.65);
+
+    // 远山（阶梯状，像素味）
+    g.fillStyle = '#0f766e';
+    g.beginPath();
+    g.moveTo(0, 250); g.lineTo(0, 208); g.lineTo(70, 208); g.lineTo(70, 184);
+    g.lineTo(150, 184); g.lineTo(150, 164); g.lineTo(230, 164); g.lineTo(230, 194);
+    g.lineTo(320, 194); g.lineTo(320, 176); g.lineTo(410, 176); g.lineTo(410, 200);
+    g.lineTo(500, 200); g.lineTo(500, 168); g.lineTo(580, 168); g.lineTo(580, 190);
+    g.lineTo(W, 190); g.lineTo(W, 250); g.closePath(); g.fill();
+
+    // 地面：草方块 + 泥土，16px 网格明暗交错
+    var gy = 246;
+    for (var y = gy; y < H; y += 16) {
+      for (var x = 0; x < W; x += 16) {
+        var dark = (((x / 16) + (y / 16)) & 1) === 0;
+        if (y < gy + 16) g.fillStyle = dark ? '#4ade80' : '#22c55e';
+        else if (y < gy + 32) g.fillStyle = dark ? '#65a30d' : '#4d7c0f';
+        else g.fillStyle = dark ? '#92400e' : '#78350f';
+        g.fillRect(x, y, 16, 16);
+      }
+    }
+    g.fillStyle = '#86efac';
+    g.fillRect(0, gy, W, 3);
+
+    // 方块：金块 / 钻石块 / 石头
+    function block(x, y, s, top, side) {
+      g.fillStyle = side; g.fillRect(x, y, s, s);
+      g.fillStyle = top; g.fillRect(x, y, s, Math.round(s * 0.28));
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 3;
+      g.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
+      g.fillStyle = 'rgba(255,255,255,0.16)';
+      g.fillRect(x + 5, y + 5, s - 10, 6);
+    }
+    block(96, 206, 68, '#facc15', '#eab308');
+    block(176, 190, 84, '#38bdf8', '#0ea5e9');
+    block(272, 214, 60, '#a8a29e', '#78716c');
+
+    // 苦力怕脸：绿色底 + 黑色五官
+    var fx = 402, fy = 170, fs = 108;
+    g.fillStyle = '#16a34a'; g.fillRect(fx, fy, fs, fs);
+    for (var yy = 0; yy < fs; yy += 18) {
+      for (var xx = 0; xx < fs; xx += 18) {
+        var cx = xx / 18, cy = yy / 18;
+        if (((cx + cy) & 1) === 0) {
+          g.fillStyle = 'rgba(134,239,172,0.38)';
+          g.fillRect(fx + xx, fy + yy, 18, 18);
+        } else if (((cx * 3 + cy) % 4) === 0) {
+          g.fillStyle = 'rgba(21,128,61,0.55)';
+          g.fillRect(fx + xx, fy + yy, 18, 18);
+        }
+      }
+    }
+    g.fillStyle = '#0a0a0a';
+    g.fillRect(fx + 18, fy + 28, 24, 24);   // 左眼
+    g.fillRect(fx + 66, fy + 28, 24, 24);   // 右眼
+    g.fillRect(fx + 42, fy + 56, 24, 20);   // 鼻
+    g.fillRect(fx + 24, fy + 72, 18, 20);   // 嘴左
+    g.fillRect(fx + 66, fy + 72, 18, 20);   // 嘴右
+    g.fillRect(fx + 42, fy + 76, 24, 16);   // 嘴中
+
+    // 右下角彩色色块：方便观察阈值与反色
+    var colors = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#6366f1', '#d946ef', '#f8fafc', '#94a3b8', '#1f2937'];
+    for (var i = 0; i < colors.length; i++) {
+      g.fillStyle = colors[i];
+      g.fillRect(560 + (i % 5) * 14, 250 + Math.floor(i / 5) * 14, 14, 14);
+    }
+
+    return new Uint8Array(g.getImageData(0, 0, W, H).data);
+  }
+
+  var device, context, format;
+  var computePipeline, renderPipeline, computeBG, renderBG;
+  var paramsBuf;
+  var mode = 0;
+  var threshold = 0.5;
+  var autoSweep = false;
+  var autoStart = 0;
+  var dirty = true;
+  var frameCount = 0;
+
+  var modeButtons = Array.prototype.slice.call(document.querySelectorAll('#postModes button[data-mode]'));
+
+  function setActiveModeUI() {
+    modeButtons.forEach(function (b) {
+      b.classList.toggle('active', Number(b.getAttribute('data-mode')) === mode);
+    });
+  }
+
+  function updateInfo() {
+    var lines = [];
+    lines.push('当前模式：' + MODES[mode] + '　阈值：' + threshold.toFixed(2));
+    lines.push('调度：80 × 45 = 3,600 个工作组 × 64 线程 = 230,400 线程（每线程 1 像素）');
+    lines.push('链路：rgba8unorm 640×360 输入纹理 → compute（textureLoad + textureStore）→ 全屏三角形采样输出纹理');
+    if (autoSweep) lines.push('自动扫阈值进行中：注意亮度高低不同的区域谁先跨过阈值');
+    info.textContent = lines.join('\n');
+    info.className = 'demo-output';
+  }
+
+  function writeParams() {
+    var data = new ArrayBuffer(16);
+    var dv = new DataView(data);
+    dv.setFloat32(0, threshold, true);
+    dv.setUint32(4, mode, true);
+    dv.setUint32(8, W, true);
+    dv.setUint32(12, H, true);
+    device.queue.writeBuffer(paramsBuf, 0, data);
+  }
+
+  function renderFrame() {
+    writeParams();
+    var enc = device.createCommandEncoder();
+
+    var cp = enc.beginComputePass();
+    cp.setPipeline(computePipeline);
+    cp.setBindGroup(0, computeBG);
+    cp.dispatchWorkgroups(W / 8, H / 8);
+    cp.end();
+
+    var rp = enc.beginRenderPass({
+      colorAttachments: [{
+        view: context.getCurrentTexture().createView(),
+        clearValue: { r: 0.02, g: 0.02, b: 0.04, a: 1.0 },
+        loadOp: 'clear',
+        storeOp: 'store'
+      }]
+    });
+    rp.setPipeline(renderPipeline);
+    rp.setBindGroup(0, renderBG);
+    rp.draw(3);
+    rp.end();
+
+    device.queue.submit([enc.finish()]);
+  }
+
+  function frame(now) {
+    if (autoSweep) {
+      if (!autoStart) autoStart = now;
+      var t = (now - autoStart) / 1000;
+      // 0.5 + 0.42 * sin：在 0.08 ~ 0.92 之间来回扫
+      threshold = 0.5 + 0.42 * Math.sin(t * 1.6);
+      slider.value = threshold.toFixed(2);
+      thVal.textContent = threshold.toFixed(2);
+      renderFrame();
+      frameCount++;
+      if (frameCount % 6 === 0) updateInfo();
+    } else if (dirty) {
+      renderFrame();
+      dirty = false;
+      updateInfo();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  async function init() {
+    var adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) { fail('requestAdapter() 返回 null —— 这台机器没有可用的 GPU 适配器。'); return; }
+    device = await adapter.requestDevice();
+    context = canvas.getContext('webgpu');
+    format = navigator.gpu.getPreferredCanvasFormat();
+    context.configure({ device: device, format: format, alphaMode: 'opaque' });
+
+    var computeModule = device.createShaderModule({ code: COMPUTE_WGSL });
+    var renderModule = device.createShaderModule({ code: RENDER_WGSL });
+    var compileInfos = await Promise.all([
+      computeModule.getCompilationInfo(),
+      renderModule.getCompilationInfo()
+    ]);
+    var errs = [];
+    compileInfos.forEach(function (ci, which) {
+      ci.messages.forEach(function (m) {
+        if (m.type === 'error') {
+          errs.push((which === 0 ? 'compute ' : 'render ') + '第 ' + m.lineNum + ' 行: ' + m.message);
+        }
+      });
+    });
+    if (errs.length) { fail('着色器编译失败：' + errs.join(' | ')); return; }
+
+    // 输入纹理：CPU 写一次，之后只读
+    var inputTex = device.createTexture({
+      size: [W, H, 1],
+      format: 'rgba8unorm',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
+    });
+    var pixels = makeTestImage();
+    device.queue.writeTexture(
+      { texture: inputTex },
+      pixels,
+      { offset: 0, bytesPerRow: W * 4, rowsPerImage: H },
+      { width: W, height: H, depthOrArrayLayers: 1 }
+    );
+
+    // 输出纹理：compute 写、render 读
+    var outputTex = device.createTexture({
+      size: [W, H, 1],
+      format: 'rgba8unorm',
+      usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING
+    });
+
+    paramsBuf = device.createBuffer({
+      size: 16,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+
+    computePipeline = device.createComputePipeline({
+      layout: 'auto',
+      compute: { module: computeModule, entryPoint: 'postProcess' }
+    });
+    renderPipeline = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: renderModule, entryPoint: 'vsMain' },
+      fragment: { module: renderModule, entryPoint: 'fsMain', targets: [{ format: format }] },
+      primitive: { topology: 'triangle-list' }
+    });
+
+    computeBG = device.createBindGroup({
+      layout: computePipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: inputTex.createView() },
+        { binding: 1, resource: outputTex.createView() },
+        { binding: 2, resource: { buffer: paramsBuf } }
+      ]
+    });
+    renderBG = device.createBindGroup({
+      layout: renderPipeline.getBindGroupLayout(0),
+      entries: [{ binding: 0, resource: outputTex.createView() }]
+    });
+
+    // 模式按钮
+    modeButtons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        mode = Number(b.getAttribute('data-mode'));
+        autoSweep = false;
+        autoStart = 0;
+        if (autoBtn) autoBtn.classList.remove('active');
+        setActiveModeUI();
+        dirty = true;
+      });
+    });
+
+    // 阈值滑块
+    if (slider) {
+      slider.addEventListener('input', function () {
+        threshold = Number(slider.value);
+        thVal.textContent = threshold.toFixed(2);
+        autoSweep = false;
+        autoStart = 0;
+        if (autoBtn) autoBtn.classList.remove('active');
+        // 拖阈值时自动切到阈值模式，反馈更直接
+        if (mode !== 2) {
+          mode = 2;
+          setActiveModeUI();
+        }
+        dirty = true;
+      });
+    }
+
+    // 自动扫阈值
+    if (autoBtn) {
+      autoBtn.addEventListener('click', function () {
+        autoSweep = !autoSweep;
+        autoStart = 0;
+        if (autoSweep) {
+          mode = 2;
+          setActiveModeUI();
+          autoBtn.classList.add('active');
+        } else {
+          autoBtn.classList.remove('active');
+        }
+        dirty = true;
+      });
+    }
+
+    // 拆分包：先出第一帧，再进入 rAF 循环
+    renderFrame();
+    updateInfo();
+    requestAnimationFrame(frame);
+  }
+
+  init().catch(function (e) {
+    fail('初始化失败：' + (e && e.message ? e.message : e));
+  });
+})();
+</script>
+
+<hr>
+
+<!-- ========== 第七部分：边界清单 ========== -->
+<h2>🧱 边界清单：上线前逐项打勾</h2>
+
+<p>计算着色器出 bug，十有八九不是“公式写错”，而是边界、同步或布局出了岔子。把下面这张表存下来，每写一个新内核就过一遍：</p>
+
+<table>
+<thead>
+<tr><th>类别</th><th>检查项</th><th>写错的后果</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>调度数量</strong></td><td><code>dispatchWorkgroups</code> 是否用 <code>Math.ceil</code> 向上取整？</td><td>少算最后一圈元素；或者多派了线程却没判越界</td></tr>
+<tr><td><strong>线程守卫</strong></td><td>入口处是否 <code>if (gid.x &gt;= N) { return; }</code>（二维同理）？</td><td>越界读写，缓冲区/纹理被踩坏，偶发花屏</td></tr>
+<tr><td><strong>纹理坐标</strong></td><td>边缘模式下邻居坐标是否 clamp 到 <code>[0, W-1]</code>？</td><td>越界 <code>textureLoad</code> 返回 0 或未定义，边缘出现黑线</td></tr>
+<tr><td><strong>同步控制流</strong></td><td><code>workgroupBarrier()</code> 是否在所有线程都会走到的统一控制流里？</td><td>编译/验证报错，或运行时死锁、结果随机</td></tr>
+<tr><td><strong>同步位置</strong></td><td>共享内存“写完→读”和“每轮读改写后→下一轮读”之间是否有屏障？</td><td>读到旧值或半成品，结果每次跑都不一样</td></tr>
+<tr><td><strong>数据竞争</strong></td><td>有没有线程在读别人正在写的同一块数据？需要时是否用双缓冲/两遍？</td><td>结果依赖调度顺序，调试时好、上线就坏</td></tr>
+<tr><td><strong>绑定与用法</strong></td><td>纹理的 <code>usage</code> 是否同时含 <code>STORAGE_BINDING</code>（写）与 <code>TEXTURE_BINDING</code>（后采样）？格式是否支持存储纹理？</td><td>创建绑定组时报 “usage not supported” 或验证错误</td></tr>
+<tr><td><strong>结构体对齐</strong></td><td>uniform 结构体大小、字段偏移是否 16 字节对齐？storage 结构体是否显式补齐 padding？</td><td>JS 写入的字节和 WGSL 读到的字段错位，参数“不生效”</td></tr>
+<tr><td><strong>原子操作</strong></td><td>是否只对 <code>atomic&lt;i32&gt;</code>/<code>atomic&lt;u32&gt;</code> 使用原子函数？是否先在本组共享内存里合并再原子提交？</td><td>编译失败，或所有线程抢同一个地址导致性能雪崩</td></tr>
+<tr><td><strong>零初始化</strong></td><td>直方图/计数用的缓冲区在 dispatch 前是否清零（<code>writeBuffer</code> 或清零 pass）？</td><td>上一帧的残留计数越积越多，数字对不上</td></tr>
+</tbody>
+</table>
+
+<div class="warn-box">
+<p><strong>最容易踩的三个：</strong>① 忘了向上取整或忘了守卫；② 屏障放进 <code>if</code> 里；③ 读 <code>storage</code> 缓冲区前忘了 <code>read</code>/<code>read_write</code> 的访问模式限制。前两个会让结果错，第三个直接让管线创建失败。</p>
+</div>
+
+<hr>
+
+<!-- ========== 第八部分：性能模型 ========== -->
+<h2>⚡ 性能模型：先算账，再优化</h2>
+
+<p>优化不是玄学。先用一个极简模型判断瓶颈在哪：</p>
+
+<ul>
+<li><strong>带宽受限（Memory-bound）：</strong>大部分时间在等数据从显存来/回显存去。比如后处理、粒子更新、规约。此时减少读写字节数、合并访存最有效。</li>
+<li><strong>计算受限（Compute-bound）：</strong>数据搬得很快，但每条数据要算很多次（噪声、光照、模拟）。此时减少重复计算、用共享内存复用数据、换更便宜的指令最有效。</li>
+</ul>
+
+<p>拿一张“每帧搬多少字节”的账本，很多直觉会立刻清晰起来：</p>
+
+<table>
+<thead>
+<tr><th>场景</th><th>每帧读 + 写</th><th>60 fps 需要的带宽</th><th>说明</th></tr>
+</thead>
+<tbody>
+<tr><td>640×360 后处理（原图/灰度/阈值/反色）</td><td>0.92 MB 读 + 0.92 MB 写 ≈ 1.84 MB</td><td>约 110 MB/s</td><td>对真实 GPU 是小菜一碟</td></tr>
+<tr><td>640×360 Sobel 边缘</td><td>9 次读 + 1 次写 ≈ 9.2 MB</td><td>约 550 MB/s</td><td>读放大约 9 倍，仍然远低于现代显卡带宽</td></tr>
+<tr><td>10 万个粒子（每粒子读 32 B + 写 32 B）</td><td>约 6.4 MB</td><td>约 384 MB/s</td><td>粒子越多，带宽账越要算</td></tr>
+<tr><td>1920×1080 单 pass 后处理（RGBA8）</td><td>8.3 MB 读 + 8.3 MB 写 ≈ 16.6 MB</td><td>约 1.0 GB/s</td><td>单 pass 不贵，但叠 8 个 pass 就是 8 GB/s 量级</td></tr>
+<tr><td>4K（3840×2160）单 pass 后处理</td><td>约 66.4 MB</td><td>约 4.0 GB/s</td><td>分辨率翻倍，像素量 ×4</td></tr>
+</tbody>
+</table>
+
+<p>（计算口径：RGBA8 每像素 4 字节；640×360×4 = 921,600 字节 ≈ 0.92 MB。真实带宽还会受缓存命中、对齐和事务粒度影响，这里只做数量级估算。）</p>
+
+<h3>三个最值钱的优化方向</h3>
+
+<table>
+<thead>
+<tr><th>手段</th><th>省下了什么</th><th>什么时候有效</th><th>代价 / 风险</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>合并访存</strong></td><td>相邻线程读相邻地址，硬件能合并成更少的显存事务</td><td>数组/纹理按行主序访问时；粒子按索引存成连续数组时</td><td>如果内核按列跳跃访问（步长很大），会退化成多次分散事务</td></tr>
+<tr><td><strong>共享内存复用</strong></td><td>邻居数据只从全局内存读一次，组内反复使用</td><td>邻域核、矩阵分块、规约</td><td>要处理 halo 和边界；共享内存容量有限；多一次同步</td></tr>
+<tr><td><strong>双缓冲 / 减少 pass</strong></td><td>省掉把结果拷回源数组的整遍读写</td><td>模拟类内核（粒子、流体、元胞自动机）</td><td>显存占用翻倍；必须管理好两套绑定组</td></tr>
+</tbody>
+</table>
+
+<h3>共享内存的暗坑：银行冲突</h3>
+
+<p>共享内存被硬件分成若干个 <strong>bank</strong>（通常是 32 个，每个 4 字节宽）。同一时刻，一个 bank 只能服务一个线程；如果多个线程同时访问落在同一个 bank 的不同地址，它们只能排队，这就叫<strong>银行冲突</strong>。</p>
+
+<ul>
+<li><code>tile[lid.x]</code>：相邻线程访问相邻 4 字节格子，32 个线程正好落在 32 个不同 bank → 无冲突。</li>
+<li><code>tile[lid.x * 32u]</code>：32 个线程全落在同一个 bank → 最坏 32 路冲突。</li>
+<li>常见解法是<strong>填充（padding）</strong>：把二维共享数组的第二维从 32 改成 33（比如 <code>tile[y][x]</code> 每行多留一格），列访问时 bank 就错开了。</li>
+</ul>
+
+<h3>工作组大小与占用率</h3>
+
+<p>工作组不是越大越好，也不是越小越好。工作组的线程数、每个线程用的寄存器、每组用的共享内存，共同决定了一块 SM 上能同时挂多少个工作组——也就是<strong>占用率（Occupancy）</strong>。占用率太低，显存延迟藏不住；但为了拉满占用率把工作组压得太碎，同步和调度开销又会上升。经验做法是：先试 64 / 128 / 256 三个档位，用真实设备测，别背口诀。</p>
+
+<h3>怎么测量才靠谱？</h3>
+
+<ul>
+<li><code>performance.now()</code> 加 <code>device.queue.onSubmittedWorkDone()</code> 测到的是<strong>整条提交链路</strong>（排队、提交、执行、完成）的时间，适合粗测和对比。</li>
+<li>更接近 GPU 真实耗时的是 <strong>时间戳查询（timestamp query）</strong>：需要请求 <code>timestamp-query</code> 特性，在计算/渲染 pass 前后写时间戳，再回读。注意时间戳有量化（常见步长是几十到上百微秒），测很快的内核时要循环多次取平均。</li>
+<li>在软件渲染（SwiftShader）或集成显卡上测得的绝对毫秒数不能直接代表独显；但“访问次数变少了”“结果一致”这类结论与硬件无关，可以放心用来验证思路。</li>
+</ul>
+
+<div class="tip-box">
+<p><strong>性能优化的顺序：</strong>先砍掉不必要的读写（能否少一个 pass？能否双缓冲不拷贝？）→ 再把必须的读写变成合并访存 → 再用共享内存复用邻居数据 → 最后才微调工作组大小、unroll、指令选择。顺序反了，可能花很多时间优化一个本来就不占时间的地方。</p>
+</div>
+
+<hr>
+
+<!-- ========== 第九部分：选型决策 ========== -->
+<h2>🧭 选型决策：到底用哪个工具？</h2>
+
+<p>计算着色器很强，但不是万能锤子。下面这张表把常见需求对应的“首选 / 备选”摆在一起：</p>
+
+<table>
+<thead>
+<tr><th>你的需求</th><th>首选</th><th>备选 / 别用</th><th>为什么</th></tr>
+</thead>
+<tbody>
+<tr><td>单个滤镜直接画到屏幕</td><td>片元着色器全屏绘制</td><td>不必先 compute 再 render</td><td>少一个中间纹理、少一次读写</td></tr>
+<tr><td>多级后处理（阈值→模糊→描边→合成）</td><td>compute + storage 纹理</td><td>片元 pass 链也可以，但管理中间目标麻烦</td><td>每个 pass 独立、输入输出清晰、便于复用</td></tr>
+<tr><td>粒子 / 元胞自动机等状态演化</td><td>compute + storage buffer 双缓冲</td><td>顶点着色器读旧状态写新状态很别扭</td><td>状态写回与读取天然分离，避免数据竞争</td></tr>
+<tr><td>大数组求和 / 最大值 / 计数</td><td>共享内存树形规约（两遍）</td><td>不要每线程直接全局 <code>atomicAdd</code></td><td>规约无争抢；原子留给整数计数且先组内合并</td></tr>
+<tr><td>给通过筛选的元素分配连续编号</td><td>前缀和（分块扫描）</td><td>单靠原子计数器也能做，但顺序不稳定</td><td>前缀和保留相对顺序，便于稳定压缩</td></tr>
+<tr><td>邻域模糊 / 边缘 / 卷积（小窗口）</td><td>共享内存 tile + halo</td><td>直接 compute 每线程重读邻居也可作基线</td><td>复用率高时省大量全局内存读取</td></tr>
+<tr><td>GPU 端剔除后决定画几个</td><td>compute 写间接绘制参数 + <code>drawIndirect</code></td><td>CPU 读回再画会引入同步气泡</td><td>数据不出显存，第 28 章会详细展开</td></tr>
+<tr><td>几十个元素的简单计算</td><td>CPU</td><td>不建议为它建管线</td><td>创建管线、上传、回读的固定开销远大于计算本身</td></tr>
+</tbody>
+</table>
+
+<div class="warn-box">
+<p><strong>一个常见误区：</strong>“compute 一定比片元着色器快。”不一定。片元着色器有硬件光栅化、双线性采样、混合、MRT 等现成加速；compute 的优势是<strong>通用</strong>和<strong>好组合</strong>。当你只需要一个滤镜直接上屏时，片元版往往更简单也更快；当你的计算要读写缓冲区、要多 pass 串联、要脱离屏幕尺寸时，compute 才真正发挥威力。</p>
+</div>
+
+<hr>
+
+<!-- ========== 第十部分：动手练习 ========== -->
+<h2>✏️ 动手练习</h2>
+
+<p>三道题都围绕本章的三个内核，建议真的动手改一改再展开参考答案：</p>
+
+<ol>
+<li><strong>给边缘模式加阈值：</strong>在演示的 Sobel 分支里，当边缘强度 <code>edge</code> 小于 <code>params.threshold</code> 时输出黑色，否则输出白色（而不是灰色渐变）。提示：改完 WGSL 后需要重新创建管线。</li>
+<li><strong>粒子按生命值变色：</strong>给 <code>Particle</code> 增加一个 <code>tint: f32</code> 字段（注意保持 32 字节对齐），在生命值下降时让它从 1.0 线性变到 0.0；仍然只读旧 buffer、只写新 buffer。</li>
+<li><strong>把规约改成求最大值：</strong>把两个入口点的“相加”改成“取最大”，注意边界外元素的初始值不能用 0（想想如果数组全是负数会怎样）；第一遍的循环和两遍的结构保持不变。</li>
+</ol>
+
+<details>
+<summary style="cursor:pointer; color:#58a6ff; font-weight:600;">展开参考答案（先自己想再看）</summary>
+<div class="tip-box" style="margin-top:12px;">
+<p><strong>练习 1：</strong>在 <code>else</code> 分支算出 <code>edge</code> 后，把 <code>outRgb = vec3f(edge);</code> 改成 <code>outRgb = select(vec3f(0.0), vec3f(1.0), edge &gt;= params.threshold);</code>。注意 <code>edge</code> 已经 clamp 到 0~1，阈值滑块可以直接复用。</p>
+<p><strong>练习 2：</strong>把结构体里两个 <code>pad</code> 之一换成 <code>tint: f32</code>（总大小仍是 32 字节），更新时写 <code>nextP.tint = clamp(life / 4.0, 0.0, 1.0);</code>。关键是不管读 <code>srcParticles[i]</code> 还是写 <code>dstParticles[i]</code>，都不能碰到另一块缓冲区。</p>
+<p><strong>练习 3：</strong>把 <code>sum</code> 初始值改成 <code>-1e38</code>（或读取前用 <code>bool</code> 记录是否已有值），合并时用 <code>max(tile[lid.x], tile[lid.x + stride])</code>，<code>i &lt; N</code> 越界时不再参与最大值。第二遍对 <code>groupSums</code> 的循环同样只合并有效部分和，最后 <code>finalSum[0] = tile[0]</code>。</p>
+</div>
+</details>
+
+<hr>
+
+<!-- ========== 模块F：常见卡壳点 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-ch23pro-1">卡壳点 1：工作组是 8×8，为什么还要判断 gid 越界？</h3>
+<p>因为画布尺寸不一定能被工作组大小整除。比如 641×361 的图，向上取整后最后一列/最后一行会多派线程；如果不判断，这些线程会读到不存在的像素，甚至写到纹理外面。本演示的 640×360 刚好能被 8 整除，但守卫仍然要留着——代码要能应对任意分辨率，而不是只对示例图有效。</p>
+
+<h3 id="tip-ch23pro-2">卡壳点 2：为什么计算着色器里用 <code>textureLoad</code> 而不是 <code>textureSample</code>？</h3>
+<p><code>textureSample</code> 依赖屏幕空间导数来选择 mip 级别，计算着色器没有屏幕空间导数，也不能隐式配 sampler；直接写会编译或验证失败。计算着色器用 <code>textureLoad</code> 按整数坐标读纹素，精确、可控。要做双线性过滤就自己读 4 个邻居插值，或者退回片元着色器用硬件采样。</p>
+
+<h3 id="tip-ch23pro-3">卡壳点 3：双缓冲为什么不能省成一块 buffer 就地写？</h3>
+<p>因为线程之间是并发执行的：线程 A 可能正在读第 5 个粒子的旧位置，线程 B 已经把第 5 个粒子写成新位置了，A 读到的就是“半新半旧”的混合结果，而且每次跑的坏法可能都不一样。两块缓冲区（读旧、写新）+ 每帧交换绑定，才能保证本帧所有读取看到的都是同一个一致快照。另外注意：<code>workgroupBarrier()</code> 只同步同一个工作组，跨工作组没有屏障可用。</p>
+
+<h3 id="tip-ch23pro-4">卡壳点 4：<code>workgroupBarrier()</code> 放进 <code>if</code> 里为什么会卡死或报错？</h3>
+<p>屏障要求工作组内所有线程都到达同一个点。如果只有一部分线程进入了 <code>if</code> 分支里的屏障，其余线程已经绕过它往下走（甚至提前 <code>return</code>），硬件就永远等不齐。这种同一组内线程走不同分支的情况也叫<strong>线程发散（Thread Divergence）</strong>：硬件只能把各分支依次执行，没走这条分支的线程先等着。WGSL 的 uniformity 分析会把“屏障在分叉路径里”判为不合格。写法规则：<strong>把加载/计算放进 <code>if</code>，把屏障放在 <code>if</code> 外面</strong>；不要在线程可能提前返回的路径后面再放屏障。</p>
+
+<h3 id="tip-ch23pro-5">卡壳点 5：规约为什么需要第二遍？只派一个工作组不行吗？</h3>
+<p>一个工作组最多几百个线程，每个线程只有一块共享内存，装不下 100 万个数的全部信息。第一遍用 4096 个工作组并行算出 4096 个部分和；第二遍再派 1 个工作组，每个线程先把 16 个部分和串行加成一个，再用树形规约压成最终结果。如果只派一个工作组，就得让 256 个线程各自循环读 4096 次，并行度太低、也浪费了其他 SM。</p>
+
+<h3 id="tip-ch23pro-6">卡壳点 6：原子操作为什么不能直接给 <code>f32</code> 求和？</h3>
+<p>WGSL 的原子类型 <code>atomic&lt;T&gt;</code> 只允许整数 <code>i32</code>/<code>u32</code>，没有 <code>atomicAdd(f32)</code>。浮点求和常见做法是共享内存规约（本章内核三）；如果非用原子不可，可以先把浮点数乘以固定倍数转成整数做定点原子加（要自己评估溢出和精度），或者先在工作组内汇总，再由每组代表做一次原子提交，把几千次争抢降成一次。</p>
+
+<h3 id="tip-ch23pro-7">卡壳点 7：CPU 秒表和 GPU 时间戳差很多，该信哪个？</h3>
+<p>看你要回答什么问题。用 <code>performance.now()</code> + <code>onSubmittedWorkDone()</code> 测的是从提交到整批任务完成的总时间，包含排队、提交、回读等开销，适合比较“两个版本谁快”；要精确知道 GPU 上某个 pass 自身耗时，就用 <code>timestamp-query</code> 在 pass 前后打点。注意时间戳有量化步长、需要额外特性，小内核要跑多次取平均；软件渲染（SwiftShader）的绝对耗时也不能代表真实显卡。</p>
+
+<hr>
+
+<!-- ========== 相关章节 ========== -->
+<div class="tip-box">
+<p><strong>🔗 相关章节：</strong></p>
+<ul>
+<li><a href="chapter12.html">第 12 章 · 计算着色器基础</a>——工作组、线程编号与第一次 dispatch</li>
+<li><a href="chapter18.html">第 18 章 · 康威生命游戏</a>——双缓冲在元胞自动机里的经典用法</li>
+<li><a href="chapter23.html">第 23 章 · 计算着色器进阶</a>——共享内存、屏障与原子操作</li>
+<li><a href="chapter25.html">第 25 章 · 着色器调试与性能分析</a>——编译错误与 GPU 计时</li>
+<li><a href="chapter27.html">第 27 章 / 第 28 章</a>——视锥体剔除与 GPU 端剔除（前缀和与间接绘制）</li>
+<li><a href="chapter24.html">第 24 章 · 缓冲区类型详解</a>——下一章主线</li>
+</ul>
+</div>
+
+<!-- ========== 本章小结 ========== -->
+<h2>📋 本章小结</h2>
+
+<table>
+<tr><th>知识点</th><th>一句话记住</th></tr>
+<tr><td>图像后处理</td><td>每个像素一个线程；<code>textureLoad</code> 读、<code>textureStore</code> 写；邻居读取记得 clamp</td></tr>
+<tr><td>双缓冲</td><td>读旧、写新、每帧交换绑定；跨工作组没有屏障，数据竞争必须靠资源隔离</td></tr>
+<tr><td>共享内存规约</td><td>树形折半步长 128→…→1；屏障放在统一控制流；大数组用两遍</td></tr>
+<tr><td>前缀和</td><td>规约的“保留每步累计值”版本；分块扫描 + 块偏移是流式压缩的地基</td></tr>
+<tr><td>合并访存 / 银行冲突</td><td>相邻线程读相邻地址；共享内存 32 bank，列访问用 padding 错开</td></tr>
+<tr><td>性能模型</td><td>先数每帧读写字节数判断带宽/计算瓶颈；再谈工作组大小和占用率</td></tr>
+<tr><td>选型</td><td>单滤镜上屏可退回片元；多 pass、状态演化、数据处理优先 compute；小任务留给 CPU</td></tr>
+</table>
+
+<div class="tip-box">
+<p><strong>🎯 核心收获：</strong>计算着色器的难点从来不是“写一个像素公式”，而是<strong>组织数据</strong>：谁读谁、谁写谁、什么时候同步、什么时候换一块缓冲区。把“线程怎么映射、资源怎么放、边界怎么守”想清楚，内核本身往往只有几十行。</p>
+</div>
+
+<hr>
+
+<!-- ========== 自测题 ========== -->
+<h2>📝 本章自测</h2>
+
+<div class="exercise-box" data-quiz="ch23pro" data-answers="b,b,a,b">
+<h3>检验你的理解</h3>
+
+<p><strong>1. 图像后处理用 <code>@workgroup_size(8, 8)</code> 处理 640×360，调用 <code>dispatchWorkgroups(80, 45)</code>，一共启动多少个线程？</strong></p>
+<label><input type="radio" name="q1_ch23pro" value="a"> A. 3,600 个（每工作组 1 个线程）</label><br>
+<label><input type="radio" name="q1_ch23pro" value="b"> B. 230,400 个（3600 组 × 64 线程）</label><br>
+<label><input type="radio" name="q1_ch23pro" value="c"> C. 921,600 个（像素字节数）</label><br>
+
+<p style="margin-top: 20px;"><strong>2. 双缓冲粒子为什么要每帧交换两个 Bind Group / 两块缓冲区？</strong></p>
+<label><input type="radio" name="q2_ch23pro" value="a"> A. 因为 storage buffer 不能重复绑定，每次都要新建</label><br>
+<label><input type="radio" name="q2_ch23pro" value="b"> B. 让一个线程只读旧状态、写新状态，避免读到别的线程写到一半的新值（数据竞争），交换引用不需要拷贝</label><br>
+<label><input type="radio" name="q2_ch23pro" value="c"> C. 为了让 GPU 缓存每帧失效，强制重新读显存</label><br>
+
+<p style="margin-top: 20px;"><strong>3. 共享内存树形规约里，为什么每轮 <code>if (lid.x &lt; stride)</code> 之后都要调用 <code>workgroupBarrier()</code>？</strong></p>
+<label><input type="radio" name="q3_ch23pro" value="a"> A. 保证下一轮读取 <code>tile[lid.x + stride]</code> 前，所有线程都已经完成了本轮的写入，避免读写竞争</label><br>
+<label><input type="radio" name="q3_ch23pro" value="b"> B. 把共享内存里的结果自动写回全局内存</label><br>
+<label><input type="radio" name="q3_ch23pro" value="c"> C. 让 CPU 等 GPU 这一轮算完再继续提交</label><br>
+
+<p style="margin-top: 20px;"><strong>4. 关于性能模型，下面哪句话是对的？</strong></p>
+<label><input type="radio" name="q4_ch23pro" value="a"> A. 只要用了计算着色器就一定比片元着色器快，不需要算读写字节数</label><br>
+<label><input type="radio" name="q4_ch23pro" value="b"> B. 像素后处理这类任务常常先受显存带宽约束，先算清每帧读了多少、写了多少字节，再决定怎么优化</label><br>
+<label><input type="radio" name="q4_ch23pro" value="c"> C. 共享内存永远比全局内存快，所以应当把所有数据都塞进共享内存</label><br>
+
+<button onclick="CourseQuiz.check(this)" style="margin-top: 20px; padding: 10px 20px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">提交答案</button>
+
+<div id="quiz-result-ch23pro" class="quiz-result" style="margin-top: 16px;"></div>
+</div>
+
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>用例全景</strong>——后处理、粒子、规约、前缀和、物理、体素生成、GPU 端剔除、直方图各自的关键套路</li>
+<li><strong>五步拆解法</strong>——拆数据 → 定资源 → 最小内核 → 边界与同步 → 测量优化</li>
+<li><strong>图像后处理</strong>——<code>@workgroup_size(8, 8)</code> 每像素一线程，<code>textureLoad</code>/<code>textureStore</code> 配合 uniform 参数</li>
+<li><strong>双缓冲粒子</strong>——只读旧 buffer、只写新 buffer，每帧交换绑定组，零拷贝防数据竞争</li>
+<li><strong>共享内存规约</strong>——树形折半 + 两遍调度；屏障必须在统一控制流中；原子不能直接加 <code>f32</code></li>
+<li><strong>性能与选型</strong>——先算带宽账，再谈合并访存、银行冲突、占用率；单滤镜上屏不一定非 compute 不可</li>
+</ul>
+</div>
+
+<h2>🔮 下一章预告</h2>
+<p>23-Pro 把计算着色器的“组合技”练完了。接下来回到主线：这些内核里读写的 buffer、纹理和参数，到底有哪些类型、怎么对齐、怎么绑定才对？</p>
+<p>在<strong>第 24 章</strong>中，我们将学习：</p>
+<ul>
+<li><strong>缓冲区类型全景图</strong>——uniform / storage / vertex / index 各管什么</li>
+<li><strong>绑定组与绑定布局</strong>——按门牌号把缓冲区打包在一起</li>
+<li><strong>动态偏移</strong>——用一个绑定组画出 N 个物体</li>
+<li><strong>对齐与填充</strong>——为什么你数的 20 字节，GPU 眼里却是 32 字节</li>
+</ul>
+
+</div><!-- .container -->
+
+<!-- 回到顶部按钮 -->
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>
+window.addEventListener("scroll", function() {
+  var b = document.getElementById("backTop");
+  if (b) b.style.display = window.scrollY > 400 ? "block" : "none";
+});
+</script>
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

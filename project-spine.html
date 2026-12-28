@@ -96,9 +96,9 @@
 
 <div class="warn-box">
 <p><strong>先把话说清楚：这门课不是「跟着做完，最后自动得到一款游戏」。</strong></p>
-<p>本课程的 45 个页面里，有 32 个是<strong>各自独立、能单独打开运行的小演示</strong>。它们之间没有一根「自动拼起来」的线：第 12 章生成的地形，不会自己跑进第 14 章的实例化演示；第 15 章调好的光照，也不会自动贴到第 13 章那 9 个区块上。每一章的画布、每一章的代码都是从零写起、当场演示、然后就停在那里。</p>
+<p>本课程的 46 个页面里，有 33 个是<strong>各自独立、能单独打开运行的小演示</strong>。它们之间没有一根「自动拼起来」的线：第 12 章生成的地形，不会自己跑进第 14 章的实例化演示；第 15 章调好的光照，也不会自动贴到第 13 章那 9 个区块上。每一章的画布、每一章的代码都是从零写起、当场演示、然后就停在那里。</p>
 <p>另外 7 个页面是 <strong>WESL 工程主线（W1-W7）</strong>——它们<strong>没有页面内演示</strong>，因为讲的是构建期 / 运行期链接、命令行、测试与发布，这些都必须在你自己的机器上搭工程才能跑（主线里给了可照做的最小示例；W7 还配套了可构建、可运行的 <code>examples/wesl-voxel/</code> 工程）。剩下的 6 个是附录工具页。</p>
-<p>那这一页是干什么的？它把这 32 个演示<strong>映射</strong>成一台「体素游戏主机」的<strong>模块清单</strong>：哪几个零件负责「画面」，哪几个负责「几何」，哪几个负责「外观」，哪几个负责「性能」。读完它，你会知道手上这些零件分别装在整机的哪个位置、缺了哪一块会出什么问题、以及要真拼出一台能跑的机器还差哪些胶水。</p>
+<p>那这一页是干什么的？它把这 33 个演示<strong>映射</strong>成一台「体素游戏主机」的<strong>模块清单</strong>：哪几个零件负责「画面」，哪几个负责「几何」，哪几个负责「外观」，哪几个负责「性能」。读完它，你会知道手上这些零件分别装在整机的哪个位置、缺了哪一块会出什么问题、以及要真拼出一台能跑的机器还差哪些胶水。</p>
 <p>换句话说：<strong>这一页不是施工，是装配图。</strong>它不会让你多出一个能玩的游戏，但会让你在学完每一章之后，心里清楚它将来用在哪里。</p>
 </div>
 
@@ -137,7 +137,8 @@
 <tr><td>阳光与明暗</td><td>第 15 章</td><td>完整（漫反射 + 法线压缩；没有阴影）</td></tr>
 <tr><td>少算被遮挡的像素</td><td>第 16、17 章</td><td>demo 级（可视化演示，没接进整机）</td></tr>
 <tr><td>计算 + 渲染完整流水线</td><td>第 18、19、19-pro 章</td><td>完整（各是一个独立小项目样板）</td></tr>
-<tr><td>着色器工程与调试</td><td>第 20~25 章</td><td>demo 级 + 原理（练习台与可视化器齐备）</td></tr>
+<tr><td>计算着色器实战内核</td><td>第 23-pro 章（番外）</td><td>完整（图像后处理实时演示 + 双缓冲粒子、两遍共享内存规约两个完整可编译内核）</td></tr>
+<tr><td>着色器工程与调试</td><td>第 20~25 章（含 23-pro 番外）</td><td>demo 级 + 原理（练习台与可视化器齐备）</td></tr>
 <tr><td>远处自动变粗糙（LOD）</td><td>第 26 章</td><td>demo 级（可视化，没接进世界）</td></tr>
 <tr><td>不画看不见的方块</td><td>第 27、28 章</td><td>demo 级 + 原理（可视化对比台）</td></tr>
 <tr><td>纹理与显存优化</td><td>第 29 章</td><td>demo 级 + 原理</td></tr>
@@ -147,7 +148,7 @@
 </table>
 </div>
 
-<h2>🧩 模块装配表：45 个页面、32 个可跑零件，各自装在哪儿</h2>
+<h2>🧩 模块装配表：46 个页面、33 个可跑零件，各自装在哪儿</h2>
 
 <p>下面按课程导航的阶段分组，逐章列出：这一章你到底会<strong>拿到什么</strong>、它在整机里的位置、缺了它会怎样、以及它踩在前面哪几章的肩上。阶段名称与课程导航逐字一致（导航里共 11 个阶段）。</p>
 
@@ -453,6 +454,13 @@
 <td class="dep"><a href="chapter12.html">第 12</a>、<a href="chapter18.html">18</a> 章</td>
 </tr>
 <tr>
+<td class="ch-cell"><a href="chapter23-pro.html">第 23-pro 章</a><span>计算着色器实战——图像后处理、双缓冲粒子与共享内存规约</span></td>
+<td>一台真的在跑的后处理演示（原图 / 灰度 / 阈值 / 反色 / Sobel 边缘 + 阈值滑块 + 自动扫阈值），外加双缓冲粒子和两遍共享内存规约两个完整可编译内核，以及边界清单、带宽账和选型决策表。</td>
+<td>实战装配：把第 23 章的零件拼成完整内核，输给渲染管线或下一帧</td>
+<td>零件都会用，但拿到「每个像素一个线程、读旧写新、两遍规约」这类真实任务仍不知道从哪下手。</td>
+<td class="dep"><a href="chapter12.html">第 12</a>、<a href="chapter18.html">18</a>、<a href="chapter23.html">23</a> 章</td>
+</tr>
+<tr>
 <td class="ch-cell"><a href="chapter24.html">第 24 章</a><span>缓冲区类型详解</span></td>
 <td>一个 uniform 布局可视化器：挑一个结构体，上一条显示 GPU 真正去读的位置，下一条显示你真正写下去的位置，一眼看出差在第几个字节；顺带把 uniform、storage、顶点、索引四类缓冲区摆清楚。</td>
 <td>总调度：CPU 的数据怎么摆进 GPU 的篮子里</td>
@@ -587,7 +595,7 @@
 <li><label><input type="checkbox"> 视野外的物体通常占多大比例，剔除比例到多少算比较理想？（第 27 章）</label></li>
 <li><label><input type="checkbox"> 一张很大的 RGBA 纹理大概吃掉多少显存，压成 GPU 原生格式能省下多少？（第 29 章）</label></li>
 </ul>
-<p>如果这些你还答不上来，回看：<a href="chapter20.html">第 20</a>、<a href="chapter21.html">21</a>、<a href="chapter22.html">22</a>、<a href="chapter23.html">23</a>、<a href="chapter24.html">24</a>、<a href="chapter25.html">25</a>、<a href="chapter26.html">26</a>、<a href="chapter27.html">27</a>、<a href="chapter28.html">28</a>、<a href="chapter29.html">29</a> 章。</p>
+<p>如果这些你还答不上来，回看：<a href="chapter20.html">第 20</a>、<a href="chapter21.html">21</a>、<a href="chapter22.html">22</a>、<a href="chapter23.html">23</a>、<a href="chapter23-pro.html">23-pro</a>、<a href="chapter24.html">24</a>、<a href="chapter25.html">25</a>、<a href="chapter26.html">26</a>、<a href="chapter27.html">27</a>、<a href="chapter28.html">28</a>、<a href="chapter29.html">29</a> 章。</p>
 </div>
 
 <h3 class="stage-h">🔮 图形学进阶（速览）</h3>
@@ -685,6 +693,7 @@
 <span class="part-chip" data-part="part">剔除：不画看不见的（第 27、28 章）</span>
 <span class="part-chip" data-part="part">深度优化：Early-Z / Hi-Z（第 16、17 章）</span>
 <span class="part-chip" data-part="part">LOD：远处降精度（第 26 章）</span>
+<span class="part-chip" data-part="part">计算内核：后处理 / 双缓冲粒子 / 规约（第 23-pro 章）</span>
 </div>
 <div class="map-arrow">➜</div>
 <div class="map-dest dest-perf" data-part="dest"><strong>性能</strong><span>几十万个方块还能不能转得动</span></div>
@@ -722,6 +731,7 @@
 <li>跳过了第 28 章（GPU 端剔除）：方块数量上万后，CPU 逐个判断会先成为瓶颈——<strong>撞墙点：世界规模再翻十倍时</strong>。</li>
 <li>跳过了第 29 章（纹理压缩）：显存被纹理吃满，远处还会闪摩尔纹——<strong>撞墙点：纹理越来越大、越来越多种时</strong>。</li>
 <li>跳过了第 19-pro 章（稀疏结构）：方块越稀疏、内存浪费越狠——<strong>撞墙点：想做一个无边界的超大世界时</strong>。</li>
+<li>跳过了第 23-pro 章（计算实战）：会写单个内核，但遇到多 pass 后处理、双缓冲模拟或规约统计时就不知道怎么组织数据与同步——<strong>撞墙点：想把粒子系统或 GPU 端统计真正搬上 GPU 时</strong>。</li>
 <li>跳过了第 25 章（调试）：着色器一报错就只能看英文发愣——<strong>撞墙点：第一次遇到「不报错但画面全黑」</strong>（这时请打开 <a href="debug-cookbook.html">错误手册</a>）。</li>
 </ul>
 <p>一句话总结：<strong>这 10 章能让你得到一个「转得动、看得清、有光有纹理的一小块世界」，但它还不是那台整机。</strong>剩下的 22 章，是把这块世界放大到几十万个方块、还能稳住帧率的那部分。</p>
