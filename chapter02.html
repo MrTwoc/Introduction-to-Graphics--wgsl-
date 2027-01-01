@@ -143,6 +143,16 @@
 <p><strong>和第1章的关系：</strong>在第1章中，我们用 <code>ctx.fillStyle = "red"</code> 这种"文字式"的颜色。在着色器里，我们需要用数字——因为GPU只懂数字，不懂"red"是什么。三个小数 (1.0, 0.0, 0.0) 就是GPU理解的"红色"。</p>
 </div>
 
+<div class="fact-box">
+<h4>进阶提示：0.5 不是“50% 的物理亮度”——sRGB 与线性空间</h4>
+<p>前面的 0～1 数值只是入门约定。显示器、PNG 纹理里保存的颜色通常是 <strong>sRGB 编码</strong>的：它是非线性的，例如 sRGB 编码的 <code>0.5</code> 解码到线性空间后，亮度约为 <code>0.214</code>。这对入门三角形的影响不大，但做<strong>光照、半透明混合、模糊</strong>时会看出偏差。</p>
+<ul>
+<li><strong>线性空间</strong>：光照/混合计算最好在线性空间里做，这样两次 <code>0.5</code> 的叠加才真的是 <code>1.0</code> 的亮度。</li>
+<li><strong><code>-srgb</code> 格式</strong>：WebGPU 纹理格式带 <code>-srgb</code> 后缀（如 <code>rgba8unorm-srgb</code>）时，采样会自动把 sRGB 解码为线性值；渲染目标使用 <code>-srgb</code> 格式时，硬件会在写入/显示前把线性值编码回 sRGB。</li>
+<li><strong>本课程的取舍</strong>：主线先保持简单，光照章节直接用 0～1 数值演示公式；如果要在自己项目里做物理正确的光照/混合，就统一在线性空间计算，再通过 <code>-srgb</code> 目标/纹理或最后一步编码输出。HDR 值超过 1 时，还需要先做<strong>色调映射</strong>（见<a href="chapter30.html">第 30 章</a> 的 2.2 节）。</li>
+</ul>
+</div>
+
 <h3>坐标系统回顾：从画布到GPU</h3>
 
 <p>还记得第1章的百分比坐标吗？在WebGPU中，坐标系统<strong>和画布稍有不同</strong>：</p>

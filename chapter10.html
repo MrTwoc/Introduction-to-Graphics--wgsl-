@@ -658,7 +658,7 @@ console.log("每种纹理大小: " + tileSize + "×" + tileSize + " = " + (tileS
         function rotY(a) { var c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,0,s,0,0,1,0,0,-s,0,c,0,0,0,0,1]); }
         function rotX(a) { var c=Math.cos(a),s=Math.sin(a); return new Float32Array([1,0,0,0,0,c,-s,0,0,s,c,0,0,0,0,1]); }
         function trans(x,y,z) { return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]); }
-        function persp(f,as,n,fa) { var r=1/Math.tan(f/2),ri=1/(n-fa); return new Float32Array([r/as,0,0,0,0,r,0,0,0,0,(n+fa)*ri,-1,0,0,n*fa*ri*2,0]); }
+        function persp(f,as,n,fa) { var r=1/Math.tan(f/2),ri=1/(n-fa); return new Float32Array([r/as,0,0,0,0,r,0,0,0,0,fa*ri,-1,0,0,fa*n*ri,0]); }
         
         var start = performance.now();
         function render() {

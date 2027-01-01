@@ -291,16 +291,21 @@ function createTranslation(x, y, z) {
 
 function createPerspective(fov, aspect, near, far) {
     var f = 1.0 / Math.tan(fov / 2);    // 缩放因子（FOV越大f越小）
-    var ri = 1.0 / (near - far);         // 深度范围的倒数
+    var ri = 1.0 / (near - far);         // 深度范围的倒数（near - far 是负数）
     
     return new Float32Array([
-        f / aspect, 0, 0,                        0,  // X：除以宽高比防变形
-        0,          f, 0,                        0,  // Y：由FOV决定
-        0,          0, (near + far) * ri,       -1,  // Z：深度压缩+透视除法标记
-        0,          0, near * far * ri * 2,      0   // 深度偏移
+        f / aspect, 0, 0,                     0,  // X：除以宽高比防变形
+        0,          f, 0,                     0,  // Y：由FOV决定
+        0,          0, far * ri,             -1,  // Z：把 near→0、far→1（WebGPU 规定）
+        0,          0, far * near * ri,       0   // 深度偏移：近平面落在 0，远平面落在 1
     ]);
 }
 
+// ⚠️ WebGPU 的裁剪空间/NDC 深度范围是 [0, 1]（OpenGL 才是 [-1, 1]）：
+//   相机空间 z = -near → 投影后 z/w = 0
+//   相机空间 z = -far  → 投影后 z/w = 1
+// 如果你从别的教程照抄了 near→-1、far→+1 的矩阵，在 WebGPU 里深度会有一部分被裁掉。
+//
 // 使用示例：
 // createPerspective(Math.PI/4, 500/400, 0.1, 100)
 //   → 45°视野，宽高比1.25，近平面0.1，远平面100</code></pre>
@@ -393,7 +398,8 @@ function createTranslation(x, y, z) {
 
 function createPerspective(fov, aspect, near, far) {
     var f = 1.0 / Math.tan(fov / 2), ri = 1.0 / (near - far);
-    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(near+far)*ri,-1, 0,0,near*far*ri*2,0]);
+    // WebGPU 裁剪空间 z 范围是 [0,1]：near→0，far→1
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*ri,-1, 0,0,far*near*ri,0]);
 }
 
 // --- 创建Uniform缓冲区 ---
@@ -778,7 +784,7 @@ function render() {
         function mul(a,b) { var o=new Float32Array(16); for(var i=0;i<4;i++)for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];}return o; }
         function rotY(a) { var c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,0,s,0,0,1,0,0,-s,0,c,0,0,0,0,1]); }
         function trans(x,y,z) { return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]); }
-        function persp(f,as,n,fa) { var r=1/Math.tan(f/2),ri=1/(n-fa); return new Float32Array([r/as,0,0,0,0,r,0,0,0,0,(n+fa)*ri,-1,0,0,n*fa*ri*2,0]); }
+        function persp(f,as,n,fa) { var r=1/Math.tan(f/2),ri=1/(n-fa); return new Float32Array([r/as,0,0,0,0,r,0,0,0,0,fa*ri,-1,0,0,fa*n*ri,0]); }
 
         // 交互控件
         var rotSpeed = 0.8;

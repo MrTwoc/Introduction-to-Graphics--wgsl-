@@ -615,8 +615,9 @@ fn fs_main(
   }
 
   // ===== 重建观察空间坐标 =====
-  // 屏幕uv + 深度 → NDC坐标（z 要从 [0,1] 还原回 [-1,1]）
-  let ndc = vec3f(uv * 2.0 - 1.0, depth * 2.0 - 1.0);
+  // 屏幕uv + 深度 → NDC坐标
+  // WebGPU 的 NDC 深度本身就是 [0,1]，与深度纹理的值一致，不需要再映射到 [-1,1]
+  let ndc = vec3f(uv * 2.0 - 1.0, depth);
   // NDC → 观察空间：必须用【逆投影矩阵】！
   // 用 projection 正着乘是最常见的错误——那是在"去程"，现在是"回程"
   let viewPosH = uniforms.invProjection * vec4f(ndc, 1.0);
@@ -640,8 +641,8 @@ fn fs_main(
     let clipPos = uniforms.projection * vec4f(samplePos, 1.0);
     let sampleNDC = clipPos.xyz / clipPos.w;
     let sampleUV = sampleNDC.xy * 0.5 + 0.5;
-    // 采样点的归一化深度（NDC的z从 [-1,1] 映射到 [0,1]，与深度纹理同一空间）
-    let sampleDepthN = sampleNDC.z * 0.5 + 0.5;
+    // 采样点的归一化深度（WebGPU 的 NDC z 已经是 [0,1]，与深度纹理同一空间）
+    let sampleDepthN = sampleNDC.z;
 
     // 读取采样点位置上"实际几何"的深度
     let sceneDepth = textureLoad(depthTexture, vec2i(sampleUV * vec2f(textureDimensions(depthTexture))), 0);
@@ -739,9 +740,9 @@ fn calculateShadow(worldPos: vec3f) -> f32 {
   let lightSpacePos = uniforms.lightViewProjection * vec4f(worldPos, 1.0);
   let projCoords = lightSpacePos.xyz / lightSpacePos.w;
 
-  // 变换到[0,1]范围（NDC 的 x/y/z 都在 -1~1，都要映射）
+  // WebGPU：NDC 的 x/y 在 [-1,1]，要映射到 [0,1]；z 已经是 [0,1]，直接使用
   let uv = projCoords.xy * 0.5 + 0.5;
-  let currentDepth = projCoords.z * 0.5 + 0.5;
+  let currentDepth = projCoords.z;
 
   // 翻转Y坐标（如果需要）
   let flippedUV = vec2f(uv.x, 1.0 - uv.y);

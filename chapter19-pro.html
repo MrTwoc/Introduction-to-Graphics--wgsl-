@@ -1079,7 +1079,7 @@ function updateMemoryComparison(flatBytes, svoBytes) {
 function mat4Persp(fov, aspect, near, far) {
     var f = 1.0 / Math.tan(fov / 2);
     var nf = 1.0 / (near - far);
-    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);
 }
 function mat4LookAt(eye, target, up) {
     var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];
@@ -1529,7 +1529,7 @@ function updateMemoryComparison(flatBytes, svoBytes) {
 function mat4Persp(fov, aspect, near, far) {
     var f = 1.0 / Math.tan(fov / 2);
     var nf = 1.0 / (near - far);
-    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);
 }
 function mat4LookAt(eye, target, up) {
     var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];

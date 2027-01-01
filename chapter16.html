@@ -62,7 +62,7 @@
 <ol>
 <li>理解<strong>深度（Depth）</strong>——"离摄像机有多远"，用0~1表示</li>
 <li>观察<strong>透明物体</strong>（玻璃、水）和不透明物体混叠渲染时的问题</li>
-<li>亲手制造<strong>"闪烁"bug</strong>——交换绘制顺序观察画面异常</li>
+<li>亲手制造<strong>透明顺序错误</strong>——交换绘制顺序观察遮挡/混合异常</li>
 <li>理解<strong>Early-Z优化</strong>——在片元着色器执行前先做深度测试</li>
 <li>掌握<strong>深度写入（depthWriteEnabled）</strong>的作用</li>
 <li>认识Early-Z的<strong>局限性</strong></li>
@@ -193,7 +193,7 @@
 //   = (0.6,0.8,1.0)×0.3 + (0.5,0.5,0.5)×0.7
 //   = (0.53, 0.59, 0.65)  ← 浅蓝灰色</code></pre>
 
-<h3>第三幕：制造"闪烁"bug——交换绘制顺序</h3>
+<h3>第三幕：制造"遮挡错误"——交换绘制顺序</h3>
 
 <pre><code>// ===== 错误绘制顺序：从近到远 =====
 //
@@ -237,7 +237,8 @@
 //   2. 如果通过 → 执行片元着色器
 //   3. 写入颜色缓冲区
 //
-// 在遮挡严重的场景中，性能提升可达 50%+</code></pre>
+// 在遮挡严重的场景中，可能省掉大量被遮挡片元的着色器计算；
+// 具体收益取决于 GPU、场景和绘制顺序，必须按第25章的方法实测，不能当作固定加速比。</code></pre>
 
 <div class="analogy-box">
 <p><strong>类比1：快递站的"退回"机制</strong></p>
@@ -304,8 +305,8 @@ fn fragmentMain(...) -> @location(0) vec4&lt;f32&gt; {
 
 <!-- ========== 互动演示 ========== -->
 <div class="demo-box">
-<h3>🎮 互动演示：透明物体与绘制顺序</h3>
-<p>拖动滑块改变绘制顺序，观察透明物体的渲染效果！</p>
+<h3>🎮 互动演示：透明物体与绘制顺序 <span style="display:inline-block;font-size:0.55em;padding:2px 8px;border:1px solid #d29922;border-radius:999px;color:#d29922;vertical-align:middle;">原理模拟</span></h3>
+<p>拖动滑块改变绘制顺序，观察透明物体的渲染效果（真实 WebGPU 混合；Early-Z 部分为概念讲解，不可在 WebGPU 中开关）。</p>
 <canvas id="demoCanvas" width="800" height="500"></canvas>
 <div style="margin-top:16px; text-align:left; max-width:640px; margin-left:auto; margin-right:auto;">
   <label style="color:#ffa657;">绘制顺序: <span id="orderVal">远→近（正确）</span></label><br>
@@ -315,20 +316,20 @@ fn fragmentMain(...) -> @location(0) vec4&lt;f32&gt; {
   <label style="color:#3fb950;">水透明度: <span id="waterAlphaVal">0.50</span></label><br>
   <input type="range" id="waterAlphaSlider" min="10" max="90" value="50" style="width:100%;"><br>
   <div style="margin-top:12px;">
-    <label><input type="checkbox" id="earlyZToggle" checked> <span style="color:#58a6ff;">启用 Early-Z</span></label><br>
     <label><input type="checkbox" id="depthWriteToggle"> <span style="color:#d2a8ff;">透明物体深度写入（错误示范）</span></label>
   </div>
+  <p style="font-size:0.88em;color:#8b949e;margin:10px 0 0;">说明：WebGPU 没有“开启/关闭 Early-Z”的 API，Early-Z 是 GPU 硬件的自动优化，不能在 JS 里手动开关。本演示真正切换的是绘制顺序和透明物体的深度写入。</p>
 </div>
-<div class="demo-output" id="demoInfo">绘制顺序: 远→近 | 深度测试: Early-Z | 玻璃α: 0.30 | 水α: 0.50</div>
+<div class="demo-output" id="demoInfo">绘制顺序: 远→近 | 透明深度写入: 关闭 | 玻璃α: 0.30 水α: 0.50</div>
 </div>
 
 <div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
 <h4 style="color:#79c0ff; margin-top:0;">🔍 你看到了什么？</h4>
 <p>场景中有不透明方块和半透明方块（如玻璃、水）。可以切换绘制顺序，观察效果差异。</p>
 <h4 style="color:#79c0ff;">⚙️ 代码是怎么工作的？</h4>
-<p>不透明物体需要深度测试（近的挡住远的）。半透明物体需要按"从后往前"顺序绘制，否则会出现闪烁。切换绘制顺序会破坏这个规则。</p>
+<p>不透明物体需要深度测试（近的挡住远的）。半透明物体需要按"从后往前"顺序绘制，否则会出现颜色覆盖或遮挡关系错误。切换绘制顺序会破坏这个规则。</p>
 <h4 style="color:#79c0ff;">🎯 试试看</h4>
-<p>点击"正确顺序"和"错误顺序"按钮，观察半透明方块是否出现闪烁或错误遮挡。</p>
+<p>拖动"绘制顺序"滑块（远→近 / 近→远），或勾选"透明物体深度写入"，观察半透明方块与不透明方块的遮挡/混合结果如何变化。</p>
 </div>
 
 <hr>
@@ -337,7 +338,7 @@ fn fragmentMain(...) -> @location(0) vec4&lt;f32&gt; {
 <h2>✏️ 动手改代码</h2>
 
 <div class="exercise-box">
-<h3>🎯 任务1：交换绘制顺序，制造"闪烁"bug</h3>
+<h3>🎯 任务1：交换绘制顺序，制造透明排序错误</h3>
 
 <pre><code>// ===== 原来的代码（正确顺序）=====
 pass.setPipeline(opaquePipeline);
@@ -358,7 +359,7 @@ pass.setVertexBuffer(0, stoneBuffer);
 pass.draw(36);  // 不透明物体后画，可能覆盖混合结果
 // 结果：透明物体的颜色被不透明物体覆盖！</code></pre>
 
-<p><strong>预期效果：</strong>画面出现"闪烁"或"穿透"现象。把顺序改回来就恢复正常！</p>
+<p><strong>预期效果：</strong>近处透明方块的颜色被先画或后画的不透明方块错误覆盖，出现遮挡/混合关系错误。把顺序改回"先不透明、后透明（从远到近）"就恢复正常。</p>
 </div>
 
 <div class="exercise-box">
@@ -396,7 +397,7 @@ fn fragmentMain(
 }
 // 添加 discard 后，很多本可跳过的片元被迫执行着色器</code></pre>
 
-<p><strong>预期效果：</strong>性能下降——Console中"被遮挡片元跳过"的数量减少。</p>
+<p><strong>预期效果与验证：</strong>WebGPU 不提供“被遮挡片元跳过”的计数器，不能用 Console 数字直接观察。可在相同场景下对比加/不加 <code>discard</code> 的 GPU 帧时间（用 <a href="chapter25.html">第 25 章</a> 的 <code>timestamp-query</code> 方法测量），若遮挡严重时性能变差，说明 Early-Z 的提前剔除被破坏。</p>
 </div>
 
 <div class="exercise-box">
@@ -424,9 +425,13 @@ function sortTransparent(objects, cameraPos) {
 <!-- ========== 模块E：优化时刻 ========== -->
 <h2>⚡ 优化时刻</h2>
 
-<h3>Early-Z 的完整配置代码</h3>
+<h3>不透明/透明管线的深度配置</h3>
 
-<pre><code>// ===== 不透明管线（Early-Z 优化）=====
+<div class="warn-box">
+<p><strong>WebGPU 没有“打开 Early-Z”的开关。</strong>下面的管线配置只是为硬件提前做深度测试<strong>创造条件</strong>：不透明物体不丢弃片元、片元不修改深度，并且开启深度写入。实际是否提前执行、能省多少，由 GPU 和驱动决定，需要用时间测量来验证。</p>
+</div>
+
+<pre><code>// ===== 不透明管线：正常写深度，给硬件 Early-Z 创造条件 =====
 var opaquePipeline = device.createRenderPipeline({
     // ... 布局、顶点、片元配置 ...
     depthStencil: {
@@ -501,42 +506,36 @@ function render() {
     device.queue.submit([encoder.finish()]);
 }</code></pre>
 
-<h3>性能验证Console代码</h3>
+<h3>如何验证 Early-Z 的效果？</h3>
 
-<pre><code>// ===== Console 中验证 Early-Z 效果 =====
-console.log("=== Early-Z 优化效果验证 ===");
+<div class="warn-box">
+<p><strong>不能靠手算“GPU 周期”来证明。</strong>比如“遮挡率 60% × 每片元 50 周期”这类数字只是假设出来的模型，不是从浏览器里测到的结果；WebGPU 也没有公开“被遮挡片元跳过数量”这样的计数器。</p>
+</div>
 
-var totalPixels = 800 * 500;
-var totalBlocks = 100;
-var occludedRatio = 0.6;  // 60%片元被遮挡
-var shaderCost = 50;      // 每片元50个GPU周期
+<p>能实际做的是<strong>控制变量测时间</strong>：</p>
+<ol>
+<li>固定相机、物体和分辨率，构造一个“大量片元被遮挡”的场景；</li>
+<li>用 <a href="chapter25.html">第 25 章</a> 的 <code>timestamp-query</code> 方法测量 GPU 执行时间（或先看 <code>requestAnimationFrame</code> 的帧时间分布）；</li>
+<li>分别在“不透明物体从近到远绘制”和“从远到近绘制”两种顺序下重复测量；</li>
+<li>再把片元着色器换成含 <code>discard</code> 的版本，同样测量一次。</li>
+</ol>
+<p>如果“从远到近”或加入 <code>discard</code> 后 GPU 时间明显变长，就说明 Early-Z 的提前剔除没有生效（或部分失效）。注意帧时间会受 CPU 提交、垂直同步和别的进程影响，必须多次采样看中位数/高百分位，而不是只跑一次。</p>
 
-// 没有 Early-Z
-var allFragments = totalBlocks * 36 * 10;
-var costWithout = allFragments * shaderCost;
-
-// 有 Early-Z
-var skipped = Math.floor(allFragments * occludedRatio);
-var costWith = (allFragments - skipped) * shaderCost + skipped;
-
-console.log("没有 Early-Z: " + costWithout + " GPU周期");
-console.log("有 Early-Z:   " + costWith + " GPU周期");
-console.log("加速比: " + (costWithout / costWith).toFixed(2) + "x");
-console.log("节省: " + ((1 - costWith/costWithout) * 100).toFixed(1) + "%");
-console.log("");
-console.log("Early-Z 核心优势：");
-console.log("  ✓ 硬件自动实现，无需修改着色器");
-console.log("  ✓ 逐像素判断，精度最高");
-console.log("  ✓ 对密集场景效果显著");
-console.log("  ✗ 依赖绘制顺序");
-console.log("  ✗ discard 会使其失效");</code></pre>
+<pre><code>// ===== 最小验证思路（完整 timestamp-query 模板见第 25 章）=====
+// 1. 申请 device.features 里的 "timestamp-query"
+// 2. 在 render pass 的 beginningOfPass / endOfPass 写入时间戳
+// 3. 读取两次时间戳的差值（纳秒）
+// 对比：
+//   A. 不透明物体先画（近→远）  vs  B. 不透明物体先画（远→近）
+//   C. 片元着色器无 discard      vs  D. 片元着色器含 discard
+// 只有在相同场景/分辨率/采样次数下比较，结果才有意义。</code></pre>
 
 <div class="tip-box">
 <p><strong>拓展阅读：Alpha 混合 vs Alpha 测试</strong></p>
 <p>本章提到了透明物体，但透明渲染其实有两种不同机制：</p>
 <ul>
 <li><strong>Alpha 测试</strong>（Alpha Test）：像素要么完全透明、要么完全不透明，没有中间状态。就像《我的世界》的树叶——要么是叶子，要么是空气。性能好，可以用 Early-Z。</li>
-<li><strong>Alpha 混合</strong>（Alpha Blending）：像素可以半透明（如玻璃、水）。需要设置 <code>blend</code> 状态（<code>srcFactor</code> / <code>dstFactor</code>），按"从后往前"顺序绘制。性能较差，会禁用 Early-Z 的深度写入。</li>
+<li><strong>Alpha 混合</strong>（Alpha Blending）：像素可以半透明（如玻璃、水）。需要设置 <code>blend</code> 状态（<code>srcFactor</code> / <code>dstFactor</code>），通常在后画、关闭深度写入，并按"从后往前"排序；否则后画的透明层会被之前的深度值挡住或混合顺序出错。</li>
 </ul>
 <p>在 WebGPU 中，创建管线时通过 <code>blend</code> 字段配置混合模式。详细用法可参考 <a href="https://webgpufundamentals.org/" target="_blank">WebGPU Fundamentals</a>。</p>
 </div>
@@ -580,7 +579,7 @@ console.log("  ✗ discard 会使其失效");</code></pre>
 
 <h3 id="tip-ch16-6">卡壳点 6："如何知道 Early-Z 是否生效了？"</h3>
 
-<p>在Console中测量帧率：渲染100个完全被遮挡的方块，记录帧率；注释掉绘制代码，再记录帧率。如果差别不大→Early-Z在起作用；差别很大→可能失效了。</p>
+<p>不能直接读取 Early-Z 的命中次数，只能做<strong>对比测量</strong>：固定场景和分辨率，分别测“遮挡严重的绘制顺序（近→远）”与“从远→近”的帧时间，或对比含 <code>discard</code> 的片元着色器。看多帧的中位数/95 分位而不是单次帧率；更精确的 GPU 时间用第 25 章的 <code>timestamp-query</code>。</p>
 
 <pre><code>// 简单性能测试
 var frameCount = 0, lastTime = performance.now();
@@ -637,7 +636,7 @@ measureFPS();</code></pre>
 <ul>
 <li><strong>Hi-Z（层级深度测试）</strong>——把深度缓冲区缩小成多级金字塔</li>
 <li>在CPU端快速判断"整个物体是否被遮挡"——<strong>逐物体</strong>级优化</li>
-<li>Hi-Z + Early-Z 的<strong>双重优化</strong>——物体级 + 像素级，性能翻倍</li>
+<li>Hi-Z + Early-Z 的<strong>双重优化</strong>——物体级 + 像素级，可能降低渲染成本，但收益要按场景实测</li>
 <li>理解<strong>Mipmap</strong>的思想——"多级缩放"在图形学中的广泛应用</li>
 </ul>
 <p>Hi-Z 是大型体素世界的核心优化技术——让你的渲染从"勉强能跑"变成"流畅丝滑"。准备好了吗？</p>
@@ -678,18 +677,28 @@ measureFPS();</code></pre>
         var alphaSlider = document.getElementById("alphaSlider");
         var waterAlphaSlider = document.getElementById("waterAlphaSlider");
         var depthWriteToggle = document.getElementById("depthWriteToggle");
+        var transparentAlphaInstances = null;
+        
+        function syncTransparentAlpha() {
+            if (!transparentAlphaInstances || !transparentBuf) return;
+            transparentAlphaInstances[6] = glassAlpha;
+            transparentAlphaInstances[13] = waterAlpha;
+            device.queue.writeBuffer(transparentBuf, 0, transparentAlphaInstances);
+        }
         
         orderSlider.addEventListener("input", function() {
             drawOrder = parseInt(this.value);
-            document.getElementById("orderVal").textContent = drawOrder === 0 ? "远→近（正确）" : "近→远（可能闪烁）";
+            document.getElementById("orderVal").textContent = drawOrder === 0 ? "远→近（正确）" : "近→远（顺序错误）";
         });
         alphaSlider.addEventListener("input", function() {
             glassAlpha = parseInt(this.value) / 100;
             document.getElementById("alphaVal").textContent = glassAlpha.toFixed(2);
+            syncTransparentAlpha();
         });
         waterAlphaSlider.addEventListener("input", function() {
             waterAlpha = parseInt(this.value) / 100;
             document.getElementById("waterAlphaVal").textContent = waterAlpha.toFixed(2);
+            syncTransparentAlpha();
         });
         depthWriteToggle.addEventListener("change", function() {
             depthWriteTransparent = this.checked;
@@ -749,13 +758,14 @@ measureFPS();</code></pre>
             "    @location(0) localPos: vec3<f32>,\n" +
             "    @location(1) normal: vec3<f32>,\n" +
             "    @location(2) instanceOffset: vec3<f32>,\n" +
-            "    @location(3) instanceColor: vec3<f32>\n" +
+            "    @location(3) instanceColor: vec3<f32>,\n" +
+            "    @location(4) instanceAlpha: f32\n" +
             ") -> VertexOutput {\n" +
             "    let worldPos = localPos + instanceOffset;\n" +
             "    var output: VertexOutput;\n" +
             "    output.position = mvp * vec4<f32>(worldPos, 1.0);\n" +
             "    output.normal = normal;\n" +
-            "    output.color = vec4<f32>(instanceColor, 0.4);\n" +
+            "    output.color = vec4<f32>(instanceColor, instanceAlpha);\n" +
             "    return output;\n" +
             "}\n" +
             "\n" +
@@ -812,10 +822,11 @@ measureFPS();</code></pre>
         ]);
         
         var transparentInstances = new Float32Array([
-            // 半透明方块（蓝色系）
-            1, 0, 1,  0.2, 0.4, 0.8,
-            -1, 0, -1, 0.3, 0.5, 0.9,
+            // 半透明方块（蓝色系）：x, y, z, r, g, b, alpha（玻璃 α 由滑块控制）
+            1, 0, 1,  0.2, 0.4, 0.8,  0.3,
+            -1, 0, -1, 0.3, 0.5, 0.9,  0.5,
         ]);
+        transparentAlphaInstances = transparentInstances;
         
         var opaqueBuf = device.createBuffer({ size: opaqueInstances.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
         device.queue.writeBuffer(opaqueBuf, 0, opaqueInstances);
@@ -862,9 +873,10 @@ measureFPS();</code></pre>
                         { shaderLocation: 0, offset: 0, format: "float32x3" },
                         { shaderLocation: 1, offset: 12, format: "float32x3" }
                     ]},
-                    { arrayStride: 24, stepMode: "instance", attributes: [
+                    { arrayStride: 28, stepMode: "instance", attributes: [
                         { shaderLocation: 2, offset: 0, format: "float32x3" },
-                        { shaderLocation: 3, offset: 12, format: "float32x3" }
+                        { shaderLocation: 3, offset: 12, format: "float32x3" },
+                        { shaderLocation: 4, offset: 24, format: "float32" }
                     ]}
                 ]
             },
@@ -889,9 +901,10 @@ measureFPS();</code></pre>
                         { shaderLocation: 0, offset: 0, format: "float32x3" },
                         { shaderLocation: 1, offset: 12, format: "float32x3" }
                     ]},
-                    { arrayStride: 24, stepMode: "instance", attributes: [
+                    { arrayStride: 28, stepMode: "instance", attributes: [
                         { shaderLocation: 2, offset: 0, format: "float32x3" },
-                        { shaderLocation: 3, offset: 12, format: "float32x3" }
+                        { shaderLocation: 3, offset: 12, format: "float32x3" },
+                        { shaderLocation: 4, offset: 24, format: "float32" }
                     ]}
                 ]
             },
@@ -916,7 +929,7 @@ measureFPS();</code></pre>
         function mat4Persp(fov, aspect, near, far) {
             var f = 1.0 / Math.tan(fov / 2);
             var nf = 1.0 / (near - far);
-            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);
         }
         function mat4LookAt(eye, target, up) {
             var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];
@@ -1008,7 +1021,7 @@ measureFPS();</code></pre>
             pass.end();
             device.queue.submit([enc.finish()]);
             
-            infoEl.textContent = "绘制顺序: " + (drawOrder===0?"远→近（正确）":"近→远（可能闪烁）") + " | 透明深度写入: " + (depthWriteTransparent?"开启（错误）":"关闭") + " | 玻璃α:" + glassAlpha.toFixed(2) + " 水α:" + waterAlpha.toFixed(2);
+            infoEl.textContent = "绘制顺序: " + (drawOrder===0?"远→近（正确）":"近→远（顺序错误）") + " | 透明深度写入: " + (depthWriteTransparent?"开启（错误）":"关闭") + " | 玻璃α:" + glassAlpha.toFixed(2) + " 水α:" + waterAlpha.toFixed(2);
             requestAnimationFrame(render);
         }
         

@@ -46,7 +46,7 @@
 <ol>
 <li>WGSL常见错误——类型不匹配、未初始化、缓冲区越界等</li>
 <li>调试技巧——使用输出颜色调试、浏览器开发者工具</li>
-<li>性能分析——测量帧率、Draw Call、GPU时间</li>
+<li>性能分析——区分 CPU 时间与 GPU 时间，用 <code>timestamp-query</code> 实测 GPU 耗时</li>
 <li>优化策略——减少Draw Call、减少顶点、减少片元着色器开销</li>
 </ol>
 </div>
@@ -102,12 +102,15 @@
 </ul>
 </div>
 
-<div class="analogy-box">
-<p><strong>类比：浏览器开发者工具</strong></p>
-<pre><code>// Chrome DevTools
-// 1. Performance面板：录制性能分析
-// 2. Memory面板：查看内存使用
-// 3. Console面板：查看日志和错误</code></pre>
+<div class="tip-box">
+<p><strong>本课程用到的真实工具（别背错）：</strong></p>
+<ul>
+<li><strong>Chrome DevTools</strong>：Console 看编译/验证错误；Performance 面板看主线程与 GPU 轨道；Memory 看内存。</li>
+<li><strong>Chrome WebGPU Inspector</strong>（Chrome 扩展）：查看 adapter/device、pipeline、bind group、buffer 等 WebGPU 状态。</li>
+<li><strong><code>timestamp-query</code></strong>：在 WebGPU pass 前后写入时间戳，最接近“这个 pass 在 GPU 上花了多久”。</li>
+<li><strong>Chrome tracing</strong>（<code>chrome://tracing</code> 或 DevTools 的 WebGPU 相关轨道）：看命令提交和 GPU 工作的时间线。</li>
+<li><strong>RenderDoc / PIX</strong>：RenderDoc 适合抓原生 Vulkan/D3D12 程序（比如原生 <code>wgpu</code>/Dawn 应用），<strong>通常不能直接抓浏览器里的 WebGPU 帧</strong>；Windows 上的 PIX 用于 D3D12 捕获，也需要程序可被捕获。浏览器内的 WebGPU 优先用 WebGPU Inspector、DevTools/tracing 和页面内 timestamp。</li>
+</ul>
 </div>
 
 <hr>
@@ -197,35 +200,146 @@ for (const message of compilationInfo.messages) {
 
 <h3>C4：性能分析</h3>
 
-<pre><code>// 测量帧率
-let frameCount = 0;
-let lastTime = performance.now();
+<p><strong>先分清三种“时间”：</strong></p>
+<table>
+<tr><th>测什么</th><th>怎么测</th><th>测到的到底是什么</th></tr>
+<tr><td>CPU 帧时间</td><td><code>requestAnimationFrame</code> 时间差 / <code>performance.now()</code></td><td>主线程帧间隔（受垂直同步、GC、布局等影响）</td></tr>
+<tr><td>CPU 编码+提交时间</td><td><code>performance.now()</code> 包住建命令/提交</td><td><strong>只是 JS 录制和提交命令的时间，不是 GPU 执行时间</strong></td></tr>
+<tr><td>GPU 完成时间（粗）</td><td><code>await device.queue.onSubmittedWorkDone()</code></td><td>提交到 GPU 整批干完的链路时间（含排队）</td></tr>
+<tr><td>GPU pass 耗时（细）</td><td><code>timestamp-query</code></td><td>GPU 上指定 pass 起点到终点的时间戳差值</td></tr>
+</table>
 
-function measureFPS() {
-    frameCount++;
-    const currentTime = performance.now();
-    if (currentTime - lastTime >= 1000) {
-        console.log("FPS:", frameCount);
-        frameCount = 0;
-        lastTime = currentTime;
-    }
-    requestAnimationFrame(measureFPS);
+<pre><code>// ===== 1. 统计帧时间分布（均值会被极少数卡顿帧带偏，要看分位数）=====
+var samples = [];
+function recordFrame(now) {
+    samples.push(now);
+    if (samples.length > 120) samples.shift();
+    requestAnimationFrame(recordFrame);
+}
+requestAnimationFrame(recordFrame);
+
+function reportFrameStats() {
+    if (samples.length &lt; 2) return;
+    var deltas = [];
+    for (var i = 1; i &lt; samples.length; i++) deltas.push(samples[i] - samples[i - 1]);
+    deltas.sort(function (a, b) { return a - b; });
+    var sum = deltas.reduce(function (a, b) { return a + b; }, 0);
+    var p = function (q) { return deltas[Math.min(deltas.length - 1, Math.floor(deltas.length * q))]; };
+    console.log("帧间隔 均值=" + (sum / deltas.length).toFixed(2) +
+        "ms  P50=" + p(0.5).toFixed(2) +
+        "ms  P95=" + p(0.95).toFixed(2) +
+        "ms  P99=" + p(0.99).toFixed(2) + "ms");
 }
 
-// 测量Draw Call
-console.log("Draw Call数量:", drawCallCount);
+// ===== 2. 分清 CPU 提交时间与 GPU 时间 =====
+// ❌ 这不是 GPU 时间，只是 JS 编码/提交耗时：
+var t0 = performance.now();
+// ... 这里只是 createCommandEncoder / beginRenderPass / submit ...
+var t1 = performance.now();
+console.log("CPU 提交耗时:", (t1 - t0).toFixed(3), "ms");
 
-// 测量GPU时间
-const start = performance.now();
-// ... 渲染代码 ...
-const end = performance.now();
-console.log("渲染时间:", end - start, "毫秒");
+// ✅ 粗测 GPU 整批完成时间（包含排队，适合比较两个版本谁快）：
+async function timeSubmittedWork(fn, times) {
+    fn();                                   // 预热
+    await device.queue.onSubmittedWorkDone();
+    var s = performance.now();
+    for (var i = 0; i &lt; times; i++) fn();
+    await device.queue.onSubmittedWorkDone(); // 等 GPU 真的完成
+    return (performance.now() - s) / times;
+}
 
-// 测量缓冲区内存
+// ✅ 精测某个 pass 的 GPU 耗时：timestamp-query（需要适配器支持该 feature）
+// 完整模板见本章下面的 C4-2。
 console.log("缓冲区内存:", buffer.size, "字节");
+console.log("纹理内存:", texture.width * texture.height * 4, "字节（RGBA8 近似，未计 mip）");</code></pre>
 
-// 测量纹理内存
-console.log("纹理内存:", texture.width * texture.height * 4, "字节");</code></pre>
+<h3>C4-2：可直接运行的 timestamp-query 模板</h3>
+
+<div class="tip-box">
+<p><strong>为什么需要它：</strong>GPU 是异步执行的，<code>performance.now()</code> 包住 <code>submit()</code> 只能测到 CPU 把命令交出去的时间；GPU 真正画完可能发生在之后。WebGPU 的 <code>timestamp-query</code> 允许在 pass 开始/结束时让 GPU 自己写时间戳，再拷贝回 CPU 读取。</p>
+</div>
+
+<pre><code>// ===== 时间戳查询：测一个 render pass 的 GPU 耗时 =====
+// 1) 请求 timestamp-query 特性（不支持就退回 onSubmittedWorkDone 粗测）
+var adapter = await navigator.gpu.requestAdapter();
+var hasTimestamp = adapter.features.has("timestamp-query");
+var device = await adapter.requestDevice({
+    requiredFeatures: hasTimestamp ? ["timestamp-query"] : []
+});
+
+var querySet = null, resolveBuf = null, readBuf = null;
+if (hasTimestamp) {
+    querySet = device.createQuerySet({ type: "timestamp", count: 2 });
+    resolveBuf = device.createBuffer({
+        size: 16, // 2 个 uint64
+        usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC
+    });
+    readBuf = device.createBuffer({
+        size: 16,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ
+    });
+}
+
+async function renderOnceAndMeasureGPU(renderPassCallback) {
+    var encoder = device.createCommandEncoder();
+    var passDesc = {
+        colorAttachments: [{
+            view: context.getCurrentTexture().createView(),
+            clearValue: { r: 0.05, g: 0.06, b: 0.1, a: 1 },
+            loadOp: "clear", storeOp: "store"
+        }]
+    };
+    if (hasTimestamp) {
+        passDesc.timestampWrites = {
+            querySet: querySet,
+            beginningOfPassWriteIndex: 0,
+            endOfPassWriteIndex: 1
+        };
+    }
+    var pass = encoder.beginRenderPass(passDesc);
+    renderPassCallback(pass);       // 在里面 setPipeline / setVertexBuffer / draw...
+    pass.end();
+
+    if (hasTimestamp) {
+        encoder.resolveQuerySet(querySet, 0, 2, resolveBuf, 0);
+        encoder.copyBufferToBuffer(resolveBuf, 0, readBuf, 0, 16);
+    }
+    device.queue.submit([encoder.finish()]);
+
+    if (!hasTimestamp) {
+        await device.queue.onSubmittedWorkDone();
+        return null;                // 没有时间戳特性时只能测链路时间
+    }
+    await readBuf.mapAsync(GPUMapMode.READ);
+    var stamps = new BigUint64Array(readBuf.getMappedRange());
+    var gpuMs = Number(stamps[1] - stamps[0]) / 1e6;  // 纳秒 → 毫秒
+    readBuf.unmap();
+
+    // 3) 时间戳存在量化步长（常见几十~几百微秒），快 pass 要循环多次取平均
+    return gpuMs;
+}
+
+// 用法：先预热几帧，再连续测 30 次，排序后看中位数/P95
+// var times = [];
+// for (var i = 0; i &lt; 35; i++) {
+//     var ms = await renderOnceAndMeasureGPU(function (pass) {
+//         pass.setPipeline(pipeline);
+//         pass.setVertexBuffer(0, vertexBuffer);
+//         pass.draw(36);
+//     });
+//     if (i >= 5 &amp;&amp; ms !== null) times.push(ms);
+// }
+// times.sort(function (a, b) { return a - b; });
+// console.log("GPU pass 中位数:", times[times.length >> 1].toFixed(3), "ms");</code></pre>
+
+<div class="warn-box">
+<p><strong>三个常见误区：</strong></p>
+<ul>
+<li><code>performance.now()</code> 包住 <code>submit()</code> ≠ GPU 时间；它测的是 CPU 提交耗时。</li>
+<li>单次 <code>requestAnimationFrame</code> 的帧间隔 ≠ 着色器耗时；它包含 vsync、浏览器合成和其他页面工作。至少看 P50/P95/P99，而不是一次均值。</li>
+<li>时间戳查询有量化误差，且不同 GPU/驱动/浏览器支持不同；非常短的 pass 要循环多次取平均，并同时报告样本数和是否支持该特性。</li>
+</ul>
+</div>
 
 <h3>C5：优化策略</h3>
 
@@ -437,7 +551,7 @@ const pipeline = device.createRenderPipeline({
 // 3. 需要处理编译错误</code></pre>
 
 <div class="tip-box">
-<p><strong>性能验证：</strong>在浏览器开发者工具（F12）的 Console 中，使用 <code>performance.now()</code> 测量着色器编译时间，对比预编译前后的差异。</p>
+<p><strong>性能验证：</strong>用 <code>performance.now()</code> 包住 <code>await shaderModule.getCompilationInfo()</code> 或管线创建过程，测到的是<strong>主线程等待/编译的墙钟时间</strong>（受驱动线程和首次缓存影响），不是 GPU 执行时间。要比较预编译效果，应在同一页面多轮测量并取中位数，同时区分“首次编译”和“已有管线缓存”。</p>
 </div>
 
 <hr>
@@ -979,32 +1093,38 @@ for (const message of compilationInfo.messages) {
 
 <h3 id="tip-ch25-2">卡壳点 2："如何测量着色器的性能？"</h3>
 
-<p>有几种方法：</p>
+<p>分清你要测的是 CPU 还是 GPU，再选工具：</p>
 <ol>
-<li>使用<code>performance.now()</code>测量CPU时间</li>
-<li>使用浏览器开发者工具的Performance面板</li>
-<li>使用GPU性能分析工具（如RenderDoc）</li>
+<li><strong>CPU 提交时间</strong>：<code>performance.now()</code> 包住命令录制与 <code>submit()</code>——只代表主线程提交耗时。</li>
+<li><strong>GPU 完成时间（粗）</strong>：<code>await device.queue.onSubmittedWorkDone()</code>——等整批 GPU 工作完成，包含排队开销。</li>
+<li><strong>GPU pass 时间（细）</strong>：<code>timestamp-query</code>——在 pass 前后让 GPU 写时间戳（完整模板见 C4-2）；注意需要特性支持与量化误差。</li>
+<li><strong>整体时间线</strong>：Chrome DevTools Performance 面板、Chrome tracing；WebGPU 状态用 Chrome WebGPU Inspector 扩展。</li>
+<li><strong>原生 GPU 捕获</strong>：RenderDoc 适合原生 Vulkan/D3D12 程序（如原生 wgpu/Dawn 应用），不能直接捕浏览器 WebGPU 帧；Windows 的 PIX 面向 D3D12，同样需要可捕获程序。</li>
 </ol>
 
-<pre><code>// 方法1：测量CPU时间
-const start = performance.now();
-// ... 渲染代码 ...
-const end = performance.now();
-console.log("渲染时间:", end - start, "毫秒");
+<pre><code>// ===== 最小可用写法 =====
+// 1) CPU 提交时间（不是 GPU 时间！）
+var t0 = performance.now();
+// ... 录制命令并 submit ...
+var t1 = performance.now();
+console.log("CPU 提交耗时:", (t1 - t0).toFixed(3), "ms");
 
-// 方法2：使用Performance面板
-// 1. 打开Chrome DevTools
-// 2. 切换到Performance面板
-// 3. 点击录制按钮
-// 4. 执行渲染操作
-// 5. 停止录制
-// 6. 查看性能分析结果
+// 2) 等提交给 GPU 的工作全部完成，再测整批耗时
+async function measureBatch(submitOnce, times) {
+    submitOnce();                                  // 预热
+    await device.queue.onSubmittedWorkDone();
+    var s = performance.now();
+    for (var i = 0; i &lt; times; i++) submitOnce();
+    await device.queue.onSubmittedWorkDone();      // GPU 真干完才返回
+    return (performance.now() - s) / times;
+}
 
-// 方法3：使用RenderDoc
-// 1. 下载并安装RenderDoc
-// 2. 捕获GPU帧
-// 3. 分析着色器性能
-// 4. 查看GPU时间</code></pre>
+// 3) 某 pass 的 GPU 耗时：用 timestamp-query（见 C4-2 完整模板）
+// 4) 性能分析器/捕获工具：
+//    - Chrome DevTools Performance 面板（主线程 + GPU 轨道）
+//    - Chrome WebGPU Inspector 扩展（WebGPU 资源/管线状态）
+//    - Chrome tracing（chrome://tracing，看提交与 GPU 时间线）
+//    - RenderDoc：原生 Vulkan/D3D12；PIX：Windows D3D12（均非浏览器内置直捕）</code></pre>
 
 <h3 id="tip-ch25-3">卡壳点 3："为什么我的着色器很慢？"</h3>
 
@@ -1055,7 +1175,7 @@ console.log("纹理内存:", texture.width * texture.height * 4);
 <ul>
 <li><strong>WGSL常见错误</strong>：类型不匹配、未初始化、缓冲区越界等</li>
 <li><strong>调试技巧</strong>：使用输出颜色调试、浏览器开发者工具</li>
-<li><strong>性能分析</strong>：测量帧率、Draw Call、GPU时间</li>
+<li><strong>性能分析</strong>：区分 CPU 时间与 GPU 时间；用 <code>timestamp-query</code> 或 <code>onSubmittedWorkDone</code> 测量，看 P50/P95/P99 而不是单次帧率</li>
 <li><strong>优化策略</strong>：减少Draw Call、减少顶点、减少片元着色器开销</li>
 <li><strong>着色器预编译</strong>：减少运行时编译开销</li>
 </ul>

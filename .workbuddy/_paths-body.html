@@ -165,7 +165,7 @@
       <ul>
         <li>跳过 <a href="chapter04.html">第 4 章</a>（三类着色器的分工）：不会系统理解"这段代码该写在顶点还是片元里"，后面只能靠猜。</li>
         <li>跳过 <a href="chapter06.html">第 6 章</a>、<a href="chapter07.html">第 7 章</a>（摄像机与观察矩阵、阶段巩固）：画面<b>视角固定</b>，方块不能随鼠标转，也没有综合练习帮你查漏。</li>
-        <li>跳过 <a href="chapter08.html">第 8 章</a>（WESL）：不影响开跑，但读别人的 WESL 示例会觉得陌生。</li>
+        <li>跳过 <a href="chapter08.html">第 8 章</a>（WESL，支线，<b>可先跳过</b>）：不影响开跑，但读别人的 WESL 示例会觉得陌生；需要时再回来补。</li>
         <li>跳过 <a href="chapter10.html">第 10 章</a>（纹理图集）：方块少的时候看不出问题，方块一多就频繁切换纹理、变慢。</li>
         <li>跳过 <a href="chapter13.html">第 13 章</a>（批量渲染）与 <a href="chapter15.html">第 15</a>~<a href="chapter17.html">17 章</a>（光照、Early-Z、Hi-Z）：画面"扁"、没有明暗立体感；方块堆多之后会卡，而且你不知道卡在哪里。</li>
         <li>跳过 <a href="chapter18.html">第 18 章</a>之后的全部：不懂计算着色器的进阶用法（共享内存、同步），也拿不到 LOD、视锥剔除这些压箱底的优化手段。</li>
@@ -629,7 +629,7 @@
     <summary>查看答案</summary>
     <div class="answer-body">
       <p><span class="ok">正确答案：A。</span>第 16 章专门有一处实验：在片元着色器里写 <code>if (color.a &lt; 0.1) { discard; }</code>，注释直接标着"Early-Z 会失效！GPU 无法提前知道 alpha 是否小于 0.1"。本章小结也把它归结为"局限性——依赖绘制顺序，discard 会失效"。</p>
-      <p><span class="no">B 错</span>：方块越多、遮挡越严重，Early-Z 反而越能省下大量工作（第 16 章说遮挡严重时性能提升可达 50% 以上）。<span class="no">C 错</span>：深度缓冲区正是 Early-Z 能工作的前提，不是失效原因。<span class="no">D 错</span>：用不用纹理和 Early-Z 没有这层关系。</p>
+      <p><span class="no">B 错</span>：方块多、遮挡严重时，若场景受片元着色器限制且绘制顺序合适，Early-Z 有机会省掉被遮挡片元的计算；但收益取决于硬件、场景和绘制顺序，需要按第 25 章的方法实测，第 16 章也没有给出固定加速比。<span class="no">C 错</span>：深度缓冲区正是 Early-Z 能工作的前提，不是失效原因。<span class="no">D 错</span>：用不用纹理和 Early-Z 没有这层关系。</p>
       <p><span class="back">答错就回补：</span><a href="chapter16.html">第 16 章 · 优化渲染成本（上）——Early-Z</a>。</p>
     </div>
   </details>

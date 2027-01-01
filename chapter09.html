@@ -594,7 +594,8 @@ fn fragmentMain(input: VertexOutput) -&gt; @location(0) vec4&lt;f32&gt; {
     return textureSample(myTexture, mySampler, atlasUV);
 }
 
-// 好处：100个不同方块只需1次纹理绑定（而不是100次），GPU性能大幅提升！</code></pre>
+// 好处：100个不同方块只需1次纹理绑定（而不是100次），
+// 减少绑定切换与绘制调用；实际帧时间收益取决于 CPU 提交是否成为瓶颈，需要实测。</code></pre>
 
 <h3>纹理图集的UV计算公式</h3>
 
@@ -622,14 +623,14 @@ function getTileUVOffset(tileIndex, tilesPerRow) {
 <p>《我的世界》Java版使用 <code>terrain.png</code> 作为纹理图集，通常是 <strong>256×256</strong> 像素的大图，包含 <strong>256</strong> 种方块纹理（每种16×16像素）。所有方块纹理都在一张图里，GPU只需绑定一次！</p>
 </div>
 
-<p><strong>性能验证：</strong>打开浏览器开发者工具（F12），在Console中输入以下代码，验证纹理图集的性能优势：</p>
+<p><strong>验证可确定的变化：</strong>打开浏览器开发者工具（F12），在 Console 中核对纹理绑定/绘制调用次数与图集尺寸；实际帧时间收益按<a href="chapter25.html">第 25 章</a>的方法测量：</p>
 
-<pre><code>// 在浏览器F12开发者工具的Console中运行：
-console.log("===== 纹理图集性能验证 =====");
+<pre><code>// 在浏览器 F12 开发者工具的 Console 中运行（仅核对数量，不代表帧时间）：
+console.log("===== 纹理图集：数量核对 =====");
 var withoutAtlas = 100, withAtlas = 1;
 console.log("不使用图集：100个方块 → 纹理切换 " + withoutAtlas + " 次");
 console.log("使用图集：100个方块 → 纹理切换 " + withAtlas + " 次");
-console.log("性能提升：" + withoutAtlas + "x");
+console.log("绑定切换次数从 100 降到 1（减少 99%），但帧时间不一定同比例下降");
 console.log("");
 var texSize = 8, texBytes = texSize*texSize*4;
 console.log("棋盘格纹理：" + texSize + "×" + texSize + " = " + texBytes + " 字节");
@@ -914,7 +915,7 @@ var bg = device.createBindGroup({ layout:bgl, entries:[
         function mul(a,b) { var o=new Float32Array(16); for(var i=0;i<4;i++) for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++) o[j*4+i]+=a[k*4+i]*b[j*4+k];} return o; }
         function rotY(a) { var c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,0,s,0,0,1,0,0,-s,0,c,0,0,0,0,1]); }
         function trans(x,y,z) { return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]); }
-        function persp(f,as,n,fa) { var r=1/Math.tan(f/2),ri=1/(n-fa); return new Float32Array([r/as,0,0,0,0,r,0,0,0,0,(n+fa)*ri,-1,0,0,n*fa*ri*2,0]); }
+        function persp(f,as,n,fa) { var r=1/Math.tan(f/2),ri=1/(n-fa); return new Float32Array([r/as,0,0,0,0,r,0,0,0,0,fa*ri,-1,0,0,fa*n*ri,0]); }
 
         // 渲染循环
         var start = performance.now();

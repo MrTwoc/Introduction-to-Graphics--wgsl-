@@ -561,7 +561,7 @@
 </tr>
 <tr>
 <td class="ch-cell"><a href="chapter28.html">第 28 章</a><span>GPU 端剔除——让 GPU 自己决定</span></td>
-<td>一个对比台：拖动物体数量（100 到 10000）和视野角度，看「CPU 逐个判断」和「GPU 一起判断」两条曲线怎么越拉越开；绘制调用从 N 次收成 1 次。</td>
+<td>一个对比台：拖动物体数量（100 到 10000）和视野角度，切换 CPU 剔除 / GPU 剔除 / 不剔除三种模式，观察可见数量、画面和耗时口径；同网格实例化下 GPU 剔除用一次 <code>drawIndirect</code> 绘制可见实例，不同网格仍需分组。</td>
 <td>性能：把剔除从 CPU 搬进 GPU</td>
 <td>物体一上几万，CPU 光顾着逐个测试就没空了，GPU 反而在等它。</td>
 <td class="dep"><a href="chapter23.html">第 23</a>、<a href="chapter27.html">27</a> 章</td>
@@ -591,7 +591,7 @@
 <h4>你应该已经能独立回答的问题</h4>
 <ul class="checklist">
 <li><label><input type="checkbox"> 结构体里字段顺序换一下，传给 GPU 的字节为什么会错位？（第 20、24 章）</label></li>
-<li><label><input type="checkbox"> 为什么把剔除交给 GPU 之后，绘制调用能从 N 次掉到 1 次？（第 28 章）</label></li>
+<li><label><input type="checkbox"> 同网格实例化时，为什么 GPU 剔除后可以只提交一次 <code>drawIndirect</code>？不同网格也能吗？（第 28 章）</label></li>
 <li><label><input type="checkbox"> 视野外的物体通常占多大比例，剔除比例到多少算比较理想？（第 27 章）</label></li>
 <li><label><input type="checkbox"> 一张很大的 RGBA 纹理大概吃掉多少显存，压成 GPU 原生格式能省下多少？（第 29 章）</label></li>
 </ul>

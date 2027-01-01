@@ -24,6 +24,7 @@
  *   link-check    站内链接与资源引用 0 断链
  *   tag-balance   标签配平
  *   verify-pre    每个 <pre> 的显示文本必须与源码一致（防 <uniform> 被 HTML 吞掉）
+ *   js-syntax     全站内联 JS 语法编译检查（vm.Script，不执行）
  *   extract-code  重新抽取全站代码块（后续编译校验读这份清单）
  *   wesl-verify   官方 wesl linker 必跑项：锁定 wesl@0.7.31，复核 W1–W7 示例（W7 含示例工程），
  *                 并把链接产物写到 wesl-linked.json 供 wgsl-runner 真编译
@@ -43,16 +44,30 @@ const ROOT = path.resolve(__dirname, '..');
 const FULL = process.argv.includes('--full');
 const s = ms => (ms / 1000).toFixed(1) + 's';
 
-/** 要逐个验证「真的出画了」的演示。格式：[页面, canvasId, infoId] */
+/**
+ * 要逐个验证「真的出画了」的演示。格式：[页面, canvasId, infoId]
+ * 分层抽检：保留原有画布/练习台，再覆盖主线核心演示（立方体、体素、光照、
+ * 透明、Hi-Z 原理模拟、生命游戏、门格海绵、LOD、视锥剔除、GPU 剔除）。
+ */
 const DEMOS = [
   ['chapter04.html', 'trioCanvas', 'trioInfo'],
+  ['chapter05.html', 'cubeCanvas', 'cubeStatus'],
+  ['chapter13.html', 'demoCanvas', 'demoInfo'],
+  ['chapter15.html', 'demoCanvas', 'demoInfo'],
+  ['chapter16.html', 'demoCanvas', 'demoInfo'],
+  ['chapter17.html', 'hiZCanvas', 'hiZInfo'],
+  ['chapter18.html', 'gameCanvas', 'demoInfo'],
+  ['chapter19.html', 'demoCanvas', 'demoOutput'],
   ['chapter20.html', 'layoutCanvas', 'layoutInfo'],
   ['chapter21.html', 'interpCanvas', 'interpInfo'],
   ['chapter22.html', 'samplerCanvas', 'samplerInfo'],
   ['chapter23.html', 'smemBenchCanvas', 'smemBenchInfo'],
   ['chapter23-pro.html', 'postCanvas', 'postInfo'],
   ['chapter24.html', 'layoutCanvas', 'layoutInfo'],
-  ['chapter25.html', 'errLabCanvas', 'errLabInfo']
+  ['chapter25.html', 'errLabCanvas', 'errLabInfo'],
+  ['chapter26.html', 'demoCanvas', 'demoInfo'],
+  ['chapter27.html', 'demoCanvas', 'demoInfo'],
+  ['chapter28.html', 'demoCanvas', 'demoInfo']
 ];
 
 /**
@@ -169,6 +184,12 @@ async function step(label, file, args, async, digest) {
 
   await step('代码块未被 HTML 吞掉 verify-pre', '.workbuddy/verify-pre.js', [], true,
     o => (o.match(/✅.*/) || [''])[0]);
+
+  await step('内联 JS 语法 js-syntax-check', '.workbuddy/js-syntax-check.js', [], false, o => {
+    const a = (o.match(/内联脚本块：.*/) || [''])[0];
+    const b = (o.match(/✅.*/) || [''])[0];
+    return a + (b ? '   ' + b : '');
+  });
 
   // 先重抽代码清单再编译，保证校验的是当前磁盘内容
   await step('代码块抽取 extract-code', '.workbuddy/extract-code.js', [], false,

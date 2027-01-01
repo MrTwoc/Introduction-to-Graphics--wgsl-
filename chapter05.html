@@ -703,8 +703,8 @@ console.log("节省了: " + ((12 * 3 * 3 * 4) - (vertexBytes + indexBytes)) + " 
             return new Float32Array([
                 f / aspect, 0, 0, 0,
                 0, f, 0, 0,
-                0, 0, (near + far) * rangeInv, -1,
-                0, 0, near * far * rangeInv * 2, 0
+                0, 0, far * rangeInv, -1,          // WebGPU：near→0、far→1
+                0, 0, far * near * rangeInv, 0
             ]);
         }
         

@@ -64,7 +64,7 @@
 <li>掌握<strong>Hi-Z剔除原理</strong>——如何用金字塔顶层快速判断整个区块是否被遮挡</li>
 <li>对比<strong>Early-Z vs Hi-Z</strong>——像素级优化 vs 几何体级优化</li>
 <li>在CPU端实现<strong>简化的Hi-Z剔除逻辑</strong>，并与视锥体剔除协同工作</li>
-<li>通过<strong>性能验证</strong>量化Hi-Z带来的渲染成本节省</li>
+<li>区分<strong>CPU 原理模拟</strong>与<strong>真实 GPU 测量</strong>，知道用什么指标验证 Hi-Z 的收益与代价</li>
 </ol>
 </div>
 
@@ -192,7 +192,7 @@
 // 第1步：渲染不透明物体，生成深度缓冲（Level 0）
 //        ┌─────────────────────────────┐
 //        │ 深度缓冲（8x8）             │
-//        │ 每个像素记录该位置的最远深度 │
+//        │ 每个像素记录该位置的最近深度 │
 //        └─────────────────────────────┘
 //
 // 第2步：为深度缓冲创建金字塔（逐级缩小）
@@ -432,10 +432,12 @@ class HiZPyramid {
             let clipPos = multiplyMatrixVector(viewProjectionMatrix, corner);
             
             // 透视除法（从裁剪空间到NDC空间）
-            if (clipPos[3] &lt;= 0) continue; // 在摄像机后面
+            // 只要有一个角在摄像机后面，投影形状就不再是有限矩形：
+            // 保守起见直接判为"不遮挡"，避免误剔除
+            if (clipPos[3] &lt;= 0) return false;
             let ndcX = clipPos[0] / clipPos[3];
             let ndcY = clipPos[1] / clipPos[3];
-            let ndcZ = clipPos[2] / clipPos[3]; // 深度值（0~1）
+            let ndcZ = clipPos[2] / clipPos[3]; // WebGPU 裁剪空间 z/w 已经是深度 0~1
             
             // 从NDC空间到屏幕空间
             let screenX = (ndcX * 0.5 + 0.5) * screenWidth;
@@ -444,7 +446,7 @@ class HiZPyramid {
             screenPoints.push({ x: screenX, y: screenY, z: ndcZ });
         }
         
-        if (screenPoints.length === 0) return false; // 在摄像机后面，不剔除
+        if (screenPoints.length === 0) return false; // 没有有效投影，不剔除
         
         // 第2步：计算屏幕空间的包围盒
         let minX = Infinity, maxX = -Infinity;
@@ -465,33 +467,35 @@ class HiZPyramid {
         let rectHeight = maxY - minY;
         
         // 第4步：选择合适的金字塔层级
-        // 选择层级，使得屏幕矩形至少覆盖2x2像素
+        // 选到一个层级，使屏幕矩形在该层最多跨 2x2 个纹素；
+        // 这样查询次数有上界，同时覆盖整个屏幕矩形（而不是只看中心一个点）
         let level = 0;
-        let levelWidth = this.width;
-        let levelHeight = this.height;
+        while (level &lt; this.levels.length - 1) {
+            let s = Math.pow(2, level);
+            let x0 = Math.floor(minX / s), x1 = Math.floor(maxX / s);
+            let y0 = Math.floor(minY / s), y1 = Math.floor(maxY / s);
+            if (x1 - x0 &lt;= 1 && y1 - y0 &lt;= 1) break;
+            level++;
+        }
         
-        while (levelWidth > 2 && levelHeight > 2) {
-            if (rectWidth &lt;= levelWidth / 2 && rectHeight &lt;= levelHeight / 2) {
-                level++;
-                levelWidth = Math.floor(levelWidth / 2);
-                levelHeight = Math.floor(levelHeight / 2);
-            } else {
-                break;
+        // 第5步：保守查询——覆盖屏幕矩形相交的所有金字塔纹素，取其中最大深度
+        // 关键：不能只取中心纹素，否则 AABB 跨格时可能漏掉较远的遮挡物而误剔除
+        let scale = Math.pow(2, level);
+        let lx0 = Math.max(0, Math.floor(minX / scale));
+        let lx1 = Math.max(0, Math.floor(maxX / scale));
+        let ly0 = Math.max(0, Math.floor(minY / scale));
+        let ly1 = Math.max(0, Math.floor(maxY / scale));
+        
+        let pyramidDepth = 0;
+        for (let ly = ly0; ly &lt;= ly1; ly++) {
+            for (let lx = lx0; lx &lt;= lx1; lx++) {
+                pyramidDepth = Math.max(pyramidDepth, this.getDepth(level, lx, ly));
             }
         }
         
-        // 第5步：查询金字塔对应层级的深度值
-        let centerX = (minX + maxX) / 2;
-        let centerY = (minY + maxY) / 2;
-        
-        // 将屏幕坐标转换为层级坐标
-        let levelX = Math.floor(centerX / Math.pow(2, level));
-        let levelY = Math.floor(centerY / Math.pow(2, level));
-        
-        let pyramidDepth = this.getDepth(level, levelX, levelY);
-        
         // 第6步：判断是否被遮挡
-        // 如果AABB最近深度 > 金字塔深度 → 被遮挡
+        // 金字塔这一层存的是区域最大深度（最远的遮挡物）。
+        // 如果 AABB 最近的深度仍大于该最大深度 → 整个 AABB 都在所有遮挡物后面 → 安全剔除
         return minZ > pyramidDepth;
     }
 }
@@ -578,8 +582,8 @@ function renderScene(geometryList, frustum, hiZPyramid) {
 
 <!-- ========== 互动演示1 ========== -->
 <div class="demo-box">
-<h3>🎮 互动演示 1：Hi-Z金字塔可视化</h3>
-<p>观察深度缓冲如何逐级缩小，形成金字塔结构！</p>
+<h3>🎮 互动演示 1：Hi-Z金字塔可视化 <span style="display:inline-block;font-size:0.55em;padding:2px 8px;border:1px solid #d29922;border-radius:999px;color:#d29922;vertical-align:middle;">原理模拟</span></h3>
+<p>用 Canvas 2D 模拟一维深度缓冲如何逐级缩小成金字塔结构（不是真实 GPU 深度纹理/Hi-Z 管线）。</p>
 <canvas id="hiZCanvas" width="600" height="400"></canvas>
 <div style="margin-top:16px; text-align:left; max-width:520px; margin-left:auto; margin-right:auto;">
   <label style="color:#ffa657;">金字塔层级: <span id="levelVal">0</span></label><br>
@@ -605,7 +609,7 @@ function renderScene(geometryList, frustum, hiZPyramid) {
 <h2>✏️ 动手改代码</h2>
 
 <div class="exercise-box">
-<h3>🎯 任务1：修改金字塔层级数，观察性能变化</h3>
+<h3>🎯 任务1：修改金字塔层级数，观察结构与剔除精度</h3>
 
 <p>在Hi-Z金字塔构建代码中，找到最大层级计算：</p>
 <pre><code>let maxLevel = Math.floor(Math.log2(Math.max(width, height)));</code></pre>
@@ -619,7 +623,7 @@ let maxLevel = 6;  // 7层金字塔（Level 0, 1, 2, 3, 4, 5, 6）
 // 层级越多，金字塔构建时间越长，但剔除精度越高
 // 层级越少，金字塔构建时间越短，但剔除精度越低</code></pre>
 
-<p><strong>预期效果：</strong>层级数增加时，金字塔构建时间变长，但Hi-Z剔除的精度提高（可能剔除更多几何体）。层级数减少时，金字塔构建时间变短，但剔除精度降低（可能漏掉一些被遮挡的几何体）。</p>
+<p><strong>预期效果：</strong>层级数增加时，金字塔层级更多，用较粗层级做保守测试时覆盖区域更细，但也需要构建/存储更多层级；层级减少则相反。这里只观察原理与精度关系，真实 GPU 上的构建成本和帧时间变化必须实测。</p>
 </div>
 
 <div class="exercise-box">
@@ -674,7 +678,7 @@ function renderWithHiZ() {
     `;
 }</code></pre>
 
-<p><strong>预期效果：</strong>启用Hi-Z剔除后，实际渲染的几何体数量会显著减少，帧率提高。禁用Hi-Z剔除后，所有视锥体内的几何体都会被渲染，帧率降低。</p>
+<p><strong>预期效果：</strong>启用 Hi-Z 剔除后，逻辑上进入实际渲染的几何体数量会减少（可通过上面的计数器对比）。但帧率是否提高取决于场景是否受几何/片元限制、剔除比例以及金字塔构建成本；禁用 Hi-Z 后，所有视锥体内的几何体都会进入渲染流程。要验证帧时间，必须按第 25 章的方法在真实渲染器里测量。</p>
 </div>
 
 <hr>
@@ -682,20 +686,32 @@ function renderWithHiZ() {
 <!-- ========== 模块E ========== -->
 <h2>⚡ 优化时刻</h2>
 
-<h3>Hi-Z剔除的性能验证——用Console量化效果</h3>
+<h3>Hi-Z 的收益与代价——先区分 CPU 模拟和真实 GPU 测量</h3>
 
-<p>让我们通过Console代码验证Hi-Z剔除的性能效果：</p>
+<div class="warn-box">
+<p><strong>本章没有真实 GPU Hi-Z 管线。</strong>前面的演示是 Canvas 2D 原理模拟，下面的 Console 代码也只是在 CPU 上用 JS 模拟“构建金字塔 + 测试 AABB”的逻辑耗时，<strong>不代表真实 GPU 的 Hi-Z 性能，也不能直接换算成帧率</strong>。</p>
+</div>
 
-<pre><code>// ===== Hi-Z剔除性能验证Console代码 =====
+<p>评估真实项目里的 Hi-Z，需要分别记录两类信息：</p>
+<ul>
+<li><strong>剔除收益</strong>：统计每帧 <code>renderedGeometry</code>、<code>culledByHiZ</code>、<code>culledByFrustum</code>，以及实际提交的绘制调用数/实例数。被剔除的物体多不等于帧时间一定下降——只有几何或片元开销确实是瓶颈时，收益才会体现。</li>
+<li><strong>金字塔成本</strong>：重建金字塔、更新变化区域、GPU 同步与回读都要计入成本。生产实现通常不会每帧在 CPU 上全量重建，而是用上一帧深度 + 保守扩张、GPU compute 构建/更新金字塔，或只更新变化区域（见卡壳点 6）。</li>
+<li><strong>真实测量</strong>：用 <a href="chapter25.html">第 25 章</a> 的 <code>timestamp-query</code> 分别测启用/关闭 Hi-Z 的渲染 pass；固定相机、分辨率和场景，预热后采多帧，比较中位数与 P95/P99，而不是只看单次 FPS。</li>
+</ul>
+
+<p>下面的代码只用于观察这个 CPU 教学模型的逻辑开销与保守判定：</p>
+
+<pre><code>// ===== CPU 端 Hi-Z 逻辑模拟（仅测 JS 逻辑，不代表 GPU 性能）=====
 //
-// 在浏览器开发者工具（F12）的Console中运行此代码
-// 前提：页面中已实现Hi-Z剔除逻辑
+// 在浏览器开发者工具（F12）的 Console 中运行前，
+// 需要先把上面的 HiZPyramid 类定义加载到当前页面/Console 作用域。
+// 这段代码不会渲染画面，也不能代替真实 GPU 渲染的帧时间测量。
 
-console.log("=== Hi-Z剔除性能验证 ===");
+console.log("=== CPU 端 Hi-Z 逻辑模拟（不代表 GPU 性能）===");
 console.log("");
 
-// 第1步：测试金字塔构建性能
-console.log("1. 金字塔构建性能测试");
+// 第1步：测试 CPU 上构建金字塔的 JS 耗时
+console.log("1. CPU 端金字塔构建逻辑耗时（模拟）");
 let testWidth = 1024;
 let testHeight = 1024;
 let testDepthBuffer = new Float32Array(testWidth * testHeight);
@@ -716,8 +732,8 @@ console.log(`   金字塔层数: ${testPyramid.levels.length}`);
 console.log(`   构建时间: ${buildTime.toFixed(2)} ms`);
 console.log("");
 
-// 第2步：测试剔除性能
-console.log("2. Hi-Z剔除性能测试");
+// 第2步：测试 CPU 上逐个 AABB 做保守测试的 JS 耗时
+console.log("2. CPU 端 AABB 测试逻辑耗时（随机数据，无画面意义）");
 let testAABBs = [];
 let testCount = 10000;
 
@@ -751,20 +767,20 @@ let cullTime = endTime - startTime;
 console.log(`   测试AABB数量: ${testCount}`);
 console.log(`   剔除时间: ${cullTime.toFixed(2)} ms`);
 console.log(`   平均每个AABB: ${(cullTime / testCount * 1000).toFixed(3)} µs`);
-console.log(`   被剔除的AABB: ${culledCount} (${(culledCount / testCount * 100).toFixed(1)}%)`);
+console.log(`   判定为可剔除的AABB: ${culledCount} (${(culledCount / testCount * 100).toFixed(1)}%)`);
+console.log("   注意：以上只是 JS 逻辑耗时与随机测试结果，不是 GPU 性能或真实场景剔除率。");
 console.log("");
 
-// 第3步：性能建议
-console.log("3. 性能优化建议");
-console.log("   - 金字塔构建是离线操作，每帧只构建一次");
-console.log("   - Hi-Z剔除是在线操作，对每个几何体都要测试");
-console.log("   - 可以使用GPU Compute Shader加速金字塔构建");
-console.log("   - 可以使用空间划分（如八叉树）减少测试的几何体数量");
-console.log("   - 可以缓存上一帧的剔除结果，减少重复测试");
+// 第3步：真实项目还需要记录什么
+console.log("3. 真实项目中的测量清单");
+console.log("   - 剔除收益：culledByHiZ / culledByFrustum / renderedGeometry 与实际绘制提交数");
+console.log("   - 金字塔成本：每帧更新/重建耗时、额外显存带宽、CPU-GPU 同步");
+console.log("   - GPU 时间：用第25章 timestamp-query 对比开启/关闭 Hi-Z 的同一渲染 pass");
+console.log("   - 不要每帧在 CPU 上全量重建；优先上一帧深度 + 保守扩张或 GPU compute 更新");
 
 // 第4步：对比测试
 console.log("");
-console.log("4. 对比测试：启用/禁用Hi-Z剔除");
+console.log("4. 真实渲染器中的对比测试思路（示例）");
 console.log("   在渲染循环中添加以下代码：");
 console.log("   ");
 console.log("   // 启用Hi-Z剔除");
@@ -789,7 +805,7 @@ console.log("       }");
 console.log("   });");</code></pre>
 
 <div class="tip-box">
-<p><strong>性能提示：</strong>在实际游戏中，Hi-Z金字塔的构建通常在GPU端用Compute Shader完成，比CPU端快很多。CPU端的Hi-Z剔除主要用于原型开发和调试。在生产环境中，应该将剔除逻辑也移到GPU端。</p>
+<p><strong>性能提示：</strong>生产实现通常把金字塔构建/更新放到 GPU 端（compute shader）或只更新变化区域，避免每帧 CPU 全量重建和回读。CPU 端 Hi-Z 最适合原型和调试。但“放到 GPU 就一定更快”也不成立：需要连同 compute 调度、原子操作/带宽和同步成本一起，用第 25 章的方法实测。</p>
 </div>
 
 <hr>
@@ -849,7 +865,7 @@ console.log("   });");</code></pre>
 </ul>
 <p>解决方案：</p>
 <ol>
-<li><strong>GPU端实现</strong>：用Compute Shader构建金字塔和执行剔除，比CPU快很多</li>
+<li><strong>GPU端实现</strong>：用 Compute Shader 构建金字塔和执行剔除，通常能避免 CPU 回读与主线程阻塞；但要把 compute 调度、带宽和同步成本一起用第 25 章的方法实测，不能直接断言“一定快很多”</li>
 <li><strong>空间划分</strong>：用八叉树、BVH等数据结构减少需要测试的几何体数量</li>
 <li><strong>异步处理</strong>：将剔除计算放到Web Worker中，避免阻塞主线程</li>
 <li><strong>缓存结果</strong>：缓存上一帧的剔除结果，只对移动的几何体重新测试</li>
@@ -885,17 +901,14 @@ console.log("   });");</code></pre>
 
 <h3 id="tip-ch17-6">卡壳点 6："Hi-Z金字塔每帧都要重新构建吗？"</h3>
 
-<p>是的，Hi-Z金字塔<strong>每帧都要重新构建</strong>，因为：</p>
+<p>不一定。<strong>“每帧重建”只是最直观的教学模型</strong>，生产引擎通常会避免每帧全量重建：</p>
 <ul>
-<li>摄像机每帧都在移动，深度缓冲每帧都在变化</li>
-<li>动态物体（如玩家、NPC）每帧都在移动，深度缓冲需要更新</li>
+<li>如果深度缓冲变化，金字塔确实需要更新，否则遮挡判断会过时；</li>
+<li>但可以用<strong>上一帧深度 + 保守扩张</strong>（保留安全边界）来做遮挡测试，允许少量漏剔除，不允许误剔除；</li>
+<li>或者在 GPU 上用 compute shader 构建/更新金字塔，并把 Hi-Z 测试也放到 GPU，避免 CPU 回读；</li>
+<li>也可以只更新发生变化的区域，或用硬件遮挡查询（occlusion query）做延迟验证。</li>
 </ul>
-<p>优化策略：</p>
-<ol>
-<li><strong>只更新变化区域</strong>：如果只有小部分区域变化，只更新金字塔的对应部分</li>
-<li><strong>异步构建</strong>：将金字塔构建放到后台线程，避免阻塞主线程</li>
-<li><strong>使用上一帧金字塔</strong>：对于静态场景，可以使用上一帧的金字塔（可能有些误差，但通常可接受）</li>
-</ol>
+<p>本页的 CPU 构造只用于讲清楚金字塔结构，不代表生产实现的性能模型。</p>
 <p>类比：想象你每天更新一张地图：</p>
 <ul>
 <li>每帧重新构建：你每天都重新画一张新地图（准确但耗时）</li>

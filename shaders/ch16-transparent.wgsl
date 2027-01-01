@@ -1,5 +1,5 @@
 // ===== chapter16：优化渲染成本（上）——Early-Z（透明物体）=====
-// 透明物体渲染：实例化 + 朗伯光照，输出带 alpha=0.4 的颜色。
+// 透明物体渲染：实例化 + 朗伯光照，alpha 来自每实例属性。
 // 该文件被 chapter16.html 通过 fetch 加载；若 fetch 失败（如本地 file:// 双击打开），
 // HTML 内会回退到内联字符串，保证 demo 仍可运行。
 
@@ -16,13 +16,14 @@ fn vertexMain(
     @location(0) localPos: vec3<f32>,
     @location(1) normal: vec3<f32>,
     @location(2) instanceOffset: vec3<f32>,
-    @location(3) instanceColor: vec3<f32>
+    @location(3) instanceColor: vec3<f32>,
+    @location(4) instanceAlpha: f32
 ) -> VertexOutput {
     let worldPos = localPos + instanceOffset;
     var output: VertexOutput;
     output.position = mvp * vec4<f32>(worldPos, 1.0);
     output.normal = normal;
-    output.color = vec4<f32>(instanceColor, 0.4);
+    output.color = vec4<f32>(instanceColor, instanceAlpha);
     return output;
 }
 

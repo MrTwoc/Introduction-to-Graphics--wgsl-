@@ -158,21 +158,21 @@
 // 一个平面 = 法线方向 + 到原点的距离
 //   平面 = { normal: (nx, ny, nz), distance: d }
 //
-//   法线 normal：平面"朝外"的方向（垂直于平面的箭头）
+//   法线 normal：这里约定指向视锥体【内部】（垂直于平面的箭头）
 //   距离 d：从原点到平面的"有符号距离"
 //
 // 判断一个点在平面的哪一侧：
 //   用"点到平面的距离"公式：
 //     dist = 点.x × nx + 点.y × ny + 点.z × nz + d
 //
-//   如果 dist > 0 → 点在平面的"外侧"（法线指向的一侧）→ 不可见
-//   如果 dist &lt; 0 → 点在平面的"内侧"（法线反方向）  → 可能可见
+//   如果 dist >= 0 → 点在平面的"内侧"（法线指向的一侧）→ 可能可见
+//   如果 dist &lt; 0 → 点在平面的"外侧"（法线反方向）  → 被这个面剔除
 //   如果 dist = 0 → 点恰好在平面上
 //
 // 例子：
-//   右平面：normal = (1, 0, 0), d = -10
-//   点A = (15, 5, 3) → dist = 15×1 + 5×0 + 3×0 + (-10) = 5 > 0 → 右侧外！
-//   点B = (5, 5, 3)  → dist = 5×1 + 5×0 + 3×0 + (-10) = -5 &lt; 0 → 右侧内！
+//   右平面：normal = (-1, 0, 0), d = 10   （墙在 x=10，法线指向左侧内部）
+//   点A = (15, 5, 3) → dist = 15×(-1) + 10 = -5 &lt; 0 → 右侧外！
+//   点B = (5, 5, 3)  → dist = 5×(-1) + 10 = 5 > 0 → 右侧内！
 //
 //   点A在右平面的外侧（太靠右了）→ 不可见
 //   点B在右平面的内侧 → 可能可见（还要检查其他5个面）</code></pre>
@@ -209,10 +209,12 @@
 //   右平面:   (r3-r0,  r7-r4,  r11-r8,  r15-r12)
 //   底平面:   (r3+r1,  r7+r5,  r11+r9,  r15+r13)
 //   顶平面:   (r3-r1,  r7-r5,  r11-r9,  r15-r13)
-//   近平面:   (r3+r2,  r7+r6,  r11+r10, r15+r14)
-//   远平面:   (r3-r2,  r7-r6,  r11-r10, r15-r14)
+//   近平面:   (r2,     r6,     r10,     r14)      ← WebGPU 近平面是 z≥0，即 row2
+//   远平面:   (r3-r2,  r7-r6,  r11-r10, r15-r14)   ← 远平面是 z≤w，即 row3-row2
 //
-// 每个平面需要归一化（让法线长度=1）
+// 说明：WebGPU 的裁剪空间深度是 0~1（z≥0 为近平面），
+//       所以近平面提取用 row2，而不是 OpenGL 的 row3+row2。
+// 每个平面需要归一化（让法线长度=1）；法线指向视锥体内部，dist≥0 表示在内部。
 
 function extractFrustumPlanes(vpMatrix) {
     var m = vpMatrix;  // 4×4矩阵，列主序存储
@@ -238,9 +240,9 @@ function extractFrustumPlanes(vpMatrix) {
     planes.push(normalizePlane(
         m[3]-m[1], m[7]-m[5], m[11]-m[9], m[15]-m[13]
     ));
-    // 近平面 = row3 + row2
+    // 近平面 = row2（WebGPU 裁剪空间 z≥0）
     planes.push(normalizePlane(
-        m[3]+m[2], m[7]+m[6], m[11]+m[10], m[15]+m[14]
+        m[2], m[6], m[10], m[14]
     ));
     // 远平面 = row3 - row2
     planes.push(normalizePlane(
@@ -267,17 +269,18 @@ function normalizePlane(a, b, c, d) {
 <pre><code>// ===== AABB 与单个平面的测试 =====
 //
 // AABB有8个顶点，但不需要全部检查！
-// 只需要找"最可能在外侧的那个顶点"——叫 p-vertex（最远点）
+// 因为平面法线指向视锥体内部，只要找"最靠内的顶点"——p-vertex：
+//   在法线方向上，沿正方向取得最远的那个角（对内部距离最大的角）
 //
-// 对于右平面 (normal.x > 0)：
-//   p-vertex = (AABB.max.x, ?, ?)  ← 取max的x分量
-// 对于左平面 (normal.x &lt; 0)：
-//   p-vertex = (AABB.min.x, ?, ?)  ← 取min的x分量
+// 对于法线 normal.x > 0：
+//   p-vertex = (AABB.max.x, ?, ?)  ← 取max的x分量（最靠内）
+// 对于法线 normal.x &lt; 0：
+//   p-vertex = (AABB.min.x, ?, ?)  ← 取min的x分量（最靠内）
 //
-// 规则：法线哪边大，就取那边的极值
+// 规则：法线哪边为正，就取那边的极值
 
 function getPNVertex(aabb, normal) {
-    // 根据法线方向选择"最远点"
+    // 根据法线方向选择"最靠内"的顶点
     var px = normal[0] >= 0 ? aabb.max[0] : aabb.min[0];
     var py = normal[1] >= 0 ? aabb.max[1] : aabb.min[1];
     var pz = normal[2] >= 0 ? aabb.max[2] : aabb.min[2];
@@ -286,12 +289,12 @@ function getPNVertex(aabb, normal) {
 
 // ===== 判断AABB是否在单个平面外侧 =====
 function isOutsidePlane(aabb, plane) {
-    // 找到"最可能在外侧"的顶点
+    // 找到"最靠内"的顶点（8个角里平面距离最大的那个）
     var p = getPNVertex(aabb, plane.normal);
-    // 计算这个点到平面的距离
+    // 计算这个点到平面的有符号距离
     var dist = p[0]*plane.normal[0] + p[1]*plane.normal[1] + p[2]*plane.normal[2] + plane.distance;
-    // 如果距离 > 0，说明"最远的点"都在外侧 → 整个AABB都在外侧
-    return dist > 0;
+    // 如果连"最靠内的点"都在外侧（dist < 0）→ 整个AABB都在外侧 → 可剔除
+    return dist < 0;
 }
 
 // ===== 完整的视锥体剔除测试 =====
@@ -306,7 +309,7 @@ function isInFrustum(aabb, frustumPlanes) {
 
 <div class="analogy-box">
 <p><strong>类比：过安检门</strong></p>
-<p>在《我的世界》的大型建筑入口，有6道安检门排成一排。每道安检门检查一项：第一道检查"是否在左边范围内"，第二道检查"是否在右边范围内"...只有通过所有6道安检门的人才能进入。AABB的8个顶点就像一群旅客——只要"最靠外的那个人"能通过安检，整个队伍就都能通过。如果"最靠外的人"被拦住了，整个队伍都不用进去了。</p>
+<p>在《我的世界》的大型建筑入口，有6道安检门排成一排。每道安检门检查一项：第一道检查"是否在左边范围内"，第二道检查"是否在右边范围内"...只有通过所有6道安检门的人才能进入。AABB的8个顶点就像一群旅客——只要"最靠内的那个人"都没能通过安检（被挡在门外），整个队伍就都不用进去了（整盒剔除）；只要还有一个人在内侧，就必须保留整盒继续检查其他面。</p>
 </div>
 
 <h3>第三幕：完整的视锥体剔除系统</h3>
@@ -332,13 +335,13 @@ class FrustumCuller {
     isVisible(aabb) {
         for (var i = 0; i &lt; 6; i++) {
             var plane = this.planes[i];
-            // 找p-vertex（最可能在外侧的顶点）
+            // 找p-vertex（最靠内的顶点：法线方向上的最大角）
             var px = plane.normal[0] >= 0 ? aabb.max[0] : aabb.min[0];
             var py = plane.normal[1] >= 0 ? aabb.max[1] : aabb.min[1];
             var pz = plane.normal[2] >= 0 ? aabb.max[2] : aabb.min[2];
-            // 点到平面距离
+            // 点到平面的有符号距离（法线朝内，>=0 为内侧）
             var dist = px*plane.normal[0] + py*plane.normal[1] + pz*plane.normal[2] + plane.distance;
-            if (dist > 0) return false;  // 在这个平面外侧 → 不可见
+            if (dist < 0) return false;  // 连最靠内的点都在外侧 → 整个AABB不可见
         }
         return true;  // 通过所有6个面 → 可见
     }
@@ -393,7 +396,7 @@ function render() {
 // 每个区块的顶点数假设为 10000：
 //   没有剔除: 125 × 10000 = 1,250,000 顶点
 //   有剔除:    42 × 10000 =   420,000 顶点
-//   节省: 66% 的顶点处理！
+//   提交的顶点数据量减少 66%（假设所有区块顶点数相同；不等于帧时间一定下降 66%）
 //
 // 加上LOD（远处用低模）：
 //   可见的42个区块中：
@@ -508,7 +511,7 @@ function hierarchicalCull(regions, chunks, culler) {
     return visibleChunks;
 }
 // 优势：大区域不可见时，跳过内部所有区块的测试
-// 在1000+区块的场景中，性能提升可达3-5倍</code></pre>
+// 能确定的是“测试次数减少”；实际帧时间收益取决于场景、包围盒紧致程度和 CPU/GPU 瓶颈，需要实测。</code></pre>
 
 <p><strong>预期效果：</strong>总测试次数大幅减少。对于125个区块分5个区域，最多只需5+25=30次测试（而非125次）。</p>
 </div>
@@ -562,7 +565,7 @@ console.log("这4层优化从粗到细，形成完整的剔除链路！");</code
 <li><strong>Hi-Z</strong>（第17章）：物体级，"这个物体被挡住了吗？"</li>
 <li><strong>Early-Z</strong>（第16章）：像素级，"这个像素被挡住了吗？"</li>
 </ol>
-<p>四层叠加，从"不画看不见的"到"不画被挡住的"，性能可以提升数倍。</p>
+<p>四层叠加，从"不画看不见的"到"不画被挡住的"，分别减少绘制、顶点和片元工作。但最终能省多少取决于场景和瓶颈，必须用第 25 章的方法实测，不能简单说“提升数倍”。</p>
 </div>
 
 <hr>
@@ -580,11 +583,11 @@ console.log("这4层优化从粗到细，形成完整的剔除链路！");</code
 
 <h3 id="tip-ch27-3">卡壳点 3："6个平面的法线方向搞混了怎么办？"</h3>
 
-<p>记住一个原则：<strong>法线指向视锥体外侧</strong>。如果点到平面距离>0，说明点在法线指向的一侧（外侧）→不可见。如果<0，说明点在内侧→可能可见。不需要死记——理解"法线朝外"这个原则就够了。</p>
+<p>本章统一约定：<strong>法线指向视锥体内部</strong>。如果点到平面距离 &lt; 0，说明点在法线反方向（外侧）→被这个面剔除；如果 ≥ 0，说明点在内侧→可能可见。这和上一节的提取公式、第 28 章的计算着色器保持一致。不需要死记——理解"法线朝内、距离为负即外侧"这个原则就够了。</p>
 
 <h3 id="tip-ch27-4">卡壳点 4："物体部分在视野内、部分在外怎么办？"</h3>
 
-<p>这种情况AABB测试会返回<strong>可见</strong>——因为"最远点"没有全部在外侧。这是正确的！我们宁可多画一点（false positive），也不能少画（false negative）。多画一个区块的代价很小，但漏画一个区块会导致画面缺失。</p>
+<p>这种情况AABB测试会返回<strong>可见</strong>——因为 AABB 仍有顶点在平面内侧（最靠内的那个顶点到平面的距离 ≥ 0）。这是正确的！我们宁可多画一点（false positive），也不能少画（false negative）。多画一个区块的代价很小，但漏画一个区块会导致画面缺失。</p>
 
 <h3 id="tip-ch27-5">卡壳点 5："视锥体剔除和背面剔除（Back-face Culling）有什么区别？"</h3>
 
@@ -619,7 +622,7 @@ console.log("这4层优化从粗到细，形成完整的剔除链路！");</code
 <label><input type="radio" name="q1_ch27" value="a"> 4个</label><br>
 <label><input type="radio" name="q1_ch27" value="b"> 6个</label><br>
 <label><input type="radio" name="q1_ch27" value="c"> 8个</label><br>
-<p><strong>2. 如果一个AABB在某个视锥体平面的外侧，说明什么？</strong></p>
+<p><strong>2. 如果一个AABB的所有顶点都落在某个视锥体平面的外侧，说明什么？</strong></p>
 <label><input type="radio" name="q2_ch27" value="a"> 物体一定不可见，直接剔除</label><br>
 <label><input type="radio" name="q2_ch27" value="b"> 物体可能可见，需要继续检查</label><br>
 <label><input type="radio" name="q2_ch27" value="c"> 物体一定可见</label><br>
@@ -635,7 +638,7 @@ console.log("这4层优化从粗到细，形成完整的剔除链路！");</code
 <li><strong>视锥体</strong>——摄像机的"视野范围"，由6个平面围成的四棱锥</li>
 <li><strong>AABB</strong>——用长方体包裹物体，边与坐标轴平行，计算快速</li>
 <li><strong>六平面测试</strong>——对AABB的"最远点"做点到平面距离测试</li>
-<li><strong>p-vertex</strong>——根据法线方向选择"最可能在外侧"的顶点</li>
+<li><strong>p-vertex</strong>——根据法线方向选择"最靠内"的顶点（距离最大）：连它都在外侧才剔除整盒</li>
 <li><strong>剔除率</strong>——视野外物体占比，通常60-80%为理想范围</li>
 <li><strong>层级剔除</strong>——先测大区域再测小区块，减少测试次数</li>
 </ul>
@@ -801,7 +804,7 @@ console.log("这4层优化从粗到细，形成完整的剔除链路！");</code
         function mat4Persp(fov, aspect, near, far) {
             var f = 1.0 / Math.tan(fov / 2);
             var nf = 1.0 / (near - far);
-            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);
         }
         function mat4LookAt(eye, target, up) {
             var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];
@@ -830,7 +833,8 @@ console.log("这4层优化从粗到细，形成完整的剔除链路！");</code
             planes.push(np(m[3]-m[0], m[7]-m[4], m[11]-m[8], m[15]-m[12]));
             planes.push(np(m[3]+m[1], m[7]+m[5], m[11]+m[9], m[15]+m[13]));
             planes.push(np(m[3]-m[1], m[7]-m[5], m[11]-m[9], m[15]-m[13]));
-            planes.push(np(m[3]+m[2], m[7]+m[6], m[11]+m[10], m[15]+m[14]));
+            // WebGPU：near→0，近平面 = row2；远平面 = row3 - row2（z≤w）
+            planes.push(np(m[2], m[6], m[10], m[14]));
             planes.push(np(m[3]-m[2], m[7]-m[6], m[11]-m[10], m[15]-m[14]));
             return planes;
         }
@@ -841,7 +845,7 @@ console.log("这4层优化从粗到细，形成完整的剔除链路！");</code
                 var px = p[0] >= 0 ? max[0] : min[0];
                 var py = p[1] >= 0 ? max[1] : min[1];
                 var pz = p[2] >= 0 ? max[2] : min[2];
-                if (px*p[0] + py*p[1] + pz*p[2] + p[3] > 0) return false;
+                if (px*p[0] + py*p[1] + pz*p[2] + p[3] < 0) return false;
             }
             return true;
         }

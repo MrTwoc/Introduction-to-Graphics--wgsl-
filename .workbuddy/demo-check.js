@@ -4,7 +4,7 @@
  * 为什么需要它：章节里的 demo 一旦初始化失败，往页面上写的往往是一句话
  * （如"❌ 出错: ..."），而控制台可能是干净的 —— 光看 console 检查会漏掉。
  * 这个脚本做两件更实在的事：
- *   1. 把画布上的像素读回来，统计非背景像素的占比
+ *   1. 把画布上的像素读回来，以主色为背景统计非背景像素的占比
  *   2. 顺带把指定的信息栏文字抓出来（多半会写着报错原因）
  *
  * 用法：
@@ -106,16 +106,20 @@ class CDP {
         ctx2d.drawImage(c, 0, 0);
         var d = ctx2d.getImageData(0, 0, c.width, c.height).data;
         var counts = {};
-        var nonBg = 0, total = c.width * c.height;
+        var total = c.width * c.height;
         for (var i = 0; i < d.length; i += 4) {
           var key = d[i] + ',' + d[i+1] + ',' + d[i+2];
           counts[key] = (counts[key] || 0) + 1;
-          // 背景色是 0.03,0.03,0.05 → 约 (8,8,13)
-          if (!(d[i] < 20 && d[i+1] < 20 && d[i+2] < 25)) nonBg++;
         }
-        var top = Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];}).slice(0,4)
-          .map(function(k){ return k + '×' + counts[k]; });
-        out.pixels = { total: total, nonBackground: nonBg, ratio: +(nonBg/total).toFixed(3), topColors: top };
+        // 以出现次数最多的颜色作为背景色（各页 clearValue 不一定相同）；
+        // 非背景像素 = 与主色不同的像素。空白画布会得到 0。
+        var entries = Object.keys(counts).map(function(k){ return [k, counts[k]]; })
+          .sort(function(a,b){ return b[1] - a[1]; });
+        var bgKey = entries.length ? entries[0][0] : '';
+        var bgCount = entries.length ? entries[0][1] : 0;
+        var nonBg = total - bgCount;
+        var top = entries.slice(0,4).map(function(e){ return e[0] + '×' + e[1]; });
+        out.pixels = { total: total, background: bgKey, nonBackground: nonBg, ratio: +(nonBg/total).toFixed(4), topColors: top };
       } catch (e) { out.pixels = { error: String(e) }; }
       return out;
     })())`;
@@ -144,6 +148,10 @@ class CDP {
     if (res.info !== undefined) {
       console.log('信息栏：' + (res.info ? JSON.stringify(res.info) : '（无）'));
       if (res.infoClass) console.log('信息栏样式：' + res.infoClass);
+      if ((res.info && /❌/.test(res.info)) || /demo-error/.test(res.infoClass || '')) {
+        console.log('❌ 信息栏显示错误状态');
+        process.exitCode = 1;
+      }
     }
     if (res.pixels && !res.pixels.error) {
       const p = res.pixels;
@@ -151,7 +159,11 @@ class CDP {
       console.log('出现最多的颜色：' + p.topColors.join('　'));
       console.log('');
       if (p.ratio > 0.2) console.log('✅ 演示确实出画了');
-      else console.log('❌ 画布几乎是空的 —— 演示没跑起来');
+      else if (p.ratio >= 0.001) console.log('✅ 演示有绘制内容（画面较稀疏）');
+      else {
+        console.log('❌ 画布几乎只有背景色 —— 演示没跑起来');
+        process.exitCode = 1;
+      }
     } else {
       console.log('像素读取失败：' + (res.pixels && res.pixels.error));
       process.exitCode = 1;

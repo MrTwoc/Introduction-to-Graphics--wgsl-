@@ -1,6 +1,6 @@
 === WGSL 批量编译校验 ===
-编译块数：161（课程代码块 147 + WESL 链接产物 14）   通过：78   失败：83
-  其中：可豁免 83（片段/对照/WESL/JS），真错误 0
+编译块数：162（课程代码块 148 + WESL 链接产物 14）   通过：78   失败：84
+  其中：可豁免 84（片段/对照/WESL/JS），真错误 0
   WESL 链接产物：14/14 通过（wesl@0.7.31，不可豁免）
 
 ★ 可独立编译的 WGSL 模块与 WESL 链接产物：全部通过，无未处理错误。
@@ -26,9 +26,9 @@
   chapter09.html:563  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter12.html:351  →  同块内并列多份对照写法（函数故意重名）
   chapter14.html:216  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter14.html:668  →  JS / 伪代码（含 API 调用或省略号占位）
+  chapter14.html:667  →  JS / 伪代码（含 API 调用或省略号占位）
   chapter15.html:333  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter15.html:721  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter15.html:724  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter18.html:346  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter18.html:475  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter18.html:781  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
@@ -48,17 +48,18 @@
   chapter22.html:509  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter22.html:613  →  教学片段：多段代码拼在一起，缺函数外壳
   chapter23.html:472  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter25.html:120  →  教学片段：多段代码拼在一起，缺函数外壳
-  chapter25.html:145  →  教学片段：多段代码拼在一起，缺函数外壳
-  chapter25.html:325  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter25.html:352  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter25.html:379  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter25.html:387  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter25.html:541  →  同块内并列多份对照写法（函数故意重名）
-  chapter28.html:370  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter28.html:503  →  同块内并列多份对照写法（函数故意重名）
-  chapter28.html:534  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter28.html:573  →  教学片段：多段代码拼在一起，缺函数外壳
+  chapter25.html:123  →  教学片段：多段代码拼在一起，缺函数外壳
+  chapter25.html:148  →  教学片段：多段代码拼在一起，缺函数外壳
+  chapter25.html:439  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter25.html:466  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter25.html:493  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter25.html:501  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter25.html:655  →  同块内并列多份对照写法（函数故意重名）
+  chapter28.html:242  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter28.html:404  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter28.html:541  →  同块内并列多份对照写法（函数故意重名）
+  chapter28.html:572  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter28.html:611  →  教学片段：多段代码拼在一起，缺函数外壳
   chapterW1.html:146  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
   chapterW2.html:98  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
   chapterW2.html:127  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）

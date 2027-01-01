@@ -121,15 +121,15 @@
 //   压缩率 = 原始大小 / 压缩后大小
 //   省了多少 = (1 - 1/压缩率) × 100%
 //
-// 例子：BC1压缩（4:1 压缩率）
+// 例子：BC1压缩（8:1 压缩率，4 bpp）
+//   原始: 1024×1024 RGBA8 = 4 MB
+//   压缩后: 4 MB / 8 = 0.5 MB
+//   省了: (1 - 1/8) × 100% = 87.5%
+//
+// 例子：BC7压缩（4:1 压缩率，8 bpp，但质量更高）
 //   原始: 1024×1024 RGBA8 = 4 MB
 //   压缩后: 4 MB / 4 = 1 MB
 //   省了: (1 - 1/4) × 100% = 75%
-//
-// 例子：BC7压缩（2:1 压缩率，但质量更高）
-//   原始: 1024×1024 RGBA8 = 4 MB
-//   压缩后: 4 MB / 2 = 2 MB
-//   省了: (1 - 1/2) × 100% = 50%
 //
 // 例子：ASTC 4×4（4:1 压缩率）
 //   原始: 1024×1024 RGBA8 = 4 MB
@@ -213,10 +213,11 @@
 //   总计: 4900 MB = 4.9 GB ← 超过VRAM了！
 //
 // 解决方案：
-//   1. 压缩纹理 → 4.9 GB / 4 = 1.2 GB（BC1压缩后）
+//   1. 压缩纹理 → 4.9 GB / 8 ≈ 0.6 GB（BC1 为 4 bpp = 8:1）
 //   2. 降低分辨率 → 远处用低分辨率纹理
 //   3. 流式加载 → 只加载玩家附近的纹理
-//   三管齐下，1.2 GB 就能搞定！</code></pre>
+//   光靠 BC1 压缩就已经降到约 0.6 GB，低于 2.5 GB 的纹理预算；
+//   再配合降分辨率和流式加载，实际占用还能更低。</code></pre>
 
 <div class="analogy-box">
 <p><strong>类比：背包空间管理</strong></p>
@@ -244,10 +245,12 @@
 //   60帧/秒 → 120 MB/秒
 //
 // 压缩 + Mipmap：
-//   BC1压缩后数据量再减4倍 → 0.5 MB/帧
-//   60帧/秒 → 30 MB/秒
+//   BC1 是 4 bpp，相比 RGBA8 的 32 bpp 数据量降到 1/8
+//   2 MB/帧 ÷ 8 = 0.25 MB/帧
+//   60帧/秒 → 15 MB/秒
 //
-// 480 MB/s → 30 MB/s，省了94%的带宽！</code></pre>
+// 480 MB/s → 15 MB/s，约省了97%的带宽！
+// （这是简化估算：实际带宽还受缓存、采样器、纹理内容影响）</code></pre>
 
 <div class="warn-box">
 <p><strong>带宽是GPU的生命线</strong></p>
@@ -281,7 +284,9 @@
 //
 // 限制：
 //   - 只能表示4种颜色 → 渐变多的纹理会出色带
-//   - 没有Alpha通道（透明度）→ 不适合有透明的纹理</code></pre>
+//   - 通常用于不透明纹理；BC1 另有一个 1-bit alpha（punch-through）模式，
+//     只能表示"完全透明/完全不透明"（常见用于树叶、铁丝网等抠图），
+//     没有平滑的半透明通道，不能替代 BC3/BC7 的渐变 Alpha</code></pre>
 
 <div class="analogy-box">
 <p><strong>类比：用4种颜料画一幅画</strong></p>
@@ -787,17 +792,17 @@ function updateStreaming(cameraPos, cameraDir) {
 // 场景参数
 var sceneTextureCount = 50;      // 场景纹理数量
 var sceneTextureSize = 1024;     // 场景纹理尺寸（像素）
-var sceneBPP = 4;                // 每像素字节数（BC1 = 4 bpp = 0.5字节）
+var sceneBPP = 4;                // 每像素位数（bit per pixel，BC1 = 4 bpp = 0.5 字节）
 
 // 角色参数
 var characterCount = 10;         // 角色数量
 var texturesPerChar = 4;         // 每角色纹理数（颜色+法线+金属+AO）
 var charTextureSize = 2048;      // 角色纹理尺寸
-var charBPP = 8;                 // BC7 = 8 bpp = 1字节
+var charBPP = 8;                 // 每像素位数（BC7 = 8 bpp = 1 字节）
 
-// 计算原始大小（字节）
-var sceneOriginal = sceneTextureCount * sceneTextureSize * sceneTextureSize * sceneBPP;
-var charOriginal = characterCount * texturesPerChar * charTextureSize * charTextureSize * charBPP;
+// 计算纹理数据大小（字节）：bpp 是“位/像素”，所以除以 8 换成字节
+var sceneOriginal = sceneTextureCount * sceneTextureSize * sceneTextureSize * sceneBPP / 8;
+var charOriginal = characterCount * texturesPerChar * charTextureSize * charTextureSize * charBPP / 8;
 
 // 加上Mipmap（×1.333）
 var sceneWithMip = sceneOriginal * 1.333;
@@ -1343,7 +1348,7 @@ if (adapter.features.has("texture-compression-astc")) {
         function mat4Persp(fov, aspect, near, far) {
             var f = 1.0 / Math.tan(fov / 2);
             var nf = 1.0 / (near - far);
-            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);
         }
         function mat4LookAt(eye, target, up) {
             var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];

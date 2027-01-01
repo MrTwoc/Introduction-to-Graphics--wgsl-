@@ -186,7 +186,8 @@ if (distSq > threshold * threshold) {  // 用阈值的平方
 //   远处:  44 ×  410 × 36 =     649,440 个顶点（LOD2, 减90%）
 //   总计:  8,612,064 个顶点
 //
-// 性能提升: 18,432,000 → 8,612,064（减少53%）！
+// 顶点数变化: 18,432,000 → 8,612,064（减少 53% 的顶点数据量）
+// 注意：这是顶点数减少，不等于帧时间一定减少 53%；实际收益需按第25章方法测量。
 // 画面质量：近处完全一样，远处略有简化但看不出来</code></pre>
 
 <div class="analogy-box">
@@ -745,7 +746,7 @@ console.log("  LOD2 (远处): " + farChunks + "个区块, " + vertsLOD2.toFixed(
         function mat4Persp(fov, aspect, near, far) {
             var f = 1.0 / Math.tan(fov / 2);
             var nf = 1.0 / (near - far);
-            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);
         }
         function mat4LookAt(eye, target, up) {
             var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];

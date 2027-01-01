@@ -214,31 +214,72 @@ for (let cz = -1; cz &lt;= 1; cz++) {      // cz 从 -1 到 1（3行）
 const CHUNK_SIZE = 16;       // 区块大小：16×16×16
 const CHUNK_HEIGHT = 64;     // 区块高度：64层
 const voxelData = new Uint8Array(CHUNK_SIZE * CHUNK_HEIGHT * CHUNK_SIZE);
-// voxelData[x + y*CHUNK_SIZE + z*CHUNK_SIZE*CHUNK_HEIGHT] = 0 或 1
+// 体素数组的地址：x + z*CHUNK_SIZE + y*CHUNK_SIZE*CHUNK_SIZE
 // 0 = 空气，1 = 实心方块
 
 // 第2步：遍历体素数据，生成顶点数据
+// 每个面 6 个顶点（2 个三角形），每个顶点 6 个 float：x,y,z,r,g,b
+const FACE_TABLE = [
+    { dir: [ 1, 0, 0], color: [0.55, 0.85, 0.45], corners: [
+        [1,0,0],[1,1,0],[1,1,1],  [1,0,0],[1,1,1],[1,0,1] ] }, // +X 右面
+    { dir: [-1, 0, 0], color: [0.35, 0.60, 0.30], corners: [
+        [0,0,1],[0,1,1],[0,1,0],  [0,0,1],[0,1,0],[0,0,0] ] }, // -X 左面
+    { dir: [ 0, 1, 0], color: [0.50, 0.90, 0.40], corners: [
+        [0,1,1],[1,1,1],[1,1,0],  [0,1,1],[1,1,0],[0,1,0] ] }, // +Y 顶面
+    { dir: [ 0,-1, 0], color: [0.30, 0.45, 0.25], corners: [
+        [0,0,0],[1,0,0],[1,0,1],  [0,0,0],[1,0,1],[0,0,1] ] }, // -Y 底面
+    { dir: [ 0, 0, 1], color: [0.45, 0.80, 0.35], corners: [
+        [0,0,1],[1,0,1],[1,1,1],  [0,0,1],[1,1,1],[0,1,1] ] }, // +Z 前面
+    { dir: [ 0, 0,-1], color: [0.35, 0.65, 0.30], corners: [
+        [1,0,0],[0,0,0],[0,1,0],  [1,0,0],[0,1,0],[1,1,0] ] }, // -Z 后面
+];
+
+// 查询邻居是不是实心；越界当作空气（区块外部）
+function isSolid(voxelData, x, y, z) {
+    if (x &lt; 0 || x &gt;= CHUNK_SIZE || y &lt; 0 || y &gt;= CHUNK_HEIGHT || z &lt; 0 || z &gt;= CHUNK_SIZE) {
+        return false;
+    }
+    return voxelData[x + z * CHUNK_SIZE + y * CHUNK_SIZE * CHUNK_SIZE] !== 0;
+}
+
 function generateChunkMesh(voxelData) {
     const vertices = [];  // 存储所有顶点的数组
-    
-    // 三重循环遍历每个体素
+
     for (let y = 0; y &lt; CHUNK_HEIGHT; y++) {        // 遍历每一层
         for (let z = 0; z &lt; CHUNK_SIZE; z++) {      // 遍历每一行
             for (let x = 0; x &lt; CHUNK_SIZE; x++) {  // 遍历每一列
-                const index = x + y*CHUNK_SIZE + z*CHUNK_SIZE*CHUNK_HEIGHT;
-                const isSolid = voxelData[index];    // 0 或 1
-                
-                if (isSolid) {
-                    // 这个体素是实心的，需要生成方块的顶点
-                    // 检查6个邻居，只生成可见面的顶点
-                    // ...（这里省略了邻居检查和顶点生成的细节）
+                if (!isSolid(voxelData, x, y, z)) continue;  // 空气不生成几何体
+
+                // 实心方块：检查 6 个邻居，只生成"邻居是空气"的面
+                for (let f = 0; f &lt; 6; f++) {
+                    const face = FACE_TABLE[f];
+                    const nx = x + face.dir[0];
+                    const ny = y + face.dir[1];
+                    const nz = z + face.dir[2];
+                    if (isSolid(voxelData, nx, ny, nz)) continue;  // 被挡住了
+
+                    for (let i = 0; i &lt; 6; i++) {
+                        const c = face.corners[i];
+                        vertices.push(
+                            x + c[0], y + c[1], z + c[2],       // 位置（区块局部坐标）
+                            face.color[0], face.color[1], face.color[2]  // 颜色
+                        );
+                    }
                 }
             }
         }
     }
-    
+
     return new Float32Array(vertices);  // 返回顶点数据
 }
+
+// 调用示例：
+// const mesh = generateChunkMesh(voxelData);
+// console.log("顶点数:", mesh.length / 6, "三角形数:", mesh.length / 6 / 3);
+//
+// 注意：相邻实心方块共享的面被跳过了（隐藏面剔除）。
+// 这里把区块边界外当作空气；真实引擎会传入相邻区块的边界数据，
+// 避免在两个区块的交界处生成永远看不见的内部面。
 
 // 第3步：创建顶点缓冲区
 const chunkMesh = generateChunkMesh(voxelData);  // 生成网格数据
@@ -341,36 +382,15 @@ const worldUniformBuffer = device.createBuffer({
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
 });
 
-// 更新 World Uniform 数据
-function updateWorldUniform(cameraPos, cameraTarget) {
-    // 这里需要计算视图矩阵和投影矩阵
-    // 为了简化，我们使用一个简单的正交投影
-    
-    // 简化的视图矩阵（只包含平移）
-    const viewMatrix = new Float32Array([
-        1, 0, 0, 0,  // 第1列
-        0, 1, 0, 0,  // 第2列
-        0, 0, 1, 0,  // 第3列
-        -cameraPos.x, -cameraPos.y, -cameraPos.z, 1  // 第4列（平移）
-    ]);
-    
-    // 简化的投影矩阵（正交投影）
-    const aspect = canvas.width / canvas.height;
-    const projectionMatrix = new Float32Array([
-        1/aspect, 0, 0, 0,  // 第1列
-        0, 1, 0, 0,        // 第2列
-        0, 0, 0.001, 0,    // 第3列（深度压缩）
-        0, 0, 0, 1         // 第4列
-    ]);
-    
-    // 上传到GPU
-    device.queue.writeBuffer(worldUniformBuffer, 0, viewMatrix);
-    device.queue.writeBuffer(worldUniformBuffer, 64, projectionMatrix);
+// 视图投影矩阵 viewProj = projection × view（推导见第6章、第27章）。
+// 这里把它当作已经算好的矩阵输入，直接上传到 uniform buffer。
+function updateWorldUniform(worldMatrix) {
+    device.queue.writeBuffer(worldUniformBuffer, 0, worldMatrix);
 }</code></pre>
 
 <h3>C4：Chunk Offset——区块偏移</h3>
 
-<p>每个区块需要自己的偏移量。我们用<strong>Push Constant</strong>或<strong>Uniform Buffer</strong>来传递偏移量。这里我们用Push Constant，因为它更简单：</p>
+<p>每个区块需要自己的偏移量。WebGPU 没有 Vulkan 风格的 Push Constant，这里用 <strong>Uniform Buffer</strong> 传递区块偏移。注意：同一个 uniform buffer 在一次 submit 前被连续 <code>writeBuffer</code>，GPU 只会看到最后一次写入的值；所以每个区块要准备自己的缓冲区（或用动态偏移/实例缓冲区，减少缓冲区数量）。</p>
 
 <pre><code>// ===== 在着色器中使用 Chunk Offset =====
 //
@@ -379,7 +399,7 @@ const shaderCode = `
     // World Uniform：全局变换矩阵
     @group(0) @binding(0) var&lt;uniform> world: mat4x4&lt;f32>;
     
-    // Push Constant：区块偏移（通过顶点缓冲区传递）
+    // Chunk Uniform：当前区块的偏移
     @group(0) @binding(1) var&lt;uniform> chunkOffset: vec3&lt;f32>;
     
     @vertex
@@ -399,10 +419,25 @@ const shaderCode = `
     }
 `;
 
-// 创建 Chunk Offset Buffer
-const chunkOffsetBuffer = device.createBuffer({
-    size: 16,  // vec3&lt;f32> 需要16字节（对齐要求）
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+// 每个区块创建一份 Chunk Offset Buffer，而不是共用一个后反复覆盖
+const chunkOffsetBuffers = chunks.map(function(chunk) {
+    const buffer = device.createBuffer({
+        size: 16,  // vec3&lt;f32> 在 uniform 中需要按 16 字节对齐
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    });
+    device.queue.writeBuffer(buffer, 0, new Float32Array([chunk.offsetX, 0, chunk.offsetZ, 0]));
+    return buffer;
+});
+
+// 为每个区块缓冲区创建 bind group（layout 对应 group 1 的 binding 1）
+const chunkBindGroupLayout = device.createBindGroupLayout({ entries: [
+    { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: "uniform" } }
+]});
+const chunkBindGroups = chunkOffsetBuffers.map(function(buffer) {
+    return device.createBindGroup({
+        layout: chunkBindGroupLayout,
+        entries: [{ binding: 1, resource: { buffer: buffer } }],
+    });
 });</code></pre>
 
 <h3>C5：渲染队列——一次提交绘制所有区块</h3>
@@ -410,9 +445,9 @@ const chunkOffsetBuffer = device.createBuffer({
 <p>现在，让我们把所有区块的绘制命令<strong>加入渲染队列</strong>，一次提交到GPU执行：</p>
 
 <pre><code>// ===== 渲染所有区块 =====
-function renderAllChunks() {
-    // 1. 更新 World Uniform
-    updateWorldUniform(cameraPos, cameraTarget);
+function renderAllChunks(worldMatrix) {
+    // 1. 更新 World Uniform（worldMatrix 是已经算好的 viewProj）
+    updateWorldUniform(worldMatrix);
     
     // 2. 创建命令编码器
     const encoder = device.createCommandEncoder();
@@ -429,21 +464,15 @@ function renderAllChunks() {
     
     // 4. 设置渲染管线和全局绑定组
     pass.setPipeline(pipeline);
-    pass.setBindGroup(0, worldBindGroup);  // 包含World Uniform
+    pass.setBindGroup(0, worldBindGroup);  // 包含 World Uniform
     
     // 5. 遍历所有区块，录制绘制命令
     for (let i = 0; i &lt; chunks.length; i++) {
-        const chunk = chunks[i];
-        
-        // 更新 Chunk Offset
-        const offsetData = new Float32Array([chunk.offsetX, 0, chunk.offsetZ, 0]);
-        device.queue.writeBuffer(chunkOffsetBuffer, 0, offsetData);
-        
         // 设置区块的顶点缓冲区
         pass.setVertexBuffer(0, vertexBuffers[i]);
         
-        // 设置区块的偏移绑定组
-        pass.setBindGroup(1, chunkBindGroup);  // 包含Chunk Offset
+        // 设置该区块自己的偏移绑定组（不能共用一个 buffer 反复覆盖）
+        pass.setBindGroup(1, chunkBindGroups[i]);
         
         // 绘制区块
         pass.draw(vertexCounts[i]);
@@ -548,8 +577,8 @@ const offsetZ = cz * (CHUNK_SIZE / 2);  // 世界Z偏移（8的倍数，区块�
 </div>
 
 <div class="analogy-box">
-<p><strong>类比2：《我的世界》的区块合并渲染</strong></p>
-<p>在《我的世界》中，游戏引擎会<strong>合并相邻区块的可见面</strong>，减少绘制调用。比如，如果两个相邻区块之间有一面墙，游戏引擎会把这面墙合并成一个大的面，而不是分别绘制两个区块的墙。这就是"合并缓冲区"的优化思想。</p>
+<p><strong>类比2：《我的世界》的区块渲染优化</strong></p>
+<p>《我的世界》的渲染优化分两步：① <strong>隐藏面剔除</strong>——C1 中邻居是实心的面根本不生成（区块边界还要参考邻居区块，避免生成内部墙）；② <strong>合并缓冲区</strong>——把多个区块的可见面放进同一个大 buffer，减少 draw call 和状态切换。再进一步还能把相邻同材质的共面小面合并成更大的矩形（贪心网格化），那是更高级的优化。</p>
 </div>
 
 <pre><code>// ===== 合并缓冲区提交的优化代码 =====
@@ -567,9 +596,16 @@ const mergedVertexBuffer = device.createBuffer({
 });
 
 // 第3步：把每个区块的顶点数据复制到合并缓冲区
+// chunkVoxelData 是“每个区块一份体素数据”的数组，长度与 chunks 相同
+const chunkVoxelData = chunks.map(function() {
+    const data = new Uint8Array(CHUNK_SIZE * CHUNK_HEIGHT * CHUNK_SIZE);
+    // ... 在这里填充该区块的体素数据 ...
+    return data;
+});
+
 let offset = 0;  // 当前写入位置
 for (let i = 0; i &lt; chunks.length; i++) {
-    const chunkMesh = generateChunkMesh(voxelData[i]);  // 生成区块网格
+    const chunkMesh = generateChunkMesh(chunkVoxelData[i]);  // 生成该区块网格
     device.queue.writeBuffer(mergedVertexBuffer, offset, chunkMesh);
     offset += chunkMesh.byteLength;  // 更新写入位置
 }
@@ -592,36 +628,46 @@ function renderMergedChunks() {
     device.queue.submit([encoder.finish()]);
 }
 
-// 性能对比：
-// 优化前：9次绘制调用 → CPU需要准备9次GPU命令
-// 优化后：1次绘制调用 → CPU只需要准备1次GPU命令
-// 当区块数量增加到100、1000时，性能差异会非常明显！</code></pre>
+// 能确定的变化：
+//   绘制调用：9 次 → 1 次（区块继续增加时，合并后仍然只有 1 次）
+//   可能的变化：CPU 录制/提交命令的开销下降
+// 不一定变化：GPU 顶点处理量（两边顶点总数相同）
+// 实际帧时间收益取决于驱动、区块数量和 CPU 是否成为瓶颈，需要测量。
+</code></pre>
 
-<h3>性能验证——在Console中查看绘制调用次数</h3>
+<h3>如何验证“合并缓冲区”的收益？</h3>
 
-<p>打开浏览器开发者工具（F12），在Console中输入以下代码，验证绘制调用的优化效果：</p>
+<p>合并缓冲区最确定的变化是 <strong>draw call 数量</strong>：9 个区块从 9 次 <code>pass.draw</code> 变成 1 次。CPU 端录制命令的开销可能降低，但 GPU 端顶点总量没变，实际帧时间收益需要测量，不能直接写一个“CPU 准备时间减少 80%”。</p>
 
-<pre><code>// ===== 性能验证：绘制调用次数 =====
-console.log("=== 多区块渲染性能验证 ===");
-console.log("");
-console.log("优化前（单独绘制每个区块）：");
-console.log("  区块数量：9");
-console.log("  绘制调用：9次");
-console.log("  CPU开销：高（每次绘制调用都有状态切换）");
-console.log("");
-console.log("优化后（合并缓冲区）：");
-console.log("  区块数量：9");
-console.log("  绘制调用：1次");
-console.log("  CPU开销：低（只有一次状态切换）");
-console.log("");
-console.log("性能提升：");
-console.log("  绘制调用次数减少 89%（从9次减少到1次）");
-console.log("  CPU准备时间减少约 80%");
-console.log("  GPU渲染时间基本不变（顶点数量相同）");
-console.log("");
-console.log("实际效果：");
-console.log("  当区块数量增加到100时，优化前需要100次绘制调用，优化后只需要1次");
-console.log("  这在大规模世界渲染中非常重要！");</code></pre>
+<p>可以这样实际记录：</p>
+
+<pre><code>// ===== 验证1：统计每帧的 draw call 次数 =====
+let drawCalls = 0;
+
+// 每区块单独绘制时（在循环里）：
+drawCalls++;
+pass.draw(vertexCounts[i]);
+
+// 合并后：
+drawCalls++;
+pass.draw(totalVertices);
+
+// 提交后打印
+console.log("draw calls:", drawCalls);
+
+// ===== 验证2：测 CPU 录制/提交耗时（不是 GPU 执行时间）=====
+const t0 = performance.now();
+const encoder = device.createCommandEncoder();
+const pass = encoder.beginRenderPass({ /* ... */ });
+// ... 在这里录制 setPipeline / setVertexBuffer / draw ...
+pass.end();
+const t1 = performance.now();            // 录制结束
+device.queue.submit([encoder.finish()]);
+const t2 = performance.now();            // submit 调用返回
+console.log("录制:", (t1 - t0).toFixed(3), "ms; 录制+提交:", (t2 - t0).toFixed(3), "ms");
+// 注意：t2 - t0 仍不是 GPU 完成时间！GPU 执行时间要用第25章的 timestamp-query 测。
+// 对比“逐区块绘制”和“合并缓冲区”两种实现时，应固定场景与分辨率，
+// 多次采样看中位数/P95，并同时观察 draw call 次数是否真的下降。</code></pre>
 
 <h3>Uniform Buffer的优化——实例化渲染预览</h3>
 
@@ -865,7 +911,7 @@ pass.draw(1000, 9);  // 绘制1000个顶点，9个实例（9个区块）</code><
         function mat4Persp(fov, aspect, near, far) {
             var f = 1.0 / Math.tan(fov / 2);
             var nf = 1.0 / (near - far);
-            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);
         }
         function mat4LookAt(eye, target, up) {
             var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];

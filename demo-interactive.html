@@ -251,8 +251,8 @@ var ctrl = new demo.ControlPanel(
     var f = 1 / Math.tan(fov / 2);
     var nf = 1 / (near - far);
     return new Float32Array([
-      f/aspect, 0, 0, 0,  0, f, 0, 0,  0, 0, (far+near)*nf, -1, 0, 0, 2*far*near*nf, 0
-    ]);
+      f/aspect, 0, 0, 0,  0, f, 0, 0,  0, 0, far*nf, -1, 0, 0, far*near*nf, 0
+    ]); // WebGPU 裁剪空间 z ∈ [0,1]：near→0，far→1
   }
   function mat4LookAt(eye, center, up) {
     var zx=eye[0]-center[0], zy=eye[1]-center[1], zz=eye[2]-center[2];

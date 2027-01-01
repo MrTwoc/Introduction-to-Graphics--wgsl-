@@ -205,7 +205,7 @@
   },
   {
    "file": "chapter02.html",
-   "line": 237,
+   "line": 247,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -814,7 +814,7 @@
   },
   {
    "file": "chapter14.html",
-   "line": 668,
+   "line": 667,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -878,7 +878,7 @@
   },
   {
    "file": "chapter15.html",
-   "line": 721,
+   "line": 724,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -904,7 +904,7 @@
   },
   {
    "file": "chapter16.html",
-   "line": 387,
+   "line": 388,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -1711,7 +1711,7 @@
   },
   {
    "file": "chapter25.html",
-   "line": 120,
+   "line": 123,
    "lang": "wgsl-func",
    "linked": false,
    "name": "",
@@ -1821,7 +1821,7 @@
   },
   {
    "file": "chapter25.html",
-   "line": 145,
+   "line": 148,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -1859,7 +1859,7 @@
   },
   {
    "file": "chapter25.html",
-   "line": 279,
+   "line": 393,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -1871,33 +1871,188 @@
   },
   {
    "file": "chapter25.html",
+   "line": 439,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 7,
+     "pos": 22,
+     "msg": "unresolved type 'VertexInput'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 7,
+     "pos": 22,
+     "msg": "unresolved type 'VertexInput'"
+    }
+   ]
+  },
+  {
+   "file": "chapter25.html",
+   "line": 466,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 24,
+     "msg": "unresolved type 'VertexOutput'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 24,
+     "msg": "unresolved type 'VertexOutput'"
+    }
+   ]
+  },
+  {
+   "file": "chapter25.html",
+   "line": 493,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 24,
+     "msg": "unresolved type 'VertexOutput'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 5,
+     "pos": 24,
+     "msg": "unresolved type 'VertexOutput'"
+    }
+   ]
+  },
+  {
+   "file": "chapter25.html",
+   "line": 501,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 44,
+     "msg": "unresolved type 'Params'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 2,
+     "pos": 44,
+     "msg": "unresolved type 'Params'"
+    }
+   ]
+  },
+  {
+   "file": "chapter25.html",
+   "line": 655,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 11,
+     "pos": 1,
+     "msg": "redeclaration of 'csMain'"
+    }
+   ],
+   "warnings": [
+    {
+     "type": "info",
+     "line": 3,
+     "pos": 1,
+     "msg": "'csMain' previously declared here"
+    }
+   ],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 11,
+     "pos": 1,
+     "msg": "redeclaration of 'csMain'"
+    },
+    {
+     "type": "info",
+     "line": 3,
+     "pos": 1,
+     "msg": "'csMain' previously declared here"
+    }
+   ]
+  },
+  {
+   "file": "chapter28.html",
+   "line": 242,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 51,
+     "pos": 31,
+     "msg": "unresolved value 'frustumPlanes'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 51,
+     "pos": 31,
+     "msg": "unresolved value 'frustumPlanes'"
+    }
+   ]
+  },
+  {
+   "file": "chapter28.html",
    "line": 325,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
    "source": "",
-   "ok": false,
-   "errors": [
-    {
-     "type": "error",
-     "line": 7,
-     "pos": 22,
-     "msg": "unresolved type 'VertexInput'"
-    }
-   ],
+   "ok": true,
+   "errors": [],
    "warnings": [],
-   "msgs": [
-    {
-     "type": "error",
-     "line": 7,
-     "pos": 22,
-     "msg": "unresolved type 'VertexInput'"
-    }
-   ]
+   "msgs": []
   },
   {
-   "file": "chapter25.html",
-   "line": 352,
+   "file": "chapter28.html",
+   "line": 404,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -1906,75 +2061,23 @@
    "errors": [
     {
      "type": "error",
-     "line": 5,
-     "pos": 24,
-     "msg": "unresolved type 'VertexOutput'"
+     "line": 22,
+     "pos": 18,
+     "msg": "unresolved value 'params'"
     }
    ],
    "warnings": [],
    "msgs": [
     {
      "type": "error",
-     "line": 5,
-     "pos": 24,
-     "msg": "unresolved type 'VertexOutput'"
+     "line": 22,
+     "pos": 18,
+     "msg": "unresolved value 'params'"
     }
    ]
   },
   {
-   "file": "chapter25.html",
-   "line": 379,
-   "lang": "wgsl-module",
-   "linked": false,
-   "name": "",
-   "source": "",
-   "ok": false,
-   "errors": [
-    {
-     "type": "error",
-     "line": 5,
-     "pos": 24,
-     "msg": "unresolved type 'VertexOutput'"
-    }
-   ],
-   "warnings": [],
-   "msgs": [
-    {
-     "type": "error",
-     "line": 5,
-     "pos": 24,
-     "msg": "unresolved type 'VertexOutput'"
-    }
-   ]
-  },
-  {
-   "file": "chapter25.html",
-   "line": 387,
-   "lang": "wgsl-module",
-   "linked": false,
-   "name": "",
-   "source": "",
-   "ok": false,
-   "errors": [
-    {
-     "type": "error",
-     "line": 2,
-     "pos": 44,
-     "msg": "unresolved type 'Params'"
-    }
-   ],
-   "warnings": [],
-   "msgs": [
-    {
-     "type": "error",
-     "line": 2,
-     "pos": 44,
-     "msg": "unresolved type 'Params'"
-    }
-   ]
-  },
-  {
-   "file": "chapter25.html",
+   "file": "chapter28.html",
    "line": 541,
    "lang": "wgsl-module",
    "linked": false,
@@ -1984,83 +2087,6 @@
    "errors": [
     {
      "type": "error",
-     "line": 11,
-     "pos": 1,
-     "msg": "redeclaration of 'csMain'"
-    }
-   ],
-   "warnings": [
-    {
-     "type": "info",
-     "line": 3,
-     "pos": 1,
-     "msg": "'csMain' previously declared here"
-    }
-   ],
-   "msgs": [
-    {
-     "type": "error",
-     "line": 11,
-     "pos": 1,
-     "msg": "redeclaration of 'csMain'"
-    },
-    {
-     "type": "info",
-     "line": 3,
-     "pos": 1,
-     "msg": "'csMain' previously declared here"
-    }
-   ]
-  },
-  {
-   "file": "chapter28.html",
-   "line": 218,
-   "lang": "wgsl-module",
-   "linked": false,
-   "name": "",
-   "source": "",
-   "ok": true,
-   "errors": [],
-   "warnings": [],
-   "msgs": []
-  },
-  {
-   "file": "chapter28.html",
-   "line": 370,
-   "lang": "wgsl-module",
-   "linked": false,
-   "name": "",
-   "source": "",
-   "ok": false,
-   "errors": [
-    {
-     "type": "error",
-     "line": 20,
-     "pos": 31,
-     "msg": "unresolved value 'objects'"
-    }
-   ],
-   "warnings": [],
-   "msgs": [
-    {
-     "type": "error",
-     "line": 20,
-     "pos": 31,
-     "msg": "unresolved value 'objects'"
-    }
-   ]
-  },
-  {
-   "file": "chapter28.html",
-   "line": 503,
-   "lang": "wgsl-module",
-   "linked": false,
-   "name": "",
-   "source": "",
-   "ok": false,
-   "errors": [
-    {
-     "type": "error",
      "line": 10,
      "pos": 1,
      "msg": "redeclaration of 'cullMain'"
@@ -2115,7 +2141,7 @@
   },
   {
    "file": "chapter28.html",
-   "line": 534,
+   "line": 572,
    "lang": "wgsl-func",
    "linked": false,
    "name": "",
@@ -2141,7 +2167,7 @@
   },
   {
    "file": "chapter28.html",
-   "line": 573,
+   "line": 611,
    "lang": "wgsl-func",
    "linked": false,
    "name": "",
@@ -2150,13 +2176,19 @@
    "errors": [
     {
      "type": "error",
-     "line": 32,
+     "line": 33,
      "pos": 1,
      "msg": "module-scope 'let' is invalid, use 'const'"
     },
     {
      "type": "error",
      "line": 34,
+     "pos": 1,
+     "msg": "module-scope 'let' is invalid, use 'const'"
+    },
+    {
+     "type": "error",
+     "line": 35,
      "pos": 1,
      "msg": "statement found outside of function body"
     }
@@ -2165,13 +2197,19 @@
    "msgs": [
     {
      "type": "error",
-     "line": 32,
+     "line": 33,
      "pos": 1,
      "msg": "module-scope 'let' is invalid, use 'const'"
     },
     {
      "type": "error",
      "line": 34,
+     "pos": 1,
+     "msg": "module-scope 'let' is invalid, use 'const'"
+    },
+    {
+     "type": "error",
+     "line": 35,
      "pos": 1,
      "msg": "statement found outside of function body"
     }
@@ -2215,7 +2253,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 721,
+   "line": 722,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -2227,7 +2265,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 890,
+   "line": 891,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -2239,7 +2277,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 1001,
+   "line": 1002,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -2251,7 +2289,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 1076,
+   "line": 1077,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -2263,7 +2301,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 1211,
+   "line": 1212,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -2275,7 +2313,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 1429,
+   "line": 1430,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -2287,7 +2325,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 1493,
+   "line": 1494,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -2299,7 +2337,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 1700,
+   "line": 1701,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -2311,7 +2349,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 1820,
+   "line": 1821,
    "lang": "wgsl-func",
    "linked": false,
    "name": "",
@@ -2323,7 +2361,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 1921,
+   "line": 1922,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -2335,7 +2373,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 2019,
+   "line": 2020,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -2347,7 +2385,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 2141,
+   "line": 2142,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -2359,7 +2397,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 2223,
+   "line": 2224,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -2371,7 +2409,7 @@
   },
   {
    "file": "chapter30.html",
-   "line": 2369,
+   "line": 2370,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",

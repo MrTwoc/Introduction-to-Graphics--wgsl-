@@ -387,12 +387,15 @@ fn fragmentMain(
     let alignment = normal.x * lightDir.x
                   + normal.y * lightDir.y
                   + normal.z * lightDir.z;
-    // 举例：上面法线(0,1,0) × 光线(0.5,1,0.3)
-    //   = 0×0.5 + 1×1.0 + 0×0.3 = 1.0 → 最亮！
-    // 举例：右面法线(1,0,0) × 光线(0.5,1,0.3)
-    //   = 1×0.5 + 0×1.0 + 0×0.3 = 0.5 → 中等亮度
-    // 举例：下面法线(0,-1,0) × 光线(0.5,1,0.3)
-    //   = 0×0.5 + (-1)×1.0 + 0×0.3 = -1.0 → 负数！
+    // 注意：lightDir 已经归一化，不能用原始的 (0.5, 1.0, 0.3) 直接手算！
+    // (0.5, 1.0, 0.3) 的长度 = √(0.25+1+0.09) ≈ 1.158
+    // 归一化后 ≈ (0.431, 0.863, 0.259)
+    // 举例：上面法线(0,1,0) × 光线(0.431,0.863,0.259)
+    //   = 0×0.431 + 1×0.863 + 0×0.259 ≈ 0.863 → 最亮
+    // 举例：右面法线(1,0,0) × 光线(0.431,0.863,0.259)
+    //   = 1×0.431 + 0×0.863 + 0×0.259 ≈ 0.431 → 中等亮度
+    // 举例：下面法线(0,-1,0) × 光线(0.431,0.863,0.259)
+    //   = 0×0.431 + (-1)×0.863 + 0×0.259 ≈ -0.863 → 负数！
 
     // 第3步：确保亮度不为负数（背光面取0）
     let diffuse = max(0.0, alignment);
@@ -402,18 +405,16 @@ fn fragmentMain(
     // 就像现实世界——背光的墙面不会发光
 
     // 第4步：添加环境光（让背光面不至于全黑）
-    let ambient = 0.15;  // 环境光强度（15%的亮度）
+    let ambient = 0.15;  // 环境光强度（0~1）
     // 环境光模拟的是"光线在环境中反弹后照到背光面"的效果
     // 没有环境光的话，背光面会完全黑色——看起来不自然
     // 《我的世界》里洞穴中也有微弱的光，就是环境光的效果
 
-    // 第5步：最终颜色 = 原始颜色 × (环境光 + 漫反射亮度)
-    let finalColor = min(color * (ambient + diffuse), vec3&lt;f32&gt;(1.0));
-    // 漫反射亮度范围：0.0~1.0，加上环境光后是0.15~1.15
-    // 可能超过1.0，用 min 把每个分量截到1.0
-    // （不截的话输出格式也会自动截断，但显式写出来意图更清楚）
-    //   diffuse=1.0 → color × 1.15 → 截到 color × 1.0 → 最亮
-    //   diffuse=0.5 → color × 0.65 → 中等
+    // 第5步：最终颜色 = 原色 × (环境光 + (1 - 环境光) × 漫反射)
+    let finalColor = color * (ambient + (1.0 - ambient) * diffuse);
+    // 这样漫反射再强，总亮度也不会超过 1.0：
+    //   diffuse=1.0 → color × 1.0 → 最亮
+    //   diffuse=0.5 → color × 0.575 → 中等
     //   diffuse=0.0 → color × 0.15 → 最暗（只有环境光）
 
     return vec4&lt;f32&gt;(finalColor, 1.0);
@@ -503,11 +504,11 @@ var diffuseShader = `
         // 确保不为负数
         let diffuse = max(0.0, alignment);
 
-        // 添加环境光
+        // 添加环境光（这里是固定值；互动演示中通过 lightDir.w 传入滑块的环境光）
         let ambient = 0.15;
 
-        // 最终颜色 = 原色 × (环境光 + 漫反射)
-        let finalColor = color * (ambient + diffuse);
+        // 最终颜色 = 原色 × (环境光 + (1 - 环境光) × 漫反射)
+        let finalColor = color * (ambient + (1.0 - ambient) * diffuse);
 
         return vec4&lt;f32&gt;(finalColor, 1.0);
     }
@@ -569,7 +570,7 @@ var pipeline = device.createRenderPipeline({
   <label style="color:#79c0ff;">环境光强度: <span id="ambientVal">0.15</span></label><br>
   <input type="range" id="ambientSlider" min="0" max="50" value="15" style="width:100%;"><br>
 </div>
-<div class="demo-output" id="demoInfo">光线方向: (0.35, 0.87, 0.35) | 顶面亮度: 1.00 | 侧面亮度: 0.50 | 底面亮度: 0.00</div>
+<div class="demo-output" id="demoInfo">光线方向: (0.35, 0.87, 0.35) | 顶面亮度: 0.89 | 右面亮度: 0.45 | 底面亮度: 0.15</div>
 </div>
 
 <div style="text-align:left; max-width:700px; margin:16px auto 0; padding:16px; background:#161b22; border-radius:8px; border:1px solid #30363d;">
@@ -631,9 +632,10 @@ let diffuse1 = max(0.0, normal.x*lightDir1.x + normal.y*lightDir1.y + normal.z*l
 let lightDir2 = normalize(vec3&lt;f32&gt;(-1.0, 0.5, 0.0));
 let diffuse2 = max(0.0, normal.x*lightDir2.x + normal.y*lightDir2.y + normal.z*lightDir2.z) * 0.5;
 
-// 两个光源叠加
+// 两个光源叠加后先限制到 0~1，再与环境光混合
 let ambient = 0.1;
-let finalColor = color * (ambient + diffuse1 + diffuse2);</code></pre>
+let lit = min(1.0, diffuse1 + diffuse2);
+let finalColor = color * (ambient + (1.0 - ambient) * lit);</code></pre>
 
 <p><strong>预期效果：</strong>方块的左面和上面都会比较亮——因为左面有补光，上面有主光。这就是"多光源"的基本原理，后面章节会更深入讲解。</p>
 </div>
@@ -831,9 +833,9 @@ let finalColor = color * diffuse;
 // 底面（diffuse=0.0）→ color × 0.0 = 纯黑色！
 
 // 有环境光：
-let finalColor = color * (0.15 + diffuse);
-// 顶面（diffuse=1.0）→ color × 1.15 = 最亮
-// 侧面（diffuse=0.5）→ color × 0.65 = 中等
+let finalColor = color * (0.15 + 0.85 * diffuse);
+// 顶面（diffuse=1.0）→ color × 1.00 = 最亮
+// 侧面（diffuse=0.5）→ color × 0.575 = 中等
 // 底面（diffuse=0.0）→ color × 0.15 = 微亮（不是纯黑）</code></pre>
 
 <h3 id="tip-ch15-5">卡壳点 5："normalize() 是做什么的？为什么光线方向要归一化？"</h3>
@@ -1033,9 +1035,9 @@ let normal = NORMAL_TABLE[idx];  // NORMAL_TABLE[2] = (0, 1, 0)</code></pre>
         var mvpBuffer = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
         var lightDirBuffer = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
 
-        // 初始光线方向
-        var lightAngle = 0.6;
-        var lightElev = 1.0;
+        // 初始光线方向：与滑块默认值一致（水平 45°、垂直 60°）
+        var lightAngle = 45 * Math.PI / 180;
+        var lightElev = 60 * Math.PI / 180;
         var ambientVal = 0.15;
 
         // ===== 4. 渲染管线 =====
@@ -1072,7 +1074,7 @@ let normal = NORMAL_TABLE[idx];  // NORMAL_TABLE[2] = (0, 1, 0)</code></pre>
         function mat4Persp(fov, aspect, near, far) {
             var f = 1.0 / Math.tan(fov / 2);
             var nf = 1.0 / (near - far);
-            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);
         }
         function mat4LookAt(eye, target, up) {
             var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];
@@ -1173,9 +1175,12 @@ let normal = NORMAL_TABLE[idx];  // NORMAL_TABLE[2] = (0, 1, 0)</code></pre>
 
             // 更新信息显示
             var topBright = Math.max(0, ly);
-            var sideBright = Math.max(0, lx * 0.707 + ly * 0.707);
+            var rightBright = Math.max(0, lx);
             var bottomBright = Math.max(0, -ly);
-            infoEl.textContent = "光线方向: (" + lx.toFixed(2) + ", " + ly.toFixed(2) + ", " + lz.toFixed(2) + ") | 顶面亮度: " + (ambientVal + topBright).toFixed(2) + " | 侧面亮度: " + (ambientVal + sideBright).toFixed(2) + " | 底面亮度: " + (ambientVal + bottomBright).toFixed(2);
+            var topFinal = ambientVal + (1 - ambientVal) * topBright;
+            var rightFinal = ambientVal + (1 - ambientVal) * rightBright;
+            var bottomFinal = ambientVal + (1 - ambientVal) * bottomBright;
+            infoEl.textContent = "光线方向: (" + lx.toFixed(2) + ", " + ly.toFixed(2) + ", " + lz.toFixed(2) + ") | 顶面亮度: " + topFinal.toFixed(2) + " | 右面亮度: " + rightFinal.toFixed(2) + " | 底面亮度: " + bottomFinal.toFixed(2);
 
             requestAnimationFrame(render);
         }

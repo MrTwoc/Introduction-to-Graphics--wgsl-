@@ -549,27 +549,26 @@ const pipeline = device.createRenderPipeline({
     // ...
 });</code></pre>
 
-<p><strong>性能验证：</strong>打开浏览器开发者工具（F12），在Console中输入以下代码来验证实例化渲染的优势：</p>
+<p><strong>验证可确定的变化：</strong>打开浏览器开发者工具（F12），在 Console 中核对实例化前后的 DrawCall 数量与数据量；实际帧时间收益要用<a href="chapter25.html">第 25 章</a>的方法测量：</p>
 
-<pre><code>// 在Console中验证实例化渲染的性能优势
-console.log("=== 实例化渲染 vs 传统渲染 性能对比 ===");
+<pre><code>// ===== 实例化渲染：能直接核对的变化 =====
+console.log("=== 实例化渲染 vs 传统渲染 ===");
 console.log("");
 console.log("传统渲染（100个方块）：");
 console.log("  DrawCall 数量: 100");
-console.log("  每次 DrawCall 开销: ~0.1ms（CPU→GPU通信）");
-console.log("  总开销: ~10ms（仅 DrawCall 开销）");
-console.log("  顶点数据: 100 × 36 = 3600 个顶点（重复存储）");
+console.log("  顶点数据: 100 × 36 = 3600 个顶点（每个方块重复一份模型数据）");
 console.log("");
 console.log("实例化渲染（100个方块）：");
 console.log("  DrawCall 数量: 1");
-console.log("  DrawCall 开销: ~0.1ms");
-console.log("  实例化缓冲区: 100 × 16 = 1600 字节");
 console.log("  模型数据: 36 个顶点（只存一份）");
+console.log("  实例缓冲区: 100 × 16 = 1600 字节");
 console.log("");
-console.log("性能提升：");
-console.log("  DrawCall 减少: 100 → 1（减少99%）");
-console.log("  内存节省: 3600×12 → 36×12 + 100×16（节省约90%）");
-console.log("  适合场景: 大量相同物体（草方块、树木、粒子等）");</code></pre>
+console.log("可以确定的事实：");
+console.log("  DrawCall 从 100 次降为 1 次");
+console.log("  模型顶点数据从 3600 个降为 36 个，实例数据为 1600 字节");
+console.log("  CPU 录制/提交命令的开销可能下降");
+console.log("  但 GPU 处理的总顶点数（100×36）并没有减少");
+console.log("  实际帧时间是否更快，取决于瓶颈在 CPU 还是 GPU，需要实测");</code></pre>
 
 <hr>
 
@@ -912,7 +911,7 @@ fn vertexMain(
         function mat4Persp(fov, aspect, near, far) {
             var f = 1.0 / Math.tan(fov / 2);
             var nf = 1.0 / (near - far);
-            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+            return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);
         }
         function mat4LookAt(eye, target, up) {
             var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];

@@ -904,7 +904,7 @@
  {
   "file": "chapter02.html",
   "idx": 1,
-  "line": 190,
+  "line": 200,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -915,7 +915,7 @@
  {
   "file": "chapter02.html",
   "idx": 2,
-  "line": 237,
+  "line": 247,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -926,7 +926,7 @@
  {
   "file": "chapter02.html",
   "idx": 3,
-  "line": 328,
+  "line": 338,
   "lang": "js",
   "reason": "JS 特征 2 项",
   "expectFail": false,
@@ -937,7 +937,7 @@
  {
   "file": "chapter02.html",
   "idx": 4,
-  "line": 414,
+  "line": 424,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -948,7 +948,7 @@
  {
   "file": "chapter02.html",
   "idx": 5,
-  "line": 560,
+  "line": 570,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -959,7 +959,7 @@
  {
   "file": "chapter02.html",
   "idx": 6,
-  "line": 564,
+  "line": 574,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -970,7 +970,7 @@
  {
   "file": "chapter02.html",
   "idx": 7,
-  "line": 625,
+  "line": 635,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -981,7 +981,7 @@
  {
   "file": "chapter02.html",
   "idx": 8,
-  "line": 658,
+  "line": 668,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -1491,14 +1491,14 @@
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 635,
-  "lines": 18,
-  "text": "// ===== 创建透视投影矩阵 =====\n// fov=视野角度(弧度)，aspect=宽高比，near=近平面，far=远平面\n\nfunction createPerspective(fov, aspect, near, far) {\n    var f = 1.0 / Math.tan(fov / 2);    // 缩放因子（FOV越大f越小）\n    var ri = 1.0 / (near - far);         // 深度范围的倒数\n    \n    return new Float32Array([\n        f / aspect, 0, 0,                        0,  // X：除以宽高比防变形\n        0,          f, 0,                        0,  // Y：由FOV决定\n        0,          0, (near + far) * ri,       -1,  // Z：深度压缩+透视除法标记\n        0,          0, near * far * ri * 2,      0   // 深度偏移\n    ]);\n}\n\n// 使用示例：\n// createPerspective(Math.PI/4, 500/400, 0.1, 100)\n//   → 45°视野，宽高比1.25，近平面0.1，远平面100"
+  "chars": 852,
+  "lines": 23,
+  "text": "// ===== 创建透视投影矩阵 =====\n// fov=视野角度(弧度)，aspect=宽高比，near=近平面，far=远平面\n\nfunction createPerspective(fov, aspect, near, far) {\n    var f = 1.0 / Math.tan(fov / 2);    // 缩放因子（FOV越大f越小）\n    var ri = 1.0 / (near - far);         // 深度范围的倒数（near - far 是负数）\n    \n    return new Float32Array([\n        f / aspect, 0, 0,                     0,  // X：除以宽高比防变形\n        0,          f, 0,                     0,  // Y：由FOV决定\n        0,          0, far * ri,             -1,  // Z：把 near→0、far→1（WebGPU 规定）\n        0,          0, far * near * ri,       0   // 深度偏移：近平面落在 0，远平面落在 1\n    ]);\n}\n\n// ⚠️ WebGPU 的裁剪空间/NDC 深度范围是 [0, 1]（OpenGL 才是 [-1, 1]）：\n//   相机空间 z = -near → 投影后 z/w = 0\n//   相机空间 z = -far  → 投影后 z/w = 1\n// 如果你从别的教程照抄了 near→-1、far→+1 的矩阵，在 WebGPU 里深度会有一部分被裁掉。\n//\n// 使用示例：\n// createPerspective(Math.PI/4, 500/400, 0.1, 100)\n//   → 45°视野，宽高比1.25，近平面0.1，远平面100"
  },
  {
   "file": "chapter06.html",
   "idx": 9,
-  "line": 310,
+  "line": 315,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -1509,7 +1509,7 @@
  {
   "file": "chapter06.html",
   "idx": 10,
-  "line": 332,
+  "line": 337,
   "lang": "js",
   "reason": "JS 模板字符串内嵌着色器",
   "expectFail": false,
@@ -1520,18 +1520,18 @@
  {
   "file": "chapter06.html",
   "idx": 11,
-  "line": 358,
+  "line": 363,
   "lang": "js",
   "reason": "JS 模板字符串内嵌着色器",
   "expectFail": false,
-  "chars": 3359,
-  "lines": 110,
-  "text": "// ===== 完整的旋转立方体代码 =====\n\n// --- 着色器代码 ---\nvar shaderCode = `\n    @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n    \n    @vertex\n    fn vertexMain(@location(0) pos: vec3<f32>) -> @builtin(position) vec4<f32> {\n        return mvp * vec4<f32>(pos, 1.0);  // 矩阵变换顶点\n    }\n    \n    @fragment\n    fn fragmentMain() -> @location(0) vec4<f32> {\n        return vec4<f32>(0.3, 0.8, 0.2, 1.0);  // 草绿色\n    }\n`;\n\n// --- 矩阵辅助函数（前面已详细解释）---\nfunction mat4Multiply(a, b) {\n    var out = new Float32Array(16);\n    for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) {\n        out[j*4+i] = 0;\n        for (var k = 0; k < 4; k++) out[j*4+i] += a[k*4+i] * b[j*4+k];\n    }\n    return out;\n}\n\nfunction createRotationY(angle) {\n    var c = Math.cos(angle), s = Math.sin(angle);\n    return new Float32Array([c,0,s,0, 0,1,0,0, -s,0,c,0, 0,0,0,1]);\n}\n\nfunction createTranslation(x, y, z) {\n    return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]);\n}\n\nfunction createPerspective(fov, aspect, near, far) {\n    var f = 1.0 / Math.tan(fov / 2), ri = 1.0 / (near - far);\n    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(near+far)*ri,-1, 0,0,near*far*ri*2,0]);\n}\n\n// --- 创建Uniform缓冲区 ---\nvar uniformBuffer = device.createBuffer({\n    size: 64,  // 64字节 = 16个float × 4字节\n    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST\n});\n\n// ⚠️ Uniform 数据对齐规则（重要！）\n// WGSL 的 uniform buffer 有严格的对齐要求：\n//   - float（f32）→ 对齐 4 字节\n//   - vec2<f32>   → 对齐 8 字节\n//   - vec3<f32>   → 对齐 16 字节（不是12！）\n//   - vec4<f32>   → 对齐 16 字节\n//   - mat4x4<f32> → 对齐 16 字节，大小 64 字节\n//\n// 常见坑：如果你在 uniform 中声明 vec3<f32>，\n// 它实际占 16 字节（而不是 12 字节），后面会有 4 字节的\"填充\"。\n// 所以在 JS 端写入数据时，必须保证布局和 WGSL 一致。\n//\n// 建议：不确定对齐时，优先用 vec4<f32> 代替 vec3<f32>，\n// 因为 vec4 天然 16 字节对齐，不会有填充问题。\n\n// --- 渲染循环 ---\nvar startTime = performance.now();\n\nfunction render() {\n    var t = (performance.now() - startTime) / 1000;  // 当前时间（秒）\n    \n    // 1. 模型矩阵：绕Y轴旋转（每秒0.8弧度 ≈ 每秒46度）\n    var model = createRotationY(t * 0.8);\n    \n    // 2. 视图矩阵：把立方体\"推远\"3个单位（否则和摄像机重合看不到）\n    var view = createTranslation(0, 0, -3);\n    \n    // 3. 投影矩阵：45°视野，近平面0.1，远平面100\n    var proj = createPerspective(Math.PI / 4, canvas.width / canvas.height, 0.1, 100);\n    \n    // 4. 组合MVP = P × V × M（顺序很重要！）\n    var mvp = mat4Multiply(proj, mat4Multiply(view, model));\n    \n    // 5. 上传矩阵到GPU\n    device.queue.writeBuffer(uniformBuffer, 0, mvp);\n    \n    // 6. 绘制\n    var textureView = context.getCurrentTexture().createView();\n    var depthView = depthTexture.createView();\n    var encoder = device.createCommandEncoder();\n    var pass = encoder.beginRenderPass({\n        colorAttachments: [{\n            view: textureView,\n            clearValue: { r: 0.05, g: 0.05, b: 0.08, a: 1.0 },\n            loadOp: \"clear\", storeOp: \"store\"\n        }],\n        depthStencilAttachment: {\n            view: depthView,\n            depthClearValue: 1.0,\n            depthLoadOp: \"clear\", depthStoreOp: \"store\"\n        }\n    });\n    pass.setPipeline(pipeline);           // 使用渲染管线\n    pass.setVertexBuffer(0, vertexBuffer); // 绑定顶点缓冲区\n    pass.setIndexBuffer(indexBuffer, \"uint16\"); // 绑定索引缓冲区\n    pass.setBindGroup(0, bindGroup);      // 绑定Uniform缓冲区\n    pass.drawIndexed(36);                 // 绘制36个索引（6面×2三角×3顶点）\n    pass.end();\n    device.queue.submit([encoder.finish()]);\n    \n    requestAnimationFrame(render);  // 请求下一帧（形成循环）\n}\nrender();  // 开始！"
+  "chars": 3394,
+  "lines": 111,
+  "text": "// ===== 完整的旋转立方体代码 =====\n\n// --- 着色器代码 ---\nvar shaderCode = `\n    @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n    \n    @vertex\n    fn vertexMain(@location(0) pos: vec3<f32>) -> @builtin(position) vec4<f32> {\n        return mvp * vec4<f32>(pos, 1.0);  // 矩阵变换顶点\n    }\n    \n    @fragment\n    fn fragmentMain() -> @location(0) vec4<f32> {\n        return vec4<f32>(0.3, 0.8, 0.2, 1.0);  // 草绿色\n    }\n`;\n\n// --- 矩阵辅助函数（前面已详细解释）---\nfunction mat4Multiply(a, b) {\n    var out = new Float32Array(16);\n    for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) {\n        out[j*4+i] = 0;\n        for (var k = 0; k < 4; k++) out[j*4+i] += a[k*4+i] * b[j*4+k];\n    }\n    return out;\n}\n\nfunction createRotationY(angle) {\n    var c = Math.cos(angle), s = Math.sin(angle);\n    return new Float32Array([c,0,s,0, 0,1,0,0, -s,0,c,0, 0,0,0,1]);\n}\n\nfunction createTranslation(x, y, z) {\n    return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]);\n}\n\nfunction createPerspective(fov, aspect, near, far) {\n    var f = 1.0 / Math.tan(fov / 2), ri = 1.0 / (near - far);\n    // WebGPU 裁剪空间 z 范围是 [0,1]：near→0，far→1\n    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*ri,-1, 0,0,far*near*ri,0]);\n}\n\n// --- 创建Uniform缓冲区 ---\nvar uniformBuffer = device.createBuffer({\n    size: 64,  // 64字节 = 16个float × 4字节\n    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST\n});\n\n// ⚠️ Uniform 数据对齐规则（重要！）\n// WGSL 的 uniform buffer 有严格的对齐要求：\n//   - float（f32）→ 对齐 4 字节\n//   - vec2<f32>   → 对齐 8 字节\n//   - vec3<f32>   → 对齐 16 字节（不是12！）\n//   - vec4<f32>   → 对齐 16 字节\n//   - mat4x4<f32> → 对齐 16 字节，大小 64 字节\n//\n// 常见坑：如果你在 uniform 中声明 vec3<f32>，\n// 它实际占 16 字节（而不是 12 字节），后面会有 4 字节的\"填充\"。\n// 所以在 JS 端写入数据时，必须保证布局和 WGSL 一致。\n//\n// 建议：不确定对齐时，优先用 vec4<f32> 代替 vec3<f32>，\n// 因为 vec4 天然 16 字节对齐，不会有填充问题。\n\n// --- 渲染循环 ---\nvar startTime = performance.now();\n\nfunction render() {\n    var t = (performance.now() - startTime) / 1000;  // 当前时间（秒）\n    \n    // 1. 模型矩阵：绕Y轴旋转（每秒0.8弧度 ≈ 每秒46度）\n    var model = createRotationY(t * 0.8);\n    \n    // 2. 视图矩阵：把立方体\"推远\"3个单位（否则和摄像机重合看不到）\n    var view = createTranslation(0, 0, -3);\n    \n    // 3. 投影矩阵：45°视野，近平面0.1，远平面100\n    var proj = createPerspective(Math.PI / 4, canvas.width / canvas.height, 0.1, 100);\n    \n    // 4. 组合MVP = P × V × M（顺序很重要！）\n    var mvp = mat4Multiply(proj, mat4Multiply(view, model));\n    \n    // 5. 上传矩阵到GPU\n    device.queue.writeBuffer(uniformBuffer, 0, mvp);\n    \n    // 6. 绘制\n    var textureView = context.getCurrentTexture().createView();\n    var depthView = depthTexture.createView();\n    var encoder = device.createCommandEncoder();\n    var pass = encoder.beginRenderPass({\n        colorAttachments: [{\n            view: textureView,\n            clearValue: { r: 0.05, g: 0.05, b: 0.08, a: 1.0 },\n            loadOp: \"clear\", storeOp: \"store\"\n        }],\n        depthStencilAttachment: {\n            view: depthView,\n            depthClearValue: 1.0,\n            depthLoadOp: \"clear\", depthStoreOp: \"store\"\n        }\n    });\n    pass.setPipeline(pipeline);           // 使用渲染管线\n    pass.setVertexBuffer(0, vertexBuffer); // 绑定顶点缓冲区\n    pass.setIndexBuffer(indexBuffer, \"uint16\"); // 绑定索引缓冲区\n    pass.setBindGroup(0, bindGroup);      // 绑定Uniform缓冲区\n    pass.drawIndexed(36);                 // 绘制36个索引（6面×2三角×3顶点）\n    pass.end();\n    device.queue.submit([encoder.finish()]);\n    \n    requestAnimationFrame(render);  // 请求下一帧（形成循环）\n}\nrender();  // 开始！"
  },
  {
   "file": "chapter06.html",
   "idx": 12,
-  "line": 507,
+  "line": 513,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1542,7 +1542,7 @@
  {
   "file": "chapter06.html",
   "idx": 13,
-  "line": 510,
+  "line": 516,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1553,7 +1553,7 @@
  {
   "file": "chapter06.html",
   "idx": 14,
-  "line": 519,
+  "line": 525,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -1564,7 +1564,7 @@
  {
   "file": "chapter06.html",
   "idx": 15,
-  "line": 537,
+  "line": 543,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1575,7 +1575,7 @@
  {
   "file": "chapter06.html",
   "idx": 16,
-  "line": 540,
+  "line": 546,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1586,7 +1586,7 @@
  {
   "file": "chapter06.html",
   "idx": 17,
-  "line": 550,
+  "line": 556,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1597,7 +1597,7 @@
  {
   "file": "chapter06.html",
   "idx": 18,
-  "line": 553,
+  "line": 559,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -1608,7 +1608,7 @@
  {
   "file": "chapter06.html",
   "idx": 19,
-  "line": 576,
+  "line": 582,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -1619,7 +1619,7 @@
  {
   "file": "chapter06.html",
   "idx": 20,
-  "line": 608,
+  "line": 614,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2085,14 +2085,14 @@
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 955,
-  "lines": 35,
-  "text": "// ===== 纹理图集的概念 =====\n\n// 假设我们有一张16×16的大图（纹理图集），包含4种方块纹理：\n//\n// ┌────────┬────────┐\n// │  草地   │  石头   │  ← 上半部分（y: 0~0.5）\n// │ (8×8)  │ (8×8)  │\n// ├────────┼────────┤\n// │  木头   │  沙子   │  ← 下半部分（y: 0.5~1.0）\n// │ (8×8)  │ (8×8)  │\n// └────────┴────────┘\n//\n// 每种纹理占8×8像素，总图集16×16像素\n//\n// 要取\"草地\"纹理：UV范围 (0.0, 0.0) 到 (0.5, 0.5)\n// 要取\"石头\"纹理：UV范围 (0.5, 0.0) 到 (1.0, 0.5)\n// 要取\"木头\"纹理：UV范围 (0.0, 0.5) 到 (0.5, 1.0)\n// 要取\"沙子\"纹理：UV范围 (0.5, 0.5) 到 (1.0, 1.0)\n\n// 在着色器中通过偏移UV来选择不同纹理：\n@fragment\nfn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {\n    // 偏移UV到图集中的正确区域\n    let uvOffset = vec2<f32>(0.0, 0.0);  // 草地纹理的偏移（左上角）\n    let uvScale = vec2<f32>(0.5, 0.5);   // 每种纹理占图集的一半\n\n    // 计算图集中的UV坐标\n    let atlasUV = input.uv * uvScale + uvOffset;\n    // 原始UV(0~1) × 0.5 + 偏移 = 图集中的正确位置\n    // 例：UV(0.5, 0.5) × 0.5 + (0,0) = (0.25, 0.25) → 草地纹理的中间\n\n    return textureSample(myTexture, mySampler, atlasUV);\n}\n\n// 好处：100个不同方块只需1次纹理绑定（而不是100次），GPU性能大幅提升！"
+  "chars": 990,
+  "lines": 36,
+  "text": "// ===== 纹理图集的概念 =====\n\n// 假设我们有一张16×16的大图（纹理图集），包含4种方块纹理：\n//\n// ┌────────┬────────┐\n// │  草地   │  石头   │  ← 上半部分（y: 0~0.5）\n// │ (8×8)  │ (8×8)  │\n// ├────────┼────────┤\n// │  木头   │  沙子   │  ← 下半部分（y: 0.5~1.0）\n// │ (8×8)  │ (8×8)  │\n// └────────┴────────┘\n//\n// 每种纹理占8×8像素，总图集16×16像素\n//\n// 要取\"草地\"纹理：UV范围 (0.0, 0.0) 到 (0.5, 0.5)\n// 要取\"石头\"纹理：UV范围 (0.5, 0.0) 到 (1.0, 0.5)\n// 要取\"木头\"纹理：UV范围 (0.0, 0.5) 到 (0.5, 1.0)\n// 要取\"沙子\"纹理：UV范围 (0.5, 0.5) 到 (1.0, 1.0)\n\n// 在着色器中通过偏移UV来选择不同纹理：\n@fragment\nfn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {\n    // 偏移UV到图集中的正确区域\n    let uvOffset = vec2<f32>(0.0, 0.0);  // 草地纹理的偏移（左上角）\n    let uvScale = vec2<f32>(0.5, 0.5);   // 每种纹理占图集的一半\n\n    // 计算图集中的UV坐标\n    let atlasUV = input.uv * uvScale + uvOffset;\n    // 原始UV(0~1) × 0.5 + 偏移 = 图集中的正确位置\n    // 例：UV(0.5, 0.5) × 0.5 + (0,0) = (0.25, 0.25) → 草地纹理的中间\n\n    return textureSample(myTexture, mySampler, atlasUV);\n}\n\n// 好处：100个不同方块只需1次纹理绑定（而不是100次），\n// 减少绑定切换与绘制调用；实际帧时间收益取决于 CPU 提交是否成为瓶颈，需要实测。"
  },
  {
   "file": "chapter09.html",
   "idx": 14,
-  "line": 601,
+  "line": 602,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2103,18 +2103,18 @@
  {
   "file": "chapter09.html",
   "idx": 15,
-  "line": 627,
+  "line": 628,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 582,
+  "chars": 612,
   "lines": 11,
-  "text": "// 在浏览器F12开发者工具的Console中运行：\nconsole.log(\"===== 纹理图集性能验证 =====\");\nvar withoutAtlas = 100, withAtlas = 1;\nconsole.log(\"不使用图集：100个方块 → 纹理切换 \" + withoutAtlas + \" 次\");\nconsole.log(\"使用图集：100个方块 → 纹理切换 \" + withAtlas + \" 次\");\nconsole.log(\"性能提升：\" + withoutAtlas + \"x\");\nconsole.log(\"\");\nvar texSize = 8, texBytes = texSize*texSize*4;\nconsole.log(\"棋盘格纹理：\" + texSize + \"×\" + texSize + \" = \" + texBytes + \" 字节\");\nvar atlasSize = 256, tileSize = 16, totalTiles = (atlasSize/tileSize)*(atlasSize/tileSize);\nconsole.log(\"图集示例：\" + atlasSize + \"×\" + atlasSize + \" 可容纳 \" + totalTiles + \" 种纹理，切换仅1次\");"
+  "text": "// 在浏览器 F12 开发者工具的 Console 中运行（仅核对数量，不代表帧时间）：\nconsole.log(\"===== 纹理图集：数量核对 =====\");\nvar withoutAtlas = 100, withAtlas = 1;\nconsole.log(\"不使用图集：100个方块 → 纹理切换 \" + withoutAtlas + \" 次\");\nconsole.log(\"使用图集：100个方块 → 纹理切换 \" + withAtlas + \" 次\");\nconsole.log(\"绑定切换次数从 100 降到 1（减少 99%），但帧时间不一定同比例下降\");\nconsole.log(\"\");\nvar texSize = 8, texBytes = texSize*texSize*4;\nconsole.log(\"棋盘格纹理：\" + texSize + \"×\" + texSize + \" = \" + texBytes + \" 字节\");\nvar atlasSize = 256, tileSize = 16, totalTiles = (atlasSize/tileSize)*(atlasSize/tileSize);\nconsole.log(\"图集示例：\" + atlasSize + \"×\" + atlasSize + \" 可容纳 \" + totalTiles + \" 种纹理，切换仅1次\");"
  },
  {
   "file": "chapter09.html",
   "idx": 16,
-  "line": 670,
+  "line": 671,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2125,7 +2125,7 @@
  {
   "file": "chapter09.html",
   "idx": 17,
-  "line": 711,
+  "line": 712,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2646,14 +2646,14 @@
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 1927,
-  "lines": 62,
-  "text": "// ===== 单个区块的渲染流程 =====\n//\n// 第1步：生成区块的体素数据（第12章的内容）\n// 第2步：遍历体素数据，生成顶点数据\n// 第3步：创建顶点缓冲区，上传顶点数据\n// 第4步：创建渲染管线\n// 第5步：录制绘制命令\n// 第6步：提交命令到GPU执行\n\n// 第1步：体素数据（假设已经生成）\nconst CHUNK_SIZE = 16;       // 区块大小：16×16×16\nconst CHUNK_HEIGHT = 64;     // 区块高度：64层\nconst voxelData = new Uint8Array(CHUNK_SIZE * CHUNK_HEIGHT * CHUNK_SIZE);\n// voxelData[x + y*CHUNK_SIZE + z*CHUNK_SIZE*CHUNK_HEIGHT] = 0 或 1\n// 0 = 空气，1 = 实心方块\n\n// 第2步：遍历体素数据，生成顶点数据\nfunction generateChunkMesh(voxelData) {\n    const vertices = [];  // 存储所有顶点的数组\n    \n    // 三重循环遍历每个体素\n    for (let y = 0; y < CHUNK_HEIGHT; y++) {        // 遍历每一层\n        for (let z = 0; z < CHUNK_SIZE; z++) {      // 遍历每一行\n            for (let x = 0; x < CHUNK_SIZE; x++) {  // 遍历每一列\n                const index = x + y*CHUNK_SIZE + z*CHUNK_SIZE*CHUNK_HEIGHT;\n                const isSolid = voxelData[index];    // 0 或 1\n                \n                if (isSolid) {\n                    // 这个体素是实心的，需要生成方块的顶点\n                    // 检查6个邻居，只生成可见面的顶点\n                    // ...（这里省略了邻居检查和顶点生成的细节）\n                }\n            }\n        }\n    }\n    \n    return new Float32Array(vertices);  // 返回顶点数据\n}\n\n// 第3步：创建顶点缓冲区\nconst chunkMesh = generateChunkMesh(voxelData);  // 生成网格数据\nconst vertexBuffer = device.createBuffer({\n    size: chunkMesh.byteLength,                   // 缓冲区大小\n    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,  // 用途：顶点数据，可写入\n});\ndevice.queue.writeBuffer(vertexBuffer, 0, chunkMesh);  // 上传数据到GPU\n\n// 第4步：创建渲染管线（与之前章节相同）\nconst pipeline = device.createRenderPipeline({\n    // ... 管线配置\n});\n\n// 第5步：录制绘制命令\nconst encoder = device.createCommandEncoder();\nconst pass = encoder.beginRenderPass({ /* ... */ });\npass.setPipeline(pipeline);                    // 设置渲染管线\npass.setVertexBuffer(0, vertexBuffer);         // 设置顶点缓冲区\npass.draw(chunkMesh.length / 6);               // 绘制（每个顶点6个浮点数：xyz + rgb）\npass.end();\n\n// 第6步：提交命令到GPU执行\ndevice.queue.submit([encoder.finish()]);"
+  "chars": 3713,
+  "lines": 103,
+  "text": "// ===== 单个区块的渲染流程 =====\n//\n// 第1步：生成区块的体素数据（第12章的内容）\n// 第2步：遍历体素数据，生成顶点数据\n// 第3步：创建顶点缓冲区，上传顶点数据\n// 第4步：创建渲染管线\n// 第5步：录制绘制命令\n// 第6步：提交命令到GPU执行\n\n// 第1步：体素数据（假设已经生成）\nconst CHUNK_SIZE = 16;       // 区块大小：16×16×16\nconst CHUNK_HEIGHT = 64;     // 区块高度：64层\nconst voxelData = new Uint8Array(CHUNK_SIZE * CHUNK_HEIGHT * CHUNK_SIZE);\n// 体素数组的地址：x + z*CHUNK_SIZE + y*CHUNK_SIZE*CHUNK_SIZE\n// 0 = 空气，1 = 实心方块\n\n// 第2步：遍历体素数据，生成顶点数据\n// 每个面 6 个顶点（2 个三角形），每个顶点 6 个 float：x,y,z,r,g,b\nconst FACE_TABLE = [\n    { dir: [ 1, 0, 0], color: [0.55, 0.85, 0.45], corners: [\n        [1,0,0],[1,1,0],[1,1,1],  [1,0,0],[1,1,1],[1,0,1] ] }, // +X 右面\n    { dir: [-1, 0, 0], color: [0.35, 0.60, 0.30], corners: [\n        [0,0,1],[0,1,1],[0,1,0],  [0,0,1],[0,1,0],[0,0,0] ] }, // -X 左面\n    { dir: [ 0, 1, 0], color: [0.50, 0.90, 0.40], corners: [\n        [0,1,1],[1,1,1],[1,1,0],  [0,1,1],[1,1,0],[0,1,0] ] }, // +Y 顶面\n    { dir: [ 0,-1, 0], color: [0.30, 0.45, 0.25], corners: [\n        [0,0,0],[1,0,0],[1,0,1],  [0,0,0],[1,0,1],[0,0,1] ] }, // -Y 底面\n    { dir: [ 0, 0, 1], color: [0.45, 0.80, 0.35], corners: [\n        [0,0,1],[1,0,1],[1,1,1],  [0,0,1],[1,1,1],[0,1,1] ] }, // +Z 前面\n    { dir: [ 0, 0,-1], color: [0.35, 0.65, 0.30], corners: [\n        [1,0,0],[0,0,0],[0,1,0],  [1,0,0],[0,1,0],[1,1,0] ] }, // -Z 后面\n];\n\n// 查询邻居是不是实心；越界当作空气（区块外部）\nfunction isSolid(voxelData, x, y, z) {\n    if (x < 0 || x >= CHUNK_SIZE || y < 0 || y >= CHUNK_HEIGHT || z < 0 || z >= CHUNK_SIZE) {\n        return false;\n    }\n    return voxelData[x + z * CHUNK_SIZE + y * CHUNK_SIZE * CHUNK_SIZE] !== 0;\n}\n\nfunction generateChunkMesh(voxelData) {\n    const vertices = [];  // 存储所有顶点的数组\n\n    for (let y = 0; y < CHUNK_HEIGHT; y++) {        // 遍历每一层\n        for (let z = 0; z < CHUNK_SIZE; z++) {      // 遍历每一行\n            for (let x = 0; x < CHUNK_SIZE; x++) {  // 遍历每一列\n                if (!isSolid(voxelData, x, y, z)) continue;  // 空气不生成几何体\n\n                // 实心方块：检查 6 个邻居，只生成\"邻居是空气\"的面\n                for (let f = 0; f < 6; f++) {\n                    const face = FACE_TABLE[f];\n                    const nx = x + face.dir[0];\n                    const ny = y + face.dir[1];\n                    const nz = z + face.dir[2];\n                    if (isSolid(voxelData, nx, ny, nz)) continue;  // 被挡住了\n\n                    for (let i = 0; i < 6; i++) {\n                        const c = face.corners[i];\n                        vertices.push(\n                            x + c[0], y + c[1], z + c[2],       // 位置（区块局部坐标）\n                            face.color[0], face.color[1], face.color[2]  // 颜色\n                        );\n                    }\n                }\n            }\n        }\n    }\n\n    return new Float32Array(vertices);  // 返回顶点数据\n}\n\n// 调用示例：\n// const mesh = generateChunkMesh(voxelData);\n// console.log(\"顶点数:\", mesh.length / 6, \"三角形数:\", mesh.length / 6 / 3);\n//\n// 注意：相邻实心方块共享的面被跳过了（隐藏面剔除）。\n// 这里把区块边界外当作空气；真实引擎会传入相邻区块的边界数据，\n// 避免在两个区块的交界处生成永远看不见的内部面。\n\n// 第3步：创建顶点缓冲区\nconst chunkMesh = generateChunkMesh(voxelData);  // 生成网格数据\nconst vertexBuffer = device.createBuffer({\n    size: chunkMesh.byteLength,                   // 缓冲区大小\n    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,  // 用途：顶点数据，可写入\n});\ndevice.queue.writeBuffer(vertexBuffer, 0, chunkMesh);  // 上传数据到GPU\n\n// 第4步：创建渲染管线（与之前章节相同）\nconst pipeline = device.createRenderPipeline({\n    // ... 管线配置\n});\n\n// 第5步：录制绘制命令\nconst encoder = device.createCommandEncoder();\nconst pass = encoder.beginRenderPass({ /* ... */ });\npass.setPipeline(pipeline);                    // 设置渲染管线\npass.setVertexBuffer(0, vertexBuffer);         // 设置顶点缓冲区\npass.draw(chunkMesh.length / 6);               // 绘制（每个顶点6个浮点数：xyz + rgb）\npass.end();\n\n// 第6步：提交命令到GPU执行\ndevice.queue.submit([encoder.finish()]);"
  },
  {
   "file": "chapter13.html",
   "idx": 4,
-  "line": 271,
+  "line": 312,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2664,40 +2664,40 @@
  {
   "file": "chapter13.html",
   "idx": 5,
-  "line": 328,
+  "line": 369,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 1199,
-  "lines": 42,
-  "text": "// ===== World Uniform 的结构 =====\n//\n// World Uniform 包含：\n// 1. 视图矩阵（View Matrix）——摄像机的位置和朝向\n// 2. 投影矩阵（Projection Matrix）——3D到2D的投影\n//\n// 在着色器中，我们用它来变换顶点位置：\n// 最终位置 = Projection × View × (本地坐标 + 区块偏移)\n\n// 创建 World Uniform Buffer\n// 矩阵是4×4的，每个元素是f32（4字节），总共64字节\nconst worldUniformBuffer = device.createBuffer({\n    size: 64,  // 4×4矩阵 = 16个f32 = 64字节\n    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,\n});\n\n// 更新 World Uniform 数据\nfunction updateWorldUniform(cameraPos, cameraTarget) {\n    // 这里需要计算视图矩阵和投影矩阵\n    // 为了简化，我们使用一个简单的正交投影\n    \n    // 简化的视图矩阵（只包含平移）\n    const viewMatrix = new Float32Array([\n        1, 0, 0, 0,  // 第1列\n        0, 1, 0, 0,  // 第2列\n        0, 0, 1, 0,  // 第3列\n        -cameraPos.x, -cameraPos.y, -cameraPos.z, 1  // 第4列（平移）\n    ]);\n    \n    // 简化的投影矩阵（正交投影）\n    const aspect = canvas.width / canvas.height;\n    const projectionMatrix = new Float32Array([\n        1/aspect, 0, 0, 0,  // 第1列\n        0, 1, 0, 0,        // 第2列\n        0, 0, 0.001, 0,    // 第3列（深度压缩）\n        0, 0, 0, 1         // 第4列\n    ]);\n    \n    // 上传到GPU\n    device.queue.writeBuffer(worldUniformBuffer, 0, viewMatrix);\n    device.queue.writeBuffer(worldUniformBuffer, 64, projectionMatrix);\n}"
+  "chars": 620,
+  "lines": 21,
+  "text": "// ===== World Uniform 的结构 =====\n//\n// World Uniform 包含：\n// 1. 视图矩阵（View Matrix）——摄像机的位置和朝向\n// 2. 投影矩阵（Projection Matrix）——3D到2D的投影\n//\n// 在着色器中，我们用它来变换顶点位置：\n// 最终位置 = Projection × View × (本地坐标 + 区块偏移)\n\n// 创建 World Uniform Buffer\n// 矩阵是4×4的，每个元素是f32（4字节），总共64字节\nconst worldUniformBuffer = device.createBuffer({\n    size: 64,  // 4×4矩阵 = 16个f32 = 64字节\n    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,\n});\n\n// 视图投影矩阵 viewProj = projection × view（推导见第6章、第27章）。\n// 这里把它当作已经算好的矩阵输入，直接上传到 uniform buffer。\nfunction updateWorldUniform(worldMatrix) {\n    device.queue.writeBuffer(worldUniformBuffer, 0, worldMatrix);\n}"
  },
  {
   "file": "chapter13.html",
   "idx": 6,
-  "line": 375,
+  "line": 395,
   "lang": "js",
   "reason": "JS 模板字符串内嵌着色器",
   "expectFail": false,
-  "chars": 890,
-  "lines": 32,
-  "text": "// ===== 在着色器中使用 Chunk Offset =====\n//\n// WGSL着色器代码：\nconst shaderCode = `\n    // World Uniform：全局变换矩阵\n    @group(0) @binding(0) var<uniform> world: mat4x4<f32>;\n    \n    // Push Constant：区块偏移（通过顶点缓冲区传递）\n    @group(0) @binding(1) var<uniform> chunkOffset: vec3<f32>;\n    \n    @vertex\n    fn vertexMain(@location(0) localPos: vec3<f32>) -> @builtin(position) vec4<f32> {\n        // 第1步：本地坐标 + 区块偏移 = 世界坐标\n        let worldPos = localPos + chunkOffset;\n        \n        // 第2步：应用世界变换矩阵\n        let clipPos = world * vec4<f32>(worldPos, 1.0);\n        \n        return clipPos;\n    }\n    \n    @fragment\n    fn fragmentMain() -> @location(0) vec4<f32> {\n        return vec4<f32>(0.3, 0.8, 0.2, 1.0);  // 草绿色\n    }\n`;\n\n// 创建 Chunk Offset Buffer\nconst chunkOffsetBuffer = device.createBuffer({\n    size: 16,  // vec3<f32> 需要16字节（对齐要求）\n    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,\n});"
+  "chars": 1525,
+  "lines": 47,
+  "text": "// ===== 在着色器中使用 Chunk Offset =====\n//\n// WGSL着色器代码：\nconst shaderCode = `\n    // World Uniform：全局变换矩阵\n    @group(0) @binding(0) var<uniform> world: mat4x4<f32>;\n    \n    // Chunk Uniform：当前区块的偏移\n    @group(0) @binding(1) var<uniform> chunkOffset: vec3<f32>;\n    \n    @vertex\n    fn vertexMain(@location(0) localPos: vec3<f32>) -> @builtin(position) vec4<f32> {\n        // 第1步：本地坐标 + 区块偏移 = 世界坐标\n        let worldPos = localPos + chunkOffset;\n        \n        // 第2步：应用世界变换矩阵\n        let clipPos = world * vec4<f32>(worldPos, 1.0);\n        \n        return clipPos;\n    }\n    \n    @fragment\n    fn fragmentMain() -> @location(0) vec4<f32> {\n        return vec4<f32>(0.3, 0.8, 0.2, 1.0);  // 草绿色\n    }\n`;\n\n// 每个区块创建一份 Chunk Offset Buffer，而不是共用一个后反复覆盖\nconst chunkOffsetBuffers = chunks.map(function(chunk) {\n    const buffer = device.createBuffer({\n        size: 16,  // vec3<f32> 在 uniform 中需要按 16 字节对齐\n        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,\n    });\n    device.queue.writeBuffer(buffer, 0, new Float32Array([chunk.offsetX, 0, chunk.offsetZ, 0]));\n    return buffer;\n});\n\n// 为每个区块缓冲区创建 bind group（layout 对应 group 1 的 binding 1）\nconst chunkBindGroupLayout = device.createBindGroupLayout({ entries: [\n    { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: \"uniform\" } }\n]});\nconst chunkBindGroups = chunkOffsetBuffers.map(function(buffer) {\n    return device.createBindGroup({\n        layout: chunkBindGroupLayout,\n        entries: [{ binding: 1, resource: { buffer: buffer } }],\n    });\n});"
  },
  {
   "file": "chapter13.html",
   "idx": 7,
-  "line": 412,
+  "line": 447,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 1266,
-  "lines": 46,
-  "text": "// ===== 渲染所有区块 =====\nfunction renderAllChunks() {\n    // 1. 更新 World Uniform\n    updateWorldUniform(cameraPos, cameraTarget);\n    \n    // 2. 创建命令编码器\n    const encoder = device.createCommandEncoder();\n    \n    // 3. 开始渲染通道\n    const pass = encoder.beginRenderPass({\n        colorAttachments: [{\n            view: context.getCurrentTexture().createView(),\n            clearValue: { r: 0.1, g: 0.1, b: 0.1, a: 1.0 },\n            loadOp: \"clear\",\n            storeOp: \"store\",\n        }],\n    });\n    \n    // 4. 设置渲染管线和全局绑定组\n    pass.setPipeline(pipeline);\n    pass.setBindGroup(0, worldBindGroup);  // 包含World Uniform\n    \n    // 5. 遍历所有区块，录制绘制命令\n    for (let i = 0; i < chunks.length; i++) {\n        const chunk = chunks[i];\n        \n        // 更新 Chunk Offset\n        const offsetData = new Float32Array([chunk.offsetX, 0, chunk.offsetZ, 0]);\n        device.queue.writeBuffer(chunkOffsetBuffer, 0, offsetData);\n        \n        // 设置区块的顶点缓冲区\n        pass.setVertexBuffer(0, vertexBuffers[i]);\n        \n        // 设置区块的偏移绑定组\n        pass.setBindGroup(1, chunkBindGroup);  // 包含Chunk Offset\n        \n        // 绘制区块\n        pass.draw(vertexCounts[i]);\n    }\n    \n    // 6. 结束渲染通道\n    pass.end();\n    \n    // 7. 提交命令到GPU执行\n    device.queue.submit([encoder.finish()]);\n}"
+  "chars": 1074,
+  "lines": 40,
+  "text": "// ===== 渲染所有区块 =====\nfunction renderAllChunks(worldMatrix) {\n    // 1. 更新 World Uniform（worldMatrix 是已经算好的 viewProj）\n    updateWorldUniform(worldMatrix);\n    \n    // 2. 创建命令编码器\n    const encoder = device.createCommandEncoder();\n    \n    // 3. 开始渲染通道\n    const pass = encoder.beginRenderPass({\n        colorAttachments: [{\n            view: context.getCurrentTexture().createView(),\n            clearValue: { r: 0.1, g: 0.1, b: 0.1, a: 1.0 },\n            loadOp: \"clear\",\n            storeOp: \"store\",\n        }],\n    });\n    \n    // 4. 设置渲染管线和全局绑定组\n    pass.setPipeline(pipeline);\n    pass.setBindGroup(0, worldBindGroup);  // 包含 World Uniform\n    \n    // 5. 遍历所有区块，录制绘制命令\n    for (let i = 0; i < chunks.length; i++) {\n        // 设置区块的顶点缓冲区\n        pass.setVertexBuffer(0, vertexBuffers[i]);\n        \n        // 设置该区块自己的偏移绑定组（不能共用一个 buffer 反复覆盖）\n        pass.setBindGroup(1, chunkBindGroups[i]);\n        \n        // 绘制区块\n        pass.draw(vertexCounts[i]);\n    }\n    \n    // 6. 结束渲染通道\n    pass.end();\n    \n    // 7. 提交命令到GPU执行\n    device.queue.submit([encoder.finish()]);\n}"
  },
  {
   "file": "chapter13.html",
   "idx": 8,
-  "line": 497,
+  "line": 526,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2708,7 +2708,7 @@
  {
   "file": "chapter13.html",
   "idx": 9,
-  "line": 500,
+  "line": 529,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2719,7 +2719,7 @@
  {
   "file": "chapter13.html",
   "idx": 10,
-  "line": 509,
+  "line": 538,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2730,7 +2730,7 @@
  {
   "file": "chapter13.html",
   "idx": 11,
-  "line": 512,
+  "line": 541,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2741,7 +2741,7 @@
  {
   "file": "chapter13.html",
   "idx": 12,
-  "line": 521,
+  "line": 550,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2752,7 +2752,7 @@
  {
   "file": "chapter13.html",
   "idx": 13,
-  "line": 525,
+  "line": 554,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2763,29 +2763,29 @@
  {
   "file": "chapter13.html",
   "idx": 14,
-  "line": 555,
+  "line": 584,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 1182,
-  "lines": 44,
-  "text": "// ===== 合并缓冲区提交的优化代码 =====\n//\n// 第1步：计算所有区块的总顶点数\nlet totalVertices = 0;\nfor (let i = 0; i < vertexCounts.length; i++) {\n    totalVertices += vertexCounts[i];  // 累加每个区块的顶点数\n}\n\n// 第2步：创建一个大的合并缓冲区\nconst mergedVertexBuffer = device.createBuffer({\n    size: totalVertices * 6 * 4,  // 每个顶点6个浮点数，每个浮点数4字节\n    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,\n});\n\n// 第3步：把每个区块的顶点数据复制到合并缓冲区\nlet offset = 0;  // 当前写入位置\nfor (let i = 0; i < chunks.length; i++) {\n    const chunkMesh = generateChunkMesh(voxelData[i]);  // 生成区块网格\n    device.queue.writeBuffer(mergedVertexBuffer, offset, chunkMesh);\n    offset += chunkMesh.byteLength;  // 更新写入位置\n}\n\n// 第4步：只用一次绘制调用渲染所有区块\nfunction renderMergedChunks() {\n    const encoder = device.createCommandEncoder();\n    const pass = encoder.beginRenderPass({ /* ... */ });\n    \n    pass.setPipeline(pipeline);\n    pass.setBindGroup(0, worldBindGroup);\n    \n    // 设置合并的顶点缓冲区\n    pass.setVertexBuffer(0, mergedVertexBuffer);\n    \n    // 一次绘制所有顶点\n    pass.draw(totalVertices);\n    \n    pass.end();\n    device.queue.submit([encoder.finish()]);\n}\n\n// 性能对比：\n// 优化前：9次绘制调用 → CPU需要准备9次GPU命令\n// 优化后：1次绘制调用 → CPU只需要准备1次GPU命令\n// 当区块数量增加到100、1000时，性能差异会非常明显！"
+  "chars": 1453,
+  "lines": 53,
+  "text": "// ===== 合并缓冲区提交的优化代码 =====\n//\n// 第1步：计算所有区块的总顶点数\nlet totalVertices = 0;\nfor (let i = 0; i < vertexCounts.length; i++) {\n    totalVertices += vertexCounts[i];  // 累加每个区块的顶点数\n}\n\n// 第2步：创建一个大的合并缓冲区\nconst mergedVertexBuffer = device.createBuffer({\n    size: totalVertices * 6 * 4,  // 每个顶点6个浮点数，每个浮点数4字节\n    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,\n});\n\n// 第3步：把每个区块的顶点数据复制到合并缓冲区\n// chunkVoxelData 是“每个区块一份体素数据”的数组，长度与 chunks 相同\nconst chunkVoxelData = chunks.map(function() {\n    const data = new Uint8Array(CHUNK_SIZE * CHUNK_HEIGHT * CHUNK_SIZE);\n    // ... 在这里填充该区块的体素数据 ...\n    return data;\n});\n\nlet offset = 0;  // 当前写入位置\nfor (let i = 0; i < chunks.length; i++) {\n    const chunkMesh = generateChunkMesh(chunkVoxelData[i]);  // 生成该区块网格\n    device.queue.writeBuffer(mergedVertexBuffer, offset, chunkMesh);\n    offset += chunkMesh.byteLength;  // 更新写入位置\n}\n\n// 第4步：只用一次绘制调用渲染所有区块\nfunction renderMergedChunks() {\n    const encoder = device.createCommandEncoder();\n    const pass = encoder.beginRenderPass({ /* ... */ });\n    \n    pass.setPipeline(pipeline);\n    pass.setBindGroup(0, worldBindGroup);\n    \n    // 设置合并的顶点缓冲区\n    pass.setVertexBuffer(0, mergedVertexBuffer);\n    \n    // 一次绘制所有顶点\n    pass.draw(totalVertices);\n    \n    pass.end();\n    device.queue.submit([encoder.finish()]);\n}\n\n// 能确定的变化：\n//   绘制调用：9 次 → 1 次（区块继续增加时，合并后仍然只有 1 次）\n//   可能的变化：CPU 录制/提交命令的开销下降\n// 不一定变化：GPU 顶点处理量（两边顶点总数相同）\n// 实际帧时间收益取决于驱动、区块数量和 CPU 是否成为瓶颈，需要测量。\n"
  },
  {
   "file": "chapter13.html",
   "idx": 15,
-  "line": 604,
+  "line": 644,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 609,
-  "lines": 21,
-  "text": "// ===== 性能验证：绘制调用次数 =====\nconsole.log(\"=== 多区块渲染性能验证 ===\");\nconsole.log(\"\");\nconsole.log(\"优化前（单独绘制每个区块）：\");\nconsole.log(\"  区块数量：9\");\nconsole.log(\"  绘制调用：9次\");\nconsole.log(\"  CPU开销：高（每次绘制调用都有状态切换）\");\nconsole.log(\"\");\nconsole.log(\"优化后（合并缓冲区）：\");\nconsole.log(\"  区块数量：9\");\nconsole.log(\"  绘制调用：1次\");\nconsole.log(\"  CPU开销：低（只有一次状态切换）\");\nconsole.log(\"\");\nconsole.log(\"性能提升：\");\nconsole.log(\"  绘制调用次数减少 89%（从9次减少到1次）\");\nconsole.log(\"  CPU准备时间减少约 80%\");\nconsole.log(\"  GPU渲染时间基本不变（顶点数量相同）\");\nconsole.log(\"\");\nconsole.log(\"实际效果：\");\nconsole.log(\"  当区块数量增加到100时，优化前需要100次绘制调用，优化后只需要1次\");\nconsole.log(\"  这在大规模世界渲染中非常重要！\");"
+  "chars": 827,
+  "lines": 27,
+  "text": "// ===== 验证1：统计每帧的 draw call 次数 =====\nlet drawCalls = 0;\n\n// 每区块单独绘制时（在循环里）：\ndrawCalls++;\npass.draw(vertexCounts[i]);\n\n// 合并后：\ndrawCalls++;\npass.draw(totalVertices);\n\n// 提交后打印\nconsole.log(\"draw calls:\", drawCalls);\n\n// ===== 验证2：测 CPU 录制/提交耗时（不是 GPU 执行时间）=====\nconst t0 = performance.now();\nconst encoder = device.createCommandEncoder();\nconst pass = encoder.beginRenderPass({ /* ... */ });\n// ... 在这里录制 setPipeline / setVertexBuffer / draw ...\npass.end();\nconst t1 = performance.now();            // 录制结束\ndevice.queue.submit([encoder.finish()]);\nconst t2 = performance.now();            // submit 调用返回\nconsole.log(\"录制:\", (t1 - t0).toFixed(3), \"ms; 录制+提交:\", (t2 - t0).toFixed(3), \"ms\");\n// 注意：t2 - t0 仍不是 GPU 完成时间！GPU 执行时间要用第25章的 timestamp-query 测。\n// 对比“逐区块绘制”和“合并缓冲区”两种实现时，应固定场景与分辨率，\n// 多次采样看中位数/P95，并同时观察 draw call 次数是否真的下降。"
  },
  {
   "file": "chapter13.html",
   "idx": 16,
-  "line": 630,
+  "line": 676,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2976,14 +2976,14 @@
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 681,
-  "lines": 19,
-  "text": "// 在Console中验证实例化渲染的性能优势\nconsole.log(\"=== 实例化渲染 vs 传统渲染 性能对比 ===\");\nconsole.log(\"\");\nconsole.log(\"传统渲染（100个方块）：\");\nconsole.log(\"  DrawCall 数量: 100\");\nconsole.log(\"  每次 DrawCall 开销: ~0.1ms（CPU→GPU通信）\");\nconsole.log(\"  总开销: ~10ms（仅 DrawCall 开销）\");\nconsole.log(\"  顶点数据: 100 × 36 = 3600 个顶点（重复存储）\");\nconsole.log(\"\");\nconsole.log(\"实例化渲染（100个方块）：\");\nconsole.log(\"  DrawCall 数量: 1\");\nconsole.log(\"  DrawCall 开销: ~0.1ms\");\nconsole.log(\"  实例化缓冲区: 100 × 16 = 1600 字节\");\nconsole.log(\"  模型数据: 36 个顶点（只存一份）\");\nconsole.log(\"\");\nconsole.log(\"性能提升：\");\nconsole.log(\"  DrawCall 减少: 100 → 1（减少99%）\");\nconsole.log(\"  内存节省: 3600×12 → 36×12 + 100×16（节省约90%）\");\nconsole.log(\"  适合场景: 大量相同物体（草方块、树木、粒子等）\");"
+  "chars": 639,
+  "lines": 18,
+  "text": "// ===== 实例化渲染：能直接核对的变化 =====\nconsole.log(\"=== 实例化渲染 vs 传统渲染 ===\");\nconsole.log(\"\");\nconsole.log(\"传统渲染（100个方块）：\");\nconsole.log(\"  DrawCall 数量: 100\");\nconsole.log(\"  顶点数据: 100 × 36 = 3600 个顶点（每个方块重复一份模型数据）\");\nconsole.log(\"\");\nconsole.log(\"实例化渲染（100个方块）：\");\nconsole.log(\"  DrawCall 数量: 1\");\nconsole.log(\"  模型数据: 36 个顶点（只存一份）\");\nconsole.log(\"  实例缓冲区: 100 × 16 = 1600 字节\");\nconsole.log(\"\");\nconsole.log(\"可以确定的事实：\");\nconsole.log(\"  DrawCall 从 100 次降为 1 次\");\nconsole.log(\"  模型顶点数据从 3600 个降为 36 个，实例数据为 1600 字节\");\nconsole.log(\"  CPU 录制/提交命令的开销可能下降\");\nconsole.log(\"  但 GPU 处理的总顶点数（100×36）并没有减少\");\nconsole.log(\"  实际帧时间是否更快，取决于瓶颈在 CPU 还是 GPU，需要实测\");"
  },
  {
   "file": "chapter14.html",
   "idx": 17,
-  "line": 582,
+  "line": 581,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2994,7 +2994,7 @@
  {
   "file": "chapter14.html",
   "idx": 18,
-  "line": 604,
+  "line": 603,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3005,7 +3005,7 @@
  {
   "file": "chapter14.html",
   "idx": 19,
-  "line": 626,
+  "line": 625,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3016,7 +3016,7 @@
  {
   "file": "chapter14.html",
   "idx": 20,
-  "line": 654,
+  "line": 653,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3027,7 +3027,7 @@
  {
   "file": "chapter14.html",
   "idx": 21,
-  "line": 668,
+  "line": 667,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3108,14 +3108,14 @@
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 1637,
-  "lines": 49,
-  "text": "// ===== 片元着色器（漫反射光照）=====\n@fragment\nfn fragmentMain(\n    @location(0) color: vec3<f32>,   // 从顶点着色器传来的颜色\n    @location(1) normal: vec3<f32>   // 从顶点着色器传来的法线\n) -> @location(0) vec4<f32> {\n    // 第1步：定义光线方向（太阳在天空的右上方）\n    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n    // normalize() 把向量的长度变成1，只保留方向\n    // (0.5, 1.0, 0.3) 表示太阳在\"右、上、前\"的方向\n    // 归一化后长度=1，方便后续计算\n\n    // 第2步：计算\"朝向对齐度\"\n    // 方法：法线的x×光线的x + 法线的y×光线的y + 法线的z×光线的z\n    let alignment = normal.x * lightDir.x\n                  + normal.y * lightDir.y\n                  + normal.z * lightDir.z;\n    // 举例：上面法线(0,1,0) × 光线(0.5,1,0.3)\n    //   = 0×0.5 + 1×1.0 + 0×0.3 = 1.0 → 最亮！\n    // 举例：右面法线(1,0,0) × 光线(0.5,1,0.3)\n    //   = 1×0.5 + 0×1.0 + 0×0.3 = 0.5 → 中等亮度\n    // 举例：下面法线(0,-1,0) × 光线(0.5,1,0.3)\n    //   = 0×0.5 + (-1)×1.0 + 0×0.3 = -1.0 → 负数！\n\n    // 第3步：确保亮度不为负数（背光面取0）\n    let diffuse = max(0.0, alignment);\n    // max(0.0, alignment) 的意思是：\n    //   如果 alignment >= 0，取 alignment（面朝光源）\n    //   如果 alignment < 0，取 0.0（面背光源，不亮）\n    // 就像现实世界——背光的墙面不会发光\n\n    // 第4步：添加环境光（让背光面不至于全黑）\n    let ambient = 0.15;  // 环境光强度（15%的亮度）\n    // 环境光模拟的是\"光线在环境中反弹后照到背光面\"的效果\n    // 没有环境光的话，背光面会完全黑色——看起来不自然\n    // 《我的世界》里洞穴中也有微弱的光，就是环境光的效果\n\n    // 第5步：最终颜色 = 原始颜色 × (环境光 + 漫反射亮度)\n    let finalColor = min(color * (ambient + diffuse), vec3<f32>(1.0));\n    // 漫反射亮度范围：0.0~1.0，加上环境光后是0.15~1.15\n    // 可能超过1.0，用 min 把每个分量截到1.0\n    // （不截的话输出格式也会自动截断，但显式写出来意图更清楚）\n    //   diffuse=1.0 → color × 1.15 → 截到 color × 1.0 → 最亮\n    //   diffuse=0.5 → color × 0.65 → 中等\n    //   diffuse=0.0 → color × 0.15 → 最暗（只有环境光）\n\n    return vec4<f32>(finalColor, 1.0);\n    // 返回最终颜色，alpha=1.0（完全不透明）\n}"
+  "chars": 1826,
+  "lines": 52,
+  "text": "// ===== 片元着色器（漫反射光照）=====\n@fragment\nfn fragmentMain(\n    @location(0) color: vec3<f32>,   // 从顶点着色器传来的颜色\n    @location(1) normal: vec3<f32>   // 从顶点着色器传来的法线\n) -> @location(0) vec4<f32> {\n    // 第1步：定义光线方向（太阳在天空的右上方）\n    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n    // normalize() 把向量的长度变成1，只保留方向\n    // (0.5, 1.0, 0.3) 表示太阳在\"右、上、前\"的方向\n    // 归一化后长度=1，方便后续计算\n\n    // 第2步：计算\"朝向对齐度\"\n    // 方法：法线的x×光线的x + 法线的y×光线的y + 法线的z×光线的z\n    let alignment = normal.x * lightDir.x\n                  + normal.y * lightDir.y\n                  + normal.z * lightDir.z;\n    // 注意：lightDir 已经归一化，不能用原始的 (0.5, 1.0, 0.3) 直接手算！\n    // (0.5, 1.0, 0.3) 的长度 = √(0.25+1+0.09) ≈ 1.158\n    // 归一化后 ≈ (0.431, 0.863, 0.259)\n    // 举例：上面法线(0,1,0) × 光线(0.431,0.863,0.259)\n    //   = 0×0.431 + 1×0.863 + 0×0.259 ≈ 0.863 → 最亮\n    // 举例：右面法线(1,0,0) × 光线(0.431,0.863,0.259)\n    //   = 1×0.431 + 0×0.863 + 0×0.259 ≈ 0.431 → 中等亮度\n    // 举例：下面法线(0,-1,0) × 光线(0.431,0.863,0.259)\n    //   = 0×0.431 + (-1)×0.863 + 0×0.259 ≈ -0.863 → 负数！\n\n    // 第3步：确保亮度不为负数（背光面取0）\n    let diffuse = max(0.0, alignment);\n    // max(0.0, alignment) 的意思是：\n    //   如果 alignment >= 0，取 alignment（面朝光源）\n    //   如果 alignment < 0，取 0.0（面背光源，不亮）\n    // 就像现实世界——背光的墙面不会发光\n\n    // 第4步：添加环境光（让背光面不至于全黑）\n    let ambient = 0.15;  // 环境光强度（15%的亮度）\n    // 环境光模拟的是\"光线在环境中反弹后照到背光面\"的效果\n    // 没有环境光的话，背光面会完全黑色——看起来不自然\n    // 《我的世界》里洞穴中也有微弱的光，就是环境光的效果\n\n    // 第5步：最终颜色 = 原始颜色 × (环境光 + 漫反射亮度)\n    let finalColor = min(color * (ambient + diffuse), vec3<f32>(1.0));\n    // 漫反射亮度范围：0.0~1.0，加上环境光后是0.15~1.15\n    // 可能超过1.0，用 min 把每个分量截到1.0\n    // （不截的话输出格式也会自动截断，但显式写出来意图更清楚）\n    //   diffuse=1.0 → color × 1.15 → 截到 color × 1.0 → 最亮\n    //   diffuse=0.5 → color × 0.65 → 中等\n    //   diffuse=0.0 → color × 0.15 → 最暗（只有环境光）\n\n    return vec4<f32>(finalColor, 1.0);\n    // 返回最终颜色，alpha=1.0（完全不透明）\n}"
  },
  {
   "file": "chapter15.html",
   "idx": 7,
-  "line": 449,
+  "line": 452,
   "lang": "js",
   "reason": "JS 模板字符串内嵌着色器",
   "expectFail": false,
@@ -3126,7 +3126,7 @@
  {
   "file": "chapter15.html",
   "idx": 8,
-  "line": 525,
+  "line": 528,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3137,7 +3137,7 @@
  {
   "file": "chapter15.html",
   "idx": 9,
-  "line": 593,
+  "line": 596,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3148,7 +3148,7 @@
  {
   "file": "chapter15.html",
   "idx": 10,
-  "line": 596,
+  "line": 599,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3159,7 +3159,7 @@
  {
   "file": "chapter15.html",
   "idx": 11,
-  "line": 605,
+  "line": 608,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3170,7 +3170,7 @@
  {
   "file": "chapter15.html",
   "idx": 12,
-  "line": 608,
+  "line": 611,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3181,7 +3181,7 @@
  {
   "file": "chapter15.html",
   "idx": 13,
-  "line": 617,
+  "line": 620,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3192,7 +3192,7 @@
  {
   "file": "chapter15.html",
   "idx": 14,
-  "line": 626,
+  "line": 629,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3203,7 +3203,7 @@
  {
   "file": "chapter15.html",
   "idx": 15,
-  "line": 650,
+  "line": 653,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3214,7 +3214,7 @@
  {
   "file": "chapter15.html",
   "idx": 16,
-  "line": 675,
+  "line": 678,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3225,7 +3225,7 @@
  {
   "file": "chapter15.html",
   "idx": 17,
-  "line": 721,
+  "line": 724,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3236,7 +3236,7 @@
  {
   "file": "chapter15.html",
   "idx": 18,
-  "line": 761,
+  "line": 764,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3247,7 +3247,7 @@
  {
   "file": "chapter15.html",
   "idx": 19,
-  "line": 802,
+  "line": 805,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3258,7 +3258,7 @@
  {
   "file": "chapter15.html",
   "idx": 20,
-  "line": 813,
+  "line": 816,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3269,7 +3269,7 @@
  {
   "file": "chapter15.html",
   "idx": 21,
-  "line": 827,
+  "line": 830,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3280,7 +3280,7 @@
  {
   "file": "chapter15.html",
   "idx": 22,
-  "line": 843,
+  "line": 846,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3291,7 +3291,7 @@
  {
   "file": "chapter15.html",
   "idx": 23,
-  "line": 860,
+  "line": 863,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3302,7 +3302,7 @@
  {
   "file": "chapter15.html",
   "idx": 24,
-  "line": 871,
+  "line": 874,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3372,14 +3372,14 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 252,
-  "lines": 14,
-  "text": "// ===== 没有 Early-Z =====\n// 对于每个片元：\n//   1. 执行片元着色器（很慢！）\n//   2. 深度测试\n//   3. 如果失败 → 丢弃（但着色器白算了！）\n\n// ===== 有了 Early-Z =====\n// 对于每个片元：\n//   1. ★ 深度测试 ★ ← 提前！\n//      如果失败 → 直接丢弃，跳过着色器\n//   2. 如果通过 → 执行片元着色器\n//   3. 写入颜色缓冲区\n//\n// 在遮挡严重的场景中，性能提升可达 50%+"
+  "chars": 306,
+  "lines": 15,
+  "text": "// ===== 没有 Early-Z =====\n// 对于每个片元：\n//   1. 执行片元着色器（很慢！）\n//   2. 深度测试\n//   3. 如果失败 → 丢弃（但着色器白算了！）\n\n// ===== 有了 Early-Z =====\n// 对于每个片元：\n//   1. ★ 深度测试 ★ ← 提前！\n//      如果失败 → 直接丢弃，跳过着色器\n//   2. 如果通过 → 执行片元着色器\n//   3. 写入颜色缓冲区\n//\n// 在遮挡严重的场景中，可能省掉大量被遮挡片元的着色器计算；\n// 具体收益取决于 GPU、场景和绘制顺序，必须按第25章的方法实测，不能当作固定加速比。"
  },
  {
   "file": "chapter16.html",
   "idx": 6,
-  "line": 254,
+  "line": 255,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3390,7 +3390,7 @@
  {
   "file": "chapter16.html",
   "idx": 7,
-  "line": 278,
+  "line": 279,
   "lang": "pseudo",
   "reason": "C 风格伪代码（fn 参数未标注类型）",
   "expectFail": false,
@@ -3401,7 +3401,7 @@
  {
   "file": "chapter16.html",
   "idx": 8,
-  "line": 342,
+  "line": 343,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3412,7 +3412,7 @@
  {
   "file": "chapter16.html",
   "idx": 9,
-  "line": 367,
+  "line": 368,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3423,7 +3423,7 @@
  {
   "file": "chapter16.html",
   "idx": 10,
-  "line": 387,
+  "line": 388,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3434,7 +3434,7 @@
  {
   "file": "chapter16.html",
   "idx": 11,
-  "line": 405,
+  "line": 406,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3445,29 +3445,29 @@
  {
   "file": "chapter16.html",
   "idx": 12,
-  "line": 429,
+  "line": 434,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 2065,
+  "chars": 2077,
   "lines": 74,
-  "text": "// ===== 不透明管线（Early-Z 优化）=====\nvar opaquePipeline = device.createRenderPipeline({\n    // ... 布局、顶点、片元配置 ...\n    depthStencil: {\n        format: \"depth24plus\",\n        depthWriteEnabled: true,      // ★ 写入深度\n        depthCompare: \"less\"\n    }\n});\n\n// ===== 透明管线（关闭深度写入）=====\nvar transparentPipeline = device.createRenderPipeline({\n    // ... 布局、顶点、片元配置 ...\n    fragment: {\n        targets: [{\n            format: format,\n            blend: {                   // ★ Alpha Blending\n                color: {\n                    srcFactor: \"src-alpha\",\n                    dstFactor: \"one-minus-src-alpha\",\n                    operation: \"add\"\n                },\n                alpha: {\n                    srcFactor: \"one\",\n                    dstFactor: \"one-minus-src-alpha\",\n                    operation: \"add\"\n                }\n            }\n        }]\n    },\n    depthStencil: {\n        format: \"depth24plus\",\n        depthWriteEnabled: false,     // ★ 不写入深度\n        depthCompare: \"less\"\n    }\n});\n\n// ===== 深度纹理 =====\nvar depthTexture = device.createTexture({\n    size: [canvas.width, canvas.height],\n    format: \"depth24plus\",\n    usage: GPUTextureUsage.RENDER_ATTACHMENT\n});\n\n// ===== 渲染循环：正确的绘制顺序 =====\nfunction render() {\n    var encoder = device.createCommandEncoder();\n    var pass = encoder.beginRenderPass({\n        colorAttachments: [{ /* ... */ }],\n        depthStencilAttachment: {\n            view: depthTexture.createView(),\n            depthClearValue: 1.0,     // 清除为最远深度\n            depthLoadOp: \"clear\",\n            depthStoreOp: \"store\"\n        }\n    });\n\n    // ★ 第1步：画不透明物体（开启深度写入）\n    pass.setPipeline(opaquePipeline);\n    for (var i = 0; i < opaqueBlocks.length; i++) {\n        pass.setVertexBuffer(0, opaqueBlocks[i].buffer);\n        pass.draw(36);\n    }\n\n    // ★ 第2步：画透明物体（关闭深度写入）\n    pass.setPipeline(transparentPipeline);\n    for (var i = 0; i < transparentBlocks.length; i++) {\n        pass.setVertexBuffer(0, transparentBlocks[i].buffer);\n        pass.draw(36);\n    }\n\n    pass.end();\n    device.queue.submit([encoder.finish()]);\n}"
+  "text": "// ===== 不透明管线：正常写深度，给硬件 Early-Z 创造条件 =====\nvar opaquePipeline = device.createRenderPipeline({\n    // ... 布局、顶点、片元配置 ...\n    depthStencil: {\n        format: \"depth24plus\",\n        depthWriteEnabled: true,      // ★ 写入深度\n        depthCompare: \"less\"\n    }\n});\n\n// ===== 透明管线（关闭深度写入）=====\nvar transparentPipeline = device.createRenderPipeline({\n    // ... 布局、顶点、片元配置 ...\n    fragment: {\n        targets: [{\n            format: format,\n            blend: {                   // ★ Alpha Blending\n                color: {\n                    srcFactor: \"src-alpha\",\n                    dstFactor: \"one-minus-src-alpha\",\n                    operation: \"add\"\n                },\n                alpha: {\n                    srcFactor: \"one\",\n                    dstFactor: \"one-minus-src-alpha\",\n                    operation: \"add\"\n                }\n            }\n        }]\n    },\n    depthStencil: {\n        format: \"depth24plus\",\n        depthWriteEnabled: false,     // ★ 不写入深度\n        depthCompare: \"less\"\n    }\n});\n\n// ===== 深度纹理 =====\nvar depthTexture = device.createTexture({\n    size: [canvas.width, canvas.height],\n    format: \"depth24plus\",\n    usage: GPUTextureUsage.RENDER_ATTACHMENT\n});\n\n// ===== 渲染循环：正确的绘制顺序 =====\nfunction render() {\n    var encoder = device.createCommandEncoder();\n    var pass = encoder.beginRenderPass({\n        colorAttachments: [{ /* ... */ }],\n        depthStencilAttachment: {\n            view: depthTexture.createView(),\n            depthClearValue: 1.0,     // 清除为最远深度\n            depthLoadOp: \"clear\",\n            depthStoreOp: \"store\"\n        }\n    });\n\n    // ★ 第1步：画不透明物体（开启深度写入）\n    pass.setPipeline(opaquePipeline);\n    for (var i = 0; i < opaqueBlocks.length; i++) {\n        pass.setVertexBuffer(0, opaqueBlocks[i].buffer);\n        pass.draw(36);\n    }\n\n    // ★ 第2步：画透明物体（关闭深度写入）\n    pass.setPipeline(transparentPipeline);\n    for (var i = 0; i < transparentBlocks.length; i++) {\n        pass.setVertexBuffer(0, transparentBlocks[i].buffer);\n        pass.draw(36);\n    }\n\n    pass.end();\n    device.queue.submit([encoder.finish()]);\n}"
  },
  {
   "file": "chapter16.html",
   "idx": 13,
-  "line": 506,
-  "lang": "js",
-  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "line": 524,
+  "lang": "other",
+  "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 896,
-  "lines": 27,
-  "text": "// ===== Console 中验证 Early-Z 效果 =====\nconsole.log(\"=== Early-Z 优化效果验证 ===\");\n\nvar totalPixels = 800 * 500;\nvar totalBlocks = 100;\nvar occludedRatio = 0.6;  // 60%片元被遮挡\nvar shaderCost = 50;      // 每片元50个GPU周期\n\n// 没有 Early-Z\nvar allFragments = totalBlocks * 36 * 10;\nvar costWithout = allFragments * shaderCost;\n\n// 有 Early-Z\nvar skipped = Math.floor(allFragments * occludedRatio);\nvar costWith = (allFragments - skipped) * shaderCost + skipped;\n\nconsole.log(\"没有 Early-Z: \" + costWithout + \" GPU周期\");\nconsole.log(\"有 Early-Z:   \" + costWith + \" GPU周期\");\nconsole.log(\"加速比: \" + (costWithout / costWith).toFixed(2) + \"x\");\nconsole.log(\"节省: \" + ((1 - costWith/costWithout) * 100).toFixed(1) + \"%\");\nconsole.log(\"\");\nconsole.log(\"Early-Z 核心优势：\");\nconsole.log(\"  ✓ 硬件自动实现，无需修改着色器\");\nconsole.log(\"  ✓ 逐像素判断，精度最高\");\nconsole.log(\"  ✓ 对密集场景效果显著\");\nconsole.log(\"  ✗ 依赖绘制顺序\");\nconsole.log(\"  ✗ discard 会使其失效\");"
+  "chars": 303,
+  "lines": 8,
+  "text": "// ===== 最小验证思路（完整 timestamp-query 模板见第 25 章）=====\n// 1. 申请 device.features 里的 \"timestamp-query\"\n// 2. 在 render pass 的 beginningOfPass / endOfPass 写入时间戳\n// 3. 读取两次时间戳的差值（纳秒）\n// 对比：\n//   A. 不透明物体先画（近→远）  vs  B. 不透明物体先画（远→近）\n//   C. 片元着色器无 discard      vs  D. 片元着色器含 discard\n// 只有在相同场景/分辨率/采样次数下比较，结果才有意义。"
  },
  {
   "file": "chapter16.html",
   "idx": 14,
-  "line": 557,
+  "line": 556,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3478,7 +3478,7 @@
  {
   "file": "chapter16.html",
   "idx": 15,
-  "line": 565,
+  "line": 564,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3489,7 +3489,7 @@
  {
   "file": "chapter16.html",
   "idx": 16,
-  "line": 585,
+  "line": 584,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3528,7 +3528,7 @@
   "expectFail": false,
   "chars": 540,
   "lines": 20,
-  "text": "// ===== Hi-Z剔除的工作流程 =====\n//\n// 第1步：渲染不透明物体，生成深度缓冲（Level 0）\n//        ┌─────────────────────────────┐\n//        │ 深度缓冲（8x8）             │\n//        │ 每个像素记录该位置的最远深度 │\n//        └─────────────────────────────┘\n//\n// 第2步：为深度缓冲创建金字塔（逐级缩小）\n//        Level 0 (8x8) → Level 1 (4x4) → Level 2 (2x2) → Level 3 (1x1)\n//        每级取2x2区域的最大深度值\n//\n// 第3步：渲染新几何体前，进行Hi-Z测试\n//        a. 计算几何体的AABB包围盒\n//        b. 将AABB投影到屏幕空间，得到屏幕矩形\n//        c. 查询金字塔对应层级的深度值\n//        d. 如果AABB最近深度 > 金字塔深度 → 被遮挡，跳过！\n//        e. 否则 → 需要渲染\n//\n// 第4步：重复第3步，直到所有几何体处理完毕"
+  "text": "// ===== Hi-Z剔除的工作流程 =====\n//\n// 第1步：渲染不透明物体，生成深度缓冲（Level 0）\n//        ┌─────────────────────────────┐\n//        │ 深度缓冲（8x8）             │\n//        │ 每个像素记录该位置的最近深度 │\n//        └─────────────────────────────┘\n//\n// 第2步：为深度缓冲创建金字塔（逐级缩小）\n//        Level 0 (8x8) → Level 1 (4x4) → Level 2 (2x2) → Level 3 (1x1)\n//        每级取2x2区域的最大深度值\n//\n// 第3步：渲染新几何体前，进行Hi-Z测试\n//        a. 计算几何体的AABB包围盒\n//        b. 将AABB投影到屏幕空间，得到屏幕矩形\n//        c. 查询金字塔对应层级的深度值\n//        d. 如果AABB最近深度 > 金字塔深度 → 被遮挡，跳过！\n//        e. 否则 → 需要渲染\n//\n// 第4步：重复第3步，直到所有几何体处理完毕"
  },
  {
   "file": "chapter17.html",
@@ -3559,14 +3559,14 @@
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 6032,
-  "lines": 174,
-  "text": "// ===== Hi-Z剔除逻辑的JavaScript实现 =====\n//\n// 这是一个简化的CPU端Hi-Z剔除实现\n// 实际游戏中通常在GPU端用Compute Shader实现\n\n// 第1步：定义Hi-Z金字塔结构\nclass HiZPyramid {\n    constructor(depthBuffer, width, height) {\n        // depthBuffer: 原始深度缓冲（Float32Array）\n        // width, height: 深度缓冲的尺寸\n        \n        this.width = width;\n        this.height = height;\n        this.levels = [];  // 存储每一级的深度数据\n        \n        // 计算金字塔层数（直到1x1）\n        let maxLevel = Math.floor(Math.log2(Math.max(width, height)));\n        \n        // 构建金字塔\n        this.buildPyramid(depthBuffer, maxLevel);\n    }\n    \n    buildPyramid(depthBuffer, maxLevel) {\n        // Level 0 = 原始深度缓冲\n        this.levels[0] = new Float32Array(depthBuffer);\n        \n        let currentWidth = this.width;\n        let currentHeight = this.height;\n        \n        // 逐级构建\n        for (let level = 1; level <= maxLevel; level++) {\n            // 上一级的尺寸\n            let prevWidth = currentWidth;\n            let prevHeight = currentHeight;\n            \n            // 当前级的尺寸（减半）\n            currentWidth = Math.max(1, Math.floor(prevWidth / 2));\n            currentHeight = Math.max(1, Math.floor(prevHeight / 2));\n            \n            // 创建当前级的深度数据\n            this.levels[level] = new Float32Array(currentWidth * currentHeight);\n            \n            // 对每个像素，取2x2区域的最大深度值\n            for (let y = 0; y < currentHeight; y++) {\n                for (let x = 0; x < currentWidth; x++) {\n                    // 取2x2区域的四个深度值\n                    let d00 = this.getDepth(level - 1, x * 2, y * 2);\n                    let d10 = this.getDepth(level - 1, x * 2 + 1, y * 2);\n                    let d01 = this.getDepth(level - 1, x * 2, y * 2 + 1);\n                    let d11 = this.getDepth(level - 1, x * 2 + 1, y * 2 + 1);\n                    \n                    // 取最大值（最远深度）\n                    let maxDepth = Math.max(d00, d10, d01, d11);\n                    \n                    // 存储到当前级\n                    this.levels[level][y * currentWidth + x] = maxDepth;\n                }\n            }\n        }\n    }\n    \n    getDepth(level, x, y) {\n        // 获取指定层级的深度值\n        let levelData = this.levels[level];\n        let width = Math.max(1, Math.floor(this.width / Math.pow(2, level)));\n        let height = Math.max(1, Math.floor(this.height / Math.pow(2, level)));\n        \n        // 边界检查\n        x = Math.max(0, Math.min(x, width - 1));\n        y = Math.max(0, Math.min(y, height - 1));\n        \n        return levelData[y * width + x];\n    }\n    \n    testAABB(aabb, viewProjectionMatrix, screenWidth, screenHeight) {\n        // 测试AABB包围盒是否被Hi-Z遮挡\n        // aabb: { min: [x, y, z], max: [x, y, z] }\n        // viewProjectionMatrix: 4x4视图投影矩阵\n        // screenWidth, screenHeight: 屏幕尺寸\n        \n        // 第1步：将AABB的8个顶点投影到屏幕空间\n        let screenPoints = [];\n        let corners = [\n            [aabb.min[0], aabb.min[1], aabb.min[2]],\n            [aabb.max[0], aabb.min[1], aabb.min[2]],\n            [aabb.min[0], aabb.max[1], aabb.min[2]],\n            [aabb.max[0], aabb.max[1], aabb.min[2]],\n            [aabb.min[0], aabb.min[1], aabb.max[2]],\n            [aabb.max[0], aabb.min[1], aabb.max[2]],\n            [aabb.min[0], aabb.max[1], aabb.max[2]],\n            [aabb.max[0], aabb.max[1], aabb.max[2]]\n        ];\n        \n        for (let corner of corners) {\n            // 应用视图投影矩阵\n            let clipPos = multiplyMatrixVector(viewProjectionMatrix, corner);\n            \n            // 透视除法（从裁剪空间到NDC空间）\n            if (clipPos[3] <= 0) continue; // 在摄像机后面\n            let ndcX = clipPos[0] / clipPos[3];\n            let ndcY = clipPos[1] / clipPos[3];\n            let ndcZ = clipPos[2] / clipPos[3]; // 深度值（0~1）\n            \n            // 从NDC空间到屏幕空间\n            let screenX = (ndcX * 0.5 + 0.5) * screenWidth;\n            let screenY = (ndcY * 0.5 + 0.5) * screenHeight;\n            \n            screenPoints.push({ x: screenX, y: screenY, z: ndcZ });\n        }\n        \n        if (screenPoints.length === 0) return false; // 在摄像机后面，不剔除\n        \n        // 第2步：计算屏幕空间的包围盒\n        let minX = Infinity, maxX = -Infinity;\n        let minY = Infinity, maxY = -Infinity;\n        let minZ = Infinity, maxZ = -Infinity;\n        \n        for (let point of screenPoints) {\n            minX = Math.min(minX, point.x);\n            maxX = Math.max(maxX, point.x);\n            minY = Math.min(minY, point.y);\n            maxY = Math.max(maxY, point.y);\n            minZ = Math.min(minZ, point.z);\n            maxZ = Math.max(maxZ, point.z);\n        }\n        \n        // 第3步：计算屏幕矩形的尺寸（像素）\n        let rectWidth = maxX - minX;\n        let rectHeight = maxY - minY;\n        \n        // 第4步：选择合适的金字塔层级\n        // 选择层级，使得屏幕矩形至少覆盖2x2像素\n        let level = 0;\n        let levelWidth = this.width;\n        let levelHeight = this.height;\n        \n        while (levelWidth > 2 && levelHeight > 2) {\n            if (rectWidth <= levelWidth / 2 && rectHeight <= levelHeight / 2) {\n                level++;\n                levelWidth = Math.floor(levelWidth / 2);\n                levelHeight = Math.floor(levelHeight / 2);\n            } else {\n                break;\n            }\n        }\n        \n        // 第5步：查询金字塔对应层级的深度值\n        let centerX = (minX + maxX) / 2;\n        let centerY = (minY + maxY) / 2;\n        \n        // 将屏幕坐标转换为层级坐标\n        let levelX = Math.floor(centerX / Math.pow(2, level));\n        let levelY = Math.floor(centerY / Math.pow(2, level));\n        \n        let pyramidDepth = this.getDepth(level, levelX, levelY);\n        \n        // 第6步：判断是否被遮挡\n        // 如果AABB最近深度 > 金字塔深度 → 被遮挡\n        return minZ > pyramidDepth;\n    }\n}\n\n// 辅助函数：矩阵向量乘法（简化版）\nfunction multiplyMatrixVector(matrix, vector) {\n    // matrix: 4x4矩阵（行主序）\n    // vector: [x, y, z]（假设w=1）\n    let x = vector[0], y = vector[1], z = vector[2];\n    return [\n        matrix[0]*x + matrix[4]*y + matrix[8]*z + matrix[12],\n        matrix[1]*x + matrix[5]*y + matrix[9]*z + matrix[13],\n        matrix[2]*x + matrix[6]*y + matrix[10]*z + matrix[14],\n        matrix[3]*x + matrix[7]*y + matrix[11]*z + matrix[15]\n    ];\n}"
+  "chars": 6381,
+  "lines": 178,
+  "text": "// ===== Hi-Z剔除逻辑的JavaScript实现 =====\n//\n// 这是一个简化的CPU端Hi-Z剔除实现\n// 实际游戏中通常在GPU端用Compute Shader实现\n\n// 第1步：定义Hi-Z金字塔结构\nclass HiZPyramid {\n    constructor(depthBuffer, width, height) {\n        // depthBuffer: 原始深度缓冲（Float32Array）\n        // width, height: 深度缓冲的尺寸\n        \n        this.width = width;\n        this.height = height;\n        this.levels = [];  // 存储每一级的深度数据\n        \n        // 计算金字塔层数（直到1x1）\n        let maxLevel = Math.floor(Math.log2(Math.max(width, height)));\n        \n        // 构建金字塔\n        this.buildPyramid(depthBuffer, maxLevel);\n    }\n    \n    buildPyramid(depthBuffer, maxLevel) {\n        // Level 0 = 原始深度缓冲\n        this.levels[0] = new Float32Array(depthBuffer);\n        \n        let currentWidth = this.width;\n        let currentHeight = this.height;\n        \n        // 逐级构建\n        for (let level = 1; level <= maxLevel; level++) {\n            // 上一级的尺寸\n            let prevWidth = currentWidth;\n            let prevHeight = currentHeight;\n            \n            // 当前级的尺寸（减半）\n            currentWidth = Math.max(1, Math.floor(prevWidth / 2));\n            currentHeight = Math.max(1, Math.floor(prevHeight / 2));\n            \n            // 创建当前级的深度数据\n            this.levels[level] = new Float32Array(currentWidth * currentHeight);\n            \n            // 对每个像素，取2x2区域的最大深度值\n            for (let y = 0; y < currentHeight; y++) {\n                for (let x = 0; x < currentWidth; x++) {\n                    // 取2x2区域的四个深度值\n                    let d00 = this.getDepth(level - 1, x * 2, y * 2);\n                    let d10 = this.getDepth(level - 1, x * 2 + 1, y * 2);\n                    let d01 = this.getDepth(level - 1, x * 2, y * 2 + 1);\n                    let d11 = this.getDepth(level - 1, x * 2 + 1, y * 2 + 1);\n                    \n                    // 取最大值（最远深度）\n                    let maxDepth = Math.max(d00, d10, d01, d11);\n                    \n                    // 存储到当前级\n                    this.levels[level][y * currentWidth + x] = maxDepth;\n                }\n            }\n        }\n    }\n    \n    getDepth(level, x, y) {\n        // 获取指定层级的深度值\n        let levelData = this.levels[level];\n        let width = Math.max(1, Math.floor(this.width / Math.pow(2, level)));\n        let height = Math.max(1, Math.floor(this.height / Math.pow(2, level)));\n        \n        // 边界检查\n        x = Math.max(0, Math.min(x, width - 1));\n        y = Math.max(0, Math.min(y, height - 1));\n        \n        return levelData[y * width + x];\n    }\n    \n    testAABB(aabb, viewProjectionMatrix, screenWidth, screenHeight) {\n        // 测试AABB包围盒是否被Hi-Z遮挡\n        // aabb: { min: [x, y, z], max: [x, y, z] }\n        // viewProjectionMatrix: 4x4视图投影矩阵\n        // screenWidth, screenHeight: 屏幕尺寸\n        \n        // 第1步：将AABB的8个顶点投影到屏幕空间\n        let screenPoints = [];\n        let corners = [\n            [aabb.min[0], aabb.min[1], aabb.min[2]],\n            [aabb.max[0], aabb.min[1], aabb.min[2]],\n            [aabb.min[0], aabb.max[1], aabb.min[2]],\n            [aabb.max[0], aabb.max[1], aabb.min[2]],\n            [aabb.min[0], aabb.min[1], aabb.max[2]],\n            [aabb.max[0], aabb.min[1], aabb.max[2]],\n            [aabb.min[0], aabb.max[1], aabb.max[2]],\n            [aabb.max[0], aabb.max[1], aabb.max[2]]\n        ];\n        \n        for (let corner of corners) {\n            // 应用视图投影矩阵\n            let clipPos = multiplyMatrixVector(viewProjectionMatrix, corner);\n            \n            // 透视除法（从裁剪空间到NDC空间）\n            // 只要有一个角在摄像机后面，投影形状就不再是有限矩形：\n            // 保守起见直接判为\"不遮挡\"，避免误剔除\n            if (clipPos[3] <= 0) return false;\n            let ndcX = clipPos[0] / clipPos[3];\n            let ndcY = clipPos[1] / clipPos[3];\n            let ndcZ = clipPos[2] / clipPos[3]; // WebGPU 裁剪空间 z/w 已经是深度 0~1\n            \n            // 从NDC空间到屏幕空间\n            let screenX = (ndcX * 0.5 + 0.5) * screenWidth;\n            let screenY = (ndcY * 0.5 + 0.5) * screenHeight;\n            \n            screenPoints.push({ x: screenX, y: screenY, z: ndcZ });\n        }\n        \n        if (screenPoints.length === 0) return false; // 没有有效投影，不剔除\n        \n        // 第2步：计算屏幕空间的包围盒\n        let minX = Infinity, maxX = -Infinity;\n        let minY = Infinity, maxY = -Infinity;\n        let minZ = Infinity, maxZ = -Infinity;\n        \n        for (let point of screenPoints) {\n            minX = Math.min(minX, point.x);\n            maxX = Math.max(maxX, point.x);\n            minY = Math.min(minY, point.y);\n            maxY = Math.max(maxY, point.y);\n            minZ = Math.min(minZ, point.z);\n            maxZ = Math.max(maxZ, point.z);\n        }\n        \n        // 第3步：计算屏幕矩形的尺寸（像素）\n        let rectWidth = maxX - minX;\n        let rectHeight = maxY - minY;\n        \n        // 第4步：选择合适的金字塔层级\n        // 选到一个层级，使屏幕矩形在该层最多跨 2x2 个纹素；\n        // 这样查询次数有上界，同时覆盖整个屏幕矩形（而不是只看中心一个点）\n        let level = 0;\n        while (level < this.levels.length - 1) {\n            let s = Math.pow(2, level);\n            let x0 = Math.floor(minX / s), x1 = Math.floor(maxX / s);\n            let y0 = Math.floor(minY / s), y1 = Math.floor(maxY / s);\n            if (x1 - x0 <= 1 && y1 - y0 <= 1) break;\n            level++;\n        }\n        \n        // 第5步：保守查询——覆盖屏幕矩形相交的所有金字塔纹素，取其中最大深度\n        // 关键：不能只取中心纹素，否则 AABB 跨格时可能漏掉较远的遮挡物而误剔除\n        let scale = Math.pow(2, level);\n        let lx0 = Math.max(0, Math.floor(minX / scale));\n        let lx1 = Math.max(0, Math.floor(maxX / scale));\n        let ly0 = Math.max(0, Math.floor(minY / scale));\n        let ly1 = Math.max(0, Math.floor(maxY / scale));\n        \n        let pyramidDepth = 0;\n        for (let ly = ly0; ly <= ly1; ly++) {\n            for (let lx = lx0; lx <= lx1; lx++) {\n                pyramidDepth = Math.max(pyramidDepth, this.getDepth(level, lx, ly));\n            }\n        }\n        \n        // 第6步：判断是否被遮挡\n        // 金字塔这一层存的是区域最大深度（最远的遮挡物）。\n        // 如果 AABB 最近的深度仍大于该最大深度 → 整个 AABB 都在所有遮挡物后面 → 安全剔除\n        return minZ > pyramidDepth;\n    }\n}\n\n// 辅助函数：矩阵向量乘法（简化版）\nfunction multiplyMatrixVector(matrix, vector) {\n    // matrix: 4x4矩阵（行主序）\n    // vector: [x, y, z]（假设w=1）\n    let x = vector[0], y = vector[1], z = vector[2];\n    return [\n        matrix[0]*x + matrix[4]*y + matrix[8]*z + matrix[12],\n        matrix[1]*x + matrix[5]*y + matrix[9]*z + matrix[13],\n        matrix[2]*x + matrix[6]*y + matrix[10]*z + matrix[14],\n        matrix[3]*x + matrix[7]*y + matrix[11]*z + matrix[15]\n    ];\n}"
  },
  {
   "file": "chapter17.html",
   "idx": 6,
-  "line": 516,
+  "line": 520,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3577,7 +3577,7 @@
  {
   "file": "chapter17.html",
   "idx": 7,
-  "line": 611,
+  "line": 615,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3588,7 +3588,7 @@
  {
   "file": "chapter17.html",
   "idx": 8,
-  "line": 614,
+  "line": 618,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3599,7 +3599,7 @@
  {
   "file": "chapter17.html",
   "idx": 9,
-  "line": 629,
+  "line": 633,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3610,7 +3610,7 @@
  {
   "file": "chapter17.html",
   "idx": 10,
-  "line": 633,
+  "line": 637,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3621,7 +3621,7 @@
  {
   "file": "chapter17.html",
   "idx": 11,
-  "line": 643,
+  "line": 647,
   "lang": "js",
   "reason": "JS 特征 2 项",
   "expectFail": false,
@@ -3632,13 +3632,13 @@
  {
   "file": "chapter17.html",
   "idx": 12,
-  "line": 689,
+  "line": 704,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 2941,
-  "lines": 101,
-  "text": "// ===== Hi-Z剔除性能验证Console代码 =====\n//\n// 在浏览器开发者工具（F12）的Console中运行此代码\n// 前提：页面中已实现Hi-Z剔除逻辑\n\nconsole.log(\"=== Hi-Z剔除性能验证 ===\");\nconsole.log(\"\");\n\n// 第1步：测试金字塔构建性能\nconsole.log(\"1. 金字塔构建性能测试\");\nlet testWidth = 1024;\nlet testHeight = 1024;\nlet testDepthBuffer = new Float32Array(testWidth * testHeight);\n\n// 生成测试深度数据（模拟场景深度）\nfor (let i = 0; i < testDepthBuffer.length; i++) {\n    testDepthBuffer[i] = Math.random() * 0.8 + 0.1; // 0.1 ~ 0.9\n}\n\n// 测试构建时间\nlet startTime = performance.now();\nlet testPyramid = new HiZPyramid(testDepthBuffer, testWidth, testHeight);\nlet endTime = performance.now();\nlet buildTime = endTime - startTime;\n\nconsole.log(`   金字塔尺寸: ${testWidth}x${testHeight}`);\nconsole.log(`   金字塔层数: ${testPyramid.levels.length}`);\nconsole.log(`   构建时间: ${buildTime.toFixed(2)} ms`);\nconsole.log(\"\");\n\n// 第2步：测试剔除性能\nconsole.log(\"2. Hi-Z剔除性能测试\");\nlet testAABBs = [];\nlet testCount = 10000;\n\n// 生成测试AABB\nfor (let i = 0; i < testCount; i++) {\n    testAABBs.push({\n        min: [Math.random() * 100, Math.random() * 100, Math.random() * 100],\n        max: [Math.random() * 100 + 10, Math.random() * 100 + 10, Math.random() * 100 + 10]\n    });\n}\n\n// 模拟视图投影矩阵（单位矩阵）\nlet identityMatrix = [\n    1, 0, 0, 0,\n    0, 1, 0, 0,\n    0, 0, 1, 0,\n    0, 0, 0, 1\n];\n\n// 测试剔除时间\nstartTime = performance.now();\nlet culledCount = 0;\nfor (let aabb of testAABBs) {\n    if (testPyramid.testAABB(aabb, identityMatrix, testWidth, testHeight)) {\n        culledCount++;\n    }\n}\nendTime = performance.now();\nlet cullTime = endTime - startTime;\n\nconsole.log(`   测试AABB数量: ${testCount}`);\nconsole.log(`   剔除时间: ${cullTime.toFixed(2)} ms`);\nconsole.log(`   平均每个AABB: ${(cullTime / testCount * 1000).toFixed(3)} µs`);\nconsole.log(`   被剔除的AABB: ${culledCount} (${(culledCount / testCount * 100).toFixed(1)}%)`);\nconsole.log(\"\");\n\n// 第3步：性能建议\nconsole.log(\"3. 性能优化建议\");\nconsole.log(\"   - 金字塔构建是离线操作，每帧只构建一次\");\nconsole.log(\"   - Hi-Z剔除是在线操作，对每个几何体都要测试\");\nconsole.log(\"   - 可以使用GPU Compute Shader加速金字塔构建\");\nconsole.log(\"   - 可以使用空间划分（如八叉树）减少测试的几何体数量\");\nconsole.log(\"   - 可以缓存上一帧的剔除结果，减少重复测试\");\n\n// 第4步：对比测试\nconsole.log(\"\");\nconsole.log(\"4. 对比测试：启用/禁用Hi-Z剔除\");\nconsole.log(\"   在渲染循环中添加以下代码：\");\nconsole.log(\"   \");\nconsole.log(\"   // 启用Hi-Z剔除\");\nconsole.log(\"   let useHiZ = true;\");\nconsole.log(\"   \");\nconsole.log(\"   function render() {\");\nconsole.log(\"       if (useHiZ) {\");\nconsole.log(\"           // 使用Hi-Z剔除\");\nconsole.log(\"           renderWithHiZ();\");\nconsole.log(\"       } else {\");\nconsole.log(\"           // 不使用Hi-Z剔除\");\nconsole.log(\"           renderWithoutHiZ();\");\nconsole.log(\"       }\");\nconsole.log(\"   }\");\nconsole.log(\"   \");\nconsole.log(\"   // 按'H'键切换Hi-Z剔除\");\nconsole.log(\"   document.addEventListener('keydown', (e) => {\");\nconsole.log(\"       if (e.key === 'h' || e.key === 'H') {\");\nconsole.log(\"           useHiZ = !useHiZ;\");\nconsole.log(\"           console.log('Hi-Z剔除:', useHiZ ? '启用' : '禁用');\");\nconsole.log(\"       }\");\nconsole.log(\"   });\");"
+  "chars": 3231,
+  "lines": 102,
+  "text": "// ===== CPU 端 Hi-Z 逻辑模拟（仅测 JS 逻辑，不代表 GPU 性能）=====\n//\n// 在浏览器开发者工具（F12）的 Console 中运行前，\n// 需要先把上面的 HiZPyramid 类定义加载到当前页面/Console 作用域。\n// 这段代码不会渲染画面，也不能代替真实 GPU 渲染的帧时间测量。\n\nconsole.log(\"=== CPU 端 Hi-Z 逻辑模拟（不代表 GPU 性能）===\");\nconsole.log(\"\");\n\n// 第1步：测试 CPU 上构建金字塔的 JS 耗时\nconsole.log(\"1. CPU 端金字塔构建逻辑耗时（模拟）\");\nlet testWidth = 1024;\nlet testHeight = 1024;\nlet testDepthBuffer = new Float32Array(testWidth * testHeight);\n\n// 生成测试深度数据（模拟场景深度）\nfor (let i = 0; i < testDepthBuffer.length; i++) {\n    testDepthBuffer[i] = Math.random() * 0.8 + 0.1; // 0.1 ~ 0.9\n}\n\n// 测试构建时间\nlet startTime = performance.now();\nlet testPyramid = new HiZPyramid(testDepthBuffer, testWidth, testHeight);\nlet endTime = performance.now();\nlet buildTime = endTime - startTime;\n\nconsole.log(`   金字塔尺寸: ${testWidth}x${testHeight}`);\nconsole.log(`   金字塔层数: ${testPyramid.levels.length}`);\nconsole.log(`   构建时间: ${buildTime.toFixed(2)} ms`);\nconsole.log(\"\");\n\n// 第2步：测试 CPU 上逐个 AABB 做保守测试的 JS 耗时\nconsole.log(\"2. CPU 端 AABB 测试逻辑耗时（随机数据，无画面意义）\");\nlet testAABBs = [];\nlet testCount = 10000;\n\n// 生成测试AABB\nfor (let i = 0; i < testCount; i++) {\n    testAABBs.push({\n        min: [Math.random() * 100, Math.random() * 100, Math.random() * 100],\n        max: [Math.random() * 100 + 10, Math.random() * 100 + 10, Math.random() * 100 + 10]\n    });\n}\n\n// 模拟视图投影矩阵（单位矩阵）\nlet identityMatrix = [\n    1, 0, 0, 0,\n    0, 1, 0, 0,\n    0, 0, 1, 0,\n    0, 0, 0, 1\n];\n\n// 测试剔除时间\nstartTime = performance.now();\nlet culledCount = 0;\nfor (let aabb of testAABBs) {\n    if (testPyramid.testAABB(aabb, identityMatrix, testWidth, testHeight)) {\n        culledCount++;\n    }\n}\nendTime = performance.now();\nlet cullTime = endTime - startTime;\n\nconsole.log(`   测试AABB数量: ${testCount}`);\nconsole.log(`   剔除时间: ${cullTime.toFixed(2)} ms`);\nconsole.log(`   平均每个AABB: ${(cullTime / testCount * 1000).toFixed(3)} µs`);\nconsole.log(`   判定为可剔除的AABB: ${culledCount} (${(culledCount / testCount * 100).toFixed(1)}%)`);\nconsole.log(\"   注意：以上只是 JS 逻辑耗时与随机测试结果，不是 GPU 性能或真实场景剔除率。\");\nconsole.log(\"\");\n\n// 第3步：真实项目还需要记录什么\nconsole.log(\"3. 真实项目中的测量清单\");\nconsole.log(\"   - 剔除收益：culledByHiZ / culledByFrustum / renderedGeometry 与实际绘制提交数\");\nconsole.log(\"   - 金字塔成本：每帧更新/重建耗时、额外显存带宽、CPU-GPU 同步\");\nconsole.log(\"   - GPU 时间：用第25章 timestamp-query 对比开启/关闭 Hi-Z 的同一渲染 pass\");\nconsole.log(\"   - 不要每帧在 CPU 上全量重建；优先上一帧深度 + 保守扩张或 GPU compute 更新\");\n\n// 第4步：对比测试\nconsole.log(\"\");\nconsole.log(\"4. 真实渲染器中的对比测试思路（示例）\");\nconsole.log(\"   在渲染循环中添加以下代码：\");\nconsole.log(\"   \");\nconsole.log(\"   // 启用Hi-Z剔除\");\nconsole.log(\"   let useHiZ = true;\");\nconsole.log(\"   \");\nconsole.log(\"   function render() {\");\nconsole.log(\"       if (useHiZ) {\");\nconsole.log(\"           // 使用Hi-Z剔除\");\nconsole.log(\"           renderWithHiZ();\");\nconsole.log(\"       } else {\");\nconsole.log(\"           // 不使用Hi-Z剔除\");\nconsole.log(\"           renderWithoutHiZ();\");\nconsole.log(\"       }\");\nconsole.log(\"   }\");\nconsole.log(\"   \");\nconsole.log(\"   // 按'H'键切换Hi-Z剔除\");\nconsole.log(\"   document.addEventListener('keydown', (e) => {\");\nconsole.log(\"       if (e.key === 'h' || e.key === 'H') {\");\nconsole.log(\"           useHiZ = !useHiZ;\");\nconsole.log(\"           console.log('Hi-Z剔除:', useHiZ ? '启用' : '禁用');\");\nconsole.log(\"       }\");\nconsole.log(\"   });\");"
  },
  {
   "file": "chapter18.html",
@@ -3933,9 +3933,9 @@
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 9887,
+  "chars": 9878,
   "lines": 289,
-  "text": "// ===== 门格海绵 WebGPU 渲染完整实现 =====\n\n// 全局变量\nlet device, context, format;\nlet blockBuffer, computePipeline, computeBindGroup, paramsBuffer;\nlet renderPipeline, uniBuf, renBG, instanceBuf, instanceCount = 0;\nlet depthTex, cubeVB;\n\nconst GRID_SIZE = 27;  // 网格大小（必须是3的幂次）\n\n// 立方体模板（36顶点，右手坐标系，CCW绕序）\nconst s = 0.45;\nconst cubeTemplate = new Float32Array([\n    // Top (y=+s, normal=(0,1,0))\n    -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,\n    -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,\n    // Bottom (y=-s, normal=(0,-1,0))\n    -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,\n    -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,\n    // Front (z=+s, normal=(0,0,1))\n    -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,\n    -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,\n    // Back (z=-s, normal=(0,0,-1))\n    s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,\n    s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,\n    // Right (x=+s, normal=(1,0,0))\n    s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,\n    s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,\n    // Left (x=-s, normal=(-1,0,0))\n    -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,\n    -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,\n]);\n\n// 初始化 WebGPU\nasync function initWebGPU() {\n    const canvas = document.getElementById('demoCanvas');\n    \n    if (!navigator.gpu) {\n        console.error(\"浏览器不支持 WebGPU\");\n        return false;\n    }\n    \n    const adapter = await navigator.gpu.requestAdapter();\n    device = await adapter.requestDevice({\n        requiredLimits: { maxComputeInvocationsPerWorkgroup: 1024 }\n    });\n    context = canvas.getContext('webgpu');\n    format = navigator.gpu.getPreferredCanvasFormat();\n    context.configure({ device, format });\n    \n    return true;\n}\n\n// 创建 WebGPU 资源\nasync function createResources() {\n    // Storage buffer for voxel data\n    blockBuffer = device.createBuffer({\n        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,\n        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,\n        mappedAtCreation: false\n    });\n    \n    // Compute pipeline\n    const computeShaderModule = device.createShaderModule({ code: computeShaderCode });\n    const computeBGL = device.createBindGroupLayout({\n        entries: [\n            { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: \"storage\" } },\n            { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: \"uniform\" } }\n        ]\n    });\n    computePipeline = device.createComputePipeline({\n        layout: device.createPipelineLayout({ bindGroupLayouts: [computeBGL] }),\n        compute: { module: computeShaderModule, entryPoint: \"computeMain\" }\n    });\n    \n    // Params buffer\n    paramsBuffer = device.createBuffer({\n        size: 16,\n        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST\n    });\n    \n    computeBindGroup = device.createBindGroup({\n        layout: computeBGL,\n        entries: [\n            { binding: 0, resource: { buffer: blockBuffer } },\n            { binding: 1, resource: { buffer: paramsBuffer } }\n        ]\n    });\n    \n    // Cube template buffer\n    cubeVB = device.createBuffer({ size: cubeTemplate.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });\n    device.queue.writeBuffer(cubeVB, 0, cubeTemplate);\n    \n    // MVP buffer\n    uniBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });\n    \n    // Render pipeline\n    const renderShaderModule = device.createShaderModule({ code: renderShaderCode });\n    const renderBGL = device.createBindGroupLayout({entries:[\n        {binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:\"uniform\"}}\n    ]});\n    \n    renderPipeline = device.createRenderPipeline({\n        layout: device.createPipelineLayout({bindGroupLayouts:[renderBGL]}),\n        vertex: {\n            module: renderShaderModule,\n            entryPoint: \"vertexMain\",\n            buffers: [\n                {arrayStride: 24, attributes:[\n                    {shaderLocation:0, offset:0, format:\"float32x3\"},\n                    {shaderLocation:1, offset:12, format:\"float32x3\"}\n                ]},\n                {arrayStride: 12, stepMode:\"instance\", attributes:[\n                    {shaderLocation:2, offset:0, format:\"float32x3\"}\n                ]}\n            ]\n        },\n        fragment: {module: renderShaderModule, entryPoint: \"fragmentMain\", targets:[{format}]},\n        primitive: {topology: \"triangle-list\", cullMode: \"none\"},\n        depthStencil: {format: \"depth24plus\", depthWriteEnabled: true, depthCompare: \"less\"}\n    });\n    \n    renBG = device.createBindGroup({layout: renderBGL, entries:[\n        {binding:0, resource:{buffer: uniBuf}}\n    ]});\n    \n    depthTex = device.createTexture({size:[canvas.width, canvas.height], format:\"depth24plus\", usage:GPUTextureUsage.RENDER_ATTACHMENT});\n}\n\n// 生成门格海绵\nasync function generateMengerSponge(iterations) {\n    // 更新参数\n    device.queue.writeBuffer(paramsBuffer, 0, new Float32Array([GRID_SIZE, iterations, 0, 0]));\n    \n    // 执行计算\n    const enc = device.createCommandEncoder();\n    const pass = enc.beginComputePass();\n    pass.setPipeline(computePipeline);\n    pass.setBindGroup(0, computeBindGroup);\n    pass.dispatchWorkgroups(\n        Math.ceil(GRID_SIZE / 4),\n        Math.ceil(GRID_SIZE / 4),\n        Math.ceil(GRID_SIZE / 4)\n    );\n    pass.end();\n    device.queue.submit([enc.finish()]);\n    \n    // 等待完成\n    await device.queue.onSubmittedWorkDone();\n    \n    // 读取结果\n    const readBuf = device.createBuffer({\n        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,\n        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ\n    });\n    const enc2 = device.createCommandEncoder();\n    enc2.copyBufferToBuffer(blockBuffer, 0, readBuf, 0, GRID_SIZE * GRID_SIZE * GRID_SIZE * 4);\n    device.queue.submit([enc2.finish()]);\n    \n    await device.queue.onSubmittedWorkDone();\n    await readBuf.mapAsync(GPUMapMode.READ);\n    \n    const data = new Uint32Array(readBuf.getMappedRange());\n    \n    // 收集可见方块\n    const instances = [];\n    for (let y = 0; y < GRID_SIZE; y++) {\n        for (let z = 0; z < GRID_SIZE; z++) {\n            for (let x = 0; x < GRID_SIZE; x++) {\n                const idx = x + y * GRID_SIZE + z * GRID_SIZE * GRID_SIZE;\n                if (data[idx] === 1) {\n                    instances.push(x, y, z);\n                }\n            }\n        }\n    }\n    \n    readBuf.unmap();\n    \n    // 创建实例缓冲区\n    if (instances.length > 0) {\n        const instanceData = new Float32Array(instances);\n        if (instanceBuf) instanceBuf.destroy();\n        instanceBuf = device.createBuffer({ size: instanceData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });\n        device.queue.writeBuffer(instanceBuf, 0, instanceData);\n        instanceCount = instances.length / 3;\n    }\n}\n\n// 矩阵工具函数\nfunction mat4Persp(fov, aspect, near, far) {\n    const f = 1.0 / Math.tan(fov / 2);\n    const nf = 1.0 / (near - far);\n    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);\n}\n\nfunction mat4LookAt(eye, target, up) {\n    const z = [eye[0]-target[0], eye[1]-target[1], eye[2]-target[2]];\n    const zl = Math.sqrt(z[0]*z[0] + z[1]*z[1] + z[2]*z[2]);\n    z[0]/=zl; z[1]/=zl; z[2]/=zl;\n    \n    const x = [up[1]*z[2]-up[2]*z[1], up[2]*z[0]-up[0]*z[2], up[0]*z[1]-up[1]*z[0]];\n    const xl = Math.sqrt(x[0]*x[0] + x[1]*x[1] + x[2]*x[2]);\n    x[0]/=xl; x[1]/=xl; x[2]/=xl;\n    \n    const y = [z[1]*x[2]-z[2]*x[1], z[2]*x[0]-z[0]*x[2], z[0]*x[1]-z[1]*x[0]];\n    \n    return new Float32Array([\n        x[0], y[0], z[0], 0,\n        x[1], y[1], z[1], 0,\n        x[2], y[2], z[2], 0,\n        -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]),\n        -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]),\n        -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]),\n        1\n    ]);\n}\n\nfunction mat4Mul(a, b) {\n    const o = new Float32Array(16);\n    for (let i = 0; i < 4; i++) {\n        for (let j = 0; j < 4; j++) {\n            o[j*4+i] = 0;\n            for (let k = 0; k < 4; k++) {\n                o[j*4+i] += a[k*4+i] * b[j*4+k];\n            }\n        }\n    }\n    return o;\n}\n\n// 渲染场景\nfunction renderScene(rotX, rotY, dist) {\n    if (!renderPipeline || instanceCount === 0) return;\n    \n    const canvas = document.getElementById('demoCanvas');\n    const asp = canvas.width / canvas.height;\n    const proj = mat4Persp(Math.PI / 4, asp, 0.1, 200);\n    \n    const targetX = GRID_SIZE / 2;\n    const targetY = GRID_SIZE / 2;\n    const targetZ = GRID_SIZE / 2;\n    \n    const cx = targetX + dist * Math.cos(rotX) * Math.sin(rotY);\n    const cy = targetY + dist * Math.sin(rotX);\n    const cz = targetZ + dist * Math.cos(rotX) * Math.cos(rotY);\n    \n    const view = mat4LookAt([cx, cy, cz], [targetX, targetY, targetZ], [0, 1, 0]);\n    const mvp = mat4Mul(proj, view);\n    device.queue.writeBuffer(uniBuf, 0, mvp);\n    \n    const enc = device.createCommandEncoder();\n    const pass = enc.beginRenderPass({\n        colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue:{r:0.05,g:0.06,b:0.1,a:1}, loadOp:\"clear\", storeOp:\"store\"}],\n        depthStencilAttachment: {view: depthTex.createView(), depthClearValue:1, depthLoadOp:\"clear\", depthStoreOp:\"store\"}\n    });\n    \n    pass.setPipeline(renderPipeline);\n    pass.setBindGroup(0, renBG);\n    pass.setVertexBuffer(0, cubeVB);\n    pass.setVertexBuffer(1, instanceBuf);\n    pass.draw(36, instanceCount);\n    \n    pass.end();\n    device.queue.submit([enc.finish()]);\n}\n\n// 主函数\nasync function main() {\n    if (!await initWebGPU()) return;\n    await createResources();\n    \n    // 生成门格海绵（迭代3次）\n    await generateMengerSponge(3);\n    \n    // 渲染循环\n    let rotX = -0.5, rotY = 0.7, dist = 40;\n    \n    function animate() {\n        rotY += 0.005;  // 自动旋转\n        renderScene(rotX, rotY, dist);\n        requestAnimationFrame(animate);\n    }\n    \n    animate();\n}\n\n// 启动\nmain();"
+  "text": "// ===== 门格海绵 WebGPU 渲染完整实现 =====\n\n// 全局变量\nlet device, context, format;\nlet blockBuffer, computePipeline, computeBindGroup, paramsBuffer;\nlet renderPipeline, uniBuf, renBG, instanceBuf, instanceCount = 0;\nlet depthTex, cubeVB;\n\nconst GRID_SIZE = 27;  // 网格大小（必须是3的幂次）\n\n// 立方体模板（36顶点，右手坐标系，CCW绕序）\nconst s = 0.45;\nconst cubeTemplate = new Float32Array([\n    // Top (y=+s, normal=(0,1,0))\n    -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,\n    -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,\n    // Bottom (y=-s, normal=(0,-1,0))\n    -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,\n    -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,\n    // Front (z=+s, normal=(0,0,1))\n    -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,\n    -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,\n    // Back (z=-s, normal=(0,0,-1))\n    s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,\n    s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,\n    // Right (x=+s, normal=(1,0,0))\n    s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,\n    s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,\n    // Left (x=-s, normal=(-1,0,0))\n    -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,\n    -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,\n]);\n\n// 初始化 WebGPU\nasync function initWebGPU() {\n    const canvas = document.getElementById('demoCanvas');\n    \n    if (!navigator.gpu) {\n        console.error(\"浏览器不支持 WebGPU\");\n        return false;\n    }\n    \n    const adapter = await navigator.gpu.requestAdapter();\n    device = await adapter.requestDevice({\n        requiredLimits: { maxComputeInvocationsPerWorkgroup: 1024 }\n    });\n    context = canvas.getContext('webgpu');\n    format = navigator.gpu.getPreferredCanvasFormat();\n    context.configure({ device, format });\n    \n    return true;\n}\n\n// 创建 WebGPU 资源\nasync function createResources() {\n    // Storage buffer for voxel data\n    blockBuffer = device.createBuffer({\n        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,\n        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,\n        mappedAtCreation: false\n    });\n    \n    // Compute pipeline\n    const computeShaderModule = device.createShaderModule({ code: computeShaderCode });\n    const computeBGL = device.createBindGroupLayout({\n        entries: [\n            { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: \"storage\" } },\n            { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: \"uniform\" } }\n        ]\n    });\n    computePipeline = device.createComputePipeline({\n        layout: device.createPipelineLayout({ bindGroupLayouts: [computeBGL] }),\n        compute: { module: computeShaderModule, entryPoint: \"computeMain\" }\n    });\n    \n    // Params buffer\n    paramsBuffer = device.createBuffer({\n        size: 16,\n        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST\n    });\n    \n    computeBindGroup = device.createBindGroup({\n        layout: computeBGL,\n        entries: [\n            { binding: 0, resource: { buffer: blockBuffer } },\n            { binding: 1, resource: { buffer: paramsBuffer } }\n        ]\n    });\n    \n    // Cube template buffer\n    cubeVB = device.createBuffer({ size: cubeTemplate.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });\n    device.queue.writeBuffer(cubeVB, 0, cubeTemplate);\n    \n    // MVP buffer\n    uniBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });\n    \n    // Render pipeline\n    const renderShaderModule = device.createShaderModule({ code: renderShaderCode });\n    const renderBGL = device.createBindGroupLayout({entries:[\n        {binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:\"uniform\"}}\n    ]});\n    \n    renderPipeline = device.createRenderPipeline({\n        layout: device.createPipelineLayout({bindGroupLayouts:[renderBGL]}),\n        vertex: {\n            module: renderShaderModule,\n            entryPoint: \"vertexMain\",\n            buffers: [\n                {arrayStride: 24, attributes:[\n                    {shaderLocation:0, offset:0, format:\"float32x3\"},\n                    {shaderLocation:1, offset:12, format:\"float32x3\"}\n                ]},\n                {arrayStride: 12, stepMode:\"instance\", attributes:[\n                    {shaderLocation:2, offset:0, format:\"float32x3\"}\n                ]}\n            ]\n        },\n        fragment: {module: renderShaderModule, entryPoint: \"fragmentMain\", targets:[{format}]},\n        primitive: {topology: \"triangle-list\", cullMode: \"none\"},\n        depthStencil: {format: \"depth24plus\", depthWriteEnabled: true, depthCompare: \"less\"}\n    });\n    \n    renBG = device.createBindGroup({layout: renderBGL, entries:[\n        {binding:0, resource:{buffer: uniBuf}}\n    ]});\n    \n    depthTex = device.createTexture({size:[canvas.width, canvas.height], format:\"depth24plus\", usage:GPUTextureUsage.RENDER_ATTACHMENT});\n}\n\n// 生成门格海绵\nasync function generateMengerSponge(iterations) {\n    // 更新参数\n    device.queue.writeBuffer(paramsBuffer, 0, new Float32Array([GRID_SIZE, iterations, 0, 0]));\n    \n    // 执行计算\n    const enc = device.createCommandEncoder();\n    const pass = enc.beginComputePass();\n    pass.setPipeline(computePipeline);\n    pass.setBindGroup(0, computeBindGroup);\n    pass.dispatchWorkgroups(\n        Math.ceil(GRID_SIZE / 4),\n        Math.ceil(GRID_SIZE / 4),\n        Math.ceil(GRID_SIZE / 4)\n    );\n    pass.end();\n    device.queue.submit([enc.finish()]);\n    \n    // 等待完成\n    await device.queue.onSubmittedWorkDone();\n    \n    // 读取结果\n    const readBuf = device.createBuffer({\n        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,\n        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ\n    });\n    const enc2 = device.createCommandEncoder();\n    enc2.copyBufferToBuffer(blockBuffer, 0, readBuf, 0, GRID_SIZE * GRID_SIZE * GRID_SIZE * 4);\n    device.queue.submit([enc2.finish()]);\n    \n    await device.queue.onSubmittedWorkDone();\n    await readBuf.mapAsync(GPUMapMode.READ);\n    \n    const data = new Uint32Array(readBuf.getMappedRange());\n    \n    // 收集可见方块\n    const instances = [];\n    for (let y = 0; y < GRID_SIZE; y++) {\n        for (let z = 0; z < GRID_SIZE; z++) {\n            for (let x = 0; x < GRID_SIZE; x++) {\n                const idx = x + y * GRID_SIZE + z * GRID_SIZE * GRID_SIZE;\n                if (data[idx] === 1) {\n                    instances.push(x, y, z);\n                }\n            }\n        }\n    }\n    \n    readBuf.unmap();\n    \n    // 创建实例缓冲区\n    if (instances.length > 0) {\n        const instanceData = new Float32Array(instances);\n        if (instanceBuf) instanceBuf.destroy();\n        instanceBuf = device.createBuffer({ size: instanceData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });\n        device.queue.writeBuffer(instanceBuf, 0, instanceData);\n        instanceCount = instances.length / 3;\n    }\n}\n\n// 矩阵工具函数\nfunction mat4Persp(fov, aspect, near, far) {\n    const f = 1.0 / Math.tan(fov / 2);\n    const nf = 1.0 / (near - far);\n    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);\n}\n\nfunction mat4LookAt(eye, target, up) {\n    const z = [eye[0]-target[0], eye[1]-target[1], eye[2]-target[2]];\n    const zl = Math.sqrt(z[0]*z[0] + z[1]*z[1] + z[2]*z[2]);\n    z[0]/=zl; z[1]/=zl; z[2]/=zl;\n    \n    const x = [up[1]*z[2]-up[2]*z[1], up[2]*z[0]-up[0]*z[2], up[0]*z[1]-up[1]*z[0]];\n    const xl = Math.sqrt(x[0]*x[0] + x[1]*x[1] + x[2]*x[2]);\n    x[0]/=xl; x[1]/=xl; x[2]/=xl;\n    \n    const y = [z[1]*x[2]-z[2]*x[1], z[2]*x[0]-z[0]*x[2], z[0]*x[1]-z[1]*x[0]];\n    \n    return new Float32Array([\n        x[0], y[0], z[0], 0,\n        x[1], y[1], z[1], 0,\n        x[2], y[2], z[2], 0,\n        -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]),\n        -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]),\n        -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]),\n        1\n    ]);\n}\n\nfunction mat4Mul(a, b) {\n    const o = new Float32Array(16);\n    for (let i = 0; i < 4; i++) {\n        for (let j = 0; j < 4; j++) {\n            o[j*4+i] = 0;\n            for (let k = 0; k < 4; k++) {\n                o[j*4+i] += a[k*4+i] * b[j*4+k];\n            }\n        }\n    }\n    return o;\n}\n\n// 渲染场景\nfunction renderScene(rotX, rotY, dist) {\n    if (!renderPipeline || instanceCount === 0) return;\n    \n    const canvas = document.getElementById('demoCanvas');\n    const asp = canvas.width / canvas.height;\n    const proj = mat4Persp(Math.PI / 4, asp, 0.1, 200);\n    \n    const targetX = GRID_SIZE / 2;\n    const targetY = GRID_SIZE / 2;\n    const targetZ = GRID_SIZE / 2;\n    \n    const cx = targetX + dist * Math.cos(rotX) * Math.sin(rotY);\n    const cy = targetY + dist * Math.sin(rotX);\n    const cz = targetZ + dist * Math.cos(rotX) * Math.cos(rotY);\n    \n    const view = mat4LookAt([cx, cy, cz], [targetX, targetY, targetZ], [0, 1, 0]);\n    const mvp = mat4Mul(proj, view);\n    device.queue.writeBuffer(uniBuf, 0, mvp);\n    \n    const enc = device.createCommandEncoder();\n    const pass = enc.beginRenderPass({\n        colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue:{r:0.05,g:0.06,b:0.1,a:1}, loadOp:\"clear\", storeOp:\"store\"}],\n        depthStencilAttachment: {view: depthTex.createView(), depthClearValue:1, depthLoadOp:\"clear\", depthStoreOp:\"store\"}\n    });\n    \n    pass.setPipeline(renderPipeline);\n    pass.setBindGroup(0, renBG);\n    pass.setVertexBuffer(0, cubeVB);\n    pass.setVertexBuffer(1, instanceBuf);\n    pass.draw(36, instanceCount);\n    \n    pass.end();\n    device.queue.submit([enc.finish()]);\n}\n\n// 主函数\nasync function main() {\n    if (!await initWebGPU()) return;\n    await createResources();\n    \n    // 生成门格海绵（迭代3次）\n    await generateMengerSponge(3);\n    \n    // 渲染循环\n    let rotX = -0.5, rotY = 0.7, dist = 40;\n    \n    function animate() {\n        rotY += 0.005;  // 自动旋转\n        renderScene(rotX, rotY, dist);\n        requestAnimationFrame(animate);\n    }\n    \n    animate();\n}\n\n// 启动\nmain();"
  },
  {
   "file": "chapter19.html",
@@ -4175,9 +4175,9 @@
   "lang": "js",
   "reason": "JS 模板字符串内嵌着色器",
   "expectFail": false,
-  "chars": 10536,
+  "chars": 10527,
   "lines": 273,
-  "text": "// ===== SVO 门格海绵 WebGPU 渲染完整实现 =====\n\nvar canvas, outputEl, device, context, format;\nvar renderPipeline, uniBuf, renBG, instanceBuf, instanceCount = 0;\nvar depthTex, cubeVB;\n\nconst s = 0.45;\nconst cubeTemplate = new Float32Array([\n    -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,\n    -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,\n    -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,\n    -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,\n    -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,\n    -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,\n    s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,\n    s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,\n    s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,\n    s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,\n    -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,\n    -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,\n]);\n\nasync function initWebGPU() {\n    canvas = document.getElementById('demoCanvas');\n    outputEl = document.getElementById('demoOutput');\n    \n    if (!navigator.gpu) {\n        outputEl.textContent = \"❌ 浏览器不支持 WebGPU\";\n        return false;\n    }\n    \n    try {\n        var adapter = await navigator.gpu.requestAdapter();\n        device = await adapter.requestDevice();\n        context = canvas.getContext('webgpu');\n        format = navigator.gpu.getPreferredCanvasFormat();\n        context.configure({ device, format });\n        \n        outputEl.textContent = \"✅ WebGPU 初始化成功！\";\n        return true;\n    } catch (e) {\n        outputEl.textContent = \"❌ 初始化失败: \" + e.message;\n        return false;\n    }\n}\n\n// 渲染着色器代码\nconst renderShaderCode = `\n    @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n    \n    struct VertexOutput {\n        @builtin(position) position: vec4<f32>,\n        @location(0) color: vec3<f32>,\n        @location(1) normal: vec3<f32>\n    };\n    \n    @vertex\n    fn vertexMain(\n        @location(0) localPos: vec3<f32>,\n        @location(1) normal: vec3<f32>,\n        @location(2) instanceOffset: vec3<f32>,\n        @builtin(instance_index) iid: u32\n    ) -> VertexOutput {\n        let worldPos = localPos + instanceOffset;\n        var output: VertexOutput;\n        output.position = mvp * vec4<f32>(worldPos, 1.0);\n        output.normal = normal;\n        \n        let y = instanceOffset.y;\n        if (y > 20.0) {\n            output.color = vec3<f32>(0.4, 0.8, 0.9);\n        } else if (y > 10.0) {\n            output.color = vec3<f32>(0.3, 0.7, 0.9);\n        } else if (y > 5.0) {\n            output.color = vec3<f32>(0.2, 0.6, 0.8);\n        } else {\n            output.color = vec3<f32>(0.1, 0.4, 0.7);\n        }\n        return output;\n    }\n    \n    @fragment\n    fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {\n        let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n        let ndotl = max(dot(normalize(normal), lightDir), 0.0);\n        let ambient = 0.35;\n        let finalColor = color * (ambient + (1.0 - ambient) * ndotl);\n        return vec4<f32>(finalColor, 1.0);\n    }\n`;\n\nasync function createResources() {\n    cubeVB = device.createBuffer({ size: cubeTemplate.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });\n    device.queue.writeBuffer(cubeVB, 0, cubeTemplate);\n    uniBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });\n    \n    var mod = device.createShaderModule({ code: renderShaderCode });\n    var bgl = device.createBindGroupLayout({entries:[\n        {binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:\"uniform\"}}\n    ]});\n    \n    renderPipeline = device.createRenderPipeline({\n        layout: device.createPipelineLayout({bindGroupLayouts:[bgl]}),\n        vertex: {\n            module: mod, entryPoint: \"vertexMain\",\n            buffers: [\n                {arrayStride: 24, attributes:[\n                    {shaderLocation:0, offset:0, format:\"float32x3\"},\n                    {shaderLocation:1, offset:12, format:\"float32x3\"}\n                ]},\n                {arrayStride: 12, stepMode:\"instance\", attributes:[\n                    {shaderLocation:2, offset:0, format:\"float32x3\"}\n                ]}\n            ]\n        },\n        fragment: {module: mod, entryPoint: \"fragmentMain\", targets:[{format}]},\n        primitive: {topology: \"triangle-list\", cullMode: \"none\"},\n        depthStencil: {format: \"depth24plus\", depthWriteEnabled: true, depthCompare: \"less\"}\n    });\n    \n    renBG = device.createBindGroup({layout: bgl, entries:[{binding:0, resource:{buffer: uniBuf}}]});\n    depthTex = device.createTexture({size:[canvas.width, canvas.height], format:\"depth24plus\", usage:GPUTextureUsage.RENDER_ATTACHMENT});\n}\n\n// 用 SVO 生成门格海绵\nasync function generateWithSVO(iterations) {\n    var gridSize = Math.pow(3, iterations);\n    outputEl.textContent = \"⏳ 正在用 SVO 构建门格海绵（迭代 \" + iterations + \"）...\";\n    \n    // 1. 构建 SVO\n    var t0 = performance.now();\n    var svoRoot = SVOBuilder.buildSVO(0, 0, 0, gridSize, iterations, 0);\n    var buildTime = performance.now() - t0;\n    \n    // 2. 收集体素位置\n    var positions = [];\n    SVOBuilder.collectVoxels(svoRoot, 0, 0, 0, gridSize, positions);\n    instanceCount = positions.length / 3;\n    \n    // 3. 统计 SVO 节点数\n    var nodeCount = SVOBuilder.countNodes(svoRoot);\n    \n    // 4. 更新内存对比\n    var flatArrayBytes = gridSize * gridSize * gridSize * 4;\n    var svoBytes = nodeCount * 8;  // 每个节点约 8 字节\n    updateMemoryComparison(flatArrayBytes, svoBytes);\n    \n    // 5. 创建实例缓冲区\n    if (instanceBuf) instanceBuf.destroy();\n    var instanceData = new Float32Array(positions);\n    instanceBuf = device.createBuffer({\n        size: instanceData.byteLength,\n        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST\n    });\n    device.queue.writeBuffer(instanceBuf, 0, instanceData);\n    \n    // 6. 根据迭代次数调整摄像机距离\n    dist = gridSize * 1.8;\n    \n    outputEl.textContent = \"✅ SVO 构建完成！迭代: \" + iterations +\n        \" | 方块数: \" + instanceCount +\n        \" | SVO 节点: \" + nodeCount +\n        \" | 耗时: \" + buildTime.toFixed(1) + \"ms\" +\n        \" | 拖动鼠标旋转\";\n    \n    renderScene();\n}\n\nfunction updateMemoryComparison(flatBytes, svoBytes) {\n    document.getElementById('flatArraySize').textContent = (flatBytes / 1024).toFixed(1) + ' KB';\n    document.getElementById('svoSize').textContent = (svoBytes / 1024).toFixed(1) + ' KB';\n    \n    var maxBytes = Math.max(flatBytes, svoBytes);\n    document.getElementById('flatArrayBar').style.width = '100%';\n    document.getElementById('svoBar').style.width = (svoBytes / maxBytes * 100).toFixed(0) + '%';\n}\n\n// 矩阵工具函数\nfunction mat4Persp(fov, aspect, near, far) {\n    var f = 1.0 / Math.tan(fov / 2);\n    var nf = 1.0 / (near - far);\n    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);\n}\nfunction mat4LookAt(eye, target, up) {\n    var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];\n    var zl=Math.sqrt(z[0]*z[0]+z[1]*z[1]+z[2]*z[2]); z[0]/=zl;z[1]/=zl;z[2]/=zl;\n    var x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];\n    var xl=Math.sqrt(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]); x[0]/=xl;x[1]/=xl;x[2]/=xl;\n    var y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];\n    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,\n        -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]), -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]), -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]), 1]);\n}\nfunction mat4Mul(a,b) {\n    var o=new Float32Array(16);\n    for(var i=0;i<4;i++)for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];}\n    return o;\n}\n\nvar rotX = -0.5, rotY = 0.7, dist = 54;  // 初始距离适合3次迭代\nvar dragging = false, lastMX = 0, lastMY = 0;\n\nfunction renderScene() {\n    if (!renderPipeline || instanceCount === 0) return;\n    \n    var iter = parseInt(document.getElementById('iterSelect').value) || 3;\n    var gridSize = Math.pow(3, iter);\n    var asp = canvas.width / canvas.height;\n    var proj = mat4Persp(Math.PI / 4, asp, 0.1, gridSize * 10);\n    var target = gridSize / 2;\n    \n    var cx = target + dist * Math.cos(rotX) * Math.sin(rotY);\n    var cy = target + dist * Math.sin(rotX);\n    var cz = target + dist * Math.cos(rotX) * Math.cos(rotY);\n    \n    var view = mat4LookAt([cx,cy,cz], [target,target,target], [0,1,0]);\n    var mvp = mat4Mul(proj, view);\n    device.queue.writeBuffer(uniBuf, 0, mvp);\n    \n    if (!depthTex || depthTex.width !== canvas.width || depthTex.height !== canvas.height) {\n        if (depthTex) depthTex.destroy();\n        depthTex = device.createTexture({size:[canvas.width, canvas.height], format:\"depth24plus\", usage:GPUTextureUsage.RENDER_ATTACHMENT});\n    }\n    \n    var enc = device.createCommandEncoder();\n    var pass = enc.beginRenderPass({\n        colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue:{r:0.05,g:0.06,b:0.1,a:1}, loadOp:\"clear\", storeOp:\"store\"}],\n        depthStencilAttachment: {view: depthTex.createView(), depthClearValue:1, depthLoadOp:\"clear\", depthStoreOp:\"store\"}\n    });\n    \n    pass.setPipeline(renderPipeline);\n    pass.setBindGroup(0, renBG);\n    pass.setVertexBuffer(0, cubeVB);\n    pass.setVertexBuffer(1, instanceBuf);\n    pass.draw(36, instanceCount);\n    \n    pass.end();\n    device.queue.submit([enc.finish()]);\n}\n\nasync function startGeneration() {\n    var iter = parseInt(document.getElementById('iterSelect').value);\n    await generateWithSVO(iter);\n}\n\nfunction resetView() {\n    rotX = -0.5; rotY = 0.7;\n    var iter = parseInt(document.getElementById('iterSelect').value) || 3;\n    dist = Math.pow(3, iter) * 1.8;\n    renderScene();\n}\n\nwindow.addEventListener('DOMContentLoaded', async function() {\n    if (await initWebGPU()) {\n        await createResources();\n        \n        canvas.addEventListener('mousedown', function(e) { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });\n        window.addEventListener('mouseup', function() { dragging = false; });\n        window.addEventListener('mousemove', function(e) {\n            if (!dragging) return;\n            rotY += (e.clientX - lastMX) * 0.01;\n            rotX += (e.clientY - lastMY) * 0.01;\n            rotX = Math.max(-1.5, Math.min(1.5, rotX));\n            lastMX = e.clientX; lastMY = e.clientY;\n            renderScene();\n        });\n        canvas.addEventListener('wheel', function(e) {\n            dist += e.deltaY * 0.05;\n            dist = Math.max(10, Math.min(100, dist));\n            e.preventDefault();\n            renderScene();\n        }, { passive: false });\n    }\n});"
+  "text": "// ===== SVO 门格海绵 WebGPU 渲染完整实现 =====\n\nvar canvas, outputEl, device, context, format;\nvar renderPipeline, uniBuf, renBG, instanceBuf, instanceCount = 0;\nvar depthTex, cubeVB;\n\nconst s = 0.45;\nconst cubeTemplate = new Float32Array([\n    -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,\n    -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,\n    -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,\n    -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,\n    -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,\n    -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,\n    s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,\n    s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,\n    s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,\n    s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,\n    -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,\n    -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,\n]);\n\nasync function initWebGPU() {\n    canvas = document.getElementById('demoCanvas');\n    outputEl = document.getElementById('demoOutput');\n    \n    if (!navigator.gpu) {\n        outputEl.textContent = \"❌ 浏览器不支持 WebGPU\";\n        return false;\n    }\n    \n    try {\n        var adapter = await navigator.gpu.requestAdapter();\n        device = await adapter.requestDevice();\n        context = canvas.getContext('webgpu');\n        format = navigator.gpu.getPreferredCanvasFormat();\n        context.configure({ device, format });\n        \n        outputEl.textContent = \"✅ WebGPU 初始化成功！\";\n        return true;\n    } catch (e) {\n        outputEl.textContent = \"❌ 初始化失败: \" + e.message;\n        return false;\n    }\n}\n\n// 渲染着色器代码\nconst renderShaderCode = `\n    @group(0) @binding(0) var<uniform> mvp: mat4x4<f32>;\n    \n    struct VertexOutput {\n        @builtin(position) position: vec4<f32>,\n        @location(0) color: vec3<f32>,\n        @location(1) normal: vec3<f32>\n    };\n    \n    @vertex\n    fn vertexMain(\n        @location(0) localPos: vec3<f32>,\n        @location(1) normal: vec3<f32>,\n        @location(2) instanceOffset: vec3<f32>,\n        @builtin(instance_index) iid: u32\n    ) -> VertexOutput {\n        let worldPos = localPos + instanceOffset;\n        var output: VertexOutput;\n        output.position = mvp * vec4<f32>(worldPos, 1.0);\n        output.normal = normal;\n        \n        let y = instanceOffset.y;\n        if (y > 20.0) {\n            output.color = vec3<f32>(0.4, 0.8, 0.9);\n        } else if (y > 10.0) {\n            output.color = vec3<f32>(0.3, 0.7, 0.9);\n        } else if (y > 5.0) {\n            output.color = vec3<f32>(0.2, 0.6, 0.8);\n        } else {\n            output.color = vec3<f32>(0.1, 0.4, 0.7);\n        }\n        return output;\n    }\n    \n    @fragment\n    fn fragmentMain(@location(0) color: vec3<f32>, @location(1) normal: vec3<f32>) -> @location(0) vec4<f32> {\n        let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n        let ndotl = max(dot(normalize(normal), lightDir), 0.0);\n        let ambient = 0.35;\n        let finalColor = color * (ambient + (1.0 - ambient) * ndotl);\n        return vec4<f32>(finalColor, 1.0);\n    }\n`;\n\nasync function createResources() {\n    cubeVB = device.createBuffer({ size: cubeTemplate.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });\n    device.queue.writeBuffer(cubeVB, 0, cubeTemplate);\n    uniBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });\n    \n    var mod = device.createShaderModule({ code: renderShaderCode });\n    var bgl = device.createBindGroupLayout({entries:[\n        {binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:\"uniform\"}}\n    ]});\n    \n    renderPipeline = device.createRenderPipeline({\n        layout: device.createPipelineLayout({bindGroupLayouts:[bgl]}),\n        vertex: {\n            module: mod, entryPoint: \"vertexMain\",\n            buffers: [\n                {arrayStride: 24, attributes:[\n                    {shaderLocation:0, offset:0, format:\"float32x3\"},\n                    {shaderLocation:1, offset:12, format:\"float32x3\"}\n                ]},\n                {arrayStride: 12, stepMode:\"instance\", attributes:[\n                    {shaderLocation:2, offset:0, format:\"float32x3\"}\n                ]}\n            ]\n        },\n        fragment: {module: mod, entryPoint: \"fragmentMain\", targets:[{format}]},\n        primitive: {topology: \"triangle-list\", cullMode: \"none\"},\n        depthStencil: {format: \"depth24plus\", depthWriteEnabled: true, depthCompare: \"less\"}\n    });\n    \n    renBG = device.createBindGroup({layout: bgl, entries:[{binding:0, resource:{buffer: uniBuf}}]});\n    depthTex = device.createTexture({size:[canvas.width, canvas.height], format:\"depth24plus\", usage:GPUTextureUsage.RENDER_ATTACHMENT});\n}\n\n// 用 SVO 生成门格海绵\nasync function generateWithSVO(iterations) {\n    var gridSize = Math.pow(3, iterations);\n    outputEl.textContent = \"⏳ 正在用 SVO 构建门格海绵（迭代 \" + iterations + \"）...\";\n    \n    // 1. 构建 SVO\n    var t0 = performance.now();\n    var svoRoot = SVOBuilder.buildSVO(0, 0, 0, gridSize, iterations, 0);\n    var buildTime = performance.now() - t0;\n    \n    // 2. 收集体素位置\n    var positions = [];\n    SVOBuilder.collectVoxels(svoRoot, 0, 0, 0, gridSize, positions);\n    instanceCount = positions.length / 3;\n    \n    // 3. 统计 SVO 节点数\n    var nodeCount = SVOBuilder.countNodes(svoRoot);\n    \n    // 4. 更新内存对比\n    var flatArrayBytes = gridSize * gridSize * gridSize * 4;\n    var svoBytes = nodeCount * 8;  // 每个节点约 8 字节\n    updateMemoryComparison(flatArrayBytes, svoBytes);\n    \n    // 5. 创建实例缓冲区\n    if (instanceBuf) instanceBuf.destroy();\n    var instanceData = new Float32Array(positions);\n    instanceBuf = device.createBuffer({\n        size: instanceData.byteLength,\n        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST\n    });\n    device.queue.writeBuffer(instanceBuf, 0, instanceData);\n    \n    // 6. 根据迭代次数调整摄像机距离\n    dist = gridSize * 1.8;\n    \n    outputEl.textContent = \"✅ SVO 构建完成！迭代: \" + iterations +\n        \" | 方块数: \" + instanceCount +\n        \" | SVO 节点: \" + nodeCount +\n        \" | 耗时: \" + buildTime.toFixed(1) + \"ms\" +\n        \" | 拖动鼠标旋转\";\n    \n    renderScene();\n}\n\nfunction updateMemoryComparison(flatBytes, svoBytes) {\n    document.getElementById('flatArraySize').textContent = (flatBytes / 1024).toFixed(1) + ' KB';\n    document.getElementById('svoSize').textContent = (svoBytes / 1024).toFixed(1) + ' KB';\n    \n    var maxBytes = Math.max(flatBytes, svoBytes);\n    document.getElementById('flatArrayBar').style.width = '100%';\n    document.getElementById('svoBar').style.width = (svoBytes / maxBytes * 100).toFixed(0) + '%';\n}\n\n// 矩阵工具函数\nfunction mat4Persp(fov, aspect, near, far) {\n    var f = 1.0 / Math.tan(fov / 2);\n    var nf = 1.0 / (near - far);\n    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);\n}\nfunction mat4LookAt(eye, target, up) {\n    var z=[eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]];\n    var zl=Math.sqrt(z[0]*z[0]+z[1]*z[1]+z[2]*z[2]); z[0]/=zl;z[1]/=zl;z[2]/=zl;\n    var x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];\n    var xl=Math.sqrt(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]); x[0]/=xl;x[1]/=xl;x[2]/=xl;\n    var y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];\n    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,\n        -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]), -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]), -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]), 1]);\n}\nfunction mat4Mul(a,b) {\n    var o=new Float32Array(16);\n    for(var i=0;i<4;i++)for(var j=0;j<4;j++){o[j*4+i]=0;for(var k=0;k<4;k++)o[j*4+i]+=a[k*4+i]*b[j*4+k];}\n    return o;\n}\n\nvar rotX = -0.5, rotY = 0.7, dist = 54;  // 初始距离适合3次迭代\nvar dragging = false, lastMX = 0, lastMY = 0;\n\nfunction renderScene() {\n    if (!renderPipeline || instanceCount === 0) return;\n    \n    var iter = parseInt(document.getElementById('iterSelect').value) || 3;\n    var gridSize = Math.pow(3, iter);\n    var asp = canvas.width / canvas.height;\n    var proj = mat4Persp(Math.PI / 4, asp, 0.1, gridSize * 10);\n    var target = gridSize / 2;\n    \n    var cx = target + dist * Math.cos(rotX) * Math.sin(rotY);\n    var cy = target + dist * Math.sin(rotX);\n    var cz = target + dist * Math.cos(rotX) * Math.cos(rotY);\n    \n    var view = mat4LookAt([cx,cy,cz], [target,target,target], [0,1,0]);\n    var mvp = mat4Mul(proj, view);\n    device.queue.writeBuffer(uniBuf, 0, mvp);\n    \n    if (!depthTex || depthTex.width !== canvas.width || depthTex.height !== canvas.height) {\n        if (depthTex) depthTex.destroy();\n        depthTex = device.createTexture({size:[canvas.width, canvas.height], format:\"depth24plus\", usage:GPUTextureUsage.RENDER_ATTACHMENT});\n    }\n    \n    var enc = device.createCommandEncoder();\n    var pass = enc.beginRenderPass({\n        colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue:{r:0.05,g:0.06,b:0.1,a:1}, loadOp:\"clear\", storeOp:\"store\"}],\n        depthStencilAttachment: {view: depthTex.createView(), depthClearValue:1, depthLoadOp:\"clear\", depthStoreOp:\"store\"}\n    });\n    \n    pass.setPipeline(renderPipeline);\n    pass.setBindGroup(0, renBG);\n    pass.setVertexBuffer(0, cubeVB);\n    pass.setVertexBuffer(1, instanceBuf);\n    pass.draw(36, instanceCount);\n    \n    pass.end();\n    device.queue.submit([enc.finish()]);\n}\n\nasync function startGeneration() {\n    var iter = parseInt(document.getElementById('iterSelect').value);\n    await generateWithSVO(iter);\n}\n\nfunction resetView() {\n    rotX = -0.5; rotY = 0.7;\n    var iter = parseInt(document.getElementById('iterSelect').value) || 3;\n    dist = Math.pow(3, iter) * 1.8;\n    renderScene();\n}\n\nwindow.addEventListener('DOMContentLoaded', async function() {\n    if (await initWebGPU()) {\n        await createResources();\n        \n        canvas.addEventListener('mousedown', function(e) { dragging = true; lastMX = e.clientX; lastMY = e.clientY; });\n        window.addEventListener('mouseup', function() { dragging = false; });\n        window.addEventListener('mousemove', function(e) {\n            if (!dragging) return;\n            rotY += (e.clientX - lastMX) * 0.01;\n            rotX += (e.clientY - lastMY) * 0.01;\n            rotX = Math.max(-1.5, Math.min(1.5, rotX));\n            lastMX = e.clientX; lastMY = e.clientY;\n            renderScene();\n        });\n        canvas.addEventListener('wheel', function(e) {\n            dist += e.deltaY * 0.05;\n            dist = Math.max(10, Math.min(100, dist));\n            e.preventDefault();\n            renderScene();\n        }, { passive: false });\n    }\n});"
  },
  {
   "file": "chapter19-pro.html",
@@ -5403,18 +5403,7 @@
  {
   "file": "chapter25.html",
   "idx": 1,
-  "line": 107,
-  "lang": "other",
-  "reason": "shell/注释等",
-  "expectFail": false,
-  "chars": 91,
-  "lines": 4,
-  "text": "// Chrome DevTools\n// 1. Performance面板：录制性能分析\n// 2. Memory面板：查看内存使用\n// 3. Console面板：查看日志和错误"
- },
- {
-  "file": "chapter25.html",
-  "idx": 2,
-  "line": 120,
+  "line": 123,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -5424,8 +5413,8 @@
  },
  {
   "file": "chapter25.html",
-  "idx": 3,
-  "line": 145,
+  "idx": 2,
+  "line": 148,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -5435,8 +5424,8 @@
  },
  {
   "file": "chapter25.html",
-  "idx": 4,
-  "line": 174,
+  "idx": 3,
+  "line": 177,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -5446,19 +5435,30 @@
  },
  {
   "file": "chapter25.html",
-  "idx": 5,
-  "line": 200,
+  "idx": 4,
+  "line": 212,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 655,
-  "lines": 29,
-  "text": "// 测量帧率\nlet frameCount = 0;\nlet lastTime = performance.now();\n\nfunction measureFPS() {\n    frameCount++;\n    const currentTime = performance.now();\n    if (currentTime - lastTime >= 1000) {\n        console.log(\"FPS:\", frameCount);\n        frameCount = 0;\n        lastTime = currentTime;\n    }\n    requestAnimationFrame(measureFPS);\n}\n\n// 测量Draw Call\nconsole.log(\"Draw Call数量:\", drawCallCount);\n\n// 测量GPU时间\nconst start = performance.now();\n// ... 渲染代码 ...\nconst end = performance.now();\nconsole.log(\"渲染时间:\", end - start, \"毫秒\");\n\n// 测量缓冲区内存\nconsole.log(\"缓冲区内存:\", buffer.size, \"字节\");\n\n// 测量纹理内存\nconsole.log(\"纹理内存:\", texture.width * texture.height * 4, \"字节\");"
+  "chars": 1639,
+  "lines": 43,
+  "text": "// ===== 1. 统计帧时间分布（均值会被极少数卡顿帧带偏，要看分位数）=====\nvar samples = [];\nfunction recordFrame(now) {\n    samples.push(now);\n    if (samples.length > 120) samples.shift();\n    requestAnimationFrame(recordFrame);\n}\nrequestAnimationFrame(recordFrame);\n\nfunction reportFrameStats() {\n    if (samples.length < 2) return;\n    var deltas = [];\n    for (var i = 1; i < samples.length; i++) deltas.push(samples[i] - samples[i - 1]);\n    deltas.sort(function (a, b) { return a - b; });\n    var sum = deltas.reduce(function (a, b) { return a + b; }, 0);\n    var p = function (q) { return deltas[Math.min(deltas.length - 1, Math.floor(deltas.length * q))]; };\n    console.log(\"帧间隔 均值=\" + (sum / deltas.length).toFixed(2) +\n        \"ms  P50=\" + p(0.5).toFixed(2) +\n        \"ms  P95=\" + p(0.95).toFixed(2) +\n        \"ms  P99=\" + p(0.99).toFixed(2) + \"ms\");\n}\n\n// ===== 2. 分清 CPU 提交时间与 GPU 时间 =====\n// ❌ 这不是 GPU 时间，只是 JS 编码/提交耗时：\nvar t0 = performance.now();\n// ... 这里只是 createCommandEncoder / beginRenderPass / submit ...\nvar t1 = performance.now();\nconsole.log(\"CPU 提交耗时:\", (t1 - t0).toFixed(3), \"ms\");\n\n// ✅ 粗测 GPU 整批完成时间（包含排队，适合比较两个版本谁快）：\nasync function timeSubmittedWork(fn, times) {\n    fn();                                   // 预热\n    await device.queue.onSubmittedWorkDone();\n    var s = performance.now();\n    for (var i = 0; i < times; i++) fn();\n    await device.queue.onSubmittedWorkDone(); // 等 GPU 真的完成\n    return (performance.now() - s) / times;\n}\n\n// ✅ 精测某个 pass 的 GPU 耗时：timestamp-query（需要适配器支持该 feature）\n// 完整模板见本章下面的 C4-2。\nconsole.log(\"缓冲区内存:\", buffer.size, \"字节\");\nconsole.log(\"纹理内存:\", texture.width * texture.height * 4, \"字节（RGBA8 近似，未计 mip）\");"
+ },
+ {
+  "file": "chapter25.html",
+  "idx": 5,
+  "line": 262,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 2497,
+  "lines": 72,
+  "text": "// ===== 时间戳查询：测一个 render pass 的 GPU 耗时 =====\n// 1) 请求 timestamp-query 特性（不支持就退回 onSubmittedWorkDone 粗测）\nvar adapter = await navigator.gpu.requestAdapter();\nvar hasTimestamp = adapter.features.has(\"timestamp-query\");\nvar device = await adapter.requestDevice({\n    requiredFeatures: hasTimestamp ? [\"timestamp-query\"] : []\n});\n\nvar querySet = null, resolveBuf = null, readBuf = null;\nif (hasTimestamp) {\n    querySet = device.createQuerySet({ type: \"timestamp\", count: 2 });\n    resolveBuf = device.createBuffer({\n        size: 16, // 2 个 uint64\n        usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC\n    });\n    readBuf = device.createBuffer({\n        size: 16,\n        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ\n    });\n}\n\nasync function renderOnceAndMeasureGPU(renderPassCallback) {\n    var encoder = device.createCommandEncoder();\n    var passDesc = {\n        colorAttachments: [{\n            view: context.getCurrentTexture().createView(),\n            clearValue: { r: 0.05, g: 0.06, b: 0.1, a: 1 },\n            loadOp: \"clear\", storeOp: \"store\"\n        }]\n    };\n    if (hasTimestamp) {\n        passDesc.timestampWrites = {\n            querySet: querySet,\n            beginningOfPassWriteIndex: 0,\n            endOfPassWriteIndex: 1\n        };\n    }\n    var pass = encoder.beginRenderPass(passDesc);\n    renderPassCallback(pass);       // 在里面 setPipeline / setVertexBuffer / draw...\n    pass.end();\n\n    if (hasTimestamp) {\n        encoder.resolveQuerySet(querySet, 0, 2, resolveBuf, 0);\n        encoder.copyBufferToBuffer(resolveBuf, 0, readBuf, 0, 16);\n    }\n    device.queue.submit([encoder.finish()]);\n\n    if (!hasTimestamp) {\n        await device.queue.onSubmittedWorkDone();\n        return null;                // 没有时间戳特性时只能测链路时间\n    }\n    await readBuf.mapAsync(GPUMapMode.READ);\n    var stamps = new BigUint64Array(readBuf.getMappedRange());\n    var gpuMs = Number(stamps[1] - stamps[0]) / 1e6;  // 纳秒 → 毫秒\n    readBuf.unmap();\n\n    // 3) 时间戳存在量化步长（常见几十~几百微秒），快 pass 要循环多次取平均\n    return gpuMs;\n}\n\n// 用法：先预热几帧，再连续测 30 次，排序后看中位数/P95\n// var times = [];\n// for (var i = 0; i < 35; i++) {\n//     var ms = await renderOnceAndMeasureGPU(function (pass) {\n//         pass.setPipeline(pipeline);\n//         pass.setVertexBuffer(0, vertexBuffer);\n//         pass.draw(36);\n//     });\n//     if (i >= 5 && ms !== null) times.push(ms);\n// }\n// times.sort(function (a, b) { return a - b; });\n// console.log(\"GPU pass 中位数:\", times[times.length >> 1].toFixed(3), \"ms\");"
  },
  {
   "file": "chapter25.html",
   "idx": 6,
-  "line": 232,
+  "line": 346,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5469,7 +5469,7 @@
  {
   "file": "chapter25.html",
   "idx": 7,
-  "line": 279,
+  "line": 393,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -5480,7 +5480,7 @@
  {
   "file": "chapter25.html",
   "idx": 8,
-  "line": 325,
+  "line": 439,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -5491,7 +5491,7 @@
  {
   "file": "chapter25.html",
   "idx": 9,
-  "line": 352,
+  "line": 466,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -5502,7 +5502,7 @@
  {
   "file": "chapter25.html",
   "idx": 10,
-  "line": 379,
+  "line": 493,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -5513,7 +5513,7 @@
  {
   "file": "chapter25.html",
   "idx": 11,
-  "line": 387,
+  "line": 501,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -5524,7 +5524,7 @@
  {
   "file": "chapter25.html",
   "idx": 12,
-  "line": 415,
+  "line": 529,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -5535,7 +5535,7 @@
  {
   "file": "chapter25.html",
   "idx": 13,
-  "line": 462,
+  "line": 576,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -5546,7 +5546,7 @@
  {
   "file": "chapter25.html",
   "idx": 14,
-  "line": 493,
+  "line": 607,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -5557,7 +5557,7 @@
  {
   "file": "chapter25.html",
   "idx": 15,
-  "line": 523,
+  "line": 637,
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
@@ -5568,7 +5568,7 @@
  {
   "file": "chapter25.html",
   "idx": 16,
-  "line": 533,
+  "line": 647,
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
@@ -5579,7 +5579,7 @@
  {
   "file": "chapter25.html",
   "idx": 17,
-  "line": 541,
+  "line": 655,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -5590,7 +5590,7 @@
  {
   "file": "chapter25.html",
   "idx": 18,
-  "line": 559,
+  "line": 673,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -5601,7 +5601,7 @@
  {
   "file": "chapter25.html",
   "idx": 19,
-  "line": 965,
+  "line": 1079,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -5612,18 +5612,18 @@
  {
   "file": "chapter25.html",
   "idx": 20,
-  "line": 989,
+  "line": 1105,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 340,
-  "lines": 19,
-  "text": "// 方法1：测量CPU时间\nconst start = performance.now();\n// ... 渲染代码 ...\nconst end = performance.now();\nconsole.log(\"渲染时间:\", end - start, \"毫秒\");\n\n// 方法2：使用Performance面板\n// 1. 打开Chrome DevTools\n// 2. 切换到Performance面板\n// 3. 点击录制按钮\n// 4. 执行渲染操作\n// 5. 停止录制\n// 6. 查看性能分析结果\n\n// 方法3：使用RenderDoc\n// 1. 下载并安装RenderDoc\n// 2. 捕获GPU帧\n// 3. 分析着色器性能\n// 4. 查看GPU时间"
+  "chars": 850,
+  "lines": 23,
+  "text": "// ===== 最小可用写法 =====\n// 1) CPU 提交时间（不是 GPU 时间！）\nvar t0 = performance.now();\n// ... 录制命令并 submit ...\nvar t1 = performance.now();\nconsole.log(\"CPU 提交耗时:\", (t1 - t0).toFixed(3), \"ms\");\n\n// 2) 等提交给 GPU 的工作全部完成，再测整批耗时\nasync function measureBatch(submitOnce, times) {\n    submitOnce();                                  // 预热\n    await device.queue.onSubmittedWorkDone();\n    var s = performance.now();\n    for (var i = 0; i < times; i++) submitOnce();\n    await device.queue.onSubmittedWorkDone();      // GPU 真干完才返回\n    return (performance.now() - s) / times;\n}\n\n// 3) 某 pass 的 GPU 耗时：用 timestamp-query（见 C4-2 完整模板）\n// 4) 性能分析器/捕获工具：\n//    - Chrome DevTools Performance 面板（主线程 + GPU 轨道）\n//    - Chrome WebGPU Inspector 扩展（WebGPU 资源/管线状态）\n//    - Chrome tracing（chrome://tracing，看提交与 GPU 时间线）\n//    - RenderDoc：原生 Vulkan/D3D12；PIX：Windows D3D12（均非浏览器内置直捕）"
  },
  {
   "file": "chapter25.html",
   "idx": 21,
-  "line": 1019,
+  "line": 1139,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -5671,14 +5671,14 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 519,
-  "lines": 21,
-  "text": "// ===== 没有LOD的世界 =====\n//\n// 场景：体素世界，5×5×5 = 125个区块\n// 每个区块 16×16×16 = 4096个方块\n// 每个方块 36个顶点\n//\n// 总顶点数 = 125 × 4096 × 36 = 18,432,000 个顶点！\n//\n// 其中：\n//   - 摄像机附近的区块（27个）：确实需要高精度 → LOD0\n//   - 中等距离的区块（54个）：可以简化50% → LOD1\n//   - 远处的区块（44个）：可以简化90% → LOD2\n//\n// 使用LOD后：\n//   近处:  27 × 4096 × 36 =   3,981,312 个顶点（LOD0）\n//   中距:  54 × 2048 × 36 =   3,981,312 个顶点（LOD1, 减半）\n//   远处:  44 ×  410 × 36 =     649,440 个顶点（LOD2, 减90%）\n//   总计:  8,612,064 个顶点\n//\n// 性能提升: 18,432,000 → 8,612,064（减少53%）！\n// 画面质量：近处完全一样，远处略有简化但看不出来"
+  "chars": 572,
+  "lines": 22,
+  "text": "// ===== 没有LOD的世界 =====\n//\n// 场景：体素世界，5×5×5 = 125个区块\n// 每个区块 16×16×16 = 4096个方块\n// 每个方块 36个顶点\n//\n// 总顶点数 = 125 × 4096 × 36 = 18,432,000 个顶点！\n//\n// 其中：\n//   - 摄像机附近的区块（27个）：确实需要高精度 → LOD0\n//   - 中等距离的区块（54个）：可以简化50% → LOD1\n//   - 远处的区块（44个）：可以简化90% → LOD2\n//\n// 使用LOD后：\n//   近处:  27 × 4096 × 36 =   3,981,312 个顶点（LOD0）\n//   中距:  54 × 2048 × 36 =   3,981,312 个顶点（LOD1, 减半）\n//   远处:  44 ×  410 × 36 =     649,440 个顶点（LOD2, 减90%）\n//   总计:  8,612,064 个顶点\n//\n// 顶点数变化: 18,432,000 → 8,612,064（减少 53% 的顶点数据量）\n// 注意：这是顶点数减少，不等于帧时间一定减少 53%；实际收益需按第25章方法测量。\n// 画面质量：近处完全一样，远处略有简化但看不出来"
  },
  {
   "file": "chapter26.html",
   "idx": 4,
-  "line": 201,
+  "line": 202,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5689,7 +5689,7 @@
  {
   "file": "chapter26.html",
   "idx": 5,
-  "line": 232,
+  "line": 233,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5700,7 +5700,7 @@
  {
   "file": "chapter26.html",
   "idx": 6,
-  "line": 270,
+  "line": 271,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5711,7 +5711,7 @@
  {
   "file": "chapter26.html",
   "idx": 7,
-  "line": 284,
+  "line": 285,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5722,7 +5722,7 @@
  {
   "file": "chapter26.html",
   "idx": 8,
-  "line": 364,
+  "line": 365,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5733,7 +5733,7 @@
  {
   "file": "chapter26.html",
   "idx": 9,
-  "line": 377,
+  "line": 378,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5744,7 +5744,7 @@
  {
   "file": "chapter26.html",
   "idx": 10,
-  "line": 398,
+  "line": 399,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -5755,7 +5755,7 @@
  {
   "file": "chapter26.html",
   "idx": 11,
-  "line": 441,
+  "line": 442,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -5792,9 +5792,9 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 611,
+  "chars": 616,
   "lines": 23,
-  "text": "// ===== 平面方程 =====\n//\n// 一个平面 = 法线方向 + 到原点的距离\n//   平面 = { normal: (nx, ny, nz), distance: d }\n//\n//   法线 normal：平面\"朝外\"的方向（垂直于平面的箭头）\n//   距离 d：从原点到平面的\"有符号距离\"\n//\n// 判断一个点在平面的哪一侧：\n//   用\"点到平面的距离\"公式：\n//     dist = 点.x × nx + 点.y × ny + 点.z × nz + d\n//\n//   如果 dist > 0 → 点在平面的\"外侧\"（法线指向的一侧）→ 不可见\n//   如果 dist < 0 → 点在平面的\"内侧\"（法线反方向）  → 可能可见\n//   如果 dist = 0 → 点恰好在平面上\n//\n// 例子：\n//   右平面：normal = (1, 0, 0), d = -10\n//   点A = (15, 5, 3) → dist = 15×1 + 5×0 + 3×0 + (-10) = 5 > 0 → 右侧外！\n//   点B = (5, 5, 3)  → dist = 5×1 + 5×0 + 3×0 + (-10) = -5 < 0 → 右侧内！\n//\n//   点A在右平面的外侧（太靠右了）→ 不可见\n//   点B在右平面的内侧 → 可能可见（还要检查其他5个面）"
+  "text": "// ===== 平面方程 =====\n//\n// 一个平面 = 法线方向 + 到原点的距离\n//   平面 = { normal: (nx, ny, nz), distance: d }\n//\n//   法线 normal：这里约定指向视锥体【内部】（垂直于平面的箭头）\n//   距离 d：从原点到平面的\"有符号距离\"\n//\n// 判断一个点在平面的哪一侧：\n//   用\"点到平面的距离\"公式：\n//     dist = 点.x × nx + 点.y × ny + 点.z × nz + d\n//\n//   如果 dist >= 0 → 点在平面的\"内侧\"（法线指向的一侧）→ 可能可见\n//   如果 dist < 0 → 点在平面的\"外侧\"（法线反方向）  → 被这个面剔除\n//   如果 dist = 0 → 点恰好在平面上\n//\n// 例子：\n//   右平面：normal = (-1, 0, 0), d = 10   （墙在 x=10，法线指向左侧内部）\n//   点A = (15, 5, 3) → dist = 15×(-1) + 10 = -5 < 0 → 右侧外！\n//   点B = (5, 5, 3)  → dist = 5×(-1) + 10 = 5 > 0 → 右侧内！\n//\n//   点A在右平面的外侧（太靠右了）→ 不可见\n//   点B在右平面的内侧 → 可能可见（还要检查其他5个面）"
  },
  {
   "file": "chapter27.html",
@@ -5803,47 +5803,47 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 1689,
-  "lines": 63,
-  "text": "// ===== 从VP矩阵提取视锥体平面 =====\n//\n// VP矩阵 = Projection × View（4×4矩阵）\n// 它把世界坐标变换到裁剪空间\n//\n// VP矩阵的每一行都编码了一个平面信息：\n//\n//   VP = ┌ r0  r1  r2  r3 ┐\n//        │ r4  r5  r6  r7 │\n//        │ r8  r9  r10 r11│\n//        └ r12 r13 r14 r15┘\n//\n// 6个平面的提取公式（每个平面 = (nx, ny, nz, d)）：\n//\n//   左平面:   (r3+r0,  r7+r4,  r11+r8,  r15+r12)\n//   右平面:   (r3-r0,  r7-r4,  r11-r8,  r15-r12)\n//   底平面:   (r3+r1,  r7+r5,  r11+r9,  r15+r13)\n//   顶平面:   (r3-r1,  r7-r5,  r11-r9,  r15-r13)\n//   近平面:   (r3+r2,  r7+r6,  r11+r10, r15+r14)\n//   远平面:   (r3-r2,  r7-r6,  r11-r10, r15-r14)\n//\n// 每个平面需要归一化（让法线长度=1）\n\nfunction extractFrustumPlanes(vpMatrix) {\n    var m = vpMatrix;  // 4×4矩阵，列主序存储\n    // m[0]=r0, m[1]=r4, m[2]=r8, m[3]=r12  (第1列)\n    // m[4]=r1, m[5]=r5, m[6]=r9, m[7]=r13  (第2列)\n    // ...\n    \n    var planes = [];\n    \n    // 左平面 = row3 + row0\n    planes.push(normalizePlane(\n        m[3]+m[0], m[7]+m[4], m[11]+m[8], m[15]+m[12]\n    ));\n    // 右平面 = row3 - row0\n    planes.push(normalizePlane(\n        m[3]-m[0], m[7]-m[4], m[11]-m[8], m[15]-m[12]\n    ));\n    // 底平面 = row3 + row1\n    planes.push(normalizePlane(\n        m[3]+m[1], m[7]+m[5], m[11]+m[9], m[15]+m[13]\n    ));\n    // 顶平面 = row3 - row1\n    planes.push(normalizePlane(\n        m[3]-m[1], m[7]-m[5], m[11]-m[9], m[15]-m[13]\n    ));\n    // 近平面 = row3 + row2\n    planes.push(normalizePlane(\n        m[3]+m[2], m[7]+m[6], m[11]+m[10], m[15]+m[14]\n    ));\n    // 远平面 = row3 - row2\n    planes.push(normalizePlane(\n        m[3]-m[2], m[7]-m[6], m[11]-m[10], m[15]-m[14]\n    ));\n    \n    return planes;\n}\n\nfunction normalizePlane(a, b, c, d) {\n    var len = Math.sqrt(a*a + b*b + c*c);\n    return { normal: [a/len, b/len, c/len], distance: d/len };\n}"
+  "chars": 1836,
+  "lines": 65,
+  "text": "// ===== 从VP矩阵提取视锥体平面 =====\n//\n// VP矩阵 = Projection × View（4×4矩阵）\n// 它把世界坐标变换到裁剪空间\n//\n// VP矩阵的每一行都编码了一个平面信息：\n//\n//   VP = ┌ r0  r1  r2  r3 ┐\n//        │ r4  r5  r6  r7 │\n//        │ r8  r9  r10 r11│\n//        └ r12 r13 r14 r15┘\n//\n// 6个平面的提取公式（每个平面 = (nx, ny, nz, d)）：\n//\n//   左平面:   (r3+r0,  r7+r4,  r11+r8,  r15+r12)\n//   右平面:   (r3-r0,  r7-r4,  r11-r8,  r15-r12)\n//   底平面:   (r3+r1,  r7+r5,  r11+r9,  r15+r13)\n//   顶平面:   (r3-r1,  r7-r5,  r11-r9,  r15-r13)\n//   近平面:   (r2,     r6,     r10,     r14)      ← WebGPU 近平面是 z≥0，即 row2\n//   远平面:   (r3-r2,  r7-r6,  r11-r10, r15-r14)   ← 远平面是 z≤w，即 row3-row2\n//\n// 说明：WebGPU 的裁剪空间深度是 0~1（z≥0 为近平面），\n//       所以近平面提取用 row2，而不是 OpenGL 的 row3+row2。\n// 每个平面需要归一化（让法线长度=1）；法线指向视锥体内部，dist≥0 表示在内部。\n\nfunction extractFrustumPlanes(vpMatrix) {\n    var m = vpMatrix;  // 4×4矩阵，列主序存储\n    // m[0]=r0, m[1]=r4, m[2]=r8, m[3]=r12  (第1列)\n    // m[4]=r1, m[5]=r5, m[6]=r9, m[7]=r13  (第2列)\n    // ...\n    \n    var planes = [];\n    \n    // 左平面 = row3 + row0\n    planes.push(normalizePlane(\n        m[3]+m[0], m[7]+m[4], m[11]+m[8], m[15]+m[12]\n    ));\n    // 右平面 = row3 - row0\n    planes.push(normalizePlane(\n        m[3]-m[0], m[7]-m[4], m[11]-m[8], m[15]-m[12]\n    ));\n    // 底平面 = row3 + row1\n    planes.push(normalizePlane(\n        m[3]+m[1], m[7]+m[5], m[11]+m[9], m[15]+m[13]\n    ));\n    // 顶平面 = row3 - row1\n    planes.push(normalizePlane(\n        m[3]-m[1], m[7]-m[5], m[11]-m[9], m[15]-m[13]\n    ));\n    // 近平面 = row2（WebGPU 裁剪空间 z≥0）\n    planes.push(normalizePlane(\n        m[2], m[6], m[10], m[14]\n    ));\n    // 远平面 = row3 - row2\n    planes.push(normalizePlane(\n        m[3]-m[2], m[7]-m[6], m[11]-m[10], m[15]-m[14]\n    ));\n    \n    return planes;\n}\n\nfunction normalizePlane(a, b, c, d) {\n    var len = Math.sqrt(a*a + b*b + c*c);\n    return { normal: [a/len, b/len, c/len], distance: d/len };\n}"
  },
  {
   "file": "chapter27.html",
   "idx": 4,
-  "line": 267,
+  "line": 269,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 1096,
-  "lines": 39,
-  "text": "// ===== AABB 与单个平面的测试 =====\n//\n// AABB有8个顶点，但不需要全部检查！\n// 只需要找\"最可能在外侧的那个顶点\"——叫 p-vertex（最远点）\n//\n// 对于右平面 (normal.x > 0)：\n//   p-vertex = (AABB.max.x, ?, ?)  ← 取max的x分量\n// 对于左平面 (normal.x < 0)：\n//   p-vertex = (AABB.min.x, ?, ?)  ← 取min的x分量\n//\n// 规则：法线哪边大，就取那边的极值\n\nfunction getPNVertex(aabb, normal) {\n    // 根据法线方向选择\"最远点\"\n    var px = normal[0] >= 0 ? aabb.max[0] : aabb.min[0];\n    var py = normal[1] >= 0 ? aabb.max[1] : aabb.min[1];\n    var pz = normal[2] >= 0 ? aabb.max[2] : aabb.min[2];\n    return [px, py, pz];\n}\n\n// ===== 判断AABB是否在单个平面外侧 =====\nfunction isOutsidePlane(aabb, plane) {\n    // 找到\"最可能在外侧\"的顶点\n    var p = getPNVertex(aabb, plane.normal);\n    // 计算这个点到平面的距离\n    var dist = p[0]*plane.normal[0] + p[1]*plane.normal[1] + p[2]*plane.normal[2] + plane.distance;\n    // 如果距离 > 0，说明\"最远的点\"都在外侧 → 整个AABB都在外侧\n    return dist > 0;\n}\n\n// ===== 完整的视锥体剔除测试 =====\nfunction isInFrustum(aabb, frustumPlanes) {\n    for (var i = 0; i < 6; i++) {\n        if (isOutsidePlane(aabb, frustumPlanes[i])) {\n            return false;  // 只要有一个面在外侧 → 不可见\n        }\n    }\n    return true;  // 6个面都通过 → 可见\n}"
+  "chars": 1165,
+  "lines": 40,
+  "text": "// ===== AABB 与单个平面的测试 =====\n//\n// AABB有8个顶点，但不需要全部检查！\n// 因为平面法线指向视锥体内部，只要找\"最靠内的顶点\"——p-vertex：\n//   在法线方向上，沿正方向取得最远的那个角（对内部距离最大的角）\n//\n// 对于法线 normal.x > 0：\n//   p-vertex = (AABB.max.x, ?, ?)  ← 取max的x分量（最靠内）\n// 对于法线 normal.x < 0：\n//   p-vertex = (AABB.min.x, ?, ?)  ← 取min的x分量（最靠内）\n//\n// 规则：法线哪边为正，就取那边的极值\n\nfunction getPNVertex(aabb, normal) {\n    // 根据法线方向选择\"最靠内\"的顶点\n    var px = normal[0] >= 0 ? aabb.max[0] : aabb.min[0];\n    var py = normal[1] >= 0 ? aabb.max[1] : aabb.min[1];\n    var pz = normal[2] >= 0 ? aabb.max[2] : aabb.min[2];\n    return [px, py, pz];\n}\n\n// ===== 判断AABB是否在单个平面外侧 =====\nfunction isOutsidePlane(aabb, plane) {\n    // 找到\"最靠内\"的顶点（8个角里平面距离最大的那个）\n    var p = getPNVertex(aabb, plane.normal);\n    // 计算这个点到平面的有符号距离\n    var dist = p[0]*plane.normal[0] + p[1]*plane.normal[1] + p[2]*plane.normal[2] + plane.distance;\n    // 如果连\"最靠内的点\"都在外侧（dist < 0）→ 整个AABB都在外侧 → 可剔除\n    return dist < 0;\n}\n\n// ===== 完整的视锥体剔除测试 =====\nfunction isInFrustum(aabb, frustumPlanes) {\n    for (var i = 0; i < 6; i++) {\n        if (isOutsidePlane(aabb, frustumPlanes[i])) {\n            return false;  // 只要有一个面在外侧 → 不可见\n        }\n    }\n    return true;  // 6个面都通过 → 可见\n}"
  },
  {
   "file": "chapter27.html",
   "idx": 5,
-  "line": 314,
+  "line": 317,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 1896,
+  "chars": 1930,
   "lines": 63,
-  "text": "// ===== 完整的视锥体剔除系统 =====\n//\n// 每帧的工作流程：\n//   1. 从VP矩阵提取6个平面（每帧做一次）\n//   2. 对每个物体的AABB做6平面测试\n//   3. 只绘制可见的物体\n\nclass FrustumCuller {\n    constructor() {\n        this.planes = new Array(6);  // 6个视锥体平面\n    }\n    \n    // 从VP矩阵更新平面（每帧调用）\n    update(vpMatrix) {\n        this.planes = extractFrustumPlanes(vpMatrix);\n    }\n    \n    // 测试AABB是否可见\n    isVisible(aabb) {\n        for (var i = 0; i < 6; i++) {\n            var plane = this.planes[i];\n            // 找p-vertex（最可能在外侧的顶点）\n            var px = plane.normal[0] >= 0 ? aabb.max[0] : aabb.min[0];\n            var py = plane.normal[1] >= 0 ? aabb.max[1] : aabb.min[1];\n            var pz = plane.normal[2] >= 0 ? aabb.max[2] : aabb.min[2];\n            // 点到平面距离\n            var dist = px*plane.normal[0] + py*plane.normal[1] + pz*plane.normal[2] + plane.distance;\n            if (dist > 0) return false;  // 在这个平面外侧 → 不可见\n        }\n        return true;  // 通过所有6个面 → 可见\n    }\n}\n\n// ===== 使用示例 =====\nvar culler = new FrustumCuller();\n\nfunction render() {\n    // 第1步：更新视锥体（每帧做一次）\n    var vpMatrix = mat4Mul(projMatrix, viewMatrix);\n    culler.update(vpMatrix);\n    \n    // 第2步：遍历所有区块，做剔除测试\n    var visibleChunks = [];\n    for (var i = 0; i < allChunks.length; i++) {\n        var chunk = allChunks[i];\n        // 每个区块有一个AABB（16×16×16的长方体）\n        var aabb = {\n            min: [chunk.x * 16, chunk.y * 16, chunk.z * 16],\n            max: [chunk.x * 16 + 16, chunk.y * 16 + 16, chunk.z * 16 + 16]\n        };\n        if (culler.isVisible(aabb)) {\n            visibleChunks.push(chunk);  // 可见 → 加入绘制列表\n        }\n    }\n    \n    // 第3步：只绘制可见的区块\n    for (var i = 0; i < visibleChunks.length; i++) {\n        pass.setVertexBuffer(0, visibleChunks[i].buffer);\n        pass.draw(visibleChunks[i].vertexCount);\n    }\n    \n    console.log(\"总区块: \" + allChunks.length + \" | 可见: \" + visibleChunks.length + \" | 剔除: \" + (allChunks.length - visibleChunks.length));\n}"
+  "text": "// ===== 完整的视锥体剔除系统 =====\n//\n// 每帧的工作流程：\n//   1. 从VP矩阵提取6个平面（每帧做一次）\n//   2. 对每个物体的AABB做6平面测试\n//   3. 只绘制可见的物体\n\nclass FrustumCuller {\n    constructor() {\n        this.planes = new Array(6);  // 6个视锥体平面\n    }\n    \n    // 从VP矩阵更新平面（每帧调用）\n    update(vpMatrix) {\n        this.planes = extractFrustumPlanes(vpMatrix);\n    }\n    \n    // 测试AABB是否可见\n    isVisible(aabb) {\n        for (var i = 0; i < 6; i++) {\n            var plane = this.planes[i];\n            // 找p-vertex（最靠内的顶点：法线方向上的最大角）\n            var px = plane.normal[0] >= 0 ? aabb.max[0] : aabb.min[0];\n            var py = plane.normal[1] >= 0 ? aabb.max[1] : aabb.min[1];\n            var pz = plane.normal[2] >= 0 ? aabb.max[2] : aabb.min[2];\n            // 点到平面的有符号距离（法线朝内，>=0 为内侧）\n            var dist = px*plane.normal[0] + py*plane.normal[1] + pz*plane.normal[2] + plane.distance;\n            if (dist < 0) return false;  // 连最靠内的点都在外侧 → 整个AABB不可见\n        }\n        return true;  // 通过所有6个面 → 可见\n    }\n}\n\n// ===== 使用示例 =====\nvar culler = new FrustumCuller();\n\nfunction render() {\n    // 第1步：更新视锥体（每帧做一次）\n    var vpMatrix = mat4Mul(projMatrix, viewMatrix);\n    culler.update(vpMatrix);\n    \n    // 第2步：遍历所有区块，做剔除测试\n    var visibleChunks = [];\n    for (var i = 0; i < allChunks.length; i++) {\n        var chunk = allChunks[i];\n        // 每个区块有一个AABB（16×16×16的长方体）\n        var aabb = {\n            min: [chunk.x * 16, chunk.y * 16, chunk.z * 16],\n            max: [chunk.x * 16 + 16, chunk.y * 16 + 16, chunk.z * 16 + 16]\n        };\n        if (culler.isVisible(aabb)) {\n            visibleChunks.push(chunk);  // 可见 → 加入绘制列表\n        }\n    }\n    \n    // 第3步：只绘制可见的区块\n    for (var i = 0; i < visibleChunks.length; i++) {\n        pass.setVertexBuffer(0, visibleChunks[i].buffer);\n        pass.draw(visibleChunks[i].vertexCount);\n    }\n    \n    console.log(\"总区块: \" + allChunks.length + \" | 可见: \" + visibleChunks.length + \" | 剔除: \" + (allChunks.length - visibleChunks.length));\n}"
  },
  {
   "file": "chapter27.html",
   "idx": 6,
-  "line": 380,
+  "line": 383,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 506,
+  "chars": 534,
   "lines": 26,
-  "text": "// ===== 性能收益分析 =====\n//\n// 场景：5×5×5 = 125个区块\n//\n// 没有剔除：\n//   每帧绘制 125 个区块\n//   假设摄像机面朝+z方向\n//\n// 有视锥体剔除（视锥体角度60°）：\n//   大约只有 1/3 的区块在视野内\n//   每帧绘制 ~42 个区块\n//   剔除率: 66%（83个区块被跳过）\n//\n// 每个区块的顶点数假设为 10000：\n//   没有剔除: 125 × 10000 = 1,250,000 顶点\n//   有剔除:    42 × 10000 =   420,000 顶点\n//   节省: 66% 的顶点处理！\n//\n// 加上LOD（远处用低模）：\n//   可见的42个区块中：\n//     近处15个用LOD0（10000顶点）= 150,000\n//     中间17个用LOD1（5000顶点） =  85,000\n//     远处10个用LOD2（1000顶点） =  10,000\n//   总计: 245,000 顶点\n//\n// 组合收益: 1,250,000 → 245,000（减少80%）！"
+  "text": "// ===== 性能收益分析 =====\n//\n// 场景：5×5×5 = 125个区块\n//\n// 没有剔除：\n//   每帧绘制 125 个区块\n//   假设摄像机面朝+z方向\n//\n// 有视锥体剔除（视锥体角度60°）：\n//   大约只有 1/3 的区块在视野内\n//   每帧绘制 ~42 个区块\n//   剔除率: 66%（83个区块被跳过）\n//\n// 每个区块的顶点数假设为 10000：\n//   没有剔除: 125 × 10000 = 1,250,000 顶点\n//   有剔除:    42 × 10000 =   420,000 顶点\n//   提交的顶点数据量减少 66%（假设所有区块顶点数相同；不等于帧时间一定下降 66%）\n//\n// 加上LOD（远处用低模）：\n//   可见的42个区块中：\n//     近处15个用LOD0（10000顶点）= 150,000\n//     中间17个用LOD1（5000顶点） =  85,000\n//     远处10个用LOD2（1000顶点） =  10,000\n//   总计: 245,000 顶点\n//\n// 组合收益: 1,250,000 → 245,000（减少80%）！"
  },
  {
   "file": "chapter27.html",
   "idx": 7,
-  "line": 449,
+  "line": 452,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5854,7 +5854,7 @@
  {
   "file": "chapter27.html",
   "idx": 8,
-  "line": 466,
+  "line": 469,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5865,18 +5865,18 @@
  {
   "file": "chapter27.html",
   "idx": 9,
-  "line": 487,
+  "line": 490,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 696,
+  "chars": 725,
   "lines": 25,
-  "text": "// ===== 层级剔除：先测大区域，再测小区块 =====\n//\n// 第1层：把世界分成 4 个大区域（每个 2.5×2.5 区块）\n//   如果大区域不在视锥体内 → 跳过该区域的所有 15.625 个区块\n//   如果大区域在视锥体内 → 进入第2层\n//\n// 第2层：逐个检查区域内的区块\n\nfunction hierarchicalCull(regions, chunks, culler) {\n    var visibleChunks = [];\n    for (var r = 0; r < regions.length; r++) {\n        // 第1层：测试大区域\n        if (!culler.isVisible(regions[r].aabb)) continue;\n        // 第2层：测试区域内的每个区块\n        for (var c = 0; c < regions[r].chunks.length; c++) {\n            var chunk = regions[r].chunks[c];\n            if (culler.isVisible(chunk.aabb)) {\n                visibleChunks.push(chunk);\n            }\n        }\n    }\n    return visibleChunks;\n}\n// 优势：大区域不可见时，跳过内部所有区块的测试\n// 在1000+区块的场景中，性能提升可达3-5倍"
+  "text": "// ===== 层级剔除：先测大区域，再测小区块 =====\n//\n// 第1层：把世界分成 4 个大区域（每个 2.5×2.5 区块）\n//   如果大区域不在视锥体内 → 跳过该区域的所有 15.625 个区块\n//   如果大区域在视锥体内 → 进入第2层\n//\n// 第2层：逐个检查区域内的区块\n\nfunction hierarchicalCull(regions, chunks, culler) {\n    var visibleChunks = [];\n    for (var r = 0; r < regions.length; r++) {\n        // 第1层：测试大区域\n        if (!culler.isVisible(regions[r].aabb)) continue;\n        // 第2层：测试区域内的每个区块\n        for (var c = 0; c < regions[r].chunks.length; c++) {\n            var chunk = regions[r].chunks[c];\n            if (culler.isVisible(chunk.aabb)) {\n                visibleChunks.push(chunk);\n            }\n        }\n    }\n    return visibleChunks;\n}\n// 优势：大区域不可见时，跳过内部所有区块的测试\n// 能确定的是“测试次数减少”；实际帧时间收益取决于场景、包围盒紧致程度和 CPU/GPU 瓶颈，需要实测。"
  },
  {
   "file": "chapter27.html",
   "idx": 10,
-  "line": 523,
+  "line": 526,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -5921,28 +5921,39 @@
   "file": "chapter28.html",
   "idx": 3,
   "line": 182,
-  "lang": "other",
-  "reason": "shell/注释等",
+  "lang": "wgsl-snippet",
+  "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
-  "chars": 696,
-  "lines": 26,
-  "text": "// ===== 间接绘制（drawIndirect）——GPU自己指挥 =====\n//\n// 每一帧的流程：\n//\n//   1. CPU只发出一次\"请GPU自己判断并绘制\"的命令\n//   2. GPU的计算着色器遍历所有物体，做剔除判断\n//   3. 可见物体的绘制参数写入间接缓冲区\n//   4. GPU的渲染管线从间接缓冲区读取参数，绘制\n//\n// 伪代码（实际只需要CPU端两行代码）：\n//\n//   第1步：运行计算着色器做剔除（GPU自己做）\n//   computePass.setPipeline(cullPipeline);\n//   computePass.setBindGroup(0, cullBindGroup);\n//   computePass.dispatchWorkgroups(Math.ceil(objectCount / 64));\n//\n//   第2步：用间接绘制命令绘制可见物体\n//   renderPass.setPipeline(renderPipeline);\n//   renderPass.setVertexBuffer(0, meshBuffer);\n//   renderPass.drawIndirect(indirectBuffer, 0);\n//                                ↑ 从GPU缓冲区读取参数\n//\n// 优势：\n//   - CPU零开销（不参与剔除）\n//   - 只需1次DrawCall（而不是1万次）\n//   - GPU自主决策，无CPU-GPU通信延迟"
+  "chars": 1617,
+  "lines": 50,
+  "text": "// ===== 间接绘制（drawIndirect）——参数来自GPU缓冲区 =====\n//\n// drawIndirect(buffer, offset) 只读取缓冲区里的【一组】参数：\n//   vertexCount, instanceCount, firstVertex, firstInstance\n// 它和 draw() 的区别只是参数从哪来，不代表一次调用能处理任意多组参数。\n//\n// ⚠️ WebGPU 核心规范没有 multi-draw：\n//   - 不能一次提交就让 GPU 读取 1 万组绘制参数\n//   - 一次 drawIndirect 只读取一组参数\n//\n// 所以 GPU 剔除有两种典型落地方式：\n//\n// A. 所有物体共用同一张网格（本页演示：小立方体）+ 实例化 / vertex pulling\n//    1) 计算着色器剔除后，把可见物体的索引压缩写入 visibleList\n//    2) 原子计数器统计可见数量\n//    3) 一个 1 线程的 compute pass 把数量写进 DrawArgs.instanceCount\n//    4) 渲染时只调用一次 drawIndirect，绘制\"可见数量\"个实例\n//       顶点着色器用 @builtin(instance_index) 查 visibleList[instance]，\n//       再从数据缓冲区取出该物体的偏移/变换（vertex pulling）\n//    → 同网格的所有可见实例合并为 1 次绘制调用，CPU 不需要回读数量\n//\n// B. 每个物体网格/材质都不同\n//    WebGPU 没有 multi-draw，常见做法是：\n//    - 按材质/网格分组，组内继续用 A 的实例化方案\n//    - 或者逐可见物体调用 drawIndirect（每组参数来自 buffer 的一个槽位）\n//      但循环次数要么需要 CPU 知道（可能读回计数），要么对全部槽位提交、\n//      不可见的槽位写 instanceCount=0（仍有一批空调用）\n//\n// 方案 A 的伪代码（本页演示的真实结构）：\n//\n//   第1步：运行计算着色器做剔除（GPU自己做）\n//   computePass.setPipeline(cullPipeline);\n//   computePass.setBindGroup(0, cullBindGroup);\n//   computePass.dispatchWorkgroups(Math.ceil(objectCount / 64));\n//\n//   第2步：1 个线程把计数器复制到间接参数的 instanceCount\n//   finalizePass.setPipeline(finalizePipeline);\n//   finalizePass.dispatchWorkgroups(1);\n//\n//   第3步：一次 drawIndirect 绘制所有可见实例\n//   renderPass.setPipeline(renderPipeline);\n//   renderPass.setVertexBuffer(0, cubeVertexBuffer);\n//   renderPass.drawIndirect(indirectBuffer, 0);  // 只读取一组 DrawArgs\n//\n// 收益：\n//   - 剔除判断在 GPU 并行执行\n//   - 同一网格的可见实例合并为 1 次绘制调用\n// 代价/限制：\n//   - 不同网格、不同材质仍需分组或逐物体调用\n//   - 如果每帧同步回读计数器给 CPU，会造成 GPU→CPU 等待，抵消收益"
  },
  {
   "file": "chapter28.html",
   "idx": 4,
-  "line": 218,
+  "line": 242,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 2680,
-  "lines": 95,
-  "text": "// ===== GPU剔除的计算着色器（核心代码）=====\n//\n// WGSL代码 - 视锥体剔除计算着色器\n\n// ---- 数据结构定义 ----\n\n// 每个物体的信息\nstruct ObjectInfo {\n    center: vec3<f32>,    // 物体包围盒中心点\n    radius: f32,           // 包围球半径（简化判断用）\n    extent: vec3<f32>,     // 包围盒半尺寸（宽/高/深的一半）\n    vertexCount: u32,      // 这个物体的顶点数\n};\n\n// 间接绘制参数（结果输出）\nstruct DrawIndirectArgs {\n    vertexCount:   u32,    // 顶点数\n    instanceCount: u32,    // 实例数\n    firstVertex:   u32,    // 第一个顶点\n    firstInstance: u32,    // 第一个实例\n};\n\n// 视锥体的6个面\nstruct Frustum {\n    planes: array<vec4<f32>, 6>,  // 6个面方程 (A,B,C,D)\n};\n\n// ---- 绑定组 ----\n\n@group(0) @binding(0) var<storage, read> objects: array<ObjectInfo>;  // 所有物体\n@group(0) @binding(1) var<storage, read_write> indirectArgs: array<DrawIndirectArgs>;  // 输出的间接绘制参数\n@group(0) @binding(2) var<storage, read_write> visibleCount: atomic<u32>;  // 原子计数器\n@group(0) @binding(3) var<uniform> frustum: Frustum;  // 视锥体6个面\n\n// ---- 辅助函数：判断AABB是否在某个面的正面 ----\n\nfn isOnPositiveSide(plane: vec4<f32>, center: vec3<f32>, extent: vec3<f32>) -> bool {\n    // plane = (A, B, C, D)，表示平面方程 Ax + By + Cz + D = 0\n    // center = 包围盒中心点\n    // extent = 包围盒半尺寸\n\n    // 计算\"正向点\"——AABB上离平面最远的那个角（在法线方向上）\n    // 思路：如果法线的x分量>0，取中心+半宽；否则取中心-半宽\n    //       对y和z也一样，这样得到的点一定是\"最靠法线方向\"的那个角\n    let positivePoint = center + extent * sign(plane.xyz);\n    // sign() 函数：正数变1，负数变-1，零变0\n    // 所以 extent * sign(plane.xyz) 选出每个轴上\"朝法线方向\"的半尺寸\n\n    // 把正向点代入平面方程\n    // result > 0 → 正向点在面的正面 → AABB至少部分在面的正面\n    // result < 0 → 正向点在面的背面 → AABB完全在面的背面 → 可剔除！\n    return dot(plane.xyz, positivePoint) + plane.w >= 0.0;\n}\n\n// ---- 辅助函数：判断物体是否在视锥体内 ----\n\nfn isInsideFrustum(obj: ObjectInfo) -> bool {\n    // 对6个面逐一检查\n    // 只要有一个面的背面 → 物体不在视锥体内 → 不可见\n    for (var i = 0u; i < 6u; i++) {\n        if (!isOnPositiveSide(frustum.planes[i], obj.center, obj.extent)) {\n            return false;  // 在某个面的背面 → 剔除！\n        }\n    }\n    return true;  // 6个面都在正面 → 可见！\n}\n\n// ---- 主计算着色器入口 ----\n\n@compute @workgroup_size(64)  // 每个工作组64个线程\nfn cullMain(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let index = gid.x;  // 当前线程处理第几个物体\n\n    // 边界检查：如果index超过物体总数，退出\n    if (index >= arrayLength(&objects)) {\n        return;\n    }\n\n    let obj = objects[index];  // 读取当前物体的信息\n\n    // 做视锥体剔除判断\n    if (isInsideFrustum(obj)) {\n        // 物体可见！原子递增计数器，获取一个\"槽位\"\n        let slot = atomicAdd(&visibleCount, 1u);\n        // slot 就是这个物体在可见列表中的位置\n\n        // 把绘制参数写入间接缓冲区的对应位置\n        indirectArgs[slot].vertexCount   = obj.vertexCount;\n        indirectArgs[slot].instanceCount = 1u;\n        indirectArgs[slot].firstVertex   = 0u;\n        indirectArgs[slot].firstInstance = slot;\n        // firstInstance 用来在渲染时查找对应的物体变换矩阵\n    }\n    // 如果物体不可见，什么都不做——它就不会被绘制\n}"
+  "chars": 2420,
+  "lines": 80,
+  "text": "// ===== GPU剔除的计算着色器（核心代码）=====\n//\n// WGSL代码 - 视锥体剔除 + 压缩可见列表\n\n// ---- 数据结构定义 ----\n\n// 每个物体的信息\nstruct ObjectInfo {\n    center: vec3<f32>,    // 物体包围盒中心点\n    radius: f32,           // 包围球半径（快速测试用）\n    extent: vec3<f32>,     // 包围盒半尺寸（AABB 测试用）\n    vertexCount: u32,      // 这个物体的顶点数（每物体参数方案时会用到）\n};\n\n// 仅一组 drawIndirect 参数：所有可见实例共用同一张网格\nstruct DrawArgs {\n    vertexCount:   u32,    // 每个实例的顶点数（例如小立方体 36）\n    instanceCount: u32,    // 可见实例数量，由 finalizeMain 写入\n    firstVertex:   u32,\n    firstInstance: u32,\n};\n\n// 视锥体的6个面（法线指向内部）\nstruct Frustum {\n    planes: array<vec4<f32>, 6>,\n};\n\n// ---- 绑定组 ----\n\n@group(0) @binding(0) var<storage, read> objects: array<ObjectInfo>;        // 所有物体\n@group(0) @binding(1) var<storage, read_write> visibleList: array<u32>;     // 压缩后的可见物体索引\n@group(0) @binding(2) var<storage, read_write> visibleCount: atomic<u32>;   // 原子计数器\n@group(0) @binding(3) var<uniform> frustum: Frustum;                        // 视锥体6个面\n@group(0) @binding(4) var<uniform> params: vec4<u32>;                      // params.x = 当前物体数量\n@group(0) @binding(5) var<storage, read_write> drawArgs: DrawArgs;          // 唯一的间接绘制参数\n\n// ---- 辅助函数：AABB 是否在平面内侧？ ----\n\nfn isOnPositiveSide(plane: vec4<f32>, center: vec3<f32>, extent: vec3<f32>) -> bool {\n    // plane = (A, B, C, D)，法线指向视锥体内部，内侧距离 >= 0\n    // positivePoint 是 AABB 上沿法线方向最远的角（最靠内）\n    let positivePoint = center + extent * sign(plane.xyz);\n    // sign()：正数变1，负数变-1，零变0\n    // 这样选出的点一定是\"最靠平面内部\"的那个角\n    return dot(plane.xyz, positivePoint) + plane.w >= 0.0;\n}\n\nfn isInsideFrustum(obj: ObjectInfo) -> bool {\n    // 对6个面逐一检查；只要有一个面判定整盒在外侧 → 剔除\n    for (var i = 0u; i < 6u; i++) {\n        if (!isOnPositiveSide(frustumPlanes[i], obj.center, obj.extent)) {\n            return false;\n        }\n    }\n    return true;\n}\n\n// ---- 主计算着色器：并行剔除 + 压缩可见索引 ----\n\n@compute @workgroup_size(64)\nfn cullMain(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let index = gid.x;\n    // 注意：对象存储缓冲按最大容量分配，不能只看 arrayLength；\n    // 要用当前帧的真实物体数量 params.x 做边界检查。\n    if (index >= params.x) { return; }\n\n    let obj = objects[index];\n    if (isInsideFrustum(obj)) {\n        // 原子递增拿到唯一槽位，把\"物体索引\"写进可见列表\n        let slot = atomicAdd(&visibleCount, 1u);\n        visibleList[slot] = index;\n    }\n    // 不可见物体什么都不写——它的索引不会进入 visibleList\n}\n\n// ---- 收尾：1 个线程把原子计数写进唯一的 DrawArgs ----\n@compute @workgroup_size(1)\nfn finalizeMain() {\n    drawArgs.instanceCount = atomicLoad(&visibleCount);\n}"
  },
  {
   "file": "chapter28.html",
   "idx": 5,
-  "line": 323,
+  "line": 325,
+  "lang": "wgsl-module",
+  "reason": "含入口点属性",
+  "expectFail": false,
+  "chars": 781,
+  "lines": 22,
+  "text": "// ===== 渲染顶点着色器：用 instance_index 查可见列表 =====\nstruct ObjectInfo { center: vec3<f32>, radius: f32 };\nstruct VertexOutput { @builtin(position) position: vec4<f32> };\n\n@group(0) @binding(0) var<uniform> viewProj: mat4x4<f32>;\n@group(0) @binding(1) var<storage, read> objects: array<ObjectInfo>;\n@group(0) @binding(2) var<storage, read> visibleList: array<u32>;\n\n@vertex\nfn vertexMain(\n    @location(0) pos: vec3<f32>,\n    @builtin(instance_index) instanceIndex: u32\n) -> VertexOutput {\n    let obj = objects[visibleList[instanceIndex]];\n    var out: VertexOutput;\n    out.position = viewProj * vec4<f32>(pos + obj.center, 1.0);\n    return out;\n}\n\n// 渲染时只提交一次：\n// renderPass.drawIndirect(indirectBuffer, 0);\n// vertexCount = 36, instanceCount = 可见数量, firstVertex = 0, firstInstance = 0"
+ },
+ {
+  "file": "chapter28.html",
+  "idx": 6,
+  "line": 357,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5952,8 +5963,8 @@
  },
  {
   "file": "chapter28.html",
-  "idx": 6,
-  "line": 344,
+  "idx": 7,
+  "line": 378,
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
@@ -5963,19 +5974,19 @@
  },
  {
   "file": "chapter28.html",
-  "idx": 7,
-  "line": 370,
+  "idx": 8,
+  "line": 404,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 992,
-  "lines": 39,
-  "text": "// ===== GPU剔除 + Hi-Z + LOD 的整合流程 =====\n//\n// 在一个计算着色器里，对每个物体做三件事：\n//\n//   第1步：视锥体剔除（物体在视野内吗？）\n//     → 不在视野内 → 跳过，不绘制\n//\n//   第2步：Hi-Z遮挡剔除（物体被其他东西挡住了吗？）\n//     → 被遮挡 → 跳过，不绘制\n//\n//   第3步：LOD选择（物体该用什么精度？）\n//     → 根据距离/屏幕大小选择LOD等级\n//\n//   第4步：通过了所有检查 → 写入间接绘制参数\n//\n// WGSL代码片段：\n@compute @workgroup_size(64)\nfn cullMain(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let index = gid.x;\n    if (index >= arrayLength(&objects)) { return; }\n\n    let obj = objects[index];\n\n    // 第1步：视锥体剔除\n    if (!isInsideFrustum(obj)) { return; }  // 不在视野内，剔除\n\n    // 第2步：Hi-Z遮挡剔除（需要采样深度纹理）\n    if (isOccludedByHiZ(obj)) { return; }   // 被遮挡，剔除\n\n    // 第3步：LOD选择\n    let lodLevel = selectLOD(obj, cameraPos);\n\n    // 第4步：通过所有检查，写入间接绘制参数\n    let slot = atomicAdd(&visibleCount, 1u);\n    indirectArgs[slot].vertexCount   = lodVertexCounts[lodLevel];\n    indirectArgs[slot].instanceCount = 1u;\n    indirectArgs[slot].firstVertex   = lodFirstVertices[lodLevel];\n    indirectArgs[slot].firstInstance = slot;\n}"
+  "chars": 1146,
+  "lines": 42,
+  "text": "// ===== GPU剔除 + Hi-Z + LOD 的整合流程 =====\n//\n// 在一个计算着色器里，对每个物体做三件事：\n//\n//   第1步：视锥体剔除（物体在视野内吗？）\n//     → 不在视野内 → 跳过，不绘制\n//\n//   第2步：Hi-Z遮挡剔除（物体被其他东西挡住了吗？）\n//     → 被遮挡 → 跳过，不绘制\n//\n//   第3步：LOD选择（物体该用什么精度？）\n//     → 根据距离/屏幕大小选择LOD等级\n//\n//   第4步：通过了所有检查 → 压缩写入可见索引（以及可选 LOD 等级）\n//\n// WGSL代码片段（省略了其余绑定与辅助函数声明，结构对应本页演示）：\n@compute @workgroup_size(64)\nfn cullMain(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let index = gid.x;\n    // 注意不能只靠 arrayLength(&objects)：存储缓冲区按最大容量分配，\n    // 必须用当前帧真实物体数量 params.x 做边界检查（见基础版着色器）。\n    if (index >= params.x) { return; }\n\n    let obj = objects[index];\n\n    // 第1步：视锥体剔除\n    if (!isInsideFrustum(obj)) { return; }  // 不在视野内，剔除\n\n    // 第2步：Hi-Z遮挡剔除（需要另外绑定并采样深度纹理/金字塔）\n    if (isOccludedByHiZ(obj)) { return; }   // 被遮挡，剔除\n\n    // 第3步：LOD选择\n    let lodLevel = selectLOD(obj, cameraPos);\n\n    // 第4步：通过所有检查，压缩写入可见索引与 LOD 等级\n    let slot = atomicAdd(&visibleCount, 1u);\n    visibleList[slot] = index;\n    visibleLod[slot] = lodLevel;   // 需在绑定组中新增 visibleLod 存储缓冲区\n}\n// 最后仍由 finalizeMain 把可见数量写进 DrawArgs.instanceCount，\n// 渲染时用一次 drawIndirect 绘制所有可见实例（同网格）。\n// LOD 版本通常需要按 LOD 分组渲染，或让顶点着色器按 visibleLod 选择顶点数据。"
  },
  {
   "file": "chapter28.html",
-  "idx": 8,
-  "line": 425,
+  "idx": 9,
+  "line": 462,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -5985,8 +5996,8 @@
  },
  {
   "file": "chapter28.html",
-  "idx": 9,
-  "line": 503,
+  "idx": 10,
+  "line": 541,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -5996,36 +6007,25 @@
  },
  {
   "file": "chapter28.html",
-  "idx": 10,
-  "line": 534,
-  "lang": "wgsl-func",
-  "reason": "含 fn/struct 定义，无入口点",
-  "expectFail": false,
-  "chars": 773,
-  "lines": 32,
-  "text": "// ===== 在视锥体剔除前，先做包围球快速测试 =====\n//\n// 包围球测试比AABB测试更简单更快：\n//   只需要判断球心到平面的距离是否大于球半径\n//\n// 在 isInsideFrustum 函数开头添加：\n\nfn isInsideFrustum(obj: ObjectInfo) -> bool {\n    // ---- 快速剔除：包围球测试 ----\n    for (var i = 0u; i < 6u; i++) {\n        let plane = frustum.planes[i];\n        // 计算球心到平面的距离\n        let dist = dot(plane.xyz, obj.center) + plane.w;\n        // 如果距离小于负的半径 → 球完全在平面背面 → 剔除\n        if (dist < -obj.radius) {\n            return false;\n        }\n    }\n\n    // ---- 精确剔除：AABB测试 ----\n    // 通过了包围球测试，再做AABB精确测试\n    for (var i = 0u; i < 6u; i++) {\n        if (!isOnPositiveSide(frustum.planes[i], obj.center, obj.extent)) {\n            return false;\n        }\n    }\n    return true;\n}\n// 为什么两层测试？\n//   包围球测试非常快（1次点积+1次比较）\n//   AABB测试稍慢但更精确\n//   先用快的粗筛，再用慢的精筛——像漏斗一样逐层过滤"
- },
- {
-  "file": "chapter28.html",
   "idx": 11,
-  "line": 573,
+  "line": 572,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
-  "chars": 985,
-  "lines": 38,
-  "text": "// ===== 在GPU剔除的同时选择LOD =====\n//\n// 任务：修改计算着色器，让它同时输出LOD等级\n\n// 修改间接绘制参数结构，添加LOD信息\nstruct ObjectInfo {\n    center: vec3<f32>,\n    radius: f32,\n    extent: vec3<f32>,\n    vertexCount: u32,\n    lod0VertCount: u32,  // LOD0的顶点数\n    lod1VertCount: u32,  // LOD1的顶点数\n    lod2VertCount: u32,  // LOD2的顶点数\n};\n\n@group(0) @binding(3) var<uniform> cameraPos: vec3<f32>;\n\n// LOD阈值（平方，避免开方）\nconst LOD0_DIST_SQ: f32 = 100.0;   // 10格以内用LOD0\nconst LOD1_DIST_SQ: f32 = 900.0;   // 30格以内用LOD1\n// 超过30格用LOD2\n\nfn selectLOD(obj: ObjectInfo) -> u32 {\n    let diff = obj.center - cameraPos;\n    let distSq = dot(diff, diff);  // 距离的平方\n    if (distSq < LOD0_DIST_SQ) { return 0u; }\n    if (distSq < LOD1_DIST_SQ) { return 1u; }\n    return 2u;\n}\n\n// 在主函数中使用：\nlet lodLevel = selectLOD(obj);\nvar vertCount: u32;\nif (lodLevel == 0u) { vertCount = obj.lod0VertCount; }\nelse if (lodLevel == 1u) { vertCount = obj.lod1VertCount; }\nelse { vertCount = obj.lod2VertCount; }\n\nindirectArgs[slot].vertexCount = vertCount;"
+  "chars": 771,
+  "lines": 32,
+  "text": "// ===== 在视锥体剔除前，先做包围球快速测试 =====\n//\n// 包围球测试比AABB测试更简单更快：\n//   只需要判断球心到平面的距离是否大于球半径\n//\n// 在 isInsideFrustum 函数开头添加：\n\nfn isInsideFrustum(obj: ObjectInfo) -> bool {\n    // ---- 快速剔除：包围球测试 ----\n    for (var i = 0u; i < 6u; i++) {\n        let plane = frustumPlanes[i];\n        // 计算球心到平面的距离\n        let dist = dot(plane.xyz, obj.center) + plane.w;\n        // 如果距离小于负的半径 → 球完全在平面背面 → 剔除\n        if (dist < -obj.radius) {\n            return false;\n        }\n    }\n\n    // ---- 精确剔除：AABB测试 ----\n    // 通过了包围球测试，再做AABB精确测试\n    for (var i = 0u; i < 6u; i++) {\n        if (!isOnPositiveSide(frustumPlanes[i], obj.center, obj.extent)) {\n            return false;\n        }\n    }\n    return true;\n}\n// 为什么两层测试？\n//   包围球测试非常快（1次点积+1次比较）\n//   AABB测试稍慢但更精确\n//   先用快的粗筛，再用慢的精筛——像漏斗一样逐层过滤"
  },
  {
   "file": "chapter28.html",
   "idx": 12,
-  "line": 622,
-  "lang": "js",
-  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "line": 611,
+  "lang": "wgsl-func",
+  "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
-  "chars": 1359,
-  "lines": 43,
-  "text": "// ===== 在Console中对比两种剔除方式的性能 =====\nconsole.log(\"=== CPU剔除 vs GPU剔除 性能对比 ===\");\n\nvar objectCounts = [1000, 5000, 10000, 50000, 100000];\n\n// CPU剔除的时间复杂度：O(N)，单线程\n// 假设每个物体的剔除判断需要 0.001ms（1微秒）\nvar cpuTimePerObject = 0.001; // 毫秒\n\n// GPU剔除的时间复杂度：O(N/W)，W是并行线程数\n// 假设GPU有2560个着色器核心\nvar gpuCores = 2560;\n// GPU的调度开销：固定约0.1ms\nvar gpuOverhead = 0.1; // 毫秒\n\nconsole.log(\"物体数量 | CPU剔除耗时 | GPU剔除耗时 | 加速比\");\nconsole.log(\"---------|-------------|-------------|-------\");\n\nfor (var i = 0; i < objectCounts.length; i++) {\n    var count = objectCounts[i];\n\n    // CPU耗时 = 物体数 × 每个物体的判断时间\n    var cpuTime = count * cpuTimePerObject;\n\n    // GPU耗时 = 固定开销 + 物体数/并行核心数 × 每个物体的判断时间\n    // 注意：GPU每个核心的工作时间比CPU长（约2微秒），因为有额外的内存访问延迟\n    var gpuTimePerObject = 0.002;\n    var gpuTime = gpuOverhead + (count / gpuCores) * gpuTimePerObject;\n\n    var speedup = (cpuTime / gpuTime).toFixed(1);\n    console.log(count.toString().padStart(8) + \" | \" +\n                cpuTime.toFixed(2).padStart(9) + \"ms | \" +\n                gpuTime.toFixed(2).padStart(9) + \"ms | \" +\n                speedup.padStart(5) + \"x\");\n}\n// 输出示例：\n//    1000 |      1.00ms |      0.10ms |   9.8x\n//    5000 |      5.00ms |      0.10ms |  48.5x\n//   10000 |     10.00ms |      0.11ms |  91.7x\n//   50000 |     50.00ms |      0.14ms | 357.1x\n//  100000 |    100.00ms |      0.18ms | 555.6x\n//\n// 结论：物体越多，GPU剔除的优势越明显！"
+  "chars": 1030,
+  "lines": 38,
+  "text": "// ===== 在GPU剔除的同时选择LOD =====\n//\n// 任务：修改计算着色器，让它同时输出LOD等级\n\n// 修改间接绘制参数结构，添加LOD信息\nstruct ObjectInfo {\n    center: vec3<f32>,\n    radius: f32,\n    extent: vec3<f32>,\n    vertexCount: u32,\n    lod0VertCount: u32,  // LOD0的顶点数\n    lod1VertCount: u32,  // LOD1的顶点数\n    lod2VertCount: u32,  // LOD2的顶点数\n};\n\n// 绑定组已有 frustum(params 等) 时，给相机位置单独分配一个绑定号，例如：\n@group(0) @binding(6) var<uniform> cameraPos: vec4<f32>;  // 用 .xyz\n\n// LOD阈值（平方，避免开方）\nconst LOD0_DIST_SQ: f32 = 100.0;   // 10格以内用LOD0\nconst LOD1_DIST_SQ: f32 = 900.0;   // 30格以内用LOD1\n// 超过30格用LOD2\n\nfn selectLOD(obj: ObjectInfo) -> u32 {\n    let diff = obj.center - cameraPos.xyz;\n    let distSq = dot(diff, diff);  // 距离的平方\n    if (distSq < LOD0_DIST_SQ) { return 0u; }\n    if (distSq < LOD1_DIST_SQ) { return 1u; }\n    return 2u;\n}\n\n// 在主函数中使用（visibleLod 是新增的存储缓冲区，见上一节说明）：\nlet lodLevel = selectLOD(obj);\nlet slot = atomicAdd(&visibleCount, 1u);\nvisibleList[slot] = index;\nvisibleLod[slot] = lodLevel;\n// 渲染时可以在顶点着色器读取 visibleLod 选择对应 LOD 的顶点数据；\n// 真实项目里更常见的做法是按 LOD 分桶后分别提交绘制。"
  },
  {
   "file": "chapter29.html",
@@ -6045,9 +6045,9 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 900,
+  "chars": 916,
   "lines": 31,
-  "text": "// ===== 压缩率公式 =====\n//\n//   压缩率 = 原始大小 / 压缩后大小\n//   省了多少 = (1 - 1/压缩率) × 100%\n//\n// 例子：BC1压缩（4:1 压缩率）\n//   原始: 1024×1024 RGBA8 = 4 MB\n//   压缩后: 4 MB / 4 = 1 MB\n//   省了: (1 - 1/4) × 100% = 75%\n//\n// 例子：BC7压缩（2:1 压缩率，但质量更高）\n//   原始: 1024×1024 RGBA8 = 4 MB\n//   压缩后: 4 MB / 2 = 2 MB\n//   省了: (1 - 1/2) × 100% = 50%\n//\n// 例子：ASTC 4×4（4:1 压缩率）\n//   原始: 1024×1024 RGBA8 = 4 MB\n//   压缩后: 4 MB / 4 = 1 MB\n//   省了: 75%\n//\n// 一张表总结：\n// ┌──────────┬────────────┬──────────┬────────┐\n// │ 格式     │ 每像素比特 │ 压缩率   │ 省多少 │\n// ├──────────┼────────────┼──────────┼────────┤\n// │ RGBA8    │ 32 bpp     │ 1:1      │ 0%     │\n// │ BC1      │ 4 bpp      │ 8:1      │ 87.5%  │\n// │ BC3/BC5  │ 8 bpp      │ 4:1      │ 75%    │\n// │ BC7      │ 8 bpp      │ 4:1      │ 75%    │\n// │ ASTC4×4  │ 8 bpp      │ 4:1      │ 75%    │\n// │ ASTC6×6  │ 3.56 bpp   │ 9:1      │ 89%    │\n// └──────────┴────────────┴──────────┴────────┘"
+  "text": "// ===== 压缩率公式 =====\n//\n//   压缩率 = 原始大小 / 压缩后大小\n//   省了多少 = (1 - 1/压缩率) × 100%\n//\n// 例子：BC1压缩（8:1 压缩率，4 bpp）\n//   原始: 1024×1024 RGBA8 = 4 MB\n//   压缩后: 4 MB / 8 = 0.5 MB\n//   省了: (1 - 1/8) × 100% = 87.5%\n//\n// 例子：BC7压缩（4:1 压缩率，8 bpp，但质量更高）\n//   原始: 1024×1024 RGBA8 = 4 MB\n//   压缩后: 4 MB / 4 = 1 MB\n//   省了: (1 - 1/4) × 100% = 75%\n//\n// 例子：ASTC 4×4（4:1 压缩率）\n//   原始: 1024×1024 RGBA8 = 4 MB\n//   压缩后: 4 MB / 4 = 1 MB\n//   省了: 75%\n//\n// 一张表总结：\n// ┌──────────┬────────────┬──────────┬────────┐\n// │ 格式     │ 每像素比特 │ 压缩率   │ 省多少 │\n// ├──────────┼────────────┼──────────┼────────┤\n// │ RGBA8    │ 32 bpp     │ 1:1      │ 0%     │\n// │ BC1      │ 4 bpp      │ 8:1      │ 87.5%  │\n// │ BC3/BC5  │ 8 bpp      │ 4:1      │ 75%    │\n// │ BC7      │ 8 bpp      │ 4:1      │ 75%    │\n// │ ASTC4×4  │ 8 bpp      │ 4:1      │ 75%    │\n// │ ASTC6×6  │ 3.56 bpp   │ 9:1      │ 89%    │\n// └──────────┴────────────┴──────────┴────────┘"
  },
  {
   "file": "chapter29.html",
@@ -6067,9 +6067,9 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 643,
+  "chars": 654,
   "lines": 25,
-  "text": "// ===== 一笔VRAM的账 =====\n//\n// 假设你的显卡有 4 GB VRAM（中端显卡）\n//\n// 系统预留：\n//   帧缓冲区（屏幕画面）: 256 MB（1920×1080 × 2帧 × RGBA8）\n//   深度缓冲区:           128 MB\n//   系统开销:             128 MB\n//   合计预留:             512 MB\n//\n// 剩余可用: 4096 - 512 = 3584 MB ≈ 3.5 GB\n//\n// 纹理预算（假设占70%）: 3.5 GB × 0.7 = 2.5 GB\n//\n// 问题来了——一个大型游戏需要多少纹理？\n//   角色模型:   50个 × 每个4张2048纹理 = 50 × 64 MB = 3200 MB！\n//   场景贴图:  200个 × 每个2张1024纹理 = 200 × 8 MB  = 1600 MB！\n//   特效纹理:  100个 × 每个1张512纹理  = 100 × 1 MB  =  100 MB！\n//   总计: 4900 MB = 4.9 GB ← 超过VRAM了！\n//\n// 解决方案：\n//   1. 压缩纹理 → 4.9 GB / 4 = 1.2 GB（BC1压缩后）\n//   2. 降低分辨率 → 远处用低分辨率纹理\n//   3. 流式加载 → 只加载玩家附近的纹理\n//   三管齐下，1.2 GB 就能搞定！"
+  "text": "// ===== 一笔VRAM的账 =====\n//\n// 假设你的显卡有 4 GB VRAM（中端显卡）\n//\n// 系统预留：\n//   帧缓冲区（屏幕画面）: 256 MB（1920×1080 × 2帧 × RGBA8）\n//   深度缓冲区:           128 MB\n//   系统开销:             128 MB\n//   合计预留:             512 MB\n//\n// 剩余可用: 4096 - 512 = 3584 MB ≈ 3.5 GB\n//\n// 纹理预算（假设占70%）: 3.5 GB × 0.7 = 2.5 GB\n//\n// 问题来了——一个大型游戏需要多少纹理？\n//   角色模型:   50个 × 每个4张2048纹理 = 50 × 64 MB = 3200 MB！\n//   场景贴图:  200个 × 每个2张1024纹理 = 200 × 8 MB  = 1600 MB！\n//   特效纹理:  100个 × 每个1张512纹理  = 100 × 1 MB  =  100 MB！\n//   总计: 4900 MB = 4.9 GB ← 超过VRAM了！\n//\n// 解决方案：\n//   1. 压缩纹理 → 4.9 GB / 8 ≈ 0.6 GB（BC1 为 4 bpp = 8:1）\n//   2. 降低分辨率 → 远处用低分辨率纹理\n//   3. 流式加载 → 只加载玩家附近的纹理\n//   三管齐下，1.2 GB 就能搞定！"
  },
  {
   "file": "chapter29.html",
@@ -6078,25 +6078,25 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 368,
-  "lines": 18,
-  "text": "// ===== 纹理带宽计算 =====\n//\n// 假设屏幕分辨率 1920×1080 = 2,073,600 像素\n// 每个像素需要采样一张纹理（RGBA8 = 4字节）\n//\n// 不压缩、不用Mipmap：\n//   每帧读取 = 2,073,600 × 4 = 8,294,400 字节 ≈ 8 MB/帧\n//   60帧/秒 → 480 MB/秒 的纹理带宽！\n//\n// 用了Mipmap后（远处用小纹理）：\n//   平均采样大小降到约 1/4 → 2 MB/帧\n//   60帧/秒 → 120 MB/秒\n//\n// 压缩 + Mipmap：\n//   BC1压缩后数据量再减4倍 → 0.5 MB/帧\n//   60帧/秒 → 30 MB/秒\n//\n// 480 MB/s → 30 MB/s，省了94%的带宽！"
+  "chars": 444,
+  "lines": 20,
+  "text": "// ===== 纹理带宽计算 =====\n//\n// 假设屏幕分辨率 1920×1080 = 2,073,600 像素\n// 每个像素需要采样一张纹理（RGBA8 = 4字节）\n//\n// 不压缩、不用Mipmap：\n//   每帧读取 = 2,073,600 × 4 = 8,294,400 字节 ≈ 8 MB/帧\n//   60帧/秒 → 480 MB/秒 的纹理带宽！\n//\n// 用了Mipmap后（远处用小纹理）：\n//   平均采样大小降到约 1/4 → 2 MB/帧\n//   60帧/秒 → 120 MB/秒\n//\n// 压缩 + Mipmap：\n//   BC1 是 4 bpp，相比 RGBA8 的 32 bpp 数据量降到 1/8\n//   2 MB/帧 ÷ 8 = 0.25 MB/帧\n//   60帧/秒 → 15 MB/秒\n//\n// 480 MB/s → 15 MB/s，约省了97%的带宽！\n// （这是简化估算：实际带宽还受缓存、采样器、纹理内容影响）"
  },
  {
   "file": "chapter29.html",
   "idx": 5,
-  "line": 264,
+  "line": 266,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 375,
-  "lines": 21,
-  "text": "// ===== BC1 压缩原理 =====\n//\n// 每个4×4像素块被压缩成 8 字节（64位）\n//\n// 存储内容：\n//   - 2个参考颜色（RGB565格式，各16位 = 4字节）\n//   - 16个索引（每个2位 = 4字节）\n//\n// 工作原理：\n//   1. 从16个像素中选出2个最具代表性的颜色\n//   2. 用这2个颜色插值出4个颜色（2个原始 + 2个中间色）\n//   3. 每个像素用2位索引（00/01/10/11）表示用哪个颜色\n//\n// 结果：\n//   原始: 4×4 × 4字节 = 64 字节\n//   压缩: 8 字节\n//   压缩率: 8:1\n//\n// 限制：\n//   - 只能表示4种颜色 → 渐变多的纹理会出色带\n//   - 没有Alpha通道（透明度）→ 不适合有透明的纹理"
+  "chars": 479,
+  "lines": 23,
+  "text": "// ===== BC1 压缩原理 =====\n//\n// 每个4×4像素块被压缩成 8 字节（64位）\n//\n// 存储内容：\n//   - 2个参考颜色（RGB565格式，各16位 = 4字节）\n//   - 16个索引（每个2位 = 4字节）\n//\n// 工作原理：\n//   1. 从16个像素中选出2个最具代表性的颜色\n//   2. 用这2个颜色插值出4个颜色（2个原始 + 2个中间色）\n//   3. 每个像素用2位索引（00/01/10/11）表示用哪个颜色\n//\n// 结果：\n//   原始: 4×4 × 4字节 = 64 字节\n//   压缩: 8 字节\n//   压缩率: 8:1\n//\n// 限制：\n//   - 只能表示4种颜色 → 渐变多的纹理会出色带\n//   - 通常用于不透明纹理；BC1 另有一个 1-bit alpha（punch-through）模式，\n//     只能表示\"完全透明/完全不透明\"（常见用于树叶、铁丝网等抠图），\n//     没有平滑的半透明通道，不能替代 BC3/BC7 的渐变 Alpha"
  },
  {
   "file": "chapter29.html",
   "idx": 6,
-  "line": 293,
+  "line": 297,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6107,7 +6107,7 @@
  {
   "file": "chapter29.html",
   "idx": 7,
-  "line": 317,
+  "line": 321,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6118,7 +6118,7 @@
  {
   "file": "chapter29.html",
   "idx": 8,
-  "line": 344,
+  "line": 348,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6129,7 +6129,7 @@
  {
   "file": "chapter29.html",
   "idx": 9,
-  "line": 471,
+  "line": 475,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6140,7 +6140,7 @@
  {
   "file": "chapter29.html",
   "idx": 10,
-  "line": 490,
+  "line": 494,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6151,7 +6151,7 @@
  {
   "file": "chapter29.html",
   "idx": 11,
-  "line": 525,
+  "line": 529,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6162,7 +6162,7 @@
  {
   "file": "chapter29.html",
   "idx": 12,
-  "line": 548,
+  "line": 552,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6173,7 +6173,7 @@
  {
   "file": "chapter29.html",
   "idx": 13,
-  "line": 572,
+  "line": 576,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -6184,7 +6184,7 @@
  {
   "file": "chapter29.html",
   "idx": 14,
-  "line": 585,
+  "line": 589,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6195,7 +6195,7 @@
  {
   "file": "chapter29.html",
   "idx": 15,
-  "line": 619,
+  "line": 623,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6206,7 +6206,7 @@
  {
   "file": "chapter29.html",
   "idx": 16,
-  "line": 671,
+  "line": 675,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6217,7 +6217,7 @@
  {
   "file": "chapter29.html",
   "idx": 17,
-  "line": 716,
+  "line": 720,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6228,18 +6228,18 @@
  {
   "file": "chapter29.html",
   "idx": 18,
-  "line": 783,
+  "line": 787,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 1063,
+  "chars": 1119,
   "lines": 30,
-  "text": "// ===== 在Console中计算纹理内存需求 =====\n//\n// 你的任务：填写以下参数，计算总内存\n\n// 场景参数\nvar sceneTextureCount = 50;      // 场景纹理数量\nvar sceneTextureSize = 1024;     // 场景纹理尺寸（像素）\nvar sceneBPP = 4;                // 每像素字节数（BC1 = 4 bpp = 0.5字节）\n\n// 角色参数\nvar characterCount = 10;         // 角色数量\nvar texturesPerChar = 4;         // 每角色纹理数（颜色+法线+金属+AO）\nvar charTextureSize = 2048;      // 角色纹理尺寸\nvar charBPP = 8;                 // BC7 = 8 bpp = 1字节\n\n// 计算原始大小（字节）\nvar sceneOriginal = sceneTextureCount * sceneTextureSize * sceneTextureSize * sceneBPP;\nvar charOriginal = characterCount * texturesPerChar * charTextureSize * charTextureSize * charBPP;\n\n// 加上Mipmap（×1.333）\nvar sceneWithMip = sceneOriginal * 1.333;\nvar charWithMip = charOriginal * 1.333;\n\n// 转换为MB\nvar totalMB = (sceneWithMip + charWithMip) / (1024 * 1024);\n\nconsole.log(\"场景纹理: \" + (sceneWithMip / (1024*1024)).toFixed(1) + \" MB\");\nconsole.log(\"角色纹理: \" + (charWithMip / (1024*1024)).toFixed(1) + \" MB\");\nconsole.log(\"总计: \" + totalMB.toFixed(1) + \" MB\");\nconsole.log(\"4GB显卡剩余: \" + (4096 - 512 - totalMB).toFixed(1) + \" MB\");"
+  "text": "// ===== 在Console中计算纹理内存需求 =====\n//\n// 你的任务：填写以下参数，计算总内存\n\n// 场景参数\nvar sceneTextureCount = 50;      // 场景纹理数量\nvar sceneTextureSize = 1024;     // 场景纹理尺寸（像素）\nvar sceneBPP = 4;                // 每像素位数（bit per pixel，BC1 = 4 bpp = 0.5 字节）\n\n// 角色参数\nvar characterCount = 10;         // 角色数量\nvar texturesPerChar = 4;         // 每角色纹理数（颜色+法线+金属+AO）\nvar charTextureSize = 2048;      // 角色纹理尺寸\nvar charBPP = 8;                 // 每像素位数（BC7 = 8 bpp = 1 字节）\n\n// 计算纹理数据大小（字节）：bpp 是“位/像素”，所以除以 8 换成字节\nvar sceneOriginal = sceneTextureCount * sceneTextureSize * sceneTextureSize * sceneBPP / 8;\nvar charOriginal = characterCount * texturesPerChar * charTextureSize * charTextureSize * charBPP / 8;\n\n// 加上Mipmap（×1.333）\nvar sceneWithMip = sceneOriginal * 1.333;\nvar charWithMip = charOriginal * 1.333;\n\n// 转换为MB\nvar totalMB = (sceneWithMip + charWithMip) / (1024 * 1024);\n\nconsole.log(\"场景纹理: \" + (sceneWithMip / (1024*1024)).toFixed(1) + \" MB\");\nconsole.log(\"角色纹理: \" + (charWithMip / (1024*1024)).toFixed(1) + \" MB\");\nconsole.log(\"总计: \" + totalMB.toFixed(1) + \" MB\");\nconsole.log(\"4GB显卡剩余: \" + (4096 - 512 - totalMB).toFixed(1) + \" MB\");"
  },
  {
   "file": "chapter29.html",
   "idx": 19,
-  "line": 820,
+  "line": 824,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -6250,7 +6250,7 @@
  {
   "file": "chapter29.html",
   "idx": 20,
-  "line": 863,
+  "line": 867,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -6261,7 +6261,7 @@
  {
   "file": "chapter29.html",
   "idx": 21,
-  "line": 931,
+  "line": 935,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -6272,7 +6272,7 @@
  {
   "file": "chapter29.html",
   "idx": 22,
-  "line": 1057,
+  "line": 1061,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6342,14 +6342,14 @@
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 3170,
-  "lines": 91,
-  "text": "// ===== 简化版SSAO着色器 =====\n\nstruct SSAOUniforms {\n  projection: mat4x4f,       // 投影矩阵（观察空间 → 裁剪空间）\n  invProjection: mat4x4f,    // 投影矩阵的逆（裁剪空间 → 观察空间）\n  sampleRadius: f32,         // 采样半径（观察空间单位）\n  bias: f32,                 // 深度偏移\n  kernelSize: u32,           // 采样点数量\n};\n\n@group(0) @binding(0)\nvar<uniform> uniforms: SSAOUniforms;\n@group(0) @binding(1)\nvar depthTexture: texture_depth_2d;\n@group(0) @binding(2)\nvar normalTexture: texture_2d<f32>;\n@group(0) @binding(3)\nvar noiseTexture: texture_2d<f32>;\n\n// 采样核（球形分布的采样点）\nconst SAMPLES: array<vec3f, 16> = array<vec3f, 16>(\n  vec3f( 0.5381, 0.1856,-0.4319), vec3f( 0.1379, 0.2486, 0.4430),\n  vec3f( 0.3371, 0.5679,-0.0057), vec3f(-0.6999,-0.0451,-0.0019),\n  vec3f( 0.0689,-0.1598,-0.8547), vec3f( 0.0560, 0.0069,-0.1843),\n  vec3f(-0.0146, 0.1402, 0.0762), vec3f( 0.0103,-0.1924,-0.0341),\n  vec3f(-0.3577,-0.5301,-0.4358), vec3f(-0.3169, 0.1063, 0.0158),\n  vec3f( 0.0103,-0.5869, 0.0046), vec3f(-0.0897,-0.4940, 0.3287),\n  vec3f( 0.7119,-0.0154,-0.0918), vec3f(-0.0533, 0.0596,-0.5411),\n  vec3f( 0.0352,-0.0631, 0.5460), vec3f(-0.4776, 0.2847,-0.0271)\n);\n\n@fragment\nfn fs_main(\n  @location(0) uv: vec2f,\n  @builtin(position) fragCoord: vec4f\n) -> @location(0) vec4f {\n  // 获取当前像素的深度和法线\n  let depth = textureLoad(depthTexture, vec2i(fragCoord.xy), 0);\n  let normal = textureLoad(normalTexture, vec2i(fragCoord.xy), 0).xyz;\n\n  // 如果是背景（深度为最大值1.0），直接返回无遮蔽\n  if (depth >= 1.0) {\n    return vec4f(1.0);\n  }\n\n  // ===== 重建观察空间坐标 =====\n  // 屏幕uv + 深度 → NDC坐标（z 要从 [0,1] 还原回 [-1,1]）\n  let ndc = vec3f(uv * 2.0 - 1.0, depth * 2.0 - 1.0);\n  // NDC → 观察空间：必须用【逆投影矩阵】！\n  // 用 projection 正着乘是最常见的错误——那是在\"去程\"，现在是\"回程\"\n  let viewPosH = uniforms.invProjection * vec4f(ndc, 1.0);\n  let viewPos = viewPosH.xyz / viewPosH.w;  // 齐次除法，别忘除 w\n\n  // 获取随机噪声向量（xyz都是分量，用于旋转采样核、消除条纹状伪影）\n  let randomVec = textureLoad(noiseTexture, vec2i(fragCoord.xy) % 4, 0).xyz;\n\n  // 构建TBN矩阵（将采样核从切线空间变换到观察空间）\n  let tangent = normalize(randomVec - normal * dot(randomVec, normal));\n  let bitangent = cross(normal, tangent);\n  let TBN = mat3x3f(tangent, bitangent, normal);\n\n  // 计算遮蔽\n  var occlusion = 0.0;\n  for (var i = 0u; i < uniforms.kernelSize; i++) {\n    // 采样点 = 当前位置 + 半径 × 采样方向（直接一次算完，let 就够了）\n    let samplePos = viewPos + (TBN * SAMPLES[i]) * uniforms.sampleRadius;\n\n    // 采样点从观察空间投影回屏幕空间\n    let clipPos = uniforms.projection * vec4f(samplePos, 1.0);\n    let sampleNDC = clipPos.xyz / clipPos.w;\n    let sampleUV = sampleNDC.xy * 0.5 + 0.5;\n    // 采样点的归一化深度（NDC的z从 [-1,1] 映射到 [0,1]，与深度纹理同一空间）\n    let sampleDepthN = sampleNDC.z * 0.5 + 0.5;\n\n    // 读取采样点位置上\"实际几何\"的深度\n    let sceneDepth = textureLoad(depthTexture, vec2i(sampleUV * vec2f(textureDimensions(depthTexture))), 0);\n\n    // 遮挡判断：采样点比实际几何更远（藏在表面后面）→ 被遮挡\n    // 注意：sampleDepthN 和 sceneDepth 都是 [0,1] 归一化深度，同一空间才能比较\n    if (sampleDepthN > sceneDepth + uniforms.bias) {\n      // rangeCheck：远处墙面不该给近处像素\"隔空遮蔽\"——\n      // 距离超过采样半径时，遮蔽贡献平滑衰减到0（教学简化版）\n      let rangeCheck = smoothstep(0.0, 1.0, uniforms.sampleRadius / abs(viewPos.z - samplePos.z));\n      occlusion += rangeCheck;\n    }\n  }\n\n  occlusion = 1.0 - (occlusion / f32(uniforms.kernelSize));\n\n  return vec4f(vec3f(occlusion), 1.0);\n}"
+  "chars": 3180,
+  "lines": 92,
+  "text": "// ===== 简化版SSAO着色器 =====\n\nstruct SSAOUniforms {\n  projection: mat4x4f,       // 投影矩阵（观察空间 → 裁剪空间）\n  invProjection: mat4x4f,    // 投影矩阵的逆（裁剪空间 → 观察空间）\n  sampleRadius: f32,         // 采样半径（观察空间单位）\n  bias: f32,                 // 深度偏移\n  kernelSize: u32,           // 采样点数量\n};\n\n@group(0) @binding(0)\nvar<uniform> uniforms: SSAOUniforms;\n@group(0) @binding(1)\nvar depthTexture: texture_depth_2d;\n@group(0) @binding(2)\nvar normalTexture: texture_2d<f32>;\n@group(0) @binding(3)\nvar noiseTexture: texture_2d<f32>;\n\n// 采样核（球形分布的采样点）\nconst SAMPLES: array<vec3f, 16> = array<vec3f, 16>(\n  vec3f( 0.5381, 0.1856,-0.4319), vec3f( 0.1379, 0.2486, 0.4430),\n  vec3f( 0.3371, 0.5679,-0.0057), vec3f(-0.6999,-0.0451,-0.0019),\n  vec3f( 0.0689,-0.1598,-0.8547), vec3f( 0.0560, 0.0069,-0.1843),\n  vec3f(-0.0146, 0.1402, 0.0762), vec3f( 0.0103,-0.1924,-0.0341),\n  vec3f(-0.3577,-0.5301,-0.4358), vec3f(-0.3169, 0.1063, 0.0158),\n  vec3f( 0.0103,-0.5869, 0.0046), vec3f(-0.0897,-0.4940, 0.3287),\n  vec3f( 0.7119,-0.0154,-0.0918), vec3f(-0.0533, 0.0596,-0.5411),\n  vec3f( 0.0352,-0.0631, 0.5460), vec3f(-0.4776, 0.2847,-0.0271)\n);\n\n@fragment\nfn fs_main(\n  @location(0) uv: vec2f,\n  @builtin(position) fragCoord: vec4f\n) -> @location(0) vec4f {\n  // 获取当前像素的深度和法线\n  let depth = textureLoad(depthTexture, vec2i(fragCoord.xy), 0);\n  let normal = textureLoad(normalTexture, vec2i(fragCoord.xy), 0).xyz;\n\n  // 如果是背景（深度为最大值1.0），直接返回无遮蔽\n  if (depth >= 1.0) {\n    return vec4f(1.0);\n  }\n\n  // ===== 重建观察空间坐标 =====\n  // 屏幕uv + 深度 → NDC坐标\n  // WebGPU 的 NDC 深度本身就是 [0,1]，与深度纹理的值一致，不需要再映射到 [-1,1]\n  let ndc = vec3f(uv * 2.0 - 1.0, depth);\n  // NDC → 观察空间：必须用【逆投影矩阵】！\n  // 用 projection 正着乘是最常见的错误——那是在\"去程\"，现在是\"回程\"\n  let viewPosH = uniforms.invProjection * vec4f(ndc, 1.0);\n  let viewPos = viewPosH.xyz / viewPosH.w;  // 齐次除法，别忘除 w\n\n  // 获取随机噪声向量（xyz都是分量，用于旋转采样核、消除条纹状伪影）\n  let randomVec = textureLoad(noiseTexture, vec2i(fragCoord.xy) % 4, 0).xyz;\n\n  // 构建TBN矩阵（将采样核从切线空间变换到观察空间）\n  let tangent = normalize(randomVec - normal * dot(randomVec, normal));\n  let bitangent = cross(normal, tangent);\n  let TBN = mat3x3f(tangent, bitangent, normal);\n\n  // 计算遮蔽\n  var occlusion = 0.0;\n  for (var i = 0u; i < uniforms.kernelSize; i++) {\n    // 采样点 = 当前位置 + 半径 × 采样方向（直接一次算完，let 就够了）\n    let samplePos = viewPos + (TBN * SAMPLES[i]) * uniforms.sampleRadius;\n\n    // 采样点从观察空间投影回屏幕空间\n    let clipPos = uniforms.projection * vec4f(samplePos, 1.0);\n    let sampleNDC = clipPos.xyz / clipPos.w;\n    let sampleUV = sampleNDC.xy * 0.5 + 0.5;\n    // 采样点的归一化深度（WebGPU 的 NDC z 已经是 [0,1]，与深度纹理同一空间）\n    let sampleDepthN = sampleNDC.z;\n\n    // 读取采样点位置上\"实际几何\"的深度\n    let sceneDepth = textureLoad(depthTexture, vec2i(sampleUV * vec2f(textureDimensions(depthTexture))), 0);\n\n    // 遮挡判断：采样点比实际几何更远（藏在表面后面）→ 被遮挡\n    // 注意：sampleDepthN 和 sceneDepth 都是 [0,1] 归一化深度，同一空间才能比较\n    if (sampleDepthN > sceneDepth + uniforms.bias) {\n      // rangeCheck：远处墙面不该给近处像素\"隔空遮蔽\"——\n      // 距离超过采样半径时，遮蔽贡献平滑衰减到0（教学简化版）\n      let rangeCheck = smoothstep(0.0, 1.0, uniforms.sampleRadius / abs(viewPos.z - samplePos.z));\n      occlusion += rangeCheck;\n    }\n  }\n\n  occlusion = 1.0 - (occlusion / f32(uniforms.kernelSize));\n\n  return vec4f(vec3f(occlusion), 1.0);\n}"
  },
  {
   "file": "chapter30.html",
   "idx": 6,
-  "line": 703,
+  "line": 704,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6360,18 +6360,18 @@
  {
   "file": "chapter30.html",
   "idx": 7,
-  "line": 721,
+  "line": 722,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 1828,
+  "chars": 1833,
   "lines": 78,
-  "text": "// ===== 阴影映射着色器 =====\n\nstruct ShadowUniforms {\n  lightViewProjection: mat4x4f,  // 光源的视图投影矩阵\n  lightDir: vec3f,               // 光源方向\n  bias: f32,                     // 深度偏移（防止阴影失真）\n};\n\n@group(0) @binding(0)\nvar<uniform> uniforms: ShadowUniforms;\n@group(0) @binding(1)\nvar shadowMap: texture_depth_2d;\n@group(0) @binding(2)\nvar shadowSampler: sampler_comparison;\n\n// 计算阴影\nfn calculateShadow(worldPos: vec3f) -> f32 {\n  // 将世界坐标变换到光源空间\n  let lightSpacePos = uniforms.lightViewProjection * vec4f(worldPos, 1.0);\n  let projCoords = lightSpacePos.xyz / lightSpacePos.w;\n\n  // 变换到[0,1]范围（NDC 的 x/y/z 都在 -1~1，都要映射）\n  let uv = projCoords.xy * 0.5 + 0.5;\n  let currentDepth = projCoords.z * 0.5 + 0.5;\n\n  // 翻转Y坐标（如果需要）\n  let flippedUV = vec2f(uv.x, 1.0 - uv.y);\n\n  // 使用PCF（Percentage-Closer Filtering）软化阴影边缘\n  var shadow = 0.0;\n  let texelSize = 1.0 / vec2f(textureDimensions(shadowMap));\n\n  for (var x = -1; x <= 1; x++) {\n    for (var y = -1; y <= 1; y++) {\n      let offset = vec2f(f32(x), f32(y)) * texelSize;\n      // 使用比较采样器\n      shadow += textureSampleCompare(\n        shadowMap,\n        shadowSampler,\n        flippedUV + offset,\n        currentDepth - uniforms.bias\n      );\n    }\n  }\n\n  shadow /= 9.0; // 3x3 PCF核\n\n  // 超出阴影图范围的地方不产生阴影\n  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {\n    shadow = 1.0;\n  }\n\n  return shadow;\n}\n\n@fragment\nfn fs_main(\n  @location(0) worldPos: vec3f,\n  @location(1) normal: vec3f\n) -> @location(0) vec4f {\n  let n = normalize(normal);\n  let l = normalize(uniforms.lightDir);\n\n  // 计算漫反射\n  let diff = max(dot(n, l), 0.0);\n\n  // 计算阴影\n  let shadow = calculateShadow(worldPos);\n\n  // 最终颜色（只有被照亮的部分才有漫反射）\n  let color = vec3f(0.8, 0.2, 0.2) * diff * shadow;\n\n  // 加上环境光（即使在阴影中也有微弱的光）\n  let ambient = vec3f(0.1);\n  let finalColor = ambient + color;\n\n  return vec4f(finalColor, 1.0);\n}"
+  "text": "// ===== 阴影映射着色器 =====\n\nstruct ShadowUniforms {\n  lightViewProjection: mat4x4f,  // 光源的视图投影矩阵\n  lightDir: vec3f,               // 光源方向\n  bias: f32,                     // 深度偏移（防止阴影失真）\n};\n\n@group(0) @binding(0)\nvar<uniform> uniforms: ShadowUniforms;\n@group(0) @binding(1)\nvar shadowMap: texture_depth_2d;\n@group(0) @binding(2)\nvar shadowSampler: sampler_comparison;\n\n// 计算阴影\nfn calculateShadow(worldPos: vec3f) -> f32 {\n  // 将世界坐标变换到光源空间\n  let lightSpacePos = uniforms.lightViewProjection * vec4f(worldPos, 1.0);\n  let projCoords = lightSpacePos.xyz / lightSpacePos.w;\n\n  // WebGPU：NDC 的 x/y 在 [-1,1]，要映射到 [0,1]；z 已经是 [0,1]，直接使用\n  let uv = projCoords.xy * 0.5 + 0.5;\n  let currentDepth = projCoords.z;\n\n  // 翻转Y坐标（如果需要）\n  let flippedUV = vec2f(uv.x, 1.0 - uv.y);\n\n  // 使用PCF（Percentage-Closer Filtering）软化阴影边缘\n  var shadow = 0.0;\n  let texelSize = 1.0 / vec2f(textureDimensions(shadowMap));\n\n  for (var x = -1; x <= 1; x++) {\n    for (var y = -1; y <= 1; y++) {\n      let offset = vec2f(f32(x), f32(y)) * texelSize;\n      // 使用比较采样器\n      shadow += textureSampleCompare(\n        shadowMap,\n        shadowSampler,\n        flippedUV + offset,\n        currentDepth - uniforms.bias\n      );\n    }\n  }\n\n  shadow /= 9.0; // 3x3 PCF核\n\n  // 超出阴影图范围的地方不产生阴影\n  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {\n    shadow = 1.0;\n  }\n\n  return shadow;\n}\n\n@fragment\nfn fs_main(\n  @location(0) worldPos: vec3f,\n  @location(1) normal: vec3f\n) -> @location(0) vec4f {\n  let n = normalize(normal);\n  let l = normalize(uniforms.lightDir);\n\n  // 计算漫反射\n  let diff = max(dot(n, l), 0.0);\n\n  // 计算阴影\n  let shadow = calculateShadow(worldPos);\n\n  // 最终颜色（只有被照亮的部分才有漫反射）\n  let color = vec3f(0.8, 0.2, 0.2) * diff * shadow;\n\n  // 加上环境光（即使在阴影中也有微弱的光）\n  let ambient = vec3f(0.1);\n  let finalColor = ambient + color;\n\n  return vec4f(finalColor, 1.0);\n}"
  },
  {
   "file": "chapter30.html",
   "idx": 8,
-  "line": 832,
+  "line": 833,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6382,7 +6382,7 @@
  {
   "file": "chapter30.html",
   "idx": 9,
-  "line": 874,
+  "line": 875,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6393,7 +6393,7 @@
  {
   "file": "chapter30.html",
   "idx": 10,
-  "line": 890,
+  "line": 891,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -6404,7 +6404,7 @@
  {
   "file": "chapter30.html",
   "idx": 11,
-  "line": 983,
+  "line": 984,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6415,7 +6415,7 @@
  {
   "file": "chapter30.html",
   "idx": 12,
-  "line": 1001,
+  "line": 1002,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -6426,7 +6426,7 @@
  {
   "file": "chapter30.html",
   "idx": 13,
-  "line": 1058,
+  "line": 1059,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6437,7 +6437,7 @@
  {
   "file": "chapter30.html",
   "idx": 14,
-  "line": 1076,
+  "line": 1077,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -6448,7 +6448,7 @@
  {
   "file": "chapter30.html",
   "idx": 15,
-  "line": 1188,
+  "line": 1189,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6459,7 +6459,7 @@
  {
   "file": "chapter30.html",
   "idx": 16,
-  "line": 1211,
+  "line": 1212,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -6470,7 +6470,7 @@
  {
   "file": "chapter30.html",
   "idx": 17,
-  "line": 1318,
+  "line": 1319,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6481,7 +6481,7 @@
  {
   "file": "chapter30.html",
   "idx": 18,
-  "line": 1356,
+  "line": 1357,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6492,7 +6492,7 @@
  {
   "file": "chapter30.html",
   "idx": 19,
-  "line": 1403,
+  "line": 1404,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6503,7 +6503,7 @@
  {
   "file": "chapter30.html",
   "idx": 20,
-  "line": 1429,
+  "line": 1430,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -6514,7 +6514,7 @@
  {
   "file": "chapter30.html",
   "idx": 21,
-  "line": 1493,
+  "line": 1494,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -6525,7 +6525,7 @@
  {
   "file": "chapter30.html",
   "idx": 22,
-  "line": 1592,
+  "line": 1593,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6536,7 +6536,7 @@
  {
   "file": "chapter30.html",
   "idx": 23,
-  "line": 1637,
+  "line": 1638,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6547,7 +6547,7 @@
  {
   "file": "chapter30.html",
   "idx": 24,
-  "line": 1680,
+  "line": 1681,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6558,7 +6558,7 @@
  {
   "file": "chapter30.html",
   "idx": 25,
-  "line": 1700,
+  "line": 1701,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -6569,7 +6569,7 @@
  {
   "file": "chapter30.html",
   "idx": 26,
-  "line": 1802,
+  "line": 1803,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6580,7 +6580,7 @@
  {
   "file": "chapter30.html",
   "idx": 27,
-  "line": 1820,
+  "line": 1821,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -6591,7 +6591,7 @@
  {
   "file": "chapter30.html",
   "idx": 28,
-  "line": 1900,
+  "line": 1901,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6602,7 +6602,7 @@
  {
   "file": "chapter30.html",
   "idx": 29,
-  "line": 1921,
+  "line": 1922,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -6613,7 +6613,7 @@
  {
   "file": "chapter30.html",
   "idx": 30,
-  "line": 1989,
+  "line": 1990,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6624,7 +6624,7 @@
  {
   "file": "chapter30.html",
   "idx": 31,
-  "line": 2019,
+  "line": 2020,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -6635,7 +6635,7 @@
  {
   "file": "chapter30.html",
   "idx": 32,
-  "line": 2111,
+  "line": 2112,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6646,7 +6646,7 @@
  {
   "file": "chapter30.html",
   "idx": 33,
-  "line": 2141,
+  "line": 2142,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -6657,7 +6657,7 @@
  {
   "file": "chapter30.html",
   "idx": 34,
-  "line": 2223,
+  "line": 2224,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -6668,7 +6668,7 @@
  {
   "file": "chapter30.html",
   "idx": 35,
-  "line": 2306,
+  "line": 2307,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6679,7 +6679,7 @@
  {
   "file": "chapter30.html",
   "idx": 36,
-  "line": 2348,
+  "line": 2349,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6690,7 +6690,7 @@
  {
   "file": "chapter30.html",
   "idx": 37,
-  "line": 2369,
+  "line": 2370,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
