@@ -451,6 +451,50 @@ fn test_palette_first_color() {
 <tr><td>6</td><td>README（含实验特性与规范/实现差异说明）</td><td>任务 4、6</td></tr>
 </table>
 
+<details><summary>📎 参考完成示例（关键代码已用 wesl@0.7.31 真编译验证）</summary>
+<p><strong>参考模块树</strong>（对应任务 1，"按职责拆"的最小示范）：</p>
+<pre><code>voxel_lib/
+├── main.wesl        // 根模块：入口点 fs_main 在这里（W1 规则）
+├── palette.wesl     // 职责：颜色常量（第 7 章色板）
+├── atlas.wesl       // 职责：图集 UV 计算（第 10 章）
+├── lighting.wesl    // 职责：光照（@if 变体 + constants 注入）
+└── noise.wesl       // 职责：hash/噪声纯函数（第 8 章）</code></pre>
+<p><strong>lighting.wesl 的关键代码</strong>（任务 2 + 任务 3 合体）：</p>
+<pre><code>var&lt;private&gt; lightDirs: array&lt;vec3f, constants::NumLights&gt;;
+
+fn lambert(n: vec3f) -> f32 {
+  var sum = 0.0;
+  for (var i = 0u; i &lt; arrayLength(&amp;lightDirs); i++) {
+    sum = sum + max(dot(n, normalize(lightDirs[i])), 0.0);
+  }
+  return min(sum, 1.0);
+}
+
+@if(HIGH_QUALITY)
+fn lightSurface(n: vec3f) -> f32 {
+  return pow(lambert(n), 0.7);       // 高画质：半兰伯特软化
+}
+
+@if(!HIGH_QUALITY)
+fn lightSurface(n: vec3f) -> f32 {
+  return lambert(n);                 // 低画质：原味兰伯特
+}</code></pre>
+<p><strong>宿主侧链接</strong>（两种条件组合均实测通过）：</p>
+<pre><code>const linked = await link({
+  weslSrc: src, rootModuleName: 'main',
+  constants: { NumLights: 2 }, conditions: { HIGH_QUALITY: true }
+});</code></pre>
+<p>实测确认：HIGH_QUALITY=false 时产物里 <code>pow(...)</code> 变体<strong>彻底消失</strong>、无 <code>@if</code> 残留；<code>const NumLights = 2;</code> 注入产物末尾，数组声明保持符号名。</p>
+<p><strong>任务 4 的 API 清单写法示范</strong>（规范意图 + 现状双列）：</p>
+<table>
+<tr><th>对外 API</th><th>规范意图</th><th>当前可用写法</th></tr>
+<tr><td>lightSurface / atlasUV</td><td><code>public fn</code>（流水线与跨模块可见）</td><td>普通 <code>fn</code> + 放根模块可达的模块里（当前 linker 不接受 <code>public</code>）</td></tr>
+<tr><td>lambert</td><td><code>private</code>（模块内部实现）</td><td>普通 <code>fn</code> + README 注明"勿依赖"（无强制力，靠约定）</td></tr>
+</table>
+<p><strong>任务 5 的 <code>@test</code></strong>：按 W5 的语法给 <code>noise::hash21</code> 写"输出落在 0~1"、"同输入输出一致"两条；写完故意把函数改坏，确认测试真的会红——测试不会失败的测试不算测试。</p>
+<p><strong>任务 6 提醒</strong>：包名如 <code>my-voxel-kit</code> 会清洗成 <code>my_voxel_kit</code>（<code>-</code>→<code>_</code>），README 里的 import 示例必须写清洗后的名字。</p>
+</details>
+
 <hr>
 
 <!-- ========== 模块E：优化时刻 ========== -->

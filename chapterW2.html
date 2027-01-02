@@ -337,6 +337,11 @@ console.log('DEBUG 也开:', b.lineCount, '行, 删掉', b.removed, '行');</cod
 
 <p><strong>预期结果：</strong>两次的行数和删除行数不一样。而且你会发现 <strong>删掉的行数正好等于产物少掉的行数</strong>——被删的代码<strong>没有以任何形式留在产物里</strong>（连注释都没留）。</p>
 
+<details><summary>📎 参考答案（本页实测数字）</summary>
+<p>当前演示数据实测：<strong>DEBUG 关（仅 USE_DIRT 开）= 40 行，removed 2；DEBUG 也开 = 44 行，removed 0</strong>。44 − 40 = 4 = 删掉的 2 行 + debug 模块本体 2 行——"翻译删 2 行 → 连带 2 行的模块也进不来"，两级联动的账是闭合的。</p>
+<p><strong>自检：</strong>如果你算出的 removed 与行数差对不上，多半是把 <code>removed</code>（@if 删掉的行）和"模块不进产物少的行"混成了一回事——前者是翻译期删行，后者是收集期整模块跳过，两个阶段的数字要分开读。</p>
+</details>
+
 <h3>实验 2：验证"没提供的开关"在演示器里的行为</h3>
 
 <p>这次故意<strong>不传 <code>DEBUG</code></strong>：</p>
@@ -346,6 +351,11 @@ console.log('产物里还有 DEBUG_TINT 吗？', c.wgsl.includes('DEBUG_TINT'));
 console.log('产物里还有 @if 吗？', c.wgsl.includes('@if'));</code></pre>
 
 <p><strong>预期结果：</strong>两个都是 <code>false</code>。<strong>演示器把没提供的开关静默当成了 false。</strong></p>
+
+<details><summary>📎 参考答案（本页实测）</summary>
+<p>实测两个都是 <code>false</code>：产物里既没有 <code>DEBUG_TINT</code>，也没有 <code>@if</code> 残留。<strong>规范 vs 实现的落差就在这里</strong>——按规范应该报链接期错误，实测（演示器和 npm <code>wesl@0.7.31</code> 都是）静默当 false。</p>
+<p><strong>工程纪律：</strong>把用到的开关全部显式传入；更稳妥的做法是在根模块顶部放一行 <code>const_assert</code> 引用全部开关，让"漏传开关"变成可发现的错误——这正是 W5 要讲的 <code>@test</code> 思路的雏形。</p>
+</details>
 
 <div class="warn-box">
 <p><strong>⚠️ 按规范，真实的 linker 应直接报链接期错误</strong>（见 C5）。但截至 2026 年 12 月，实测 npm <code>wesl@0.7.31</code> 的 JS 实现和演示器一样，<strong>静默把没提供的开关当成 <code>false</code></strong>——这是实现尚未跟上规范，不代表这种写法可靠。真实项目里请把用到的开关全部显式传入；不要因为"现在没报错"就以为以后也不会报错。</p>

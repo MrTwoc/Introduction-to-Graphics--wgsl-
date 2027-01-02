@@ -673,6 +673,14 @@ npm run link-preview      # 看两种变体的链接产物</code></pre>
 <tr><td>5</td><td>第五个模块 <code>fog.wesl</code> 及其在产物中的证据</td><td>任务 5</td></tr>
 </table>
 
+<details><summary>📎 参考答案（对着本仓库 dist-linked 的真实产物核实）</summary>
+<p><strong>任务 1 / 任务 2 的实测数字：</strong><code>main-hq.wgsl</code> 共 <strong>118 行</strong>，<code>main-fast.wgsl</code> 共 <strong>107 行</strong>——差 11 行。高画质版 <code>fn shade</code> 里有注释"高画质：做 constants::NumSamples 次抖动采样"、<code>for (var s = 0u; s &lt; NumSamples; …)</code> 循环和末尾的 <code>const NumSamples = 8;</code>；<strong>低画质版里这三样全部消失</strong>（循环、连 <code>const NumSamples</code> 声明都没有），两份产物里也搜不到任何 <code>@if</code> / <code>import</code> 残留。</p>
+<p><strong>任务 2 自查的答案：</strong>低画质产物里找不到 <code>NumSamples</code>，因为 <code>@if(HIGH_QUALITY)</code> 把<strong>唯一引用它的采样循环</strong>删掉后，W1 的传递引用收集又把失去引用的注入声明一并剥离了。<strong>所以：低画质变体不传 <code>constants</code> 也能链接成功</strong>（产物里根本没有 <code>constants::NumSamples</code> 的引用了）；<strong>高画质变体不传则会报错</strong>——正是 W3 实测的那条 <code>module not found for 'constants::NumSamples'</code>。"缺常量报不报错"取决于<strong>裁剪后还有没有引用</strong>，不是取决于你写没写这行源码。</p>
+<p><strong>任务 3 自查的答案：</strong>忘传 <code>DEBUG_TINT</code> 时链接<strong>不会报错</strong>——<code>wesl@0.7.31</code> 静默当 <code>false</code>（W2 记录的规范/实现落差），画面"碰巧正确"，但你的开关拼写错误从此不可见。对策：宿主侧把条件对象集中定义 + 注释标注，或上 CI 用 <code>@test</code> 断言开关齐全。</p>
+<p><strong>任务 4 自查的答案：</strong><code>main.wesl</code> / <code>lighting.wesl</code> 一行都不用改——着色器里写的是 <code>constants::NumSamples</code> 这个<strong>符号</strong>，具体数值是宿主在 link() 选项里给的。"类型级参数宿主决定"正是 W3 的设计意图。</p>
+<p><strong>任务 5 自查的答案：</strong>只 import 不调用的 <code>package::fog</code> <strong>不会进产物</strong>——真实 linker 从入口点出发做可达性收集，没有声明引用的模块整个剥离（W1 C5 的官方结论）；产物里也搜不到 <code>import package::fog</code>（链接后的产物本来就不含 import 语句）。所以判断"模块进没进产物"，要看的是<strong>有没有可从入口点到达的声明</strong>，不是有没有 import 行。</p>
+</details>
+
 <hr>
 
 <!-- ========== 模块E：优化时刻 ========== -->

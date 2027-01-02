@@ -446,6 +446,21 @@ console.log(linked.dest);</code></pre>
 <p>第 3 点特别值得做。<strong>它会让你直观感受到"报错行号对不上"这件事有多烦</strong>，从而理解 source-mapped error 为什么是个真问题、而 <code>requestWeslDevice()</code> 为什么值得用。</p>
 </div>
 
+<details><summary>📎 参考答案（第 1 点已用 wesl@0.7.31 实测）</summary>
+<p><strong>点 1 的真实产物</strong>（<code>conditions: { DEBUG: false }</code>）：</p>
+<pre><code>fn base_color() -> vec3f {
+  return vec3f(0.30, 0.80, 0.20);
+}
+
+@fragment fn fs_main() -> @location(0) vec4f {
+  var c = base_color();
+  return vec4f(c, 1.0);
+}</code></pre>
+<p>品红调试行 <code>c = vec3f(1.0, 0.0, 1.0);</code> <strong>彻底消失</strong>（连 <code>@if</code> 残留都没有）；DEBUG=true 时它在。这和 W2 的演示器结论一致，但现在是在真实 linker 上验证的。</p>
+<p><strong>点 2 / 点 3 属于工具链行为</strong>（<code>wesl.toml</code> 报错反应、<code>requestWeslDevice</code> 的行号映射），需要完整的构建环境，请按任务在本机确认——亲身跑一遍的印象，比背结论牢得多。</p>
+<p><strong>顺手彩蛋：</strong>跑这份代码时如果函数名叫 <code>get</code>，会收到 <code>Expected identifier after 'fn'</code>——它在 WGSL 保留字清单里（W3 的答案里也提过）。</p>
+</details>
+
 <hr>
 
 <!-- ========== 模块E：优化时刻 ========== -->

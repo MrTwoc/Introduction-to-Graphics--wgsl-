@@ -6974,6 +6974,17 @@
   "text": "var mySources = JSON.parse(JSON.stringify(MiniLinker.sources));   // 深拷贝一份\nmySources['package::main'] += '\\n\\nfn hash21(p: vec2f) -> f32 { return 0.0; }';   // 根模块也声明一个 hash21\nvar r2 = MiniLinker.link(mySources, 'package::main', { DEBUG: false, USE_DIRT: true });\nconsole.log(r2.wgsl.split('\\n').filter(l => l.includes('hash21')).join('\\n'));"
  },
  {
+  "file": "chapterW1.html",
+  "idx": 10,
+  "line": 295,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 451,
+  "lines": 6,
+  "text": "var mySources = JSON.parse(JSON.stringify(MiniLinker.sources));\n// 给 noise 模块塞一个从不被调用的函数和一个没人引用的常量\nmySources['package::noise'] += '\\n\\nfn neverCalled(p: vec2f) -> f32 { return 1.0; }\\nconst UNUSED_CONST: f32 = 3.14;';\nvar r3 = MiniLinker.link(mySources, 'package::main', { DEBUG: false, USE_DIRT: true });\nconsole.log('演示器产物里有 neverCalled 吗？', r3.wgsl.includes('neverCalled'));\nconsole.log('演示器产物里有 UNUSED_CONST 吗？', r3.wgsl.includes('UNUSED_CONST'));"
+ },
+ {
   "file": "chapterW2.html",
   "idx": 0,
   "line": 98,
@@ -7064,7 +7075,7 @@
  {
   "file": "chapterW2.html",
   "idx": 8,
-  "line": 344,
+  "line": 349,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -7075,7 +7086,7 @@
  {
   "file": "chapterW2.html",
   "idx": 9,
-  "line": 392,
+  "line": 402,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -7207,7 +7218,29 @@
  {
   "file": "chapterW3.html",
   "idx": 11,
-  "line": 311,
+  "line": 302,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 172,
+  "lines": 6,
+  "text": "console.log(linked.dest);  // 产物原文如下：\n// var<private> lights: array<vec3f, NumLights>;\n// fn count() -> u32 {\n//   return arrayLength(&lights);\n// }\n// const NumLights = 7;"
+ },
+ {
+  "file": "chapterW3.html",
+  "idx": 12,
+  "line": 310,
+  "lang": "wgsl-snippet",
+  "reason": "只有类型/属性，无函数定义",
+  "expectFail": false,
+  "chars": 183,
+  "lines": 3,
+  "text": "module not found for 'constants::NumLights' in file: ./main.wesl\nvar<private> lights: array<vec3f, constants::NumLights>;   Ln 1\n                                  ^^^^^^^^^^^^^^^^^^^^"
+ },
+ {
+  "file": "chapterW3.html",
+  "idx": 13,
+  "line": 329,
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
@@ -7217,8 +7250,8 @@
  },
  {
   "file": "chapterW3.html",
-  "idx": 12,
-  "line": 323,
+  "idx": 14,
+  "line": 341,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -7579,6 +7612,17 @@
   "text": "// 方式一：命令行看构建期链接的结果\nnpx wesl-link app --conditions DEBUG=true\n\n// 方式二：在脚本里做运行期链接\nimport { link } from \"wesl/core\";\n\nconst linked = await link({\n  weslSrc: {\n    \"app.wesl\": `（把上面那段着色器源码作为字符串放进来）`\n  },\n  rootModuleName: \"app\",\n  conditions: { DEBUG: false }\n});\n\nconsole.log(linked.dest);"
  },
  {
+  "file": "chapterW5.html",
+  "idx": 17,
+  "line": 451,
+  "lang": "wgsl-module",
+  "reason": "含入口点属性",
+  "expectFail": false,
+  "chars": 160,
+  "lines": 8,
+  "text": "fn base_color() -> vec3f {\n  return vec3f(0.30, 0.80, 0.20);\n}\n\n@fragment fn fs_main() -> @location(0) vec4f {\n  var c = base_color();\n  return vec4f(c, 1.0);\n}"
+ },
+ {
   "file": "chapterW6.html",
   "idx": 0,
   "line": 80,
@@ -7764,6 +7808,39 @@
   "chars": 167,
   "lines": 6,
   "text": "// ⚠️ @test 来自 wgsl-test 工具，不是 WESL 语言特性、也不是 WGSL 语法\n@test\n@compute @workgroup_size(1)\nfn test_palette_first_color() {\n  // 断言写在 GPU 上执行的代码里：草绿应该是 (0.30, 0.80, 0.20)\n}"
+ },
+ {
+  "file": "chapterW6.html",
+  "idx": 17,
+  "line": 456,
+  "lang": "other",
+  "reason": "无法判定",
+  "expectFail": false,
+  "chars": 244,
+  "lines": 6,
+  "text": "voxel_lib/\n├── main.wesl        // 根模块：入口点 fs_main 在这里（W1 规则）\n├── palette.wesl     // 职责：颜色常量（第 7 章色板）\n├── atlas.wesl       // 职责：图集 UV 计算（第 10 章）\n├── lighting.wesl    // 职责：光照（@if 变体 + constants 注入）\n└── noise.wesl       // 职责：hash/噪声纯函数（第 8 章）"
+ },
+ {
+  "file": "chapterW6.html",
+  "idx": 18,
+  "line": 463,
+  "lang": "wgsl-func",
+  "reason": "含 fn/struct 定义，无入口点",
+  "expectFail": false,
+  "chars": 465,
+  "lines": 19,
+  "text": "var<private> lightDirs: array<vec3f, constants::NumLights>;\n\nfn lambert(n: vec3f) -> f32 {\n  var sum = 0.0;\n  for (var i = 0u; i < arrayLength(&lightDirs); i++) {\n    sum = sum + max(dot(n, normalize(lightDirs[i])), 0.0);\n  }\n  return min(sum, 1.0);\n}\n\n@if(HIGH_QUALITY)\nfn lightSurface(n: vec3f) -> f32 {\n  return pow(lambert(n), 0.7);       // 高画质：半兰伯特软化\n}\n\n@if(!HIGH_QUALITY)\nfn lightSurface(n: vec3f) -> f32 {\n  return lambert(n);                 // 低画质：原味兰伯特\n}"
+ },
+ {
+  "file": "chapterW6.html",
+  "idx": 19,
+  "line": 483,
+  "lang": "other",
+  "reason": "无法判定",
+  "expectFail": false,
+  "chars": 137,
+  "lines": 4,
+  "text": "const linked = await link({\n  weslSrc: src, rootModuleName: 'main',\n  constants: { NumLights: 2 }, conditions: { HIGH_QUALITY: true }\n});"
  },
  {
   "file": "chapterW7.html",
@@ -7955,7 +8032,7 @@
  {
   "file": "chapterW7.html",
   "idx": 17,
-  "line": 722,
+  "line": 730,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -7966,7 +8043,7 @@
  {
   "file": "chapterW7.html",
   "idx": 18,
-  "line": 731,
+  "line": 739,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,

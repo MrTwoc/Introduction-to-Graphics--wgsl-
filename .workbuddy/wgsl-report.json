@@ -3326,6 +3326,18 @@
    ]
   },
   {
+   "file": "chapterW5.html",
+   "line": 451,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
    "file": "chapterW6.html",
    "line": 199,
    "lang": "wgsl-func",
@@ -3576,6 +3588,44 @@
      "line": 2,
      "pos": 2,
      "msg": "expected attribute\nDid you mean 'id'?\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ]
+  },
+  {
+   "file": "chapterW6.html",
+   "line": 463,
+   "lang": "wgsl-func",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": false,
+   "errors": [
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 30,
+     "msg": "expected ';' for variable declaration"
+    },
+    {
+     "type": "error",
+     "line": 11,
+     "pos": 2,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
+    }
+   ],
+   "warnings": [],
+   "msgs": [
+    {
+     "type": "error",
+     "line": 1,
+     "pos": 30,
+     "msg": "expected ';' for variable declaration"
+    },
+    {
+     "type": "error",
+     "line": 11,
+     "pos": 2,
+     "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
     }
    ]
   },

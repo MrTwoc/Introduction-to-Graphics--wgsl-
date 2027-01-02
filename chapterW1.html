@@ -206,12 +206,12 @@ fn main() {
 
 <table class="gap-table">
 <tr><th>行为</th><th>真实 linker</th><th>本页迷你链接器</th></tr>
-<tr><td><strong>打包哪些模块</strong></td><td>只包含<strong>被根模块传递引用</strong>到的模块；没人引用的模块不进产物，甚至不会检查它是否存在</td><td>❌ 不做这一步——<strong>所有</strong>模块都会拼进产物</td></tr>
+<tr><td><strong>打包哪些模块 / 删多少代码</strong></td><td>从入口点出发做<strong>可达性分析（官方叫 stripping）</strong>：没人引用的模块不进产物（连文件存不存在都不检查），<strong>模块内没人引用的声明也会被删</strong></td><td>⚠️ 只做<strong>模块级</strong>收集：按"翻译后仍存在的 import"决定谁进产物（DEBUG 关掉后，<code>package::debug</code> 就进不来——本章实验 1 可以亲手验证）；但<strong>不做声明级死代码消除</strong>——模块里没人调用的函数照样进产物（实验 3 验证）</td></tr>
 <tr><td><strong>名称改写范围</strong></td><td>JS linker <strong>只改写冲突的名字</strong>；Rust linker 改写<strong>所有</strong>非根模块声明</td><td>一律给非根模块声明加前缀（<strong>更像 Rust 的行为</strong>）</td></tr>
 <tr><td><strong>没提供的开关</strong></td><td><strong>规范要求是链接期错误</strong>；但截至 2026 年 12 月，实测 npm <code>wesl@0.7.31</code> 的 JS 实现仍静默当作 <code>false</code>（见 W2 C5）</td><td>静默当作 <code>false</code></td></tr>
 </table>
 
-<p>第一条差异最值得记住，它对应的官方说法是：<strong>WESL 从根模块出发打包，产物只包含被传递引用的模块</strong>。换句话说，<strong>import 本身不决定一个模块进不进产物，引用才决定</strong>。</p>
+<p>第一条差异最值得记住，它对应的官方说法是：<strong>WESL 从根模块出发打包，产物只包含被传递引用的声明</strong>。换句话说，<strong>import 本身不决定一段代码进不进产物，"从入口点出发是否可达"才决定</strong>。本页演示器做到了这一步的<strong>模块级部分</strong>（按翻译后仍存在的 import 收集），但没做到<strong>声明级</strong>——真实 linker 连"模块里 import 了却没人调用"的声明都会删掉，差距有多大，实验 3 里亲手量。</p>
 
 <p>它带来的实际后果有三条，官方文档写得很坦白：</p>
 
@@ -269,9 +269,9 @@ import package::utils::half;</code></pre>
 console.log('行数', r.lineCount, '| 进了产物的模块', r.emitted.join(', '));
 console.log('被改名的声明', r.renamed.map(x =&gt; x.from + ' → ' + x.to).join(' , '));</code></pre>
 
-<p><strong>预期结果：</strong>你会看到一份行数，以及 <code>package::main, package::colors, package::noise, package::debug</code> 四个模块名——<strong>四个都在</strong>，哪怕你把两个开关都关掉（<code>DEBUG: false, USE_DIRT: false</code>）再跑一次，<code>package::debug</code> 仍然在列表里。</p>
+<p><strong>预期结果：</strong>你会看到行数 <strong>40</strong>，以及 emitted 列表 <code>package::colors, package::noise, package::main</code>——只有三个模块，<code>package::debug</code> 不在里面。把两个开关都关掉（<code>DEBUG: false, USE_DIRT: false</code>）再跑，行数降到 <strong>38</strong>，debug 依然不在列表里。<strong>原因</strong>：<code>@if(DEBUG)</code> 把 <code>DEBUG_TINT</code> 那行 import 翻译掉了，演示器按"翻译后仍存在的 import"收集模块——没人 import 的 debug 模块就进不了产物。</p>
 
-<p><strong>这正是 C5 说的第一条差异：演示器不做传递引用收集。</strong>真实的 linker 在 <code>DEBUG</code> 关掉时，压根不会把 <code>package::debug</code> 打进产物。</p>
+<p>⚠️ 但别急着说"演示器和真实 linker 一样了"：演示器只做<strong>模块级</strong>收集，<strong>声明级</strong>的死代码消除它没做——在 noise 模块里加一个从不被调用的函数，它照样进产物（实验 3 亲手验证）。真实 linker 从入口点出发做可达性分析，会把这种声明连根删掉。</p>
 
 <h3>实验 2：自己造一个重名，看它怎么被化解</h3>
 
@@ -286,6 +286,23 @@ console.log(r2.wgsl.split('\n').filter(l =&gt; l.includes('hash21')).join('\n'))
 
 <div class="tip-box">
 <p>注意：<strong>真实项目里请避免这种"根模块和子模块故意同名"的写法</strong>。它虽然能链接成功，但会让代码阅读者非常困惑。这里只是为了让你看清改写机制。</p>
+</div>
+
+<h3>实验 3：验证"声明级死代码消除"的差距</h3>
+
+<p>C5 表格第一条说真实 linker 会删"模块里没人引用的声明"，演示器不会——量一量这个差距：</p>
+
+<pre><code>var mySources = JSON.parse(JSON.stringify(MiniLinker.sources));
+// 给 noise 模块塞一个从不被调用的函数和一个没人引用的常量
+mySources['package::noise'] += '\n\nfn neverCalled(p: vec2f) -&gt; f32 { return 1.0; }\nconst UNUSED_CONST: f32 = 3.14;';
+var r3 = MiniLinker.link(mySources, 'package::main', { DEBUG: false, USE_DIRT: true });
+console.log('演示器产物里有 neverCalled 吗？', r3.wgsl.includes('neverCalled'));
+console.log('演示器产物里有 UNUSED_CONST 吗？', r3.wgsl.includes('UNUSED_CONST'));</code></pre>
+
+<p><strong>预期结果：</strong>两个都是 <code>true</code>——演示器把这两个"死声明"原样拼进了产物。换真实 linker（<code>npm i wesl</code>）跑同样的输入，两个都会消失：它从入口点 <code>vs</code>/<code>fs</code> 出发做可达性分析，<code>neverCalled</code> 和 <code>UNUSED_CONST</code> 不可达，连它们的编译错误都不检查。</p>
+
+<div class="tip-box">
+<p>这个差距的工程含义：<strong>演示器的产物"看起来能用"，但带着真实 linker 不会保留的死代码。</strong>拿演示器的产物行数去推断真实项目的 shader 大小，会系统性偏高。</p>
 </div>
 
 <hr>
@@ -341,7 +358,7 @@ console.log(r2.wgsl.split('\n').filter(l =&gt; l.includes('hash21')).join('\n'))
 <p>同理，包名里的 <code>@</code> 会被直接删掉、<code>/</code> 会变成<strong>双下划线</strong>。所以取名时<strong>尽量只用字母、数字、下划线</strong>，能省掉一大堆困惑。</p>
 
 <h3 id="tip-chW1-4">卡壳点 4："演示器能跑，是不是就说明真实 linker 也这样？"</h3>
-<p><strong>不能。本页演示器是教学用的简化实现。</strong>请把 C5 那张表再扫一眼——尤其是第一条：演示器会把所有模块都拼进产物，而真实 linker 不会。</p>
+<p><strong>不能。本页演示器是教学用的简化实现。</strong>请把 C5 那张表再扫一眼——尤其是第一条：演示器只做<strong>模块级</strong>收集（按翻译后仍存在的 import 决定谁进产物），<strong>不做声明级死代码消除</strong>；真实 linker 从入口点出发做可达性分析，连模块里没人调用的声明都会删掉。实验 3 里那两个"死声明"，演示器保留、真实 linker 删除——这就是差距的具体形状。</p>
 <p>这正是本章反复强调的那件事：<strong>看到"能跑"要先问"它替我省掉了什么"。</strong>课程后面讲可见性、讲常量注入时，都会先说清楚"规范怎么定义、工具实现到哪一步"，再说"现在你能写什么"。</p>
 
 <hr>
@@ -350,7 +367,7 @@ console.log(r2.wgsl.split('\n').filter(l =&gt; l.includes('hash21')).join('\n'))
 <h2>📝 本章自测</h2>
 <div class="exercise-box">
 <h3>看看你掌握了多少</h3>
-<div id="quiz-chW1" data-quiz="chW1" data-answers="b,c,b,a">
+<div id="quiz-chW1" data-quiz="chW1" data-answers="b,c,c,a">
 <p><strong>1. 真实 linker 决定一个模块进不进产物的依据是？</strong></p>
 <label><input type="radio" name="q1_chW1" value="a"> 只要文件在项目目录里就一定会被打包</label><br>
 <label><input type="radio" name="q1_chW1" value="b"> 是否被根模块的入口点传递引用到</label><br>
@@ -363,8 +380,8 @@ console.log(r2.wgsl.split('\n').filter(l =&gt; l.includes('hash21')).join('\n'))
 <br>
 <p><strong>3. 关于本页的迷你链接器，下列哪一项是正确的？</strong></p>
 <label><input type="radio" name="q3_chW1" value="a"> 它和真实 linker 行为完全一致</label><br>
-<label><input type="radio" name="q3_chW1" value="b"> 它会把所有模块都拼进产物，不做传递引用收集</label><br>
-<label><input type="radio" name="q3_chW1" value="c"> 它只在 WebGPU 可用时才能链接</label><br>
+<label><input type="radio" name="q3_chW1" value="b"> 它会把所有模块都拼进产物，连开关关掉的模块也不删</label><br>
+<label><input type="radio" name="q3_chW1" value="c"> 它只做模块级收集，不做声明级死代码消除——模块里没人调用的函数仍会进产物</label><br>
 <br>
 <p><strong>4. 通配导入 <code>import package::utils::*;</code> 现在能用吗？</strong></p>
 <label><input type="radio" name="q4_chW1" value="a"> 规范里定义了，但当前已发布的 linker 不接受，应按名字导入</label><br>

@@ -8,7 +8,9 @@
 - **W1–W7 是正式主线、非选学**，插在 ch25 与 ch26 之间、不占 1–30 章号；nav-config 用 `id: chW<n>` / `num: "W<n>"` / `file: chapterW<n>.html`；nav.js 对非数字开头 num 不加「第X章」前缀。W1 模块系统 / W2 条件翻译 / W3 宿主注入 / W4 可见性 / W5 工程化 / W6 voxel_wgsl 包 / W7 真实工具链（配套 `examples/wesl-voxel/`：Vite + `wesl-plugin/vite` + `?link` + `link()`）。W3–W7 无页内演示；W1/W2 复用第 8 章 mini-linker。
 - **不要重排 1–30 章号**（需改约 27 文件 + 30 份导航副本 + 全文交叉引用）。第 8 章保留基础三特性，主线讲完整六项。
 - 体量唯一口径（`node .workbuddy/content-stats.js`，2027-01-02 第二轮后）：全站 2,807,482 字节（2.68 MB）；正文课程汉字 276,505（讲解 209,340）+ 附录 52,331。
-- 练习答案口径：M1–M8 与 ch20–25 有折叠答案；**ch01–19 已全部补「📎 参考答案与自检」details 块（2027-01-02，共 47 个任务）**；W1–W7 尚未补。答案中的关键数字先实测/查证再写（mini-linker 前缀、WebGPU 默认限制 256、门格 20ⁿ）。
+- 练习答案口径：M1–M8 与 ch20–25 有折叠答案；**ch01–19 已全部补「📎 参考答案与自检」details 块（2027-01-02，共 47 个任务）**；**W1–W7 动手环节已补实测答案/参考示例（W6 参考链路真编译验证）**。答案中的关键数字先实测/查证再写（mini-linker 前缀、WebGPU 默认限制 256、门格 20ⁿ、wesl@0.7.31 注入产物与报错原文）。
+- **mini-linker 现状口径（2027-01-02 实测）**：按「@if 翻译后仍存在的 import」做模块级收集（DEBUG 关 → debug 模块不进 emitted），**不做声明级 DCE**（没人调用的 fn/const 照进产物）；非根模块声明加 `colors_`/`noise_` 下划线前缀，根模块不改名；DEBUG 关 40 行/开 44 行。W1 的旧口径「所有模块都拼进产物」已修正。
+- **wesl@0.7.31 实测补充**：constants 注入产物末尾生成 `const X = 值;`、声明保持符号名；缺失报 `module not found for 'constants::X' in file: ./main.wesl`；同名冲突注入名加数字后缀（CENTER0）并改写引用；string 常量原样注入不校验。**官方文档示例产物 `var<private>`+`arrayLength` 不能过 GPU 编译**（arrayLength 只对 storage/workgroup 动态数组合法）。`get` 是 WGSL 保留字。同包内模块 import 用 `package::palette::GRASS`，`::palette::` 无效。
 
 ## 新增页面与回归
 - 新增页：`node .workbuddy/new-page.js <输出> "<标题>" <正文片段>` → 在 `js/nav-config.js` 加一条 → `npm run check`。勿手抄 head/侧边栏/脚本引用。

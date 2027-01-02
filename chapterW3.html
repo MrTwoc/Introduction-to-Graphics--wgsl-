@@ -297,6 +297,24 @@ console.log(linked.dest);</code></pre>
 <p>第 2 点特别值得做一次。<strong>它会让你对"linker 的严格性"形成肌肉记忆</strong>——至少在 <code>constants::</code> 这件事上，WESL 从不替你猜；用到的常量请全部显式提供。</p>
 </div>
 
+<details><summary>📎 参考答案（wesl@0.7.31 实测输出）</summary>
+<p><strong>点 1（NumLights = 7）真实产物</strong>（<code>console.log(linked.dest)</code> 的输出）：</p>
+<pre><code>console.log(linked.dest);  // 产物原文如下：
+// var&lt;private&gt; lights: array&lt;vec3f, NumLights&gt;;
+// fn count() -> u32 {
+//   return arrayLength(&amp;lights);
+// }
+// const NumLights = 7;</code></pre>
+<p>注意两点：<strong>数组声明保持符号名不变</strong>（由 WGSL 编译器解析成 7）；注入的常量是一条 <code>const</code> 声明，排在产物末尾。<strong>一个进阶提醒</strong>：这条产物照抄自 WESL 官方文档的示例——但如果你真拿它去 GPU 编译，<code>arrayLength</code> 配 <code>var&lt;private&gt;</code> 的固定长度数组是<strong>不合法</strong>的（arrayLength 只对 storage/workgroup 的动态长度数组有效）。示例教你的是"注入机制长什么样"；真要用在项目里，把声明换成 <code>var&lt;storage, read&gt;</code> 或直接用注入值当字面量。</p>
+<p><strong>点 2（删掉 constants）真实报错：</strong></p>
+<pre><code>module not found for 'constants::NumLights' in file: ./main.wesl
+var&lt;private&gt; lights: array&lt;vec3f, constants::NumLights&gt;;   Ln 1
+                                  ^^^^^^^^^^^^^^^^^^^^</code></pre>
+<p>带行列号和插入符的链接期错误——和 W2"没提供的开关"的静默处理形成鲜明对比。</p>
+<p><strong>点 3（string 常量 + 同名冲突）真实产物：</strong>引用 <code>constants::CENTER</code> 时注入 <code>const CENTER = vec2f(0.5, 0.75);</code>、引用处改写成 <code>CENTER</code>（string 原样注入，不校验内容合法性）；若着色器里已有同名 <code>const CENTER</code>，注入的会改名成 <code>CENTER0</code>，引用处也改写成 <code>CENTER0</code>。</p>
+<p><strong>顺手收获的彩蛋：</strong>测试时如果给函数起名 <code>get</code>，会得到 <code>Expected identifier after 'fn'</code> 的解析错误——<code>get</code> 在 WGSL 的保留字清单里。全清单见速查卡。</p>
+</details>
+
 <hr>
 
 <!-- ========== 模块E：优化时刻 ========== -->
