@@ -516,6 +516,13 @@ render();  // 开始！</code></pre>
 <pre><code>var model = createRotationY(t * 1.57);</code></pre>
 
 <p><strong>预期效果：</strong>立方体转得很快——每秒90度，4秒转一圈。试试改成 <code>6.28</code>（2π），立方体每秒转一圈，可能会晕！</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>做完后关键行长这样：</strong></p>
+<pre><code>var model = createRotationY(t * 1.57);</code></pre>
+<p><strong>自检：</strong>①单位是<strong>弧度</strong>不是度（90° ≈ 1.57，详见数学专题 <a href="chapterM4.html">M4</a>）；②转慢了/快了只是数字比例问题；想<strong>反转</strong>用负数：<code>t * -0.8</code>。</p>
+<p><strong>加练（附答案）：</strong>每秒转半圈 = <code>t * 3.14</code>（π 弧度）。注意别把 90 直接写进去——那是 90 弧度 ≈ 转 14 圈多，画面会"疯转"，这是全课最高频的错误。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -534,6 +541,16 @@ render();  // 开始！</code></pre>
 // 然后把渲染循环中的 createRotationY 改成 createRotationX</code></pre>
 
 <p><strong>预期效果：</strong>立方体不再左右旋转，而是像"翻跟头"一样前后翻转！</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>做完后应看到：</strong>立方体绕水平轴前后翻转（像前滚翻），不再左右打转。</p>
+<p><strong>没翻转？按顺序检查：</strong></p>
+<ol>
+<li>渲染循环里要把 <code>createRotationY</code> <strong>整个函数名</strong>换成 <code>createRotationX</code>——只加了新函数不换调用，画面不变。</li>
+<li>矩阵第 1 行必须是 <code>1, 0, 0, 0</code>（x 不参与旋转）——口诀"绕谁转谁不动"（M4）。</li>
+</ol>
+<p><strong>加练（附答案）：</strong>想同时绕 X 和 Y 转？<code>var model = mulMatrix(createRotationX(t * 0.5), createRotationY(t * 0.8));</code>——注意乘法顺序不同姿态就不同（不满足交换律，见 <a href="chapterM5.html">M5</a>），试试交换两个因子对比画面。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -547,6 +564,11 @@ render();  // 开始！</code></pre>
 var view = createTranslation(0, 0, -8);    // 推远：立方体变小</code></pre>
 
 <p><strong>思考：</strong>为什么z是负数？因为WebGPU中Z轴正方向是"朝向屏幕外"（朝向你），所以 <code>z=-3</code> = "推远3个单位"。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>做完后应看到：</strong>-1.5 时立方体明显变大，-8 时明显变小。数值本身没有"对错"，是构图参数。</p>
+<p><strong>加练（附答案）：</strong>试 <code>-0.6</code> 会发现立方体<strong>缺了一角</strong>——不是 bug：立方体离摄像机太近，最近的面越过了 <strong>近平面</strong>（near=0.1），被裁掉了。这正是透视投影的裁剪机制（数学专题 <a href="chapterM6.html">M6</a> 有完整解释）。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -560,6 +582,12 @@ var view = createTranslation(0, 0, -8);    // 推远：立方体变小</code></p
 var proj = createPerspective(Math.PI / 8, ...);  // 望远镜：物体大但看得少</code></pre>
 
 <p><strong>预期效果：</strong>就像在《我的世界》里调整FOV设置一样——广角看到更多场景，望远镜把物体拉近放大。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>做完后应看到：</strong>π/2（90°广角）时场景范围大、立方体显得小且边缘拉伸变形；π/8（22.5°）时像望远镜，立方体放大、四周看不到。</p>
+<p><strong>原理自查：</strong>FOV 越大 → f = 1÷tan(fov/2) 越小 → 同一个顶点投影后坐标越小 → 物体越小。记住这条链路，第 30 章的动态变焦效果就是程序在改这个参数。</p>
+<p><strong>加练（附答案）：</strong>想要"电影感"用 π/5（约 36°）~π/4；想要竞技场大视野用 π/2 以上。注意 FOV 改大后，画面上下边缘的内容增多，但中心物体变小——"看得多"和"看得大"永远是一对取舍。</p>
+</details>
 </div>
 
 <hr>

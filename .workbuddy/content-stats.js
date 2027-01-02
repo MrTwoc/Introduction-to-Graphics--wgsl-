@@ -32,7 +32,9 @@ function chineseCount(s) { return (s.match(/[\u4e00-\u9fa5]/g) || []).length; }
 const files = fs.readdirSync(ROOT)
   // chapterW<数字> 是「WESL 工程主线」轨：它是课程正文（讲解内容），不是附录工具页，
   // 所以归入 chapter 组。⚠️ 正则若只认 chapter\d+，W 系列会静默从体量口径里消失。
-  .filter(f => /^(preface|chapter(\d+|W\d+).*)\.html$/.test(f) || APPENDIX.indexOf(f) >= 0)
+  // chapterM<数字> 是「数学专题详解」轨：同样是课程正文，归入 chapter 组。
+  // ⚠️ 正则若不认 M 系列，新轨会静默从体量口径里消失。
+  .filter(f => /^(preface|chapter(\d+|W\d+|M\d+).*)\.html$/.test(f) || APPENDIX.indexOf(f) >= 0)
   .sort((a, b) => {
     const ka = APPENDIX.indexOf(a), kb = APPENDIX.indexOf(b);
     if (ka >= 0 || kb >= 0) return (ka < 0 ? 999 : ka) - (kb < 0 ? 999 : kb);
@@ -41,6 +43,8 @@ const files = fs.readdirSync(ROOT)
     const rank = (f) => {
       const w = /^chapterW(\d+)/.exec(f);
       if (w) return 100 + parseInt(w[1], 10);
+      const m = /^chapterM(\d+)/.exec(f);
+      if (m) return 200 + parseInt(m[1], 10);
       const n = parseInt((f.match(/\d+/) || [0])[0], 10);
       return /-pro\.html$/.test(f) ? n + 0.5 : n;
     };

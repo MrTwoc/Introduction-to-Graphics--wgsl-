@@ -292,7 +292,7 @@
   },
   {
    "file": "chapter03.html",
-   "line": 587,
+   "line": 613,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -837,6 +837,18 @@
      "msg": "unexpected token"
     }
    ]
+  },
+  {
+   "file": "chapter14-pro.html",
+   "line": 175,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
   },
   {
    "file": "chapter15.html",
@@ -3666,6 +3678,114 @@
      "msg": "expected attribute\nPossible values: 'align', 'binding', 'blend_src', 'builtin', 'color', 'compute', 'diagnostic', 'fragment', 'group', 'id', 'input_attachment_index', 'interpolate', 'invariant', 'location', 'must_use', 'size', 'subgroup_size', 'vertex', 'workgroup_size'"
     }
    ]
+  },
+  {
+   "file": "chapterM1.html",
+   "line": 160,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapterM2.html",
+   "line": 136,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapterM3.html",
+   "line": 133,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapterM4.html",
+   "line": 143,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapterM5.html",
+   "line": 148,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapterM6.html",
+   "line": 125,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapterM7.html",
+   "line": 127,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapterM8.html",
+   "line": 137,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapterM8.html",
+   "line": 153,
+   "lang": "wgsl-func",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
   },
   {
    "file": "WESL链接产物",

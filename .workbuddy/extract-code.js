@@ -27,8 +27,10 @@ function listHtml() {
   // chapterW<数字> 是「WESL 工程主线」轨（第 25 章之后插入，不占 1–30 章号）。
   // ⚠️ 必须把它纳入抽取范围：正则若只认 chapter\d+，W 系列的代码块会**静默逃过**编译校验，
   //    等于新增内容没有任何人管 —— 这正是「分类器假阴性比不校验更危险」那条教训。
+  // chapterM<数字> 是「数学专题详解」轨，同样必须纳入抽取范围，否则其代码块
+  // 会静默逃过编译校验（教训：分类器假阴性比不校验更危险）。
   return fs.readdirSync(ROOT)
-    .filter(f => /^(preface|chapter(\d+|W\d+).*)\.html$/.test(f) || APPENDIX.indexOf(f) >= 0)
+    .filter(f => /^(preface|chapter(\d+|W\d+|M\d+).*)\.html$/.test(f) || APPENDIX.indexOf(f) >= 0)
     .sort((a, b) => {
       const ka = APPENDIX.indexOf(a), kb = APPENDIX.indexOf(b);
       if (ka >= 0 || kb >= 0) return (ka < 0 ? 999 : ka) - (kb < 0 ? 999 : kb);
@@ -36,6 +38,8 @@ function listHtml() {
       const rank = (f) => {
         const w = /^chapterW(\d+)/.exec(f);
         if (w) return 100 + parseInt(w[1], 10);
+        const m = /^chapterM(\d+)/.exec(f);
+        if (m) return 200 + parseInt(m[1], 10);
         if (f === 'preface.html') return -1;
         const n = parseInt((f.match(/\d+/) || [0])[0], 10);
         return /-pro\.html$/.test(f) ? n + 0.5 : n;

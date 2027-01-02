@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学专题 M8 · 索引公式与整数运算 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>数学专题 M8 · 索引公式与整数运算</h1>
+
+<div class="nav-box">
+<h2>📌 本讲定位</h2>
+<p>体素世界是三维的（x、y、z），但 GPU 缓冲区和数组是一条"长长的队伍"（一维）。怎么把三维"门牌号"压成一维、又怎么从一维编号还原出三维位置？这就是索引公式。第11~14章的体素数据、第17章的 Hi-Z、第25章的性能优化都靠它。顺带讲清楚取模、整除和位运算这三样整数运算工具。</p>
+<ul>
+<li><strong>本讲在课程哪里用到：</strong><a href="chapter11.html">第11章</a>（一维索引公式 B1）、<a href="chapter10.html">第10章</a>（图集 UV 计算）、<a href="chapter12.html">第12章</a>（计算着色器的格子定位）、<a href="chapter17.html">第17章</a>、<a href="chapter25.html">第25章</a>（位运算）</li>
+<li><strong>前置要求：</strong><a href="chapterM1.html">M1 坐标系统</a>、整数除法与余数。</li>
+</ul>
+</div>
+
+<h2>一、适用场景与基本用法</h2>
+
+<p><strong>问题原型：</strong>一个 16×16×16 的方块世界有 4096 个格子，每个格子存一个数字（方块类型）。但数组只有一维：a[0]、a[1]、a[2]……a[4095]。你需要一个<strong>约定</strong>：每个 (x, y, z) 对应唯一的一个编号。这个约定就是索引公式。</p>
+
+<div class="analogy-box">一栋 16 层的酒店，每层 16 条走廊，每条走廊 16 个房间。房间编号 0~4095。"888 号房间"在第几层、第几条走廊？——酒店把地址压成了一个数字，索引公式就是这套"压缩 / 解压"规则。</div>
+
+<table>
+<tr><th>运算</th><th>干什么</th><th>课程场景</th></tr>
+<tr><td>压缩：三维 → 一维</td><td>索引公式</td><td>把方块世界存进 storage buffer（第11章）</td></tr>
+<tr><td>解压：一维 → 三维</td><td>取模 % 与整除 ÷</td><td>计算着色器从 global_invocation_id 反推位置（第12章）</td></tr>
+<tr><td>快速的压缩 / 解压</td><td>位运算 &lt;&lt;、&gt;&gt;、&amp;</td><td>尺寸是 2 的幂时替代乘除（第17、25章）</td></tr>
+</table>
+
+<h2>二、定义与公式</h2>
+
+<div class="word-card">
+<h3>定义 1：一维索引公式（行主序展开）</h3>
+<p>世界宽 W（x 方向）、深 D（z 方向）、高 H（y 方向），点 (x, y, z) 的编号：</p>
+<p><strong>idx = x + z × W + y × W × D</strong></p>
+<p>读法："先数完本行的 x，再数完本层的 z 行，最后跳过下面所有层的全部格子"。W=D=16 时就是第11章的 <strong>x + z×16 + y×256</strong>（16×16 = 256 = 一层的格子数）。</p>
+</div>
+
+<div class="word-card">
+<h3>定义 2：解压——从编号还原坐标</h3>
+<p>已知 idx，求 (x, y, z)（W×D×H 世界）：</p>
+<ul>
+<li><strong>y = idx ÷ (W×D)</strong>（整除：商就是层号，余数留给本层）</li>
+<li><strong>z = (idx % (W×D)) ÷ W</strong>（对"去掉整层后的余数"整除一行宽度）</li>
+<li><strong>x = idx % W</strong>（对宽度取余：走完所有整行后剩下的几格）</li>
+</ul>
+</div>
+
+<div class="word-card">
+<h3>定义 3：位运算（尺寸是 2 的幂时的捷径）</h3>
+<p>当 W = 2^k 时，乘除 2^k 等价于移位，取余等价于"取低 k 位"：</p>
+<ul>
+<li>x×2^k ≡ <strong>x &lt;&lt; k</strong>；x ÷ 2^k ≡ <strong>x &gt;&gt; k</strong>（整除）</li>
+<li>x % 2^k ≡ <strong>x &amp; (2^k − 1)</strong>（如 %16 ≡ &amp;15）</li>
+<li>位运算在 GPU 上比乘除更快，也是"把两个数打包进一个整数"的工具（高低位各占一半）。</li>
+</ul>
+</div>
+
+<h2>三、计算步骤与示例</h2>
+
+<p><strong>示例 1：压缩</strong>——16×16×16 世界中，方块 (3, 2, 5) 的编号：</p>
+<pre><code>idx = x + z×16 + y×256
+    = 3 + 5×16 + 2×256
+    = 3 + 80 + 512
+    = 595
+
+理解：底层 y=0 的 256 格全跳过（2 层），
+     本层先走完 z=0..4 共 5 行（80 格），
+     行内再走 3 格。</code></pre>
+
+<p><strong>示例 2：解压</strong>——编号 595 还原回三维：</p>
+<pre><code>步骤 1：算层号    y = 595 ÷ 256 = 2 …… 余 83      （2 整层 = 512 格）
+步骤 2：算行号    z = 83 ÷ 16  = 5 …… 余 3        （5 整行 = 80 格）
+步骤 3：算列号    x = 3 % 16   = 3                 （行内第 3 格）
+还原：(3, 2, 5) ✓ 与示例 1 互为逆运算</code></pre>
+
+<p><strong>示例 3：位运算版</strong>——同样 W=16（2⁴，k=4）：</p>
+<pre><code>压缩：idx = (3 &lt;&lt; 0) + (5 &lt;&lt; 4) + (2 &lt;&lt; 8)
+          = 3 + 80 + 512 = 595        （与示例 1 一致）
+
+解压 x：595 &amp; 15 = 3              （15 = 2⁴−1，取低 4 位）
+解压 z：(595 &gt;&gt; 4) &amp; 15 = 37 &amp; 15 = 5
+        （595 ÷ 16 = 37 余 3；37 写成二进制是 10 0101，
+         低 4 位 0101 正好是 5 —— x 已被移出，剩下的就是 z）
+解压 y：595 &gt;&gt; 8 = 2              （扔掉低 8 位，剩下最高的就是层号）</code></pre>
+
+<div class="tip-box">检查索引公式有没有写对，用<strong>边界测试</strong>：三个轴的最大坐标 (15, 15, 15) 算出的编号必须等于"总数 − 1"（15 + 15×16 + 15×256 = 4095 ✓）；三个轴顺序调换（x 和 z 对调）算出的编号不同——这正是 <a href="chapter11.html">第11章卡壳点1</a> 讨论的"公式为什么是这个顺序"。</div>
+
+<h2>四、代码里怎么用（WGSL 对照）</h2>
+
+<pre><code>// ===== WGSL：计算着色器里定位体素（第12章模式） =====
+@group(0) @binding(0) var&lt;storage, read_write&gt; voxels: array&lt;u32&gt;;
+@group(0) @binding(1) var&lt;uniform&gt; worldSize: vec3u;
+
+fn index3d(x: u32, y: u32, z: u32) -> u32 {
+  let w = worldSize.x;
+  let d = worldSize.z;
+  return x + z * w + y * w * d;
+}
+
+@compute @workgroup_size(4, 4, 4)
+fn main(@builtin(global_invocation_id) gid: vec3u) {
+  let idx = index3d(gid.x, gid.y, gid.z);
+  voxels[idx] = gid.x + gid.y * 16u + gid.z * 4u;   // 随便一个编码规则
+}</code></pre>
+
+<pre><code>// ===== WGSL：位运算版（尺寸为 16，k = 4；第17/25章风格） =====
+fn indexFast(x: u32, y: u32, z: u32) -> u32 {
+  return x | (z &lt;&lt; 4u) | (y &lt;&lt; 8u);   // 互不重叠时 + 和 | 等价
+}
+
+fn decodeX(idx: u32) -> u32 {
+  return idx &amp; 15u;
+}</code></pre>
+
+<h2>五、解题技巧</h2>
+
+<ul>
+<li><strong>"逐层剥离"做解压。</strong>先整除"一层的总量"拿层号，再对余数整除"一行的量"拿行号，最后取余拿列号——三步永远从最大的单位剥到最小。别一步算完，分步写清楚。</li>
+<li><strong>数量级秒查法。</strong>16³ = 4096、8³ = 512、32² = 1024——体素题的数字都来自 2 的幂，见到 256 就该想到"一层 = 16×16"。</li>
+<li><strong>代边界值验公式。</strong>(0,0,0) 应得 0；(最大,最大,最大) 应得 总数−1；(1,0,0) 得 1 而 (0,1,0) 得 W×D——用这三组快速判定公式的轴序有没有写反。</li>
+<li><strong>位运算先对齐位数再动笔。</strong>把数字写成二进制（595 = 10 0101 0011）后，&amp;15（取低 4 位）、&gt;&gt;8（扔掉低 8 位）这些操作一眼可见，比十进制心算不易错。</li>
+</ul>
+
+<h2>六、易错点与适用条件</h2>
+
+<div class="warn-box">
+<h3>易错点 1：轴的顺序记错（最高频）</h3>
+<p>x + z×W + y×W×D 里，z 乘的是 W（一行的长度），y 乘的是 W×D（一层的面积）。写成 x + y×16 + z×256 会让世界"层与深度互换"——数据没错，但你存取的位置全错（第11章卡壳点1 专门讨论过）。判据：渲染出来的世界"上下颠倒"或"前后颠倒" → 检查轴序。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 2：解压时忘了先去整层</h3>
+<p>算 z 时直接 idx ÷ W 是错的——那会数到别的层去。z 必须<strong>先对"一层的总量"取余、再整除 W</strong>。判据：解压结果还原回去（再压缩一遍）和原编号对不上，就是顺序漏了。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 3：负数与溢出</h3>
+<p>WGSL 里 u32 没有负数：(x−1) 在 x=0 时下溢成巨大的数（4294967295）。处理边界邻居时要么用 i32，要么先判断"是否在边界"再减。另外 256³ 个 u32 索引会超出 u32 上限的场景要用 u64/i64 或改层级结构（如第19章的八叉树）。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 4：位运算替代乘除只在 2 的幂时成立</h3>
+<p>W=20 时 x&lt;&lt;4 只等于 ×16 不是 ×20，&amp;15 也不是 %20。用位运算前先确认尺寸是 2^k；不是就只能老老实实乘除。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 5：打包进一个整数时字段重叠</h3>
+<p>"x 放低 8 位、z 放高 8 位"要求 x、z 都 &lt; 256，否则字段互相覆盖（数据丢失）。打包前用 &amp; 255 截断是防御性写法。判据：某个坐标莫名变成 0 或 255 → 检查打包位数。</p>
+</div>
+
+<div class="warn-box">
+<h3>适用条件</h3>
+<ul>
+<li>一维索引公式假设数组按<strong>本讲约定的展开顺序</strong>排列。换一个展开顺序（先 y 后 z 等），公式与解压都要整套换掉——存取两端必须用<strong>同一套</strong>公式，这是互逆性的前提。</li>
+<li>取模/整除对所有整数尺寸都成立；位运算捷径只对 2 的幂尺寸成立。</li>
+<li>当世界极大且大部分是空气时，一维数组 + 索引公式会浪费巨量内存——课程后续用稀疏结构（SVO，第19章）解决，本讲的公式仍是它的地基（叶子层就是一维索引）。</li>
+</ul>
+</div>
+
+<h2>七、动手练一练</h2>
+
+<div class="exercise-box">
+<h3>手算练习（答案可展开）</h3>
+<p><strong>练习 1：</strong>8×8×8 世界（W=D=H=8），方块 (2, 1, 3) 的编号是多少？用通用公式写出。</p>
+<p><strong>练习 2：</strong>16×16×16 世界里编号 2000 的方块，三维坐标是什么？</p>
+<p><strong>练习 3：</strong>用位运算写出 16³ 世界里 (7, 5, 9) 的编号，并解压验证。</p>
+<details><summary>展开答案</summary>
+<p><strong>练习 1：</strong>idx = x + z×8 + y×64 = 2 + 3×8 + 1×64 = 2 + 24 + 64 = <strong>90</strong>。</p>
+<p><strong>练习 2：</strong>y = 2000 ÷ 256 = 7 …… 余 208；z = 208 ÷ 16 = 13 …… 余 0；x = 0。<strong>(0, 7, 13)</strong>。验证：0 + 13×16 + 7×256 = 208 + 1792 = 2000 ✓。</p>
+<p><strong>练习 3：</strong>压缩：7 | (9&lt;&lt;4) | (5&lt;&lt;8) = 7 + 144 + 1280 = <strong>1431</strong>。解压：1431 &amp; 15 = 7 ✓；(1431&gt;&gt;4)&amp;15 = 89 &amp; 15 = 9 ✓；1431&gt;&gt;8 = 5 ✓。</p>
+</details>
+</div>
+
+<div class="nav-box">
+<h2>📝 本讲自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-m8" data-quiz="m8" data-answers="b,a">
+<p><strong>1. 16×16×16 世界中 (1, 0, 2) 的编号是？</strong></p>
+<label><input type="radio" name="q1_m8" value="a"> 1 + 0×16 + 2×256 = 513</label><br>
+<label><input type="radio" name="q1_m8" value="b"> 1 + 2×16 + 0×256 = 33</label><br>
+<label><input type="radio" name="q1_m8" value="c"> 1 + 2×256 + 0×16 = 513</label><br>
+<p><strong>2. 从编号解压出层号 y 用什么运算？</strong></p>
+<label><input type="radio" name="q2_m8" value="a"> 整除一层的格子数（如 ÷256）</label><br>
+<label><input type="radio" name="q2_m8" value="b"> 对 256 取余</label><br>
+<label><input type="radio" name="q2_m8" value="c"> 乘以 256</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-m8" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+</div>
+
+<h2>📋 本讲小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本讲你学到了</h2>
+<ul>
+<li><strong>压缩公式</strong>：idx = x + z×W + y×W×D（"先行、再层、最后跳层"）</li>
+<li><strong>解压三步</strong>：整除拿层号 → 余数整除拿行号 → 取余拿列号</li>
+<li><strong>位运算是 2 的幂专属捷径</strong>：&lt;&lt; 乘、&gt;&gt; 整除、&amp;(2^k−1) 取余</li>
+<li><strong>互逆与边界检验</strong>：压缩解压必须同套公式，(0,0,0)→0 与最大角→总数−1 是快速验伤点</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

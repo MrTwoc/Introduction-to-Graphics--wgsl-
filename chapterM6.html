@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学专题 M6 · 齐次坐标与透视投影 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>数学专题 M6 · 齐次坐标与透视投影</h1>
+
+<div class="nav-box">
+<h2>📌 本讲定位</h2>
+<p>"为什么顶点要用 vec4 而不是 vec3？""w 分量是干什么的？""深度为什么 0~1 还不是均匀的？"——这三个问题都指向同一组知识：<strong>齐次坐标</strong>与<strong>透视投影</strong>。本讲是 <a href="chapterM1.html">M1</a> 深度值和 <a href="chapterM5.html">M5</a> 投影矩阵的"底层揭秘"。</p>
+<ul>
+<li><strong>本讲在课程哪里用到：</strong><a href="chapter06.html">第6章</a>（透视投影矩阵 B4/C3）、<a href="chapter16.html">第16章</a>（深度 0~1 与 Early-Z）、<a href="chapter17.html">第17章</a>（Hi-Z 深度比较）</li>
+<li><strong>前置要求：</strong><a href="chapterM5.html">M5 矩阵</a>、<a href="chapterM1.html">M1 坐标系统</a>。</li>
+</ul>
+</div>
+
+<h2>一、适用场景与基本用法</h2>
+
+<p><strong>齐次坐标 = 给三维点多配一个数 w，用 (x, y, z, w) 表示位置。</strong>它是两件大事的地基：</p>
+<ol>
+<li><strong>让"平移"也能进矩阵。</strong>旋转和缩放都是"乘法型"变换（3×3 矩阵够用），但平移是"加法型"（x + 3 这种）。凑成四维后，平移就能写进 4×4 矩阵的最后一列，和旋转缩放统一打包——这就是 <a href="chapterM5.html">M5</a> 里"平移在最后一列"的由来。</li>
+<li><strong>让"近大远小"成为可能。</strong>透视的本质是"除以距离"：越远的东西除得越多、显得越小。而"除法"无法写进普通矩阵——但"把距离装进 w"可以！GPU 在矩阵乘完之后自动做一次 <strong>w 除法（透视除法）</strong>，近大远小就发生了。</li>
+</ol>
+
+<div class="analogy-box">一只猫趴在镜头前占满全屏，一只猫在十米外只有邮票大。摄像机不会真的"缩小"远处的猫——是<strong>距离</strong>改变了成像比例。w 分量就是把"距离"这个信息随身携带在点的口袋里，到屏幕上时才拿出来做除法。</div>
+
+<h2>二、定义与公式</h2>
+
+<div class="word-card">
+<h3>定义 1：齐次坐标与还原</h3>
+<p>三维点 (x, y, z) 写成齐次形式是 <strong>(x, y, z, 1)</strong>；方向向量写成 <strong>(x, y, z, 0)</strong>（方向不会被平移挪走）。从齐次坐标还原三维位置：</p>
+<p><strong>三维点 = (x ÷ w, y ÷ w, z ÷ w)</strong>——这步除法就叫<strong>透视除法</strong>。</p>
+<p>w=1 时除法不改变数值（普通点的情形）；w 是别的数时，除法就会"缩放"位置——透视投影正是靠制造 w≠1 来产生近大远小。</p>
+</div>
+
+<div class="word-card">
+<h3>定义 2：裁剪空间与 NDC</h3>
+<p>顶点着色器输出的是<strong>裁剪空间坐标</strong>（vec4）：GPU 先用 w 做裁剪测试（超出范围的三角形被裁掉），再执行透视除法 ÷w，得到 <strong>NDC</strong>（-1~+1，深度 0~1）。所以着色器代码里那个 <code>@builtin(position)</code> 是"还没除以 w"的四维坐标——别急着在着色器里自己除。</p>
+</div>
+
+<div class="word-card">
+<h3>定义 3：透视投影矩阵（WebGPU 约定：深度 0~1）</h3>
+<p>输入参数：fov（视野角，弧度）、aspect（宽/高比）、near（近平面）、far（远平面）。设 f = 1 ÷ tan(fov/2)，与 <a href="chapter06.html">第6章 C3</a> 一致：</p>
+<ul>
+<li><strong>x′ = x × f ÷ aspect，y′ = y × f</strong>——负责"视野锥"收口和防拉伸</li>
+<li><strong>z′ = z × far÷(near−far) + far×near÷(near−far)，w′ = −z</strong>——w 装进了"距离"（相机看向 −z，距离越远 −z 越大，w 越大）</li>
+<li>除以 w 后：相机空间 z=−near 处深度为 <strong>0</strong>，z=−far 处深度为 <strong>1</strong>（WebGPU 规定；OpenGL 教程是 −1~+1，照抄会裁掉一部分场景）</li>
+</ul>
+</div>
+
+<h2>三、计算步骤与示例</h2>
+
+<p><strong>示例 1：透视除法还原位置</strong>——裁剪空间坐标 (2, 1, 0.5, 2)：</p>
+<pre><code>x = 2 ÷ 2 = 1
+y = 1 ÷ 2 = 0.5
+z = 0.5 ÷ 2 = 0.25      （深度也被压进 0~1）
+NDC = (1, 0.5, 0.25)</code></pre>
+
+<p><strong>示例 2：近大远小的数字演示</strong>——两个同样大小的方块，x 坐标都是 0.5，一个离相机 1 米、一个离相机 4 米（f/aspect 简化取 1）：</p>
+<pre><code>近方块：矩阵给出 w′ = 1
+  除以 w → 屏幕位置 x = 0.5 ÷ 1 = 0.5      （显眼的大）
+远方块：矩阵给出 w′ = 4
+  除以 w → 屏幕位置 x = 0.5 ÷ 4 = 0.125    （缩成一小点）
+
+同一个"世界坐标 0.5"，w 越大屏幕上越靠中间——
+整排方块的两端就这样向中心收拢，"走廊感"出来了。</code></pre>
+
+<p><strong>示例 3：深度的非线性</strong>——near=0.1、far=100，看真实距离对应的深度值：</p>
+<pre><code>相机前 0.1 米 → 深度 ≈ 0.00（近平面）
+相机前 1 米   → 深度 ≈ 0.49      （前 1 米就"用掉"了近一半深度尺！）
+相机前 10 米  → 深度 ≈ 0.90
+相机前 100 米 → 深度 = 1.00（远平面）
+
+规律：深度尺在近处刻度密、远处刻度疏。
+     所以"深度差 0.1"在近处代表几厘米、在远处代表几十米。</code></pre>
+
+<h2>四、代码里怎么用（WGSL 对照）</h2>
+
+<pre><code>// ===== WGSL：顶点着色器只输出"裁剪空间坐标"，除法交给 GPU =====
+@group(0) @binding(0) var&lt;uniform> mvp: mat4x4f;
+
+@vertex
+fn main(@location(0) inPos: vec3f) -> @builtin(position) vec4f {
+  // 返回的是 vec4：GPU 之后自动裁剪 + 透视除法
+  return mvp * vec4f(inPos, 1.0);   // w 必须是 1.0（见 M5 易错点3）
+}
+
+// 想手动模拟透视除法（教学/调试用）：
+fn perspectiveDivide(clipPos: vec4f) -> vec3f {
+  return clipPos.xyz / clipPos.w;
+}</code></pre>
+
+<pre><code>// ===== JS：第6章 C3 的调用方式（参数含义对号入座） =====
+// fov 用弧度（45° = Math.PI/4，见 M4）
+// aspect = 画布宽 ÷ 画布高（不匹配画面会被拉伸）
+// near=0.1：离相机 0.1 米内的东西被裁掉；far=100：100 米外看不见
+var proj = createPerspective(Math.PI / 4, 500 / 400, 0.1, 100);</code></pre>
+
+<h2>五、解题技巧</h2>
+
+<ul>
+<li><strong>分清三个"空间"再做题。</strong>拿到坐标先问：这是世界空间（米）、裁剪空间（vec4、未除 w）还是 NDC（已除 w、-1~+1）？三者的数不能直接比较，转换路径固定：世界 → [MVP 矩阵] → 裁剪 → [÷w] → NDC。</li>
+<li><strong>"w 大 = 远"。</strong>透视投影后，w 里装的是距离。比较两个像素谁更远，比 NDC 的 z（0~1 深度）即可；比较两个点谁在更前面，裁剪空间里比 w 也行。</li>
+<li><strong>深度比较题只比大小，不按比例换算。</strong>"深度 0.9 和 0.8 差多远"这类题没有唯一答案——取决于 near/far 和实际距离区间（见示例 3 的非线性）。</li>
+<li><strong>画面拉伸先查 aspect。</strong>方块变成扁的或瘦的，九成是宽高比参数和画布实际比例对不上（窗口 resize 后忘了重设）。</li>
+</ul>
+
+<h2>六、易错点与适用条件</h2>
+
+<div class="warn-box">
+<h3>易错点 1：在着色器里自己除以 w</h3>
+<p>输出前手动 ÷w 会导致 GPU 再除一次，画面缩小错乱。着色器只负责输出裁剪空间 vec4；透视除法是管线自动步骤。判据：画面整体缩小或扭曲且比例怪异 → 检查有没有多余的手动除法。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 2：照抄 OpenGL 的投影矩阵（深度 −1~+1）</h3>
+<p>WebGPU 的 NDC 深度是 <strong>0~1</strong>。用了 −1~+1 版本的矩阵，靠近近平面的一半场景会被"负深度"裁掉。第6章专门在注释里标注过这一点——跨教程抄代码时必查。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 3：near 设得太小或太大</h3>
+<p>near=0.0001 会让深度尺几乎全部挤在极近处，远处物体出现"深度打架"（z-fighting，两个面闪烁）。经验值：near 取场景最近物体的 1/10 到 1/100 之间即可，不要无脑给极小值。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 4：把方向向量的 w 设成 1</h3>
+<p>方向（光的方向、法线）用 w=0：平移不该挪动方向，透视除法也不该缩放方向。w=1 的"方向"会被当成一个点跟着平移走，光照方向就算错了。判据：转动/移动相机后光照忽明忽暗 → 检查方向的 w。</p>
+</div>
+
+<div class="warn-box">
+<h3>适用条件</h3>
+<ul>
+<li>本讲公式是<strong>透视投影</strong>（近大远小）。正交投影（无近大远小，工程图/2D 界面用）没有 w′=−z 的操作，深度映射也不同——不要把两套矩阵混用。</li>
+<li>裁剪发生在透视除法<strong>之前</strong>：恰好被裁掉的三角形是按裁剪空间的值判断的，这保证了跨过近平面的三角形能被正确裁剪而不是直接消失。</li>
+<li>深度非线性由 near/far 决定；改变 near/far 会改变所有物体的深度值，Early-Z / Hi-Z 缓冲（第16/17章）里的旧数据随之失效，必须重新生成。</li>
+</ul>
+</div>
+
+<h2>七、动手练一练</h2>
+
+<div class="exercise-box">
+<h3>手算练习（答案可展开）</h3>
+<p><strong>练习 1：</strong>齐次坐标 (4, 6, 2, 2) 对应的三维点是什么？</p>
+<p><strong>练习 2：</strong>裁剪坐标 (0.6, 0.3, 0.4, 3) 的 NDC 是多少？这个点在屏幕内的哪一区域？</p>
+<p><strong>练习 3：</strong>近方块 w=1、远方块 w=5，同一个世界 x=1.0，求两者屏幕上的 x（NDC）。</p>
+<details><summary>展开答案</summary>
+<p><strong>练习 1：</strong>(4÷2, 6÷2, 2÷2) = <strong>(2, 3, 1)</strong>。</p>
+<p><strong>练习 2：</strong>NDC = (0.2, 0.1, 0.133…)；x、y 都在 −1~+1 内 → <strong>屏幕中心偏右上的可见区域</strong>。</p>
+<p><strong>练习 3：</strong>近：1÷1 = <strong>1.0</strong>；远：1÷5 = <strong>0.2</strong>。同一个世界位置，远的看起来更靠中心（近大远小）✓。</p>
+</details>
+</div>
+
+<div class="nav-box">
+<h2>📝 本讲自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-m6" data-quiz="m6" data-answers="b,a">
+<p><strong>1. 透视除法是 GPU 在什么时候自动做的？</strong></p>
+<label><input type="radio" name="q1_m6" value="a"> 顶点着色器输出之前</label><br>
+<label><input type="radio" name="q1_m6" value="b"> 裁剪之后、光栅化之前</label><br>
+<label><input type="radio" name="q1_m6" value="c"> 片元着色器里</label><br>
+<p><strong>2. WebGPU 的 NDC 深度范围是？</strong></p>
+<label><input type="radio" name="q2_m6" value="a"> 0 到 1</label><br>
+<label><input type="radio" name="q2_m6" value="b"> −1 到 +1</label><br>
+<label><input type="radio" name="q2_m6" value="c"> 0 到 100</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-m6" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+</div>
+
+<h2>📋 本讲小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本讲你学到了</h2>
+<ul>
+<li><strong>齐次坐标 (x, y, z, w)</strong>：点用 w=1，方向用 w=0</li>
+<li><strong>透视除法 ÷w</strong>：GPU 自动做，近大远小的来源，着色器别自己除</li>
+<li><strong>投影矩阵两件事</strong>：收口视野（f、aspect）+ 把距离装进 w</li>
+<li><strong>深度 0~1 且非线性</strong>：近密远疏，只比大小不按比例换算</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

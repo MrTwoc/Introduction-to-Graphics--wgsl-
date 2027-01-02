@@ -528,6 +528,13 @@ fn vertexMain(@location(0) pos: vec2f) -> @builtin(position) vec4f {
 <pre><code>let offset = vec2&lt;f32&gt;(-0.5, 0.5);</code></pre>
 
 <p><strong>预期效果：</strong>三角形会从中心移到<strong>左上角</strong>。因为 x=-0.5 是往左移，y=0.5 是往上移。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>做完后关键行长这样：</strong></p>
+<pre><code>let offset = vec2&lt;f32&gt;(-0.5, 0.5);</code></pre>
+<p><strong>自检：</strong>x 负往左、y 正往上——这是 NDC 坐标的方向约定（详见数学专题 <a href="chapterM1.html">M1</a>）。如果三角形跑去了右上角，说明两个分量写反了；跑去右下角，说明符号全写反了。</p>
+<p><strong>加练（附答案）：</strong>移到右下角 = <code>vec2&lt;f32&gt;(0.6, -0.6)</code>（x 正右、y 负下）。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -540,6 +547,13 @@ fn vertexMain(@location(0) pos: vec2f) -> @builtin(position) vec4f {
 <pre><code>let scale = 2.0;</code></pre>
 
 <p><strong>预期效果：</strong>三角形变得很大——可能会超出画布范围！因为2倍放大意味着每个坐标值都乘以2，三角形的大小翻倍了。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>做完后关键行长这样：</strong></p>
+<pre><code>let scale = 2.0;</code></pre>
+<p><strong>自检：</strong>"超出的部分看不到了"不是程序坏了——NDC 范围只有 -1 到 +1，坐标超出 ±1 的部分被 GPU <strong>裁掉</strong>了（这和第 27 章视锥剔除是同一件事的雏形）。</p>
+<p><strong>加练（附答案）：</strong>缩小到十分之三 = <code>let scale = 0.3;</code>。再想一步：缩放 0.3 后，原来的 offset (0.3, 0.2) 也会一起被乘 0.3——想"位置不动、只缩放"，先看任务 3。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -552,6 +566,18 @@ fn vertexMain(@location(0) pos: vec2f) -> @builtin(position) vec4f {
 <pre><code>let newPos = (pos + offset) * scale;</code></pre>
 
 <p><strong>预期效果：</strong>三角形的位置会变化——因为偏移量也被缩放了！如果缩放是0.5，偏移是(0.3, 0.2)，那么实际偏移变成了(0.15, 0.10)。这就是"先偏移再缩放"和"先缩放再偏移"的区别。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>做完后关键行长这样：</strong></p>
+<pre><code>let newPos = (pos + offset) * scale;</code></pre>
+<p><strong>手算验证：</strong>拿一个顶点 (0.7, 0.9)、offset (0.3, 0.2)、scale 0.5：</p>
+<ul>
+<li>原顺序 pos×scale+offset：(0.35, 0.45) + (0.3, 0.2) = <strong>(0.65, 0.65)</strong></li>
+<li>新顺序 (pos+offset)×scale：(1.0, 1.1) × 0.5 = <strong>(0.5, 0.55)</strong></li>
+</ul>
+<p>两个结果不同——数学上叫"矩阵乘法不满足交换律"的雏形，系统讲解在数学专题 <a href="chapterM5.html">M5</a>。</p>
+<p><strong>加练（附答案）：</strong>想让三角形"原地放大、位置不动"，应该用原顺序 <code>pos * scale + offset</code>（先缩放、后平移）——平移量不受缩放影响，位置才稳得住。</p>
+</details>
 </div>
 
 <hr>

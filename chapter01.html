@@ -516,6 +516,18 @@ ctx.fill();                               // 填充三角形
 <div class="tip-box">
 <p><strong>为什么会有这种变化？</strong>三角形的形状完全由它的三个顶点的位置决定。移动任何一个顶点，三角形的形状都会跟着改变。这就像在《我的世界》里移动帐篷的一个角——帐篷的形状自然就变了。</p>
 </div>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>做完后关键行长这样：</strong></p>
+<pre><code>ctx.moveTo(toCanvasX(0.5), toCanvasY(0.9));  // 顶点1移到右上方</code></pre>
+<p><strong>没出现预期效果？按顺序检查：</strong></p>
+<ol>
+<li>改动的是<strong>第一个顶点</strong>（moveTo 那行），不是 lineTo 的另两个顶点——改错行三角形只会"换方向倾斜"。</li>
+<li><code>toCanvasX</code> 里放的是 x（0.5），<code>toCanvasY</code> 里放的是 y（0.9）——两个函数别混用。</li>
+<li>代码要<strong>保存并刷新页面</strong>才能看到变化。</li>
+</ol>
+<p><strong>加练（附答案）：</strong>把顶点 1 移到左下角 <code>ctx.moveTo(toCanvasX(-0.9), toCanvasY(-0.9));</code>——尖角朝左下、三角形整个倒过来。对照 M1 的坐标约定：x 负在左、y 负在下。</p>
+</details>
 </div>
 
 <!-- ========== 互动演示2：可交互的三角形 ========== -->

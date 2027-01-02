@@ -398,8 +398,8 @@
     <span class="ch-num">8</span>
     <div class="ch-info">
       <div class="ch-title">WGSL 的超集 —— WESL 登场</div>
-      <div class="ch-desc">WESL 模块系统 import · 条件翻译 @if · 着色器库 package · 迷你链接器演示</div>
-      <div class="ch-tags"><span class="ch-tag">WESL</span><span class="ch-tag">模块化</span></div>
+      <div class="ch-desc">WESL 模块系统 import · 条件翻译 @if · 着色器库 package · 迷你链接器演示（W1–W7 工程主线的入口，赶时间学渲染可先跳过，第 9 章不依赖它）</div>
+      <div class="ch-tags"><span class="ch-tag">WESL</span><span class="ch-tag">模块化</span><span class="ch-tag new">支线 · 可先跳过</span></div>
     </div>
     <a class="ch-link" href="chapter08.html">打开 →</a>
   </li>
@@ -461,6 +461,15 @@
       <div class="ch-tags"><span class="ch-tag">Instancing</span><span class="ch-tag">性能</span></div>
     </div>
     <a class="ch-link" href="chapter14.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">14-pro</span>
+    <div class="ch-info">
+      <div class="ch-title">体素渲染进阶 —— 隐藏面剔除与贪婪网格化</div>
+      <div class="ch-desc">暴露面判定（邻居查询）· 贪婪矩形合并算法 · 合并后 UV 平铺与 mipmap 接缝 · 面数三级暴跌演示（原理模拟 + 实测统计）</div>
+      <div class="ch-tags"><span class="ch-tag new">体素引擎必做优化</span><span class="ch-tag">进阶番外</span><span class="ch-tag">含演示</span></div>
+    </div>
+    <a class="ch-link" href="chapter14-pro.html">打开 →</a>
   </li>
 </ul>
 
@@ -729,6 +738,82 @@
   </li>
 </ul>
 
+<!-- 数学专题详解 -->
+<h3 style="color:#8b949e;">📐 数学专题详解（卡住时回来查）</h3><ul class="chapter-list">
+  <li>
+    <span class="ch-num">M1</span>
+    <div class="ch-info">
+      <div class="ch-title">坐标系统与归一化——像素、NDC、UV 与深度值</div>
+      <div class="ch-desc">四套坐标各管一事 · 换算公式与角点检验法 · y 轴方向翻转（最高频易错点）· 对应第 1 / 9 / 16 / 17 章</div>
+      <div class="ch-tags"><span class="ch-tag">参考手册</span><span class="ch-tag">含自测</span></div>
+    </div>
+    <a class="ch-link" href="chapterM1.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">M2</span>
+    <div class="ch-info">
+      <div class="ch-title">向量与模长——方向、长度与归一化</div>
+      <div class="ch-desc">分量加减缩放 · 勾股定理求模长 · normalize 与 distance · 对应第 3 / 15 / 26 章</div>
+      <div class="ch-tags"><span class="ch-tag">参考手册</span><span class="ch-tag">含自测</span></div>
+    </div>
+    <a class="ch-link" href="chapterM2.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">M3</span>
+    <div class="ch-info">
+      <div class="ch-title">点积——从"对齐度"到光照与剔除</div>
+      <div class="ch-desc">代数与几何双定义 · 单位向量点积 = cos(夹角) · 漫反射亮度与平面判定 · 对应第 15 / 27 / 28 章</div>
+      <div class="ch-tags"><span class="ch-tag">参考手册</span><span class="ch-tag">含自测</span></div>
+    </div>
+    <a class="ch-link" href="chapterM3.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">M4</span>
+    <div class="ch-info">
+      <div class="ch-title">弧度与三角函数——角度的 GPU 语言</div>
+      <div class="ch-desc">π = 180° 换算 · (cos θ, sin θ) 单位圆直觉 · 二维旋转公式与方向坑 · 对应第 6 / 7 章</div>
+      <div class="ch-tags"><span class="ch-tag">参考手册</span><span class="ch-tag">含自测</span></div>
+    </div>
+    <a class="ch-link" href="chapterM4.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">M5</span>
+    <div class="ch-info">
+      <div class="ch-title">矩阵与矩阵乘法——变换的打包盒</div>
+      <div class="ch-desc">行点列乘法 · 平移/缩放/旋转四类矩阵 · "从右往左"读 MVP · 顺序决定语义 · 对应第 6 / 7 / 13 / 14 章</div>
+      <div class="ch-tags"><span class="ch-tag">参考手册</span><span class="ch-tag">含自测</span></div>
+    </div>
+    <a class="ch-link" href="chapterM5.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">M6</span>
+    <div class="ch-info">
+      <div class="ch-title">齐次坐标与透视投影——w 分量的秘密</div>
+      <div class="ch-desc">vec4 的由来 · 透视除法与近大远小 · 深度 0~1 且非线性 · WebGPU 与 OpenGL 深度约定差异 · 对应第 6 / 16 / 17 章</div>
+      <div class="ch-tags"><span class="ch-tag">参考手册</span><span class="ch-tag">含自测</span></div>
+    </div>
+    <a class="ch-link" href="chapterM6.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">M7</span>
+    <div class="ch-info">
+      <div class="ch-title">插值——求"中间值"的数学</div>
+      <div class="ch-desc">lerp 核心公式 · GPU 重心坐标插值 · mix / smoothstep 缓动 · 反求 t 技巧 · 对应第 9 / 21 / 22 章</div>
+      <div class="ch-tags"><span class="ch-tag">参考手册</span><span class="ch-tag">含自测</span></div>
+    </div>
+    <a class="ch-link" href="chapterM7.html">打开 →</a>
+  </li>
+  <li>
+    <span class="ch-num">M8</span>
+    <div class="ch-info">
+      <div class="ch-title">索引公式与整数运算——三维世界的一维门牌号</div>
+      <div class="ch-desc">idx = x + z×W + y×W×D · 取模整除解压 · 2 的幂专属位运算捷径 · 边界值验公式 · 对应第 10~14 / 17 / 25 章</div>
+      <div class="ch-tags"><span class="ch-tag">参考手册</span><span class="ch-tag">含自测</span></div>
+    </div>
+    <a class="ch-link" href="chapterM8.html">打开 →</a>
+  </li>
+</ul>
+
 <!-- 第十一阶段：附录与速查 -->
 <h3 style="color:#8b949e;">第十一阶段：附录与速查（随时可查）</h3>
 <ul class="chapter-list">
@@ -794,7 +879,7 @@
 <div class="progress-bar">
   <h4>课程进度</h4>
   <div class="bar-outer"><div class="bar-inner"></div></div>
-  <div class="bar-text">30 章正文 + 3 个番外 + 7 课 WESL 工程主线 + 6 个附录 · 共 47 页，可直接在浏览器中打开阅读</div>
+  <div class="bar-text">30 章正文 + 4 个番外 + 7 课 WESL 工程主线 + 8 讲数学专题 + 6 个附录 · 共 56 页，可直接在浏览器中打开阅读</div>
 </div>
 
 <table>
@@ -802,13 +887,14 @@
   <tr><td>🟢 基础入门</td><td>第 1-4 章</td><td>坐标、WGSL 语法、着色器概念</td><td>2-3 小时</td></tr>
   <tr><td>🔵 3D 基础</td><td>第 5-7 章</td><td>立方体、矩阵旋转、颜色</td><td>2-3 小时</td></tr>
   <tr><td>🟣 进阶工具</td><td>第 8-10 章</td><td>WESL、纹理采样、纹理图集</td><td>2-3 小时</td></tr>
-  <tr><td>🟠 体素世界</td><td>第 11-14 章</td><td>区块、计算着色器、批量渲染、实例化</td><td>3-4 小时</td></tr>
+  <tr><td>🟠 体素世界</td><td>第 11-14 章 + 14-pro</td><td>区块、计算着色器、批量渲染、实例化、隐藏面剔除与贪婪网格化</td><td>3-4 小时</td></tr>
   <tr><td>🔴 光照与优化</td><td>第 15-17 章</td><td>法线光照、Early-Z、Hi-Z</td><td>2-3 小时</td></tr>
   <tr><td>⚪ 终极实战</td><td>第 18-19 章</td><td>计算着色器完整项目、生命游戏、门格海绵</td><td>2-3 小时</td></tr>
   <tr><td>🟡 WGSL着色器深入</td><td>第 20-25 章</td><td>类型系统、顶点/片元/计算着色器深入、缓冲区、调试优化</td><td>4-5 小时</td></tr>
   <tr><td>🩵 WESL工程主线</td><td>W1-W7</td><td>模块系统、条件翻译、宿主注入、可见性、工程接入、发布着色器包、真实工具链落地</td><td>5-7 小时</td></tr>
   <tr><td>🟤 进阶优化技术</td><td>第 26-29 章</td><td>LOD、视锥体剔除、GPU端剔除、纹理压缩</td><td>3-4 小时</td></tr>
   <tr><td>🔮 图形学进阶</td><td>第 30 章</td><td>高级光照、后处理、延迟渲染、法线贴图、动画、粒子系统</td><td>2-3 小时</td></tr>
+  <tr><td>📐 数学专题详解</td><td>M1-M8</td><td>坐标系统、向量、点积、三角函数、矩阵、齐次坐标、插值、索引公式（参考手册式详解 + 自测）</td><td>随用随查</td></tr>
   <tr><td>🧰 附录与速查</td><td>6 个附录页</td><td>选路线、查前置、查报错、查语法、查术语</td><td>随用随查</td></tr>
 </table>
 

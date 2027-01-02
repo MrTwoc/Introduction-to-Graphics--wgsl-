@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第14章·进阶：体素渲染进阶——隐藏面剔除与贪婪网格化 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>第14章·进阶：体素渲染进阶——隐藏面剔除与贪婪网格化 <span style="display:inline-block;font-size:0.4em;padding:3px 10px;border:1px solid #d29922;border-radius:999px;color:#d29922;vertical-align:middle;">进阶番外 · 演示为原理模拟</span></h1>
+
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong><a href="chapter14.html">第14章</a>用实例化渲染让 GPU 一口气画出了成百上千个方块——体素世界终于跑起来了。但你可能没意识到：我们<strong>浪费了绝大多数面</strong>。实心地形里，方块与方块之间的"内部面"一个都看不见，却照样占着顶点、占着绘制调用。</p>
+<p><strong>🎯 本章目标：</strong>补上体素引擎的<strong>第一优化组合拳</strong>（真实游戏引擎都在用）：</p>
+<ol>
+<li><strong>隐藏面剔除（面可见性剔除）</strong>——被邻居挡住的面，根本不生成</li>
+<li><strong>贪婪网格化（Greedy Meshing）</strong>——暴露面里挨着的同材质面，合并成一个大面</li>
+<li>亲手在演示里看着面数<strong>一路暴跌</strong>，并理解合并带来的新问题（UV 平铺与接缝）</li>
+</ol>
+<p><strong>📌 前置：</strong><a href="chapter13.html">第13章</a>（批量渲染）、<a href="chapter14.html">第14章</a>（实例化）、<a href="chapter10.html">第10章</a>（纹理图集）、<a href="chapterM8.html">M8 索引公式</a>（邻居查询要用它）。</p>
+<p><strong>📌 本章定位：</strong>这是<strong>进阶番外章</strong>，主线（第15章光照）不依赖它；页内演示是 2D 截面的<strong>原理模拟</strong>（用 Canvas 2D 画二维截面，3D 的算法完全同理），不是真实 WebGPU 管线。想先把主线走完的读者可以稍后回来。</p>
+</div>
+
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>暴露面（exposed face）</strong>——至少有一个方向贴着空气（或透明方块）的面，只有它可能被看见</li>
+<li><strong>面可见性剔除（face culling）</strong>——生成网格前就跳过不暴露的面：不是"画了再扔"，而是"压根不画"</li>
+<li><strong>quad（四边形面片）</strong>——两个三角形拼成的一个矩形面，体素网格的基本积木</li>
+<li><strong>贪婪网格化（greedy meshing）</strong>——把同一平面上、同材质、可合并的 quad 合并成尽量大的矩形 quad</li>
+<li><strong>网格重建（rebuild）</strong>——方块增删后重新生成一遍网格数据；只在数据变化时做，不是每帧</li>
+</ul>
+</div>
+
+<h2>📐 数学工具箱：先算一笔"浪费账"</h2>
+
+<p>用一个<strong>可以精确验证</strong>的小例子：10×10×10 的实心方块阵（1000 个方块）。</p>
+<pre><code>每个方块 6 个面，实例化"傻画"的思路：
+  总面数 = 1000 × 6 = 6000 面
+
+但面与面贴在一起：两个相邻方块之间有 2 个面互相看不见。
+真正可能被看见的，只有整个立方阵的【外表面】：
+  暴露面 = 6 个方向 × 10×10 = 600 面
+
+浪费比例 = (6000 − 600) ÷ 6000 = 90%
+（1000 个方块里只有最外层 488 个方块贡献了画面，
+ 内部 512 个方块被完全遮挡——它们的面 100% 是浪费）</code></pre>
+
+<p>这还只是 10³。真实区块（比如 64×64×64、地形填充率 10~20%）浪费比例同样是量级问题——<strong>具体省多少，取决于你的地形和算法，请用本章演示里的真实统计数字，别信手算的估算</strong>（这是第 25 章立下的规矩）。</p>
+
+<h2>📖 核心理论 A：隐藏面剔除——"看不见的面不生成"</h2>
+
+<p><strong>判定规则一句话：</strong>一个面只有当它贴着的邻居是"空气（或透明方块）"时才可能被看见。</p>
+
+<p>用 <a href="chapterM8.html">M8</a> 的索引公式，每个方块的 6 个邻居都能 O(1) 查到：</p>
+
+<pre><code>// ===== 面可见性判定（JS，思路演示） =====
+// world: 一维体素数组（0 = 空气，非 0 = 实心），W/D/H 为世界尺寸
+// idx = x + z*W + y*W*D（M8 的索引公式）
+function isExposed(x, y, z, world, W, D, H) {
+  var idx = x + z * W + y * W * D;
+  // 6 个方向：上下(z±1)、左右(x±1)、前后(y±1)——任一邻居是空气即暴露
+  var neighbors = [
+    [x+1, y, z], [x-1, y, z],
+    [x, y+1, z], [x, y-1, z],
+    [x, y, z+1], [x, y, z-1]
+  ];
+  for (var i = 0; i &lt; 6; i++) {
+    var nx = neighbors[i][0], ny = neighbors[i][1], nz = neighbors[i][2];
+    if (nx &lt; 0 || nx &gt;= W || ny &lt; 0 || ny &gt;= H || nz &lt; 0 || nz &gt;= D) {
+      return true;                 // 世界边界外 = 暴露（能被外面看到）
+    }
+    if (world[nx + nz * W + ny * W * D] === 0) {
+      return true;                 // 邻居是空气 → 这个面暴露
+    }
+  }
+  return false;                    // 6 个邻居全是实心 → 整个方块不可见
+}
+console.log(isExposed(5, 5, 5, world, 16, 16, 16));  // 深埋的方块 → false</code></pre>
+
+<div class="tip-box">注意这是<strong>生成时剔除</strong>（build-time culling），不是第 27 章那种<strong>绘制时剔除</strong>（frustum culling）。两者互补：本章决定"网格里有哪些面"，第 27 章决定"整个区块要不要画"。层级是：区块剔除 → 方块面剔除 → 贪婪合并。</div>
+
+<h2>📖 核心理论 B：贪婪网格化——"挨着的同材质面，拼成一张大桌布"</h2>
+
+<div class="analogy-box">铺地板砖：与其把 100 块 1×1 的方砖一块块贴（100 次绘制），不如发现它们拼成 10×10 的一整块，直接铺一整张（1 次绘制）。贪婪网格化就是"找最大的完整矩形"——贪心地扩张，能多大就多大。</div>
+
+<p><strong>算法步骤（2D 版，3D 每个方向同理）：</strong></p>
+<pre><code>// ===== 2D 贪婪矩形合并（标准算法） =====
+// mask: 二维 0/1 数组（1 = 这个位置的 1×1 quad 存在）
+// 输出：尽量少的矩形 [x, y, w, h]
+function greedyRects(mask, W, H) {
+  var used = [];                    // 记录哪些格子已被某个矩形"认领"
+  for (var i = 0; i &lt; W * H; i++) { used[i] = false; }
+  var rects = [];
+  for (var y = 0; y &lt; H; y++) {
+    for (var x = 0; x &lt; W; x++) {
+      if (!mask[y * W + x] || used[y * W + x]) { continue; }  // 空格或已被合并
+      // 第 1 步：向右贪心扩张，找出这一行的最大宽度
+      var w = 1;
+      while (x + w &lt; W &amp;&amp; mask[y * W + x + w] &amp;&amp; !used[y * W + x + w]) { w++; }
+      // 第 2 步：向下贪心扩张——下面每一行的"同宽度区间"必须也全是 1
+      var h = 1;
+      outer:
+      while (y + h &lt; H) {
+        for (var k = 0; k &lt; w; k++) {
+          if (!mask[(y + h) * W + x + k] || used[(y + h) * W + x + k]) {
+            break outer;           // 这一行凑不齐 → 矩形到此为止
+          }
+        }
+        h++;
+      }
+      // 第 3 步：登记矩形，标记占用
+      rects.push([x, y, w, h]);
+      for (var yy = 0; yy &lt; h; yy++) {
+        for (var xx = 0; xx &lt; w; xx++) {
+          used[(y + yy) * W + x + xx] = true;
+        }
+      }
+    }
+  }
+  return rects;
+}
+console.log(greedyRects([1,1,1, 1,1,1, 0,1,0], 3, 3));
+// → 一个 3×2 矩形 + 一个 1×1 矩形：9 个格子只用 2 个 quad</code></pre>
+
+<p><strong>接到体素世界上：</strong>对每个方向分别做一遍——"mask"就是该方向的暴露面分布图，同时要求矩形内所有面的<strong>材质相同</strong>（草面和石面不能合并）。注意一个细节：<strong>合并必须发生在同一平面内</strong>——3D 里朝上的面要按高度分层做（不同高度是不同的平面），侧向的面按列做；本页 2D 截面演示里每个方向只有一排面，所以合并结果是一维条带（这是 3D 完整矩形合并的特例）。3D 里一张 16×16 的暴露面墙，最坏 256 个 quad，最好 1 个 quad。</p>
+
+<h2>📖 核心理论 C：合并之后的坑——UV 平铺与接缝</h2>
+
+<p>合并前，每个 1×1 面的 UV 正好是图集里的一格（<a href="chapter10.html">第10章</a>）；合并成 4×1 的大面后，<strong>一个面的 UV 跨度变成 4 格</strong>——需要用 <code>fract()</code> 把 UV 折回 0~1 再进图集：</p>
+
+<pre><code>// ===== WGSL：合并大面上的图集平铺采样 =====
+@group(0) @binding(0) var atlasSampler: sampler;
+@group(0) @binding(1) var atlasTexture: texture_2d&lt;f32&gt;;
+@group(0) @binding(2) var&lt;uniform&gt; tile: vec4f;   // x,y=图集起点; z=单格宽(如 1/8)
+
+@fragment
+fn main(@location(0) tiledUV: vec2f) -> @location(0) vec4f {
+  // tiledUV 是"格数坐标"（大面上横跨 0~w、0~h）：
+  // fract 把它折回 0~1，保证大面重复贴同一格纹理
+  let uvInTile = fract(tiledUV);
+  let atlasUV = tile.xy + uvInTile * tile.z;
+  return textureSample(atlasTexture, atlasSampler, atlasUV);
+}</code></pre>
+
+<div class="warn-box">⚠️ 这段代码<strong>编译正确、教学够用</strong>，但生产环境有已知缺陷：<code>fract()</code> 在整数边界处（1.0 → 0.0）导数突变，mipmap 自动选层时会在接缝处采到模糊的 mip 层，出现<strong>竖向细线</strong>。生产做法是改用<strong>纹理数组（texture array）</strong>让每格纹理独立采样，或自定义导数。这里先知道坑在哪，解法在第 30 章的知识地图里。</div>
+
+<h2>🎮 互动演示：看着面数一路暴跌（2D 截面 · 原理模拟）</h2>
+
+<p>下面用一个 16×16 的<strong>二维截面</strong>演示三级优化。2D 里每个方块的"面"是它的 4 条边；3D 是 6 个面、算法同理，只是每个方向多一个维度。数字是演示现场<strong>真实统计</strong>的，不是估算。</p>
+
+<div class="demo-box">
+<h3>体素网格优化对比（16×16 截面）</h3>
+<div style="margin:12px 0;">
+<button id="gm-mode0" style="background:#30363d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:6px 14px;cursor:pointer;margin:0 4px;">① 每方块 4 条边（≈第14章实例化思路）</button>
+<button id="gm-mode1" style="background:#30363d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:6px 14px;cursor:pointer;margin:0 4px;">② 隐藏面剔除</button>
+<button id="gm-mode2" style="background:#3fb950;color:#0d1117;border:1px solid #3fb950;border-radius:6px;padding:6px 14px;cursor:pointer;margin:0 4px;">③ 贪婪网格化</button>
+<button id="gm-regen" style="background:#58a6ff;color:#0d1117;border:none;border-radius:6px;padding:6px 14px;cursor:pointer;margin:0 4px;">🎲 换个地形</button>
+</div>
+<canvas id="gm-canvas" width="480" height="480"></canvas>
+<div class="demo-output" id="gm-output">点击上面的按钮切换优化级别。</div>
+</div>
+
+<h2>⚡ 优化时刻：三种方案怎么选</h2>
+
+<table>
+<tr><th>方案</th><th>面数</th><th>优点</th><th>代价</th><th>适用场景</th></tr>
+<tr><td>每方块一个实例（第14章）</td><td>最多（全部 6 面）</td><td>零预处理；增删方块零成本</td><td>顶点/绘制开销最大</td><td>方块少、变化频繁（沙盒搭建原型期）</td></tr>
+<tr><td>+ 隐藏面剔除</td><td>只剩暴露面</td><td>实现简单（邻居查询），收益立竿见影</td><td>方块增删时局部重建</td><td>几乎所有体素游戏的<strong>必做项</strong></td></tr>
+<tr><td>+ 贪婪网格化</td><td>暴露面再合并成大 quad</td><td>quad 数再降一个量级，绘制调用最少</td><td>重建更慢；UV 平铺接缝；光照插值变"块状"</td><td>静态地形为主、性能敏感（成品期）</td></tr>
+</table>
+
+<p><strong>三者不是互斥的：</strong>生产体素引擎的典型路径是——按区块存储（第11章）→ 方块增删时只重建所在区块 → 区块内做面剔除 + 贪婪合并 → 渲染时再叠加第 27/28 章的区块级剔除。每一步解决的是不同层级的浪费。</p>
+
+<div class="tip-box">📊 <strong>本页演示的真实统计</strong>（16×16 截面，200 次随机地形实测，点击"🎲 换个地形"每次都会重算）：① 每方块 4 条边 <strong>340~436</strong> quad → ② 隐藏面剔除 <strong>48~74</strong> quad → ③ 贪婪合并 <strong>12~30</strong> quad。剔除这一步省约 78%~89%，合并这一步再省约 38%~84%（地形越"平整可合并"，省得越多）。你的地形不同数字就不同——所以正课反复强调：<strong>用实测数字，不用别人的估算</strong>。</div>
+
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-c14pro-1">卡壳点 1："剔除和合并是每帧都做吗？"</h3>
+<p>不是。网格重建只在<strong>方块数据变化</strong>时做（挖掉/放置一个方块，重建它所在区块——范围大时只重建受影响的那半）。运行时每帧做的只是"把准备好的网格提交绘制"。这也是第 17 章 Hi-Z 同款的思路：<strong>贵的计算按需做，不是每帧做</strong>。</p>
+
+<h3 id="tip-c14pro-2">卡壳点 2："合并成大面后，光照会不会变难看？"</h3>
+<p>会。大面只有 4 个顶点，<a href="chapterM7.html">M7</a> 讲过的顶点插值会在整张大面上平滑过渡—— Minecraft 式的"逐方块光照"就变成"大面渐变"。解决：给顶点加<strong>逐顶点 AO</strong>（每个角顶点按周围遮挡算一个暗度），或者干脆不用贪婪合并、接受更多 quad。这是<strong>性能 vs 画质</strong>的经典取舍，没有免费午餐。</p>
+
+<h3 id="tip-c14pro-3">卡壳点 3："剔除放 CPU 还是 GPU？"</h3>
+<p>生成网格这一步放哪边都行：CPU（JS）实现简单、调试方便，本课采用；大型世界用<strong>计算着色器</strong>并行生成（第12章的 workgroup 思路直接适用）。但<strong>判定规则本身</strong>（邻居查询）两种实现必须完全一致，否则 CPU 编辑预览和 GPU 成品网格会"长得不一样"。</p>
+
+<h3 id="tip-c14pro-4">卡壳点 4："为什么我的合并后纹理出现了细缝/重影？"</h3>
+<p>就是理论 C 说的 <code>fract()</code> 接缝问题（UV 整数边界导数突变 → mipmap 选错层）。先确认是不是它：接缝只在远处出现、近处没有 → 大概率是它。短期缓解：图集格子之间留出边距（第10章的 padding 思路）；根治：纹理数组。</p>
+
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>任务 1：亲手退化"贪婪算法"，看数字反弹</h3>
+<p>拿理论 B 的示例 mask（<code>[1,1,1, 1,1,1, 0,1,0]</code>，3×3）：先按完整算法手算输出，再想象把第 2 步"向下扩张"删掉（只保留向右，退化为条带合并）后输出变成什么。两种情况下 quad 数各是多少？</p>
+<details><summary>展开参考答案</summary>
+<p><strong>完整算法：</strong>从 (0,0) 出发向右得 w=3，向下看第二行前 3 格全是 1 → h=2，第三行 x=0 是 0 → 停。登记矩形 [0,0,3,2]；剩下 (1,2) 一个孤格 → [1,2,1,1]。共 <strong>2 个 quad</strong> 覆盖 7 个格子。<br>
+<strong>只保留向右：</strong>每一行各自成条带 → [0,0,3,1]、[0,1,3,1]、[1,2,1,1]，共 <strong>3 个 quad</strong>。<br>
+结论：跨行合并（矩形）把第 0、1 两行拼成了一整个面；行合并只能省行内拼接。本页演示里用的是 2D 截面的条带合并（同平面特例），3D 里按平面分层跑完整 greedyRects，收益更大。</p>
+</details>
+</div>
+
+<div class="exercise-box">
+<h3>任务 2：把 10×10×10 的"浪费账"推广一步</h3>
+<p>对于 n×n×n 的<strong>实心</strong>立方阵：总面数、暴露面数、浪费比例各是多少？n=64 时浪费比例是多少？</p>
+<details><summary>展开参考答案</summary>
+<p>总面数 = 6n³；暴露面 = 6n²（六个方向各 n×n）；浪费比例 = (6n³ − 6n²) ÷ 6n³ = 1 − 1/n。n=10 → 90%；n=64 → <strong>98.4%</strong>。注意规律：方块越多，浪费比例越高（趋近 100%）——这正是"实例化方块"方案在大世界上必然要让位给网格化的数学原因。但切记：这是<strong>实心立方阵</strong>的特例；真实地形填充率低、形状破碎，请用实测数字说话。</p>
+</details>
+</div>
+
+<div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch14pro" data-quiz="ch14pro" data-answers="a,c">
+<p><strong>1. 一个面"暴露"的条件是什么？</strong></p>
+<label><input type="radio" name="q1_ch14pro" value="a"> 至少一个方向贴着空气（或透明方块）</label><br>
+<label><input type="radio" name="q1_ch14pro" value="b"> 位于世界的最外层</label><br>
+<label><input type="radio" name="q1_ch14pro" value="c"> 材质是草或石头</label><br>
+<p><strong>2. 贪婪合并成大 quad 后，纹理采样会引入什么新问题？</strong></p>
+<label><input type="radio" name="q2_ch14pro" value="a"> 没有任何新问题，直接采</label><br>
+<label><input type="radio" name="q2_ch14pro" value="b"> UV 跨多格需要 fract 平铺，整数边界导数突变导致 mipmap 接缝</label><br>
+<label><input type="radio" name="q2_ch14pro" value="c"> 纹理图集会自动变大</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch14pro" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>隐藏面剔除</strong>——邻居查询决定面是否生成；实心世界 90%+ 的面是浪费</li>
+<li><strong>贪婪网格化</strong>——向右扩张、向下扩张、登记占用的三步合并；材质相同才能并</li>
+<li><strong>合并的代价</strong>——fract 平铺的 mipmap 接缝（生产用纹理数组）与光照插值变粗</li>
+<li><strong>选型口诀</strong>——原型期用实例化，必做面剔除，成品期上贪婪合并</li>
+</ul>
+</div>
+
+<h2>🔮 回到主线</h2>
+<p>到这里，体素世界的"画得多、画得对"两条腿都齐了：第14章解决"怎么一次画很多"，本章解决"不该画的别生成"。接下来回到主线——<strong>第15章</strong>将给这个省下来的体素世界打上光影：法线与漫反射光照。方块马上就要有立体感了。</p>
+
+<script>
+// ===== 互动演示：2D 截面三级优化对比（原理模拟） =====
+(function () {
+  var SIZE = 16, CELL = 30;
+  var canvas = document.getElementById('gm-canvas');
+  var ctx = canvas.getContext('2d');
+  var output = document.getElementById('gm-output');
+  var grid = [];    // grid[x + y*SIZE]，1 = 实心
+  var mode = 2;
+
+  function generate() {
+    grid = [];
+    for (var i = 0; i < SIZE * SIZE; i++) { grid[i] = 0; }
+    // 简单地形：地面 + 几个随机土堆（保证内部有"埋住"的方块）
+    for (var x = 0; x < SIZE; x++) {
+      var h = 4 + Math.floor(Math.random() * 3);
+      for (var y = 0; y < h; y++) { grid[x + y * SIZE] = 1; }
+    }
+    for (var k = 0; k < 4; k++) {
+      var bx = 2 + Math.floor(Math.random() * (SIZE - 4));
+      var bh = 2 + Math.floor(Math.random() * 4);
+      for (var y2 = 0; y2 < bh; y2++) {
+        grid[bx + (4 + y2) * SIZE] = 1;
+        if (bx + 1 < SIZE) { grid[bx + 1 + (4 + y2) * SIZE] = 1; }
+      }
+    }
+  }
+
+  // solid(x,y)：越界视为空气（边界外 = 暴露）
+  function solid(x, y) {
+    if (x < 0 || x >= SIZE || y < 0 || y >= SIZE) { return false; }
+    return grid[x + y * SIZE] === 1;
+  }
+
+  // ① 每方块 4 条边；② 暴露边（邻居是空气才算）；返回 1x1 quad 列表
+  // 每条边编码为 [x, y, w, h, dir]：dir 0=上 1=下 2=左 3=右
+  function cellQuads(cullHidden) {
+    var quads = [];
+    for (var y = 0; y < SIZE; y++) {
+      for (var x = 0; x < SIZE; x++) {
+        if (!solid(x, y)) { continue; }
+        if (!cullHidden || (!solid(x, y - 1))) { quads.push([x, y, 1, 1, 0]); }
+        if (!cullHidden || (!solid(x, y + 1))) { quads.push([x, y, 1, 1, 1]); }
+        if (!cullHidden || (!solid(x - 1, y))) { quads.push([x, y, 1, 1, 2]); }
+        if (!cullHidden || (!solid(x + 1, y))) { quads.push([x, y, 1, 1, 3]); }
+      }
+    }
+    return quads;
+  }
+
+  // ③ 贪婪合并：每个方向沿"边的方向"合并成条带。
+  //   2D 截面里每个方向的暴露边都在同一条直线上，只能一维合并；
+  //   （3D 中同一平面的暴露面是 2D mask，可用理论 B 的 greedyRects 合并成大矩形）
+  function greedyQuads() {
+    var all = [];
+    for (var dir = 0; dir < 4; dir++) {
+      var mask = [];
+      for (var i = 0; i < SIZE * SIZE; i++) { mask[i] = false; }
+      for (var y = 0; y < SIZE; y++) {
+        for (var x = 0; x < SIZE; x++) {
+          if (!solid(x, y)) { continue; }
+          var nx = dir === 2 ? x - 1 : dir === 3 ? x + 1 : x;
+          var ny = dir === 0 ? y - 1 : dir === 1 ? y + 1 : y;
+          if (!solid(nx, ny)) { mask[x + y * SIZE] = true; }
+        }
+      }
+      if (dir < 2) {
+        // 上/下边：水平合并（同一行内连续的暴露边拼成一条）
+        for (var yy = 0; yy < SIZE; yy++) {
+          var x0 = 0;
+          while (x0 < SIZE) {
+            if (!mask[x0 + yy * SIZE]) { x0++; continue; }
+            var len = 0;
+            while (x0 + len < SIZE && mask[x0 + len + yy * SIZE]) { len++; }
+            all.push([x0, yy, len, 1, dir]);
+            x0 = x0 + len;
+          }
+        }
+      } else {
+        // 左/右边：垂直合并（同一列内连续的暴露边拼成一条）
+        for (var xx = 0; xx < SIZE; xx++) {
+          var y0 = 0;
+          while (y0 < SIZE) {
+            if (!mask[xx + y0 * SIZE]) { y0++; continue; }
+            var len2 = 0;
+            while (y0 + len2 < SIZE && mask[xx + (y0 + len2) * SIZE]) { len2++; }
+            all.push([xx, y0, 1, len2, dir]);
+            y0 = y0 + len2;
+          }
+        }
+      }
+    }
+    return all;
+  }
+
+  var COLORS = ['#3fb950', '#d29922', '#58a6ff', '#d2a8ff'];
+  function draw(quads, label) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // 背景格线
+    ctx.strokeStyle = '#1c2333';
+    for (var i = 0; i <= SIZE; i++) {
+      ctx.beginPath(); ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, SIZE * CELL); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i * CELL); ctx.lineTo(SIZE * CELL, i * CELL); ctx.stroke();
+    }
+    // 实心方块底色
+    for (var y = 0; y < SIZE; y++) {
+      for (var x = 0; x < SIZE; x++) {
+        if (solid(x, y)) {
+          ctx.fillStyle = '#21262d';
+          ctx.fillRect(x * CELL + 2, canvas.height - (y + 1) * CELL + 2, CELL - 4, CELL - 4);
+        }
+      }
+    }
+    // 面：颜色按方向区分，线宽随长度加粗（合并效果一眼可见）
+    quads.forEach(function (q) {
+      // quad [x, y, w, h, dir]：世界坐标 y 向上，画布 y 向下，翻转绘制
+      var px = q[0] * CELL, py = canvas.height - (q[1] + q[3]) * CELL;
+      var pw = q[2] * CELL, ph = q[3] * CELL;
+      ctx.strokeStyle = COLORS[q[4]];
+      ctx.lineWidth = Math.min(6, 1 + (q[2] * q[3]) / 4);
+      ctx.strokeRect(px + 3, py + 3, pw - 6, ph - 6);
+    });
+    var verts = quads.length * 4;
+    output.innerHTML = label + ' —— quad（面片）数：<strong>' + quads.length +
+      '</strong>，顶点数：' + verts + '（每 quad 4 顶点）';
+  }
+
+  function refresh() {
+    if (mode === 0) {
+      draw(cellQuads(false), '① 每方块 4 条边（不含剔除，≈第14章实例化的截面版）');
+    } else if (mode === 1) {
+      draw(cellQuads(true), '② 隐藏面剔除后（只画暴露边）');
+    } else {
+      draw(greedyQuads(), '③ 贪婪网格化（暴露边再合并成大 quad，颜色=方向）');
+    }
+  }
+
+  function bind(id, m) {
+    document.getElementById(id).onclick = function () { mode = m; refresh(); };
+  }
+  bind('gm-mode0', 0); bind('gm-mode1', 1); bind('gm-mode2', 2);
+  document.getElementById('gm-regen').onclick = function () { generate(); refresh(); };
+  generate();
+  refresh();
+})();
+</script>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

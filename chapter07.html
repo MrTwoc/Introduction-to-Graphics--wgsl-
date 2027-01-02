@@ -424,6 +424,16 @@ var pipeline = device.createRenderPipeline({
 <tr><td>左面</td><td>岩浆红 (1.0,0.33,0.33)</td><td>钻石青 (0.4,0.85,0.9)</td></tr>
 </table>
 <p><strong>注意：</strong>每个面4个顶点的颜色要<strong>全部改</strong>！只改1个会产生渐变。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>做完后应看到：</strong>六个面呈现表格里的蓝白系钻石配色，每个面纯色、无渐变。</p>
+<p><strong>没对上？按顺序检查：</strong></p>
+<ol>
+<li>每个面要改的<strong>是 4 行</strong>（4 个顶点各带一份颜色，共 6×4 = 24 处）——漏改任何一个，那个角就会"渐变"。数一数：改完后全文搜索 0.3, 0.8, 0.2（旧草绿）应该搜不到。</li>
+<li>颜色分量顺序是 (r, g, b)——比如钻石暗蓝是 (0.15, 0.4, 0.55)，蓝色分量最大，别把位置写反。</li>
+</ol>
+<p><strong>原理延伸：</strong>这道练习的反面就是练习 2——"只改 1 个顶点产生的渐变"其实是 GPU 顶点插值在干活（数学专题 <a href="chapterM7.html">M7</a>）。能解释"为什么漏改会渐变"，说明你已经把两章串起来了。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -435,6 +445,12 @@ var pipeline = device.createRenderPipeline({
 -0.5, -0.5,  0.5,    0.0, 0.0, 1.0,   // 左下：蓝色
  0.5, -0.5,  0.5,    1.0, 1.0, 0.0,   // 右下：黄色
 // 4个角4种颜色，中间会自动渐变混合！</code></pre>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>做完后应看到：</strong>前面从四角的纯红/绿/蓝/黄向中心平滑混合，中心大约是四色的平均值（偏灰白）。</p>
+<p><strong>自检：</strong>渐变没出现（面是纯色）→ 4 个顶点的颜色没改全/改成了同一个值；出现"三角形分界"→ 正常！GPU 按<strong>两个三角形</strong>分别插值，对角线两侧的过渡略有差异——这恰好证明了"面是由三角形拼的"（M7 重心插值）。</p>
+<p><strong>加练（附答案）：</strong>只改 2 个顶点（左上红、右上蓝，下面两行保持原色）→ 渐变只发生在上半部分，下半保持原样。插值永远只发生在"值不同的顶点之间"。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -456,6 +472,17 @@ function rotZ(a) {
     var c = Math.cos(a), s = Math.sin(a);
     return new Float32Array([c,-s,0,0, s,c,0,0, 0,0,1,0, 0,0,0,1]);
 }</code></pre>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>做完后应看到：</strong>立方体不再绕单一竖轴打转，而是姿态持续变化的"翻滚"（钻石旋转感）。</p>
+<p><strong>没动或姿态诡异？按顺序检查：</strong></p>
+<ol>
+<li>rotX / rotZ 两个函数要<strong>真的加进代码</strong>，且 mul 里用的是新函数名——只改了一行调用、函数没加，控制台会报 <code>rotX is not defined</code>。</li>
+<li>乘法顺序影响姿态：<code>mul(mul(rotX, rotY), rotZ)</code> 与 <code>mul(rotX, mul(rotY, rotZ))</code> 结果不同（结合律保证分组方式不影响结果，但相邻顺序影响结果——复习 M5 的"从右往左"）。</li>
+<li>三个系数 (0.7, 1, 0.5) 互不相同是"翻滚感"的来源。有趣的事实：就算三个系数全设成 1，瞬时转轴也会随角度<strong>漂移</strong>（可以数值验证：算出合成矩阵的旋转轴，它不是常量）——三个旋转的复合并不等价于"绕某条对角线的匀速旋转"，直觉在这里不可靠，一切以实际画面为准。</li>
+</ol>
+<p><strong>原理延伸：</strong>"真正绕任意对角线轴旋转"需要<strong>轴角旋转公式</strong>（先把轴归一化——M2，再用 Rodrigues 公式构造矩阵），属于第 30 章延伸内容；本章的"三轴不同速"是视觉上的近似，效果酷炫且便宜。</p>
+</details>
 </div>
 
 <hr>

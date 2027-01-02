@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学专题 M5 · 矩阵与矩阵乘法 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>数学专题 M5 · 矩阵与矩阵乘法</h1>
+
+<div class="nav-box">
+<h2>📌 本讲定位</h2>
+<p>矩阵是 GPU 的"变换打包盒"：平移、旋转、缩放、投影，每种变换都能装进一个 4×4 的数字格子里，而 GPU 对"矩阵 × 点"这个运算做了<strong>硬件级优化</strong>——所以图形学的语言就是矩阵的语言。本讲讲清楚：矩阵怎么乘、四种基础变换矩阵长什么样、以及最容易翻车的<strong>乘法顺序</strong>。</p>
+<ul>
+<li><strong>本讲在课程哪里用到：</strong><a href="chapter06.html">第6章</a>（旋转/平移/投影矩阵、mat4Multiply）、<a href="chapter07.html">第7章</a>（MVP 组合旋转立方体）、<a href="chapter13.html">第13章</a>、<a href="chapter14.html">第14章</a>（每实例模型矩阵）</li>
+<li><strong>前置要求：</strong><a href="chapterM2.html">M2 向量</a>、<a href="chapterM4.html">M4 弧度与 sin/cos</a>。</li>
+</ul>
+</div>
+
+<h2>一、适用场景与基本用法</h2>
+
+<p><strong>矩阵 = 按行列排好的数字表格。</strong>图形学里最常用 4×4 矩阵（16 个数）。它单独看没什么意义，价值在于两点：</p>
+<ul>
+<li><strong>它代表一个"变换"：</strong>矩阵 × 向量 = 变换后的向量。"平移矩阵 × 点"得到挪动后的点，"旋转矩阵 × 点"得到转完的点。</li>
+<li><strong>它自己能相乘：</strong>两个变换能"打包"成一个矩阵。先平移再旋转是两次计算，把两个矩阵先乘起来，之后每个点只需一次"矩阵 × 点"。</li>
+</ul>
+
+<div class="analogy-box">矩阵就是《我的世界》里的<strong>命令方块链</strong>：你把"传送到某处""旋转朝向"一连串命令打包进一个组合装置，之后每个实体（每个顶点）流过它，一次性完成全部变换。实体越多，打包省下的力气越大——GPU 每帧要处理上百万个顶点，这就是矩阵存在的意义。</div>
+
+<table>
+<tr><th>场景</th><th>用什么矩阵</th><th>课程出处</th></tr>
+<tr><td>把方块挪到某处</td><td>平移矩阵</td><td>第6章 C2</td></tr>
+<tr><td>让方块绕轴自转</td><td>旋转矩阵</td><td>第6章 C1、第7章 rotX/rotY</td></tr>
+<tr><td>放大缩小模型</td><td>缩放矩阵</td><td>第26章 LOD 简化思路</td></tr>
+<tr><td>把 3D 世界拍成 2D 画面</td><td>投影矩阵</td><td>第6章 C3（详见 <a href="chapterM6.html">M6</a>）</td></tr>
+<tr><td>整套变换一次到位</td><td>MVP = P × V × M</td><td>第6章"使用示例"</td></tr>
+</table>
+
+<h2>二、定义与公式</h2>
+
+<div class="word-card">
+<h3>定义 1：矩阵 × 向量——"每个分量各取所需"</h3>
+<p>矩阵的<strong>每一行</strong>像一个配方：它决定新向量的一个分量由旧分量的多少份额组成。以 2×2 矩阵为例：</p>
+<p>M = [ a  b ]  作用在点 (x, y) 上：</p>
+<p><strong>新 x = a·x + b·y　　新 y = c·x + d·y</strong></p>
+<p>观察两个"锚点"就能读懂任意变换矩阵：它作用在 (1, 0) 上得到第一列的数，作用在 (0, 1) 上得到第二列的数——<strong>矩阵的两列就是"x 轴和 y 轴搬家后指向哪"</strong>。</p>
+</div>
+
+<div class="word-card">
+<h3>定义 2：矩阵 × 矩阵——"行 × 列"</h3>
+<p>结果第 i 行第 j 列的数 = <strong>左矩阵的第 i 行 与 右矩阵的第 j 列 对应相乘再相加</strong>（行点列）。2×2 示例：</p>
+<p>[ a b ] × [ e f ] = [ a·e + b·g　a·f + b·h ]</p>
+<p>[ c d ]   [ g h ]   [ c·e + d·g　c·f + d·h ]</p>
+<p>4×4 同理，只是每行每列变成 4 个数。GPU/JS 里这个三重循环第6章已经写好，你只需会<strong>读结果、定顺序</strong>。</p>
+</div>
+
+<div class="word-card">
+<h3>定义 3：四种基础 4×4 变换矩阵（列向量约定）</h3>
+<ul>
+<li><strong>单位矩阵</strong>：对角线全是 1、其余全 0。乘任何东西都不变——"什么都不做"。</li>
+<li><strong>平移</strong>：最后一列放 (x, y, z)，其余同单位矩阵。</li>
+<li><strong>缩放</strong>：对角线放 (sx, sy, sz, 1)。对角线上的数就是各轴的放大倍数。</li>
+<li><strong>旋转</strong>：sin/cos 填进 2×2 的子块（绕 Y 轴时动 x、z，见 <a href="chapterM4.html">M4</a>）。</li>
+</ul>
+</div>
+
+<h2>三、计算步骤与示例</h2>
+
+<p><strong>示例 1：矩阵 × 向量</strong>——缩放矩阵 diag(2, 3) 作用在 (4, 5)：</p>
+<pre><code>新 x = 2×4 = 8
+新 y = 3×5 = 15
+结果：(8, 15)。x 放大 2 倍、y 放大 3 倍 ✓</code></pre>
+
+<p><strong>示例 2：矩阵 × 矩阵（行点列）</strong>——平移 (3, 0) 和缩放 (2, 2) 组合：</p>
+<pre><code>T = [ 1 0 3 ]     S = [ 2 0 0 ]
+    [ 0 1 0 ]         [ 0 2 0 ]
+    [ 0 0 1 ]         [ 0 0 1 ]
+
+T×S 第一行第一列：1×2 + 0×0 + 3×0 = 2
+T×S 第一行第三列：1×0 + 0×0 + 3×1 = 3
+（其余位同理）结果 T×S = [ 2 0 3 ]
+                        [ 0 2 0 ]
+                        [ 0 0 1 ]</code></pre>
+
+<p><strong>示例 3：顺序的影响（本讲最重要示例）</strong>——对点 (1, 0) 分别做"先缩放2倍再平移5"和"先平移5再缩放2倍"：</p>
+<pre><code>情形 A：先缩放，再平移
+  (1,0) --缩放2--> (2,0) --平移+5--> (7, 0)
+
+情形 B：先平移，再缩放
+  (1,0) --平移+5--> (6,0) --缩放2--> (12, 0)
+
+同一个点、同一对变换，顺序不同 → 结果 (7,0) vs (12,0)。
+结论：矩阵乘法【不满足交换律】，
+     "T×S" 打包的含义是【先做 S，再做 T】（从右往左读）。</code></pre>
+
+<h2>四、代码里怎么用（JS · WGSL 对照）</h2>
+
+<pre><code>// ===== JS：MVP 组合（第6章 C4 的使用方式） =====
+// 顺序是关键：从右往左读 —— 先模型、再视图、最后投影
+var model = mat4Multiply(createRotationY(angle), createTranslation(0, 0, 0));
+var view  = createTranslation(0, 0, -3);          // 把物体推远 3 单位
+var mvp   = mat4Multiply(proj, mat4Multiply(view, model));
+// console.log(mvp[12], mvp[13], mvp[14]);  // 平移分量在这里可查</code></pre>
+
+<pre><code>// ===== WGSL：顶点着色器里"矩阵 × 点"（每帧 16 个数一次性传入） =====
+@group(0) @binding(0) var&lt;uniform> mvp: mat4x4f;
+
+struct VertexOut {
+  @builtin(position) pos: vec4f,
+  @location(0) color: vec3f,
+}
+
+@vertex
+fn main(@location(0) inPos: vec3f, @location(1) inColor: vec3f) -> VertexOut {
+  var out: VertexOut;
+  out.pos = mvp * vec4f(inPos, 1.0);   // 一次乘法完成全部变换
+  out.color = inColor;
+  return out;
+}</code></pre>
+
+<h2>五、解题技巧</h2>
+
+<ul>
+<li><strong>"从右往左"读矩阵连乘。</strong>MVP = P×V×M 的含义是：先 M（模型自己的姿态），再 V（搬到摄像机视角），最后 P（拍成 2D）。判断"这个打包矩阵先做了什么"，永远从最右边的因子读起。</li>
+<li><strong>用锚点读矩阵。</strong>看不懂一个矩阵在干什么时，拿 (1,0,0)、(0,1,0)、(0,0,1) 三个锚点分别乘一遍——结果就是三根坐标轴变换后指向哪，变换的全貌立刻清晰。</li>
+<li><strong>平移分量永远在最后一列（列向量约定）。</strong>拿到一个 4×4 想快速确认"它挪了多少"，直接看第 4 列前三个数（代码数组里的第 12、13、14 位）。</li>
+<li><strong>缩放错乱查对角线，位置错乱查末列，旋转错乱查 sin/cos 子块。</strong>症状定位法：画面比例不对 → 对角线；整体位置不对 → 最后一列；姿态歪斜 → 旋转子块。</li>
+</ul>
+
+<h2>六、易错点与适用条件</h2>
+
+<div class="warn-box">
+<h3>易错点 1：乘法顺序想当然</h3>
+<p>A×B ≠ B×A（除单位矩阵等特例）。第6章的 MVP 写成 P×M×V 画面就直接错乱。判据：加了新变换后效果"叠加得离谱"，先检查连乘顺序；从右往左逐个变换一个已知点，核对中间结果。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 2：行主序 / 列主序存储混用</h3>
+<p>同一个数学矩阵，存成一维数组时有"按行存"和"按列存"两种约定。本课程与 WGSL 一致用<strong>列主序</strong>（平移在第 4 列）。从别处抄矩阵代码出现"位置对、方向反"或"上下颠倒"时，先怀疑存储约定不一致，转置一下试试。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 3：平移进矩阵后忘了 w=1</h3>
+<p>平移矩阵要靠第 4 分量 w=1 才生效：vec4(x, y, z, <strong>1.0</strong>)。如果传 vec4(pos, 0.0)，平移分量会被乘以 0 而消失（这个"特性"恰好被投影矩阵利用来做透视除法，见 <a href="chapterM6.html">M6</a>）。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 4：以为矩阵能做所有事</h3>
+<p>线性变换（旋转、缩放、剪切）+ 平移 = 仿射变换，这是 4×4 矩阵的能力边界。透视投影（远处变小）需要 w 分量参与"除法"，这也是为什么要用齐次坐标（<a href="chapterM6.html">M6</a>）而不是普通三维向量。</p>
+</div>
+
+<div class="warn-box">
+<h3>适用条件</h3>
+<ul>
+<li>矩阵乘法<strong>不满足交换律</strong>（A×B ≠ B×A），但<strong>满足结合律</strong>：((P×V)×M) 与 P×(V×M) 结果相同——所以 CPU 端可以先算好 P×V 存起来，每帧只乘一次 M，省一半计算。</li>
+<li>"行点列"的手算适用于任意矩阵；本课程只用到 4×4（变换）和 2×2（教学示意）。</li>
+<li>WGSL 里 mat4x4f × vec4f、mat4x4f × mat4x4f 都有内建运算符，不要手写循环。</li>
+</ul>
+</div>
+
+<h2>七、动手练一练</h2>
+
+<div class="exercise-box">
+<h3>手算练习（答案可展开）</h3>
+<p><strong>练习 1：</strong>矩阵 M = [2 0；0 2]（对角缩放）作用在点 (3, −1) 上，结果是什么？</p>
+<p><strong>练习 2：</strong>用行点列计算 [1 2；3 4] × [0 1；1 0]。</p>
+<p><strong>练习 3：</strong>想"把物体缩小到一半，再挪到 x=10 处"，打包矩阵是 T×S 还是 S×T？对点 (2, 0, 0) 算出最终位置。</p>
+<details><summary>展开答案</summary>
+<p><strong>练习 1：</strong>(2×3, 2×(−1)) = <strong>(6, −2)</strong>。</p>
+<p><strong>练习 2：</strong>第1行第1列 = 1×0+2×1 = 2；第1行第2列 = 1×1+2×0 = 1；第2行第1列 = 3×0+4×1 = 4；第2行第2列 = 3×1+4×0 = 3。结果 <strong>[2 1；4 3]</strong>。</p>
+<p><strong>练习 3：</strong>连乘 T×S 表示"先 S 后 T"，正是要的顺序。S 作用：(2,0,0)→(1,0,0)；T 作用：→<strong>(11, 0, 0)</strong>。（写成 S×T 则是先挪后缩，得到 (5, 0, 0)，错。）</p>
+</details>
+</div>
+
+<div class="nav-box">
+<h2>📝 本讲自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-m5" data-quiz="m5" data-answers="a,c">
+<p><strong>1. MVP = P × V × M，最先作用于顶点的是哪个矩阵？</strong></p>
+<label><input type="radio" name="q1_m5" value="a"> M（模型矩阵）</label><br>
+<label><input type="radio" name="q1_m5" value="b"> V（视图矩阵）</label><br>
+<label><input type="radio" name="q1_m5" value="c"> P（投影矩阵）</label><br>
+<p><strong>2. 单位矩阵作用在任何向量上，结果是？</strong></p>
+<label><input type="radio" name="q2_m5" value="a"> 零向量</label><br>
+<label><input type="radio" name="q2_m5" value="b"> 原向量乘以 2</label><br>
+<label><input type="radio" name="q2_m5" value="c"> 原向量不变</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-m5" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+</div>
+
+<h2>📋 本讲小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本讲你学到了</h2>
+<ul>
+<li><strong>矩阵 = 变换的打包盒</strong>：矩阵 × 点 = 变换后的点</li>
+<li><strong>矩阵乘法 = 行点列</strong>；连乘从右往左读："先右后左"</li>
+<li><strong>四类基础矩阵</strong>：单位（不动）、平移（末列）、缩放（对角线）、旋转（sin/cos 子块）</li>
+<li><strong>顺序就是语义</strong>：A×B 的意思是"先做 B，再做 A"</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

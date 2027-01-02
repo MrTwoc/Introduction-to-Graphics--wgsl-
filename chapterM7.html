@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学专题 M7 · 插值 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>数学专题 M7 · 插值</h1>
+
+<div class="nav-box">
+<h2>📌 本讲定位</h2>
+<p>你只在顶点里给了 3 个颜色，屏幕上三角形内部却是一片平滑的渐变——是谁算出了中间那几百万个像素的颜色？答案是<strong>插值</strong>：GPU 的"自动调色机"。本讲讲它的公式、GPU 里怎么运作（含重心坐标）、以及手写的 lerp / mix / smoothstep 三件套。</p>
+<ul>
+<li><strong>本讲在课程哪里用到：</strong><a href="chapter09.html">第9章</a>（三角形内部 UV 从哪来）、<a href="chapter21.html">第21章</a>（顶点属性插值与插值方式控制）、<a href="chapter22.html">第22章</a>、各演示里的颜色过渡动画</li>
+<li><strong>前置要求：</strong><a href="chapterM1.html">M1</a>（UV 坐标）、分数与小数运算。</li>
+</ul>
+</div>
+
+<h2>一、适用场景与基本用法</h2>
+
+<p><strong>插值 = 已知两端，按比例求中间。</strong>知道 A 点值 10、B 点值 20，那么"走 30% 路程处"的值就是 13。这个"按比例凑数"的思路在课程里有三层用法：</p>
+
+<table>
+<tr><th>层面</th><th>谁来做</th><th>课程场景</th></tr>
+<tr><td>GPU 自动插值</td><td>光栅化阶段</td><td>顶点属性（颜色、UV、法线）在三角形内部自动过渡</td></tr>
+<tr><td>着色器手动插值</td><td>你在 WGSL 里调用</td><td>mix() 混合两个颜色、smoothstep() 平滑过渡</td></tr>
+<tr><td>JS 端插值</td><td>你在 JS 里调用</td><td>动画过渡（相机移动、数值缓动）</td></tr>
+</table>
+
+<div class="analogy-box">《我的世界》生物群系交界处：草方块从黄绿色渐渐过渡到鲜绿色，没有一条清晰的分界线——这就是"两边各定一个值，中间按距离比例混合"。插值就是"渐变"的数学名字。</div>
+
+<h2>二、定义与公式</h2>
+
+<div class="word-card">
+<h3>定义 1：线性插值 lerp——核心公式</h3>
+<p>已知两端值 A、B，参数 t 表示"走了百分之几的路"（0 ≤ t ≤ 1）：</p>
+<p><strong>结果 = A + (B − A) × t</strong></p>
+<p>读法："从 A 出发，朝 B 走 t 比例的路"。t=0 得 A，t=1 得 B，t=0.5 得正中间。</p>
+<p>两个分量各自独立做一遍，就推广到向量/颜色：颜色插值就是把 (A−B)×t 作用在 r、g、b 三个通道上。</p>
+</div>
+
+<div class="word-card">
+<h3>定义 2：GPU 顶点插值（含重心坐标）</h3>
+<p>GPU 对三角形内部每个像素，用<strong>三个顶点的"占比"</strong>（重心坐标 α、β、γ）加权平均：</p>
+<p><strong>像素值 = α×顶点1值 + β×顶点2值 + γ×顶点3值</strong>（α+β+γ = 1）</p>
+<p>离哪个顶点近，那个顶点的值占比就大。颜色、UV、法线全都这么插。<a href="chapter21.html">第21章</a>的"自动调色机"就是这个机制；还可以用插值方式限定符改变采样方式（per-vertex / per-perspective 等，课程演示"切换三种插值看花纹变化"）。</p>
+</div>
+
+<div class="word-card">
+<h3>定义 3：smoothstep——带缓动的插值</h3>
+<p>先做一次普通插值，再对 t 做"平滑整形"（在两端减速）：</p>
+<p><strong>smoothstep(a, b, x) = t′ 代入 lerp</strong>，其中 t = clamp((x−a)÷(b−a), 0, 1)，t′ = t × t × (3 − 2×t)</p>
+<p>效果：比线性插值"前慢后快再慢"，过渡看起来更自然（呼吸灯、雾边缘、光照衰减常用它）。</p>
+</div>
+
+<h2>三、计算步骤与示例</h2>
+
+<p><strong>示例 1：数字插值</strong>——A=10，B=20，t=0.3：</p>
+<pre><code>结果 = 10 + (20 − 10) × 0.3
+     = 10 + 10 × 0.3
+     = 10 + 3
+     = 13
+
+对照"百分比直觉"：从 10 走向 20，走了 30% 的路
+→ 跨越的量是 10×30% = 3 → 终点 13 ✓</code></pre>
+
+<p><strong>示例 2：颜色插值</strong>——红色 A=(1, 0, 0) 过渡到蓝色 B=(0, 0.2, 1)，t=0.5：</p>
+<pre><code>r = 1 + (0 − 1)×0.5 = 0.5
+g = 0 + (0.2 − 0)×0.5 = 0.1
+b = 0 + (1 − 0)×0.5 = 0.5
+结果 = (0.5, 0.1, 0.5)——红蓝各半的紫色调</code></pre>
+
+<p><strong>示例 3：三角形内部的重心插值</strong>——三个顶点亮度分别是 0.2、0.8、1.0，某像素的重心占比 α=0.2、β=0.3、γ=0.5：</p>
+<pre><code>步骤 1：验占比合法性   0.2 + 0.3 + 0.5 = 1 ✓
+步骤 2：加权平均
+  0.2×0.2 + 0.3×0.8 + 0.5×1.0
+  = 0.04 + 0.24 + 0.50
+  = 0.78
+该像素的亮度就是 0.78（离最亮的顶点3更近，所以偏亮）</code></pre>
+
+<h2>四、代码里怎么用（WGSL · JS 对照）</h2>
+
+<pre><code>// ===== WGSL：lerp / mix / smoothstep 三件套 =====
+@fragment
+fn main(@location(0) uv: vec2f) -> @location(0) vec4f {
+  let colorA = vec3f(1.0, 0.0, 0.0);            // 红
+  let colorB = vec3f(0.0, 0.2, 1.0);            // 蓝
+  let t = uv.x;                                  // 横向 0~1 当进度
+
+  let linear = mix(colorA, colorB, t);           // mix 就是 lerp（向量版）
+  let eased  = smoothstep(0.0, 1.0, t);          // 先整形再插值
+  let soft   = mix(colorA, colorB, eased);       // 两端减速的柔和过渡
+
+  return vec4f(soft, 1.0);                       // 换成 linear 可对比差异
+}</code></pre>
+
+<pre><code>// ===== JS：动画数值缓动（相机飞向目标点） =====
+var current = 0;                 // 当前值
+function frame() {
+  var target = 10;               // 目标值
+  current = current + (target - current) * 0.1;  // 每帧走剩余距离的 10%
+  //  console.log(current);       // 1, 1.9, 2.71, ... 越来越慢地逼近 10
+  requestAnimationFrame(frame);
+}</code></pre>
+
+<h2>五、解题技巧</h2>
+
+<ul>
+<li><strong>先求 t 再谈结果。</strong>反向插值题（"已知中间值求比例"）用 t = (x − A) ÷ (B − A)：先算"走了百分之几"，再想别的。这个"除以总跨度"和 <a href="chapterM1.html">M1</a> 的归一化是同一个动作。</li>
+<li><strong>验证只用两端点。</strong>任何插值公式，代 t=0 必须得 A、代 t=1 必须得 B。写完公式先代这两个值，方向反了当场暴露（比如把 A + (B−A)×t 写成 B + (A−B)×t）。</li>
+<li><strong>渐变不对称？检查 t 的来源。</strong>画面上"颜色过渡往一边偏"通常是 t 没归一化（用了像素坐标而不是 0~1 比例），或 uv 的 v 方向反了（<a href="chapterM1.html">M1 易错点</a>）。</li>
+<li><strong>要"柔和"就包一层 smoothstep。</strong>直接 mix 出来的过渡在两端显得生硬；把 t 先过一遍 smoothstep 再喂给 mix，一行改动就有缓动效果。</li>
+</ul>
+
+<h2>六、易错点与适用条件</h2>
+
+<div class="warn-box">
+<h3>易错点 1：t 超出 0~1 不知道</h3>
+<p>t=1.5 时 lerp 会"冲过 B"继续外推（得到 A + 1.5×跨度）。动画里常见"物体飞过头再弹回来"就是它。需要限定时用 clamp(t, 0, 1)（或 clamp(x, a, b) 的 smoothstep 版）。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 2：每帧走固定比例 ≠ 匀速运动</h3>
+<p>上面 JS 示例的"每帧走剩余 10%"是<strong>指数式缓动</strong>：起步快、无限逼近终点、永远差一点点。要匀速或精确到点，用 t = 经过时间 ÷ 总时间 的 lerp，而不是比例残差法。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 3：插值方式与透视不匹配</h3>
+<p>GPU 默认按<strong>透视校正</strong>插值（对 UV 尤其重要）：直接用屏幕线性比例插 UV，远处纹理会"歪斜爬行"。这是 <a href="chapter21.html">第21章</a> 插值方式控制演示想让你看到的差异——纹理坐标保持默认（透视校正），不要为了"省计算"改成屏幕空间线性。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 4：插值的数没有意义也没关系，但插值的"对象"要同源</h3>
+<p>lerp 只对"同一件事的两个状态"有意义：两个颜色、两个位置、两个亮度。把颜色和坐标插在一起、或把 A 端的 r 通道配 B 端的 g 通道，算出的数没有含义。判据：混合结果颜色诡异 → 检查两个输入的分量是不是一一对齐。</p>
+</div>
+
+<div class="warn-box">
+<h3>适用条件</h3>
+<ul>
+<li>线性插值假设"中间是均匀过渡"。金属反光、水面波纹这类非线性效果要用 smoothstep / 多段插值 / 噪声去构造，不要指望一条直线段描述所有曲线。</li>
+<li>重心插值（GPU 自动那份）只在三角形<strong>内部</strong>成立；三角形外的像素已经被裁剪，不存在"外推"。</li>
+<li>颜色插值在 <a href="chapter22-pro.html">22-pro</a> 有一个进阶话题：在 sRGB 非线性空间里直接插颜色，中间色会偏暗，正确做法是先转线性空间再插。本讲的公式在"数值空间"里始终成立，但视觉效果的严格正确要注意颜色空间。</li>
+</ul>
+</div>
+
+<h2>七、动手练一练</h2>
+
+<div class="exercise-box">
+<h3>手算练习（答案可展开）</h3>
+<p><strong>练习 1：</strong>A=5，B=15，t=0.25，插值结果是多少？</p>
+<p><strong>练习 2：</strong>某像素落在 A、B 之间，值为 9；A=5、B=21。反求 t。</p>
+<p><strong>练习 3：</strong>顶点亮度 0.0、1.0、0.5，重心占比 (0.5, 0.25, 0.25)，像素亮度是多少？</p>
+<details><summary>展开答案</summary>
+<p><strong>练习 1：</strong>5 + (15−5)×0.25 = 5 + 2.5 = <strong>7.5</strong>。</p>
+<p><strong>练习 2：</strong>t = (9−5)÷(21−5) = 4÷16 = <strong>0.25</strong>。</p>
+<p><strong>练习 3：</strong>0.5×0 + 0.25×1 + 0.25×0.5 = 0 + 0.25 + 0.125 = <strong>0.375</strong>。</p>
+</details>
+</div>
+
+<div class="nav-box">
+<h2>📝 本讲自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-m7" data-quiz="m7" data-answers="a,b">
+<p><strong>1. lerp 的公式是？</strong></p>
+<label><input type="radio" name="q1_m7" value="a"> A + (B − A) × t</label><br>
+<label><input type="radio" name="q1_m7" value="b"> A + B × t</label><br>
+<label><input type="radio" name="q1_m7" value="c"> (A + B) × t</label><br>
+<p><strong>2. 三角形内部某像素的颜色由什么决定？</strong></p>
+<label><input type="radio" name="q2_m7" value="a"> 三个顶点值按重心占比加权平均</label><br>
+<label><input type="radio" name="q2_m7" value="b"> 离哪个顶点近就完全取哪个顶点的颜色</label><br>
+<label><input type="radio" name="q2_m7" value="c"> 三个顶点颜色的最大值</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-m7" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+</div>
+
+<h2>📋 本讲小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本讲你学到了</h2>
+<ul>
+<li><strong>lerp = A + (B−A)×t</strong>："从 A 朝 B 走 t 比例的路"</li>
+<li><strong>GPU 自动按重心占比插值</strong>：颜色、UV、法线全是这套机制</li>
+<li><strong>mix 是 lerp 的向量版</strong>，smoothstep 是"带缓动的插值"</li>
+<li><strong>先求 t 再求结果</strong>，用 t=0、t=1 两个端点验证公式方向</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

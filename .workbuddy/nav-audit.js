@@ -40,12 +40,14 @@ registered.forEach(c => {
 // chapterW<数字> 是「WESL 工程主线」轨（插在第 25 章之后，不占 1–30 章号），
 // 必须一并纳入「未登记」检查，否则它会悄悄变成读者点不到的页面。
 const onDisk = fs.readdirSync(ROOT)
-  .filter(f => /^(preface|chapter(\d+|W\d+)(?:-pro)?)\.html$/.test(f) && /\.html$/.test(f))
+  .filter(f => /^(preface|chapter(\d+|W\d+|M\d+)(?:-pro)?)\.html$/.test(f) && /\.html$/.test(f))
   .filter(f => f !== 'index.html')
   .sort((a, b) => {
     const rank = (f) => {
       const w = /^chapterW(\d+)/.exec(f);
       if (w) return 100 + parseInt(w[1], 10);
+      const m = /^chapterM(\d+)/.exec(f);
+      if (m) return 200 + parseInt(m[1], 10);
       if (f === 'preface.html') return -1;
       return parseInt((f.match(/\d+/) || [0])[0], 10);
     };

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学专题 M4 · 弧度与三角函数 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>数学专题 M4 · 弧度与三角函数</h1>
+
+<div class="nav-box">
+<h2>📌 本讲定位</h2>
+<p>课程里所有"旋转"都由两个东西驱动：<strong>弧度</strong>（GPU 认识的角度语言）和 <strong>sin/cos</strong>（把角度变成"转过去落在哪"）。第6章的旋转矩阵、第7章的旋转立方体、无数演示里的自转动画，数学内核都是这一讲这几个公式。</p>
+<ul>
+<li><strong>本讲在课程哪里用到：</strong><a href="chapter06.html">第6章</a>（B2 弧度、旋转矩阵）、<a href="chapter07.html">第7章</a>（旋转立方体）、各章互动演示的动画循环</li>
+<li><strong>前置要求：</strong><a href="chapterM1.html">M1 坐标系统</a>、<a href="chapterM2.html">M2 向量</a>、直角三角形的基本认识。</li>
+</ul>
+</div>
+
+<h2>一、适用场景与基本用法</h2>
+
+<p><strong>三角函数回答一个问题："转了 θ 之后，原来那个点跑到哪了？"</strong>把点放在半径为 1 的圆上，从 (1, 0) 出发逆时针转 θ：</p>
+<ul>
+<li>转完的位置就是 <strong>(cos θ, sin θ)</strong>——cos 管 x（横向），sin 管 y（纵向）。</li>
+<li>这就是 sin/cos 的全部直觉：圆上"转角对应的横向、纵向坐标"。</li>
+</ul>
+
+<table>
+<tr><th>课程场景</th><th>用到的公式</th></tr>
+<tr><td>把"45 度"告诉 GPU</td><td>弧度 = 角度 × π ÷ 180</td></tr>
+<tr><td>让立方体绕 Y 轴自转</td><td>旋转矩阵（sin/cos 填表）</td></tr>
+<tr><td>让方块沿圆圈巡逻</td><td>位置 = 圆心 + (cos θ, sin θ) × 半径</td></tr>
+<tr><td>灯光呼吸、颜色脉动</td><td>亮度 = 0.5 + 0.5 × sin(时间 × 速度)</td></tr>
+</table>
+
+<div class="analogy-box">时钟的指针就是一个巨大的 cos/sin 显示器：分针转过的角度决定针尖指向哪里。分针转 90°（15 分钟），针尖从"12 点方向"转到"3 点方向"——x 坐标从 0 变到最大，y 从最大变到 0。这和 (cos θ, sin θ) 的变化一模一样。</div>
+
+<h2>二、定义与公式</h2>
+
+<div class="word-card">
+<h3>定义 1：弧度——GPU 的角度语言</h3>
+<p>弧度的定义：<strong>弧长等于半径时，圆心角 = 1 弧度</strong>。一圈（360°）对应的弧长是 2π 个半径，所以：</p>
+<p><strong>π（弧度）= 180°</strong>，由此得到换算：</p>
+<ul>
+<li>弧度 = 角度 × π ÷ 180</li>
+<li>角度 = 弧度 × 180 ÷ π</li>
+</ul>
+<p>WGSL 的 cos()、sin()、以及 JS 的 Math.cos()、Math.sin()，<strong>输入和输出都是弧度制</strong>。</p>
+</div>
+
+<div class="word-card">
+<h3>定义 2：特殊角的数值（必须记住的一小撮）</h3>
+<table>
+<tr><th>角度</th><th>弧度</th><th>cos</th><th>sin</th></tr>
+<tr><td>0°</td><td>0</td><td>1</td><td>0</td></tr>
+<tr><td>30°</td><td>π/6 ≈ 0.524</td><td>√3/2 ≈ 0.87</td><td>0.5</td></tr>
+<tr><td>45°</td><td>π/4 ≈ 0.785</td><td>√2/2 ≈ 0.71</td><td>√2/2 ≈ 0.71</td></tr>
+<tr><td>60°</td><td>π/3 ≈ 1.047</td><td>0.5</td><td>√3/2 ≈ 0.87</td></tr>
+<tr><td>90°</td><td>π/2 ≈ 1.571</td><td>0</td><td>1</td></tr>
+<tr><td>180°</td><td>π ≈ 3.142</td><td>−1</td><td>0</td></tr>
+<tr><td>360°</td><td>2π ≈ 6.283</td><td>1</td><td>0</td></tr>
+</table>
+</div>
+
+<div class="word-card">
+<h3>定义 3：二维旋转公式</h3>
+<p>点 (x, y) 绕原点逆时针旋转 θ 后的新坐标：</p>
+<p><strong>x′ = x·cos θ − y·sin θ</strong></p>
+<p><strong>y′ = x·sin θ + y·cos θ</strong></p>
+<p>把这个公式排成矩阵，就是第6章的<strong>旋转矩阵</strong>（详见 <a href="chapterM5.html">M5</a>）。注意：屏幕坐标 y 向下时，"逆时针"在视觉上会变成顺时针——这正是第1章讲过的方向翻转问题。</p>
+</div>
+
+<h2>三、计算步骤与示例</h2>
+
+<p><strong>示例 1：弧度换算</strong>——把 45° 和 270° 换成弧度：</p>
+<pre><code>45°  → 45 × π ÷ 180 = π/4 ≈ 3.14159 ÷ 4 ≈ 0.785 弧度
+270° → 270 × π ÷ 180 = 3π/2 ≈ 4.712 弧度
+
+快速心算法：先除以 180 化简，再乘 π。
+  270/180 = 3/2 → 3π/2</code></pre>
+
+<p><strong>示例 2：旋转一个点</strong>——把点 (1, 0) 绕原点转 90°：</p>
+<pre><code>x′ = 1×cos90° − 0×sin90° = 1×0 − 0×1 = 0
+y′ = 1×sin90° + 0×cos90° = 1×1 + 0×0 = 1
+
+结果：(0, 1)。原来的"正右方"变成了"正上方" ✓
+（对照单位圆：θ=90° 时 (cos, sin) = (0, 1)，完全一致）</code></pre>
+
+<p><strong>示例 3：让方块绕圈巡逻</strong>——圆心 (0, 0)、半径 3、时间 t 秒、转速每秒 0.5 圈：</p>
+<pre><code>θ = t × 0.5 × 2π        （每秒转半圈 → 每秒扫过 π 弧度）
+x = 3 × cos(θ)
+y = 3 × sin(θ)
+
+t = 0  时 θ=0     → (3, 0)        最右
+t = 1  时 θ=π     → (−3, 0)       最左
+t = 2  时 θ=2π    → (3, 0)        回到起点，循环一次</code></pre>
+
+<h2>四、代码里怎么用（WGSL · JS 对照）</h2>
+
+<pre><code>// ===== WGSL：二维旋转函数（任意向量绕原点转） =====
+fn rotate2d(v: vec2f, angleRad: f32) -> vec2f {
+  let c = cos(angleRad);
+  let s = sin(angleRad);
+  return vec2f(c * v.x - s * v.y, s * v.x + c * v.y);
+}
+
+@fragment
+fn main() -> @location(0) vec4f {
+  let p = rotate2d(vec2f(1.0, 0.0), 0.7853982);  // 转 45°
+  return vec4f(p.x, p.y, 0.0, 1.0);              // ≈ (0.71, 0.71)
+}</code></pre>
+
+<pre><code>// ===== JS：动画循环里让立方体自转（第6/7章同款思路） =====
+var angle = 0;                                  // 当前角度（弧度）
+function frame() {
+  angle = angle + 0.01;                         // 每帧加 0.01 弧度
+  var rad = angle;                              // 已经是弧度，直接用
+  var mvp = mat4Multiply(proj,
+            mat4Multiply(view, createRotationY(rad)));
+  draw(mvp);
+  requestAnimationFrame(frame);
+}
+// ⚠️ 如果你的角度来自"度数"设置面板，先转换：
+// var rad = deg * Math.PI / 180;</code></pre>
+
+<h2>五、解题技巧</h2>
+
+<ul>
+<li><strong>先定单位再动手。</strong>看到题目里的角，第一件事问自己：这是度还是弧度？代码里出现 <code>Math.cos(45)</code> 几乎必然是 bug（45 弧度 ≈ 转 7 圈多）。</li>
+<li><strong>用"特殊角三兄弟"做心算锚点。</strong>0°、90°、180° 的 cos/sin 值最简单，拿它们验证旋转公式方向：转 90° 应该把 (1,0) 变成 (0,1)，算错了立即暴露。</li>
+<li><strong>记 cos 在前、sin 在后，"x 用 cos 开头"。</strong>旋转公式容易背反。锚点：θ=0 时不能移动点——x′ = x·cos0 − y·sin0 = x 必须成立，由此推出哪一项配哪个函数。</li>
+<li><strong>周期性省力法。</strong>sin/cos 每 360°（2π）一模一样：算 450° 就当 90° 算；算 3π/4 就当 135°。先化简到 0~360° 再查表。</li>
+</ul>
+
+<h2>六、易错点与适用条件</h2>
+
+<div class="warn-box">
+<h3>易错点 1：度数直接喂给 cos/sin</h3>
+<p>最高频 bug，没有之一。Math.cos(90) 不是 0（90 弧度 ≈ 51.6 圈），而是 ≈ −0.448。症状：旋转角度"看起来随机"或速度异常。凡是角度来自直觉（90°、45°），先 × π ÷ 180。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 2：旋转方向和预期相反</h3>
+<p>数学正方向是<strong>逆时针</strong>；但课程屏幕坐标系 y 向下，视觉上变成顺时针。想让物体"逆时针转"，给负角度即可。判据：转起来的方向反了，不是公式错，是方向约定。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 3：绕不同的轴转，公式记错位置</h3>
+<p>三维里绕 X、Y、Z 轴各有自己的矩阵（第7章 rotX/rotY 代码）。绕 Y 轴时 x、z 参与旋转，<strong>y 保持不变</strong>。记法："绕谁转，谁不动"。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 4：连续旋转叠加次序</h3>
+<p>先转 X 再转 Y 与先转 Y 再转 X 结果不同（矩阵乘法不满足交换律，见 <a href="chapterM5.html">M5</a>）。症状：加了一个新旋转后物体姿态"歪得莫名其妙"。处理：明确固定旋转顺序并在注释里写死。</p>
+</div>
+
+<div class="warn-box">
+<h3>适用条件</h3>
+<ul>
+<li>旋转公式绕的是<strong>原点</strong>。绕任意点 P 旋转要三步：平移 P 到原点 → 旋转 → 平移回去（对应"先做A再做B"的矩阵组合）。</li>
+<li>sin/cos 只描述"圆周上的位置"。想让运动有加速/减速的感觉，要用插值缓动（<a href="chapterM7.html">M7</a>）而不是匀速加角度。</li>
+<li>本讲的 θ 无范围限制（可以超过 2π，cos/sin 自动周期化）；但作为 uniform 传给 GPU 时，长期不重置的角度会让精度慢慢损失——长时间运行的动画最好对 θ 取模 2π。</li>
+</ul>
+</div>
+
+<h2>七、动手练一练</h2>
+
+<div class="exercise-box">
+<h3>手算练习（答案可展开）</h3>
+<p><strong>练习 1：</strong>把 120° 换成弧度；把 5π/6 换成角度。</p>
+<p><strong>练习 2：</strong>点 (0, 2) 绕原点转 90° 后在哪？</p>
+<p><strong>练习 3：</strong>点 (2, 0) 绕原点转 45°，落在哪（用 √2 表示）？</p>
+<details><summary>展开答案</summary>
+<p><strong>练习 1：</strong>120 × π ÷ 180 = <strong>2π/3</strong>；5π/6 × 180 ÷ π = <strong>150°</strong>。</p>
+<p><strong>练习 2：</strong>x′ = 0×0 − 2×1 = <strong>−2</strong>；y′ = 0×1 + 2×0 = <strong>0</strong>。落在 (−2, 0)，"正上方"转到"正左方" ✓。</p>
+<p><strong>练习 3：</strong>x′ = 2×(√2/2) − 0 = <strong>√2</strong>；y′ = 2×(√2/2) = <strong>√2</strong>。落在 (√2, √2) ≈ (1.41, 1.41)，正好在对角线上 ✓。</p>
+</details>
+</div>
+
+<div class="nav-box">
+<h2>📝 本讲自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-m4" data-quiz="m4" data-answers="b,a">
+<p><strong>1. 90° 等于多少弧度？</strong></p>
+<label><input type="radio" name="q1_m4" value="a"> π</label><br>
+<label><input type="radio" name="q1_m4" value="b"> π/2</label><br>
+<label><input type="radio" name="q1_m4" value="c"> 90</label><br>
+<p><strong>2. 单位圆上转 θ 后的位置坐标是？</strong></p>
+<label><input type="radio" name="q2_m4" value="a"> (cos θ, sin θ)</label><br>
+<label><input type="radio" name="q2_m4" value="b"> (sin θ, cos θ)</label><br>
+<label><input type="radio" name="q2_m4" value="c"> (θ, 1)</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-m4" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+</div>
+
+<h2>📋 本讲小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本讲你学到了</h2>
+<ul>
+<li><strong>π = 180°</strong>：GPU 只认弧度，度数要 × π ÷ 180</li>
+<li><strong>(cos θ, sin θ)</strong>：单位圆上转 θ 的位置，cos 管 x、sin 管 y</li>
+<li><strong>旋转公式</strong>：x′ = x·cosθ − y·sinθ，y′ = x·sinθ + y·cosθ</li>
+<li><strong>绕谁转谁不动</strong>：三维绕轴旋转的矩阵选择口诀</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

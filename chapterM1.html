@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学专题 M1 · 坐标系统与归一化 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>数学专题 M1 · 坐标系统与归一化</h1>
+
+<div class="nav-box">
+<h2>📌 本讲定位</h2>
+<p>这门课里你遇到的每一个"位置"都有<strong>不止一种单位</strong>：屏幕上是像素，着色器输出是 -1 到 +1，贴图上是 0 到 1，深度又是另一个 0 到 1。本讲把这些坐标系统<strong>放在一起讲清楚</strong>：它们各自是什么、怎么互相换算、什么时候必须用哪一个。</p>
+<ul>
+<li><strong>本讲在课程哪里用到：</strong><a href="chapter01.html">第1章</a>（画布与百分比尺）、<a href="chapter09.html">第9章</a>（UV 贴图）、<a href="chapter16.html">第16章</a>（深度 0~1）、<a href="chapter17.html">第17章</a>（Hi-Z 与深度尺）</li>
+<li><strong>前置要求：</strong>会分数、百分比、乘除法即可。</li>
+<li><strong>阅读方式：</strong>本讲是"参考手册"——正课用到坐标时卡住了，回来查对应小节。</li>
+</ul>
+</div>
+
+<h2>一、适用场景与基本用法</h2>
+
+<p>先建立一个总观念：<strong>坐标系 = "用几个数、按什么刻度、从哪里数起"来描述一个位置</strong>。同一块屏幕上的同一个点，在不同坐标系里的数字完全不同——就像同一间教室的位置，可以描述为"第3排第5列"，也可以描述为"从门口往里走4米、靠窗1米"。</p>
+
+<table>
+<tr><th>坐标系</th><th>数值范围</th><th>原点在哪</th><th>谁在用</th></tr>
+<tr><td><strong>像素坐标</strong></td><td>0 到宽度、0 到高度（如 0~500、0~400）</td><td>左上角，y 向下增大</td><td>JavaScript 画布绘图（fillRect、moveTo）</td></tr>
+<tr><td><strong>归一化坐标（NDC）</strong></td><td>-1 到 +1</td><td>正中间，y 向上增大</td><td>顶点着色器的输出位置</td></tr>
+<tr><td><strong>UV 坐标</strong></td><td>0 到 1</td><td>纹理左上角，v 向下增大</td><td>纹理采样 textureSample()</td></tr>
+<tr><td><strong>深度值</strong></td><td>0 到 1</td><td>0 = 最近（近平面），1 = 最远（远平面）</td><td>深度测试、Early-Z、Hi-Z</td></tr>
+</table>
+
+<div class="analogy-box">三种坐标就像温度的三种刻度：摄氏、华氏、开尔文。水温没变，读数却完全不同。想让两套系统对话，<strong>必须经过换算公式</strong>——直接把华氏度当摄氏度用，水就"结冰"了。</div>
+
+<p><strong>基本用法口诀：</strong></p>
+<ul>
+<li>告诉 GPU "顶点在哪里" → 用 <strong>NDC（-1 到 +1）</strong></li>
+<li>告诉 GPU "贴图取哪个点" → 用 <strong>UV（0 到 1）</strong></li>
+<li>判断 "谁挡住谁" → 用 <strong>深度值（0 到 1）</strong></li>
+<li>在画布上直接画个矩形 → 用 <strong>像素坐标</strong></li>
+</ul>
+
+<h2>二、定义与公式</h2>
+
+<div class="word-card">
+<h3>定义 1：像素 → NDC（归一化）</h3>
+<p>把"第几个像素"换算成"百分之几、再放大到 -1~+1"：</p>
+<ul>
+<li><strong>x<sub>ndc</sub> = 2 × x<sub>px</sub> ÷ 画布宽 − 1</strong></li>
+<li><strong>y<sub>ndc</sub> = 1 − 2 × y<sub>px</sub> ÷ 画布高</strong>（注意方向翻转：像素 y 向下，NDC y 向上）</li>
+</ul>
+<p>反过来（NDC → 像素，第1章画三角形用的就是它）：</p>
+<ul>
+<li><strong>x<sub>px</sub> = (x<sub>ndc</sub> + 1) × 宽 ÷ 2</strong></li>
+<li><strong>y<sub>px</sub> = (1 − y<sub>ndc</sub>) × 高 ÷ 2</strong></li>
+</ul>
+</div>
+
+<div class="word-card">
+<h3>定义 2：UV 坐标</h3>
+<p>u 是"从纹理左边数，百分之几"；v 是"从纹理上边数，百分之几"。范围都是 0 到 1：</p>
+<ul>
+<li><strong>u = x<sub>px</sub> ÷ 画布宽</strong>，<strong>v = y<sub>px</sub> ÷ 画布高</strong>（若把画布当纹理用）</li>
+<li>注意 UV 的 v 方向<strong>和 NDC 的 y 方向相反</strong>：v 向下增大，y 向上增大。</li>
+</ul>
+</div>
+
+<div class="word-card">
+<h3>定义 3：深度值</h3>
+<p>深度不是"实际距离多少米"，而是被投影矩阵<strong>压缩到 0~1</strong> 的相对远近：近平面处约 0，远平面处约 1。两个深度值可以直接比大小：谁小谁在前（离摄像机近）。具体压缩方式见 <a href="chapterM6.html">M6 透视投影</a>。</p>
+</div>
+
+<h2>三、计算步骤与示例</h2>
+
+<p><strong>示例 1：把画布点 (400, 100) 换算成 NDC</strong>（画布宽 500、高 400）：</p>
+<pre><code>步骤 1：算 x 方向
+  x_ndc = 2 × 400 ÷ 500 − 1
+        = 800 ÷ 500 − 1
+        = 1.6 − 1
+        = +0.6          → 右半边、偏右 60%
+
+步骤 2：算 y 方向（注意是 1 −，不是 2×−1）
+  y_ndc = 1 − 2 × 100 ÷ 400
+        = 1 − 200 ÷ 400
+        = 1 − 0.5
+        = +0.5          → 偏上 50%
+
+结果：NDC 坐标 (+0.6, +0.5)，即"右上区域"</code></pre>
+
+<p><strong>示例 2：把 NDC 点 (−1, +1) 还原成像素</strong>（同一块 500×400 画布）：</p>
+<pre><code>x_px = (−1 + 1) × 500 ÷ 2 = 0      → 最左边
+y_px = (1 − (+1)) × 400 ÷ 2 = 0    → 最上边
+
+结果：NDC 的 (−1, +1) 是画布的【左上角】。
+     而 NDC 的 (−1, −1) 才是【左下角】。</code></pre>
+
+<p><strong>示例 3：纹理正中间取色</strong>：</p>
+<pre><code>纹理尺寸无关紧要——UV 永远是 0 到 1。
+正中间：u = 0.5, v = 0.5
+左上角：u = 0.0, v = 0.0
+右下角：u = 1.0, v = 1.0</code></pre>
+
+<div class="tip-box">检验换算有没有做对，用<strong>四个角点</strong>过一遍：(0,0)、(宽,0)、(0,高)、(宽,高) 换算后应分别落在 NDC 的 (−1,−1)、(+1,−1)、(−1,+1)、(+1,+1)。任何一对公式换错方向，角点立刻对不上。</div>
+
+<h2>四、代码里怎么用（WGSL · JS 对照）</h2>
+
+<p>第1章在 JS 里做"百分比 → 像素"的换算来画三角形；第9章在着色器里用 UV 采样。下面是两边的标准写法：</p>
+
+<pre><code>// ===== JS：NDC → 像素（画三角形的写法，见第1章） =====
+function toPixel(ndcX, ndcY, width, height) {
+  var px = (ndcX + 1) * width / 2;      // -1~+1 → 0~宽
+  var py = (1 - ndcY) * height / 2;     // 上为正 → 下为正（翻转）
+  return { x: px, y: py };
+}
+console.log(toPixel(-1, 1, 500, 400));  // { x: 0, y: 0 } 左上角</code></pre>
+
+<pre><code>// ===== WGSL：用 UV 采样纹理（片元着色器，见第9章） =====
+@group(0) @binding(1) var mySampler: sampler;
+@group(0) @binding(2) var myTexture: texture_2d&lt;f32>;
+
+@fragment
+fn main(@location(1) uv: vec2f) -> @location(0) vec4f {
+  // uv 来自 GPU 自动插值，范围 0~1，(0,0) 在纹理左上角
+  let color = textureSample(myTexture, mySampler, uv);
+  return color;
+}</code></pre>
+
+<h2>五、解题技巧</h2>
+
+<ul>
+<li><strong>先画后算。</strong>拿到坐标换算题，先在纸上画一个矩形，标出原点和两个轴的方向，再代入公式。方向错了十有八九能当场看出来。</li>
+<li><strong>角点检验法。</strong>如上文示例 2，用 (−1,+1) 该落在左上角这类"铁角点"验证公式，比硬记"y 要翻转"可靠得多。</li>
+<li><strong>归一化的本质是"除以总长"。</strong>任何"0 到 1"的坐标（UV、深度、百分比），第一步永远是"当前值 ÷ 总值"；任何"-1 到 +1"的坐标，是"0 到 1 的结果再 ×2 − 1"。记住这个两层结构，公式不用背。</li>
+<li><strong>考试 / 题目里的坑点自查：</strong>题目给的是像素还是 NDC？y 轴朝上还是朝下？要求的输出是哪种坐标？三个问题各答一遍再动笔。</li>
+</ul>
+
+<h2>六、易错点与适用条件</h2>
+
+<div class="warn-box">
+<h3>易错点 1：y 轴方向搞反（最高频）</h3>
+<p>像素坐标 y 向<strong>下</strong>增大，NDC 的 y 向<strong>上</strong>增大。写 y<sub>ndc</sub> = 2 × y ÷ 高 − 1（忘了翻转）会让整个画面上下颠倒。判据：换算结果画出来后，"应该在上面的东西"跑到下面了，就是方向反了。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 2：把 UV 当 NDC 用（或反过来）</h3>
+<p>两者都是"除以总长"得来的，但范围不同（0~1 vs -1~+1）、方向也不同。把 NDC 直接喂给 textureSample，等于只采样了纹理的"右下四分之一"。判据：贴图错位但画面比例正常 → 大概率是坐标范围混用。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 3：深度值当距离用</h3>
+<p>深度 0.5 <strong>不等于</strong>"一半远"。它的压缩是非线性的（近平面附近挤、远平面附近疏，详见 M6）。比较远近只能比大小，不能按比例反推距离。</p>
+</div>
+
+<div class="warn-box">
+<h3>适用条件</h3>
+<ul>
+<li>归一化公式假设画布<strong>从 0 开始编号</strong>（第 0 个像素到第 宽−1 个像素）。换算成 NDC 时用的是"格点位置 ÷ 总宽"，边界值正好落在 ±1。</li>
+<li>本课的 NDC 深度范围是 <strong>0 到 1（WebGPU 规定）</strong>。OpenGL 老教程写的是 -1 到 +1，照抄会导致一部分场景被裁掉——这一点 <a href="chapter06.html">第6章</a> 有专门标注。</li>
+<li>UV 翻转约定因纹理数据排布而异；本课约定 (0,0) 在<strong>左上角</strong>，v 向下增大（与 <a href="chapter09.html">第9章</a> 一致）。跨教程对答案时先核对这条约定。</li>
+</ul>
+</div>
+
+<h2>七、动手练一练</h2>
+
+<div class="exercise-box">
+<h3>手算练习（答案可展开）</h3>
+<p><strong>练习 1：</strong>画布 800×600，像素点 (200, 450)。求它的 NDC 坐标，并判断它在画布的哪个区域（左上/右上/左下/右下）。</p>
+<p><strong>练习 2：</strong>想在 NDC 坐标 (0, 0)（画布正中间）放一个点，画布 500×400，像素坐标是多少？</p>
+<p><strong>练习 3：</strong>UV 坐标 (0.25, 0.75) 在纹理的哪个区域？换成"从左数第几个百分比、从上数第几个百分比"来描述。</p>
+<details><summary>展开答案</summary>
+<p><strong>练习 1：</strong>x<sub>ndc</sub> = 2×200÷800−1 = 0.5−1 = <strong>−0.5</strong>；y<sub>ndc</sub> = 1−2×450÷600 = 1−1.5 = <strong>−0.5</strong>。x 负在左、y 负在下 → <strong>左下区域</strong>。</p>
+<p><strong>练习 2：</strong>x<sub>px</sub> = (0+1)×500÷2 = <strong>250</strong>；y<sub>px</sub> = (1−0)×400÷2 = <strong>200</strong>。即 (250, 200)。</p>
+<p><strong>练习 3：</strong>从左数 <strong>25%</strong>（左侧），从上数 <strong>75%</strong>（靠下）→ 纹理的<strong>左下区域</strong>。</p>
+</details>
+</div>
+
+<div class="nav-box">
+<h2>📝 本讲自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-m1" data-quiz="m1" data-answers="a,c">
+<p><strong>1. NDC 坐标 (−1, +1) 对应画布的哪个角？</strong></p>
+<label><input type="radio" name="q1_m1" value="a"> 左上角</label><br>
+<label><input type="radio" name="q1_m1" value="b"> 左下角</label><br>
+<label><input type="radio" name="q1_m1" value="c"> 右上角</label><br>
+<p><strong>2. UV 坐标 (0, 0) 在纹理的哪里？</strong></p>
+<label><input type="radio" name="q2_m1" value="a"> 左下角</label><br>
+<label><input type="radio" name="q2_m1" value="b"> 正中间</label><br>
+<label><input type="radio" name="q2_m1" value="c"> 左上角</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-m1" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+</div>
+
+<h2>📋 本讲小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本讲你学到了</h2>
+<ul>
+<li><strong>四套坐标各管一事</strong>：像素（画布）、NDC（顶点输出）、UV（贴图）、深度（远近）</li>
+<li><strong>换算两层结构</strong>：先"除以总长"变 0~1，再"×2−1"变 -1~+1</li>
+<li><strong>方向是最大的坑</strong>：像素 y 向下、NDC y 向上、UV v 向下——换算必翻转</li>
+<li><strong>角点检验法</strong>：四个角对不上号，公式必有方向错误</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

@@ -88,7 +88,7 @@ window.NAV_CONFIG = {
         {
           "id": "ch08",
           "num": "8",
-          "title": "WGSL的超集——WESL登场",
+          "title": "WGSL的超集——WESL登场（可先跳过的支线）",
           "file": "chapter08.html"
         },
         {
@@ -132,6 +132,12 @@ window.NAV_CONFIG = {
           "num": "14",
           "title": "极速绘制——实例化渲染",
           "file": "chapter14.html"
+        },
+        {
+          "id": "ch14pro",
+          "num": "14-pro",
+          "title": "体素渲染进阶——隐藏面剔除与贪婪网格化",
+          "file": "chapter14-pro.html"
         }
       ]
     },
@@ -324,6 +330,60 @@ window.NAV_CONFIG = {
           "num": "30",
           "title": "图形学进阶知识全景（速览·路线图）",
           "file": "chapter30.html"
+        }
+      ]
+    },
+    {
+      "id": "math",
+      "label": "📐 数学专题详解",
+      "chapters": [
+        {
+          "id": "chM1",
+          "num": "M1",
+          "title": "坐标系统与归一化——像素、NDC、UV 与深度值",
+          "file": "chapterM1.html"
+        },
+        {
+          "id": "chM2",
+          "num": "M2",
+          "title": "向量与模长——方向、长度与归一化",
+          "file": "chapterM2.html"
+        },
+        {
+          "id": "chM3",
+          "num": "M3",
+          "title": "点积——从\"对齐度\"到光照与剔除",
+          "file": "chapterM3.html"
+        },
+        {
+          "id": "chM4",
+          "num": "M4",
+          "title": "弧度与三角函数——角度的 GPU 语言",
+          "file": "chapterM4.html"
+        },
+        {
+          "id": "chM5",
+          "num": "M5",
+          "title": "矩阵与矩阵乘法——变换的打包盒",
+          "file": "chapterM5.html"
+        },
+        {
+          "id": "chM6",
+          "num": "M6",
+          "title": "齐次坐标与透视投影——w 分量的秘密",
+          "file": "chapterM6.html"
+        },
+        {
+          "id": "chM7",
+          "num": "M7",
+          "title": "插值——求\"中间值\"的数学",
+          "file": "chapterM7.html"
+        },
+        {
+          "id": "chM8",
+          "num": "M8",
+          "title": "索引公式与整数运算——三维世界的一维门牌号",
+          "file": "chapterM8.html"
         }
       ]
     },

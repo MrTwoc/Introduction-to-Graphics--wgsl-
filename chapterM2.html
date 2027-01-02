@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学专题 M2 · 向量与模长 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>数学专题 M2 · 向量与模长</h1>
+
+<div class="nav-box">
+<h2>📌 本讲定位</h2>
+<p>向量是这门课出现频率最高的数学工具：位置是向量、颜色是向量、法线是向量、光的方向还是向量。本讲把向量的<strong>加减、缩放、求长度（模长）、归一化</strong>一次讲透——尤其是"模长"和"归一化"这对搭档，它们是理解 <a href="chapter15.html">第15章光照</a> 的钥匙。</p>
+<ul>
+<li><strong>本讲在课程哪里用到：</strong><a href="chapter03.html">第3章</a>（向量分量与运算）、<a href="chapter15.html">第15章</a>（法线与 normalize）、<a href="chapter26.html">第26章</a>（距离计算与 LOD）</li>
+<li><strong>前置要求：</strong><a href="chapterM1.html">M1 坐标系统</a>、勾股定理（直角三角形 a² + b² = c²）。</li>
+</ul>
+</div>
+
+<h2>一、适用场景与基本用法</h2>
+
+<p><strong>向量 = 一组按顺序排好的数字，描述"一个量的大小和方向"。</strong>二维向量 (3, 4) 的意思是"沿 x 方向 3 个单位、沿 y 方向 4 个单位"——两个数字一起读，才构成一个整体。</p>
+
+<div class="analogy-box">在《我的世界》里，你的位移记录就是向量：(10, 0, −5) 表示"向东走了 10 格，向北不动，向南走了 5 格"。挖矿指引、箭矢飞行方向、光照方向，全都是这样的"数字包"。</div>
+
+<p><strong>什么时候用向量的哪个运算：</strong></p>
+<table>
+<tr><th>想做的事</th><th>用的运算</th><th>课程中的例子</th></tr>
+<tr><td>从 A 走到 B 的位移</td><td>减法 B − A</td><td>"光线方向 = 光源位置 − 表面位置"（第15章）</td></tr>
+<tr><td>连续走两段路</td><td>加法 A + B</td><td>"物体先动再转"（第3章移动三角形）</td></tr>
+<tr><td>放大/缩小一个量</td><td>标量乘法 k × A</td><td>颜色 × 亮度（第15章漫反射）</td></tr>
+<tr><td>这个方向有多长</td><td>模长 length()</td><td>LOD 里"离摄像机多远"（第26章）</td></tr>
+<tr><td>只要方向不要大小</td><td>归一化 normalize()</td><td>法线、光线方向（第15章）</td></tr>
+</table>
+
+<h2>二、定义与公式</h2>
+
+<div class="word-card">
+<h3>定义 1：加减与标量乘法（分量各算各的）</h3>
+<p>设 A = (a<sub>x</sub>, a<sub>y</sub>, a<sub>z</sub>)，B = (b<sub>x</sub>, b<sub>y</sub>, b<sub>z</sub>)：</p>
+<ul>
+<li>A + B = (a<sub>x</sub>+b<sub>x</sub>, a<sub>y</sub>+b<sub>y</sub>, a<sub>z</sub>+b<sub>z</sub>)</li>
+<li>A − B = (a<sub>x</sub>−b<sub>x</sub>, a<sub>y</sub>−b<sub>y</sub>, a<sub>z</sub>−b<sub>z</sub>)</li>
+<li>k × A = (k×a<sub>x</sub>, k×a<sub>y</sub>, k×a<sub>z</sub>)</li>
+</ul>
+<p>规则只有一条：<strong>同位置的分量配对运算，绝不能把 x 和 y 相加</strong>。</p>
+</div>
+
+<div class="word-card">
+<h3>定义 2：模长（长度）——勾股定理的推广</h3>
+<p>二维平面上，向量 (a<sub>x</sub>, a<sub>y</sub>) 的长度是直角三角形的斜边：</p>
+<p><strong>|A| = √(a<sub>x</sub>² + a<sub>y</sub>²)</strong></p>
+<p>三维就是两段勾股定理连着用：</p>
+<p><strong>|A| = √(a<sub>x</sub>² + a<sub>y</sub>² + a<sub>z</sub>²)</strong></p>
+<p>在 WGSL 里不用自己开方，直接调 <code>length(A)</code>；两点的距离 <code>distance(A, B)</code> 就是 |B − A|。</p>
+</div>
+
+<div class="word-card">
+<h3>定义 3：归一化（normalize）</h3>
+<p>归一化 = <strong>把向量除以自己的长度，得到长度为 1 的"纯方向"</strong>：</p>
+<p><strong>normalize(A) = A ÷ |A|</strong></p>
+<p>归一化后的向量叫<strong>单位向量</strong>。它只保留"朝哪"，丢掉"多远"。</p>
+</div>
+
+<h2>三、计算步骤与示例</h2>
+
+<p><strong>示例 1：求长度</strong>——求向量 (3, 4) 和 (2, −1, 2) 的模长：</p>
+<pre><code>二维：(3, 4)
+  |A| = √(3² + 4²) = √(9 + 16) = √25 = 5
+
+三维：(2, −1, 2)
+  |A| = √(2² + (−1)² + 2²) = √(4 + 1 + 4) = √9 = 3</code></pre>
+
+<p><strong>示例 2：归一化</strong>——把 (3, 4) 变成单位向量：</p>
+<pre><code>步骤 1：求模长     |A| = 5（用示例 1 的结果）
+步骤 2：每个分量除以模长
+  normalize = (3÷5, 4÷5) = (0.6, 0.8)
+步骤 3：验算长度
+  √(0.6² + 0.8²) = √(0.36 + 0.64) = √1 = 1  ✓</code></pre>
+
+<p><strong>示例 3：从位置求方向</strong>——表面在 (4, 2, 3)，光源在 (7, 6, 3)，求"从表面指向光"的单位向量：</p>
+<pre><code>步骤 1：求位移向量（目标减起点）
+  L = 光源 − 表面 = (7−4, 6−2, 3−3) = (3, 4, 0)
+步骤 2：求模长
+  |L| = √(9 + 16 + 0) = √25 = 5
+步骤 3：归一化
+  L_unit = (0.6, 0.8, 0)
+
+这就是第15章着色器里"光线方向"的来历。</code></pre>
+
+<h2>四、代码里怎么用（WGSL · JS 对照）</h2>
+
+<pre><code>// ===== WGSL：归一化 + 漫反射亮度（第15章的核心逻辑） =====
+@fragment
+fn main(@location(0) normal: vec3f, @location(1) worldPos: vec3f) -> @location(0) vec4f {
+  let lightPos = vec3f(5.0, 8.0, 3.0);          // 光源位置
+  let toLight = lightPos - worldPos;             // 从表面指向光的向量
+  let lightDir = normalize(toLight);             // 只要方向，不要距离
+  let n = normalize(normal);                     // 法线也归一化
+  let brightness = max(dot(n, lightDir), 0.0);   // 对齐度（点积，见 M3）
+  let color = vec3f(0.8, 0.6, 0.4) * brightness; // 颜色 × 亮度
+  return vec4f(color, 1.0);
+}</code></pre>
+
+<pre><code>// ===== JS：手写向量运算（第26章 LOD 距离判断同款思路） =====
+function length2(v) {
+  return Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+}
+function distance2(a, b) {
+  var dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
+}
+var cam = [0, 0, 0], block = [3, 4, 0];
+console.log(distance2(cam, block));           // 5：离得远 → 用低模
+console.log(length2([2, -1, 2]));             // 3</code></pre>
+
+<h2>五、解题技巧</h2>
+
+<ul>
+<li><strong>看见"方向"俩字就想 normalize。</strong>只要题目（或着色器）关心的是"朝哪个方向"而不是"隔多远"，先把向量归一化再参与后续计算。</li>
+<li><strong>凑平方数。</strong>手算模长时先算出平方和再开方：9+16=25、4+1+4=9 这类"正好是平方数"的例子在题目里最常见，背下几组（3,4,5 / 1,2,2,3 / 2,3,√13）能提速。</li>
+<li><strong>先减后归一。</strong>"A 指向 B 的单位方向"固定两步：B − A 得位移，再 ÷ 模长。顺序颠倒（先归一化再相减）结果就是错的。</li>
+<li><strong>验算归一化只看长度。</strong>normalize 之后不管方向对不对，先算长度是不是 1——不是 1 说明除错了数（常见错误：忘了对每个分量都除）。</li>
+</ul>
+
+<h2>六、易错点与适用条件</h2>
+
+<div class="warn-box">
+<h3>易错点 1：向量加法变成"分量交叉相加"</h3>
+<p>(1, 2) + (3, 4) 是 (4, 6)，不是 1+4 和 2+3 那种错位配对。判据：结果描出来的位置不对劲，先检查是不是 x 撞上了 y。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 2：模长忘了开方</h3>
+<p>√(3²+4²) 写成 3²+4²=25 就交卷。勾股定理的"√"永远不能省——25 是"平方长度"不是长度。在 WGSL 里用 <code>length()</code> 可以绕开这个坑，但手算题躲不掉。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 3：对零向量归一化</h3>
+<p>长度为 0 的向量（比如光源和表面重叠了）除以 0 会得到 NaN，着色器输出一整片黑或花屏。规范做法是加一句保护：<code>if (length(toLight) > 0.0) { ... }</code>。</p>
+</div>
+
+<div class="warn-box">
+<h3>适用条件</h3>
+<ul>
+<li>模长公式只在<strong>直角坐标系（欧氏空间）</strong>里成立。课程中的世界坐标、NDC 坐标都可以直接用；但<strong>深度方向</strong>（0~1 的非线性刻度）和<strong>屏幕像素方向</strong>（x、y 的"每单位长度"不一样）里，length 算出的数没有"真实距离"意义。</li>
+<li>normalize 会<strong>丢掉大小信息</strong>。如果后续计算需要"距离越远光越弱"这类大小效应，必须把原始模长另存一份再归一化。</li>
+<li>颜色向量 (r, g, b) 也常被 normalize——它数学上是向量，但"长度"没有物理距离含义，只是工具性用法。</li>
+</ul>
+</div>
+
+<h2>七、动手练一练</h2>
+
+<div class="exercise-box">
+<h3>手算练习（答案可展开）</h3>
+<p><strong>练习 1：</strong>求 A = (6, −3) + B = (−2, 5)，以及 3 × A。</p>
+<p><strong>练习 2：</strong>求向量 (12, 5) 的模长，并写出它的单位向量。</p>
+<p><strong>练习 3：</strong>表面在 (1, 1, 1)，光源在 (4, 5, 1)。求从表面指向光源的单位向量。</p>
+<details><summary>展开答案</summary>
+<p><strong>练习 1：</strong>A+B = (6−2, −3+5) = <strong>(4, 2)</strong>；3×A = <strong>(18, −9)</strong>。</p>
+<p><strong>练习 2：</strong>|A| = √(144+25) = √169 = <strong>13</strong>；单位向量 = (12/13, 5/13) ≈ <strong>(0.92, 0.38)</strong>。</p>
+<p><strong>练习 3：</strong>L = (4−1, 5−1, 1−1) = (3, 4, 0)；|L| = 5；单位向量 = <strong>(0.6, 0.8, 0)</strong>。</p>
+</details>
+</div>
+
+<div class="nav-box">
+<h2>📝 本讲自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-m2" data-quiz="m2" data-answers="b,a">
+<p><strong>1. 向量 (2, −1, 2) 的模长是多少？</strong></p>
+<label><input type="radio" name="q1_m2" value="a"> 5</label><br>
+<label><input type="radio" name="q1_m2" value="b"> 3</label><br>
+<label><input type="radio" name="q1_m2" value="c"> 9</label><br>
+<p><strong>2. normalize() 之后，向量保留的是什么？</strong></p>
+<label><input type="radio" name="q2_m2" value="a"> 纯方向（长度变成 1）</label><br>
+<label><input type="radio" name="q2_m2" value="b"> 纯长度（方向丢失）</label><br>
+<label><input type="radio" name="q2_m2" value="c"> 大小和方向都保留</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-m2" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+</div>
+
+<h2>📋 本讲小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本讲你学到了</h2>
+<ul>
+<li><strong>向量是"数字包"</strong>：加减缩放都按分量配对，不交叉</li>
+<li><strong>模长 = 勾股定理</strong>：√(各分量平方和)，length() 一键搞定</li>
+<li><strong>归一化 = 除以自己的模长</strong>：只留方向，长度变 1</li>
+<li><strong>"先减后归一"</strong>：求方向永远是 B−A 再 normalize</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

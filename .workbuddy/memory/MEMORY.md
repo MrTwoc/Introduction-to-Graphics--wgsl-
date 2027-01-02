@@ -1,18 +1,20 @@
-# 项目长期记忆（精简版，2026-12-28 整理）
+# 项目长期记忆（精简版，2027-01-02 更新）
 
 ## 课程结构与定位
 - 书名《体素世界的光影之旅》：WebGPU / WGSL / WESL 零基础互动教材，以《我的世界》贯穿类比，数学降到小学水平，逐行注释、动手演示、预判卡壳点。仅桌面端优化。
-- 46 页 = 正文 40（前言 + 1–30 章 + 19-pro + 23-pro + **W1–W7**）+ 附录 6（`learning-paths` `knowledge-map` `project-spine` `debug-cookbook` `cheat-sheet` `glossary`）。
-- 阶段：📖开篇 ｜ 🟢1-4 ｜ 🔵5-7 ｜ 🟣8-10 ｜ 🟠11-14 ｜ 🔴15-17 ｜ ⚪18-19(+19-pro) ｜ 🟡20-25(+23-pro) ｜ **🩵WESL工程主线 W1-W7** ｜ 🟤26-29 ｜ 🔮30 ｜ 🧰附录。
+- 56 页 = 正文 50（前言 + 1–30 章 + 19-pro + **14-pro** + 22-pro + 23-pro + **W1–W7** + **M1–M8**）+ 附录 6（`learning-paths` `knowledge-map` `project-spine` `debug-cookbook` `cheat-sheet` `glossary`）。
+- 阶段：📖开篇 ｜ 🟢1-4 ｜ 🔵5-7 ｜ 🟣8-10（ch8 已标「可先跳过的支线」） ｜ 🟠11-14(+**14-pro 贪婪网格化**) ｜ 🔴15-17 ｜ ⚪18-19(+19-pro) ｜ 🟡20-25(+23-pro) ｜ **🩵WESL工程主线 W1-W7** ｜ 🟤26-29 ｜ 🔮30 ｜ **📐数学专题详解 M1-M8** ｜ 🧰附录。
+- **M1–M8 数学专题轨（2027-01-02 新增）**：参考手册式详解，置于附录前、不占 1–30 章号。nav-config 用 `id: chM<n>` / `num: "M<n>"` / `file: chapterM<n>.html`，stage id `math`。统一九段结构：本讲定位→适用场景→定义公式→计算步骤→代码对照→解题技巧→易错点与适用条件→练习→自测(quiz)→小结。M1 坐标系统 / M2 向量模长 / M3 点积 / M4 弧度三角函数 / M5 矩阵乘法 / M6 齐次坐标透视投影 / M7 插值 / M8 索引公式整数运算。每章回链正课章节；内容约定与正课逐项核对过（ch01 NDC 公式、ch09 UV 原点左上、ch16 深度 0~1、ch06 透视矩阵 near→0/far→1、ch27/28 平面判定 s=dot(n,P)+d≥0）。
 - **W1–W7 是正式主线、非选学**，插在 ch25 与 ch26 之间、不占 1–30 章号；nav-config 用 `id: chW<n>` / `num: "W<n>"` / `file: chapterW<n>.html`；nav.js 对非数字开头 num 不加「第X章」前缀。W1 模块系统 / W2 条件翻译 / W3 宿主注入 / W4 可见性 / W5 工程化 / W6 voxel_wgsl 包 / W7 真实工具链（配套 `examples/wesl-voxel/`：Vite + `wesl-plugin/vite` + `?link` + `link()`）。W3–W7 无页内演示；W1/W2 复用第 8 章 mini-linker。
 - **不要重排 1–30 章号**（需改约 27 文件 + 30 份导航副本 + 全文交叉引用）。第 8 章保留基础三特性，主线讲完整六项。
-- 体量唯一口径（`node .workbuddy/content-stats.js`，2026-12-28）：全站 2,564,321 字节（2.45 MB）、汉字 298,254；正文课程汉字 246,236（讲解 183,681）+ 附录 52,018。
+- 体量唯一口径（`node .workbuddy/content-stats.js`，2027-01-02 第二轮后）：全站 2,807,482 字节（2.68 MB）；正文课程汉字 276,505（讲解 209,340）+ 附录 52,331。
+- 练习答案口径：M1–M8 与 ch20–25 有折叠答案；**ch01–07 已补「📎 参考答案与自检」details 块（15 个任务，2027-01-02）**；ch08–19 尚未补。
 
 ## 新增页面与回归
 - 新增页：`node .workbuddy/new-page.js <输出> "<标题>" <正文片段>` → 在 `js/nav-config.js` 加一条 → `npm run check`。勿手抄 head/侧边栏/脚本引用。
-- ⚠️ 新增 `chapterW<n>.html` 须同步改 3 个脚本正则（`chapter\d+` → `chapter(\d+|W\d+)`，W 系列 rank 100+）：`extract-code.js`、`nav-audit.js`、`content-stats.js`（已改好）。
-- `npm run check` = `.workbuddy/check-all.js`：导航/链接/标签配平/代码抽取/**wesl-verify（必跑）**/WGSL 编译/ARIA/自测/迷你链接器（10 项）+ 体量；`npm run check:full` 再加 8 个演示像素验证 + 样式指纹。
-- 2026-12-28 判据（10/10 通过）：0 孤儿页、0 断链、标签 48/48、708 `<pre>` 完整（共 710 代码块）、WGSL 161 块（147 课程 + 14 链接产物：78 通过 / 83 有理由豁免 / 真错误 0；链接产物 14/14 零豁免）、ARIA 46/46、quiz-check 39 页、ml-test 14 断言、wesl-verify 32 断言。
+- ⚠️ 新增 `chapterX<n>.html`（X 为 W/M 等字母前缀）须同步改 3 个脚本正则（现为 `chapter(\d+|W\d+|M\d+)`，W rank 100+、M rank 200+）：`extract-code.js`、`nav-audit.js`、`content-stats.js`（均已改好）。M 系列还需同步 `index.html` 硬编码目录/阶段表/页数口径。
+- `npm run check` = `.workbuddy/check-all.js`：导航/链接/标签配平/verify-pre/内联JS语法/代码抽取/**wesl-verify（必跑）**/WGSL 编译/ARIA/自测/迷你链接器（11 项）+ 体量；`npm run check:full` 再加 8 个演示像素验证 + 样式指纹。
+- 2027-01-02 判据（11/11 通过）：0 孤儿页、0 断链、751 `<pre>` 完整（共 753 代码块）、WGSL 173 块（159 课程 + 14 链接产物：89 通过 / 84 有理由豁免 / 真错误 0；链接产物 14/14 零豁免）、ARIA 55/55、quiz-check 48 页、ml-test 14 断言、wesl-verify 32 断言。M 章 9 块 WGSL 全部真实编译通过。
 - `check-all.js` 用进程内 require 而非 spawn（本机 spawn/spawnSync 一律 EBUSY）；Node 22 `process.exitCode` 不可 redefine，跑前清零跑后读。
 - ⚠️ `wgsl-runner` 读 `code-inventory.json`：改完代码块先重跑 `extract-code.js` 再跑 runner；`wesl-verify` 必须排在 `wgsl-runner` 前（先写出 `wesl-linked.json`）。
 

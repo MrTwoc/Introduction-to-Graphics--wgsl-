@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学专题 M3 · 点积 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>数学专题 M3 · 点积</h1>
+
+<div class="nav-box">
+<h2>📌 本讲定位</h2>
+<p>点积（dot product，也叫"点乘"）是这门课里"性价比最高"的运算：一次计算同时回答两个问题——<strong>"两个方向有多对齐？"</strong>和<strong>"一个点在平面的哪一侧？"</strong>。漫反射光照的亮度、视锥体剔除的判定，都是同一个 dot() 在干活。</p>
+<ul>
+<li><strong>本讲在课程哪里用到：</strong><a href="chapter15.html">第15章</a>（"朝向对齐度"= 漫反射亮度）、<a href="chapter27.html">第27章</a>（点到平面距离）、<a href="chapter28.html">第28章</a>（GPU 视锥体剔除）</li>
+<li><strong>前置要求：</strong><a href="chapterM2.html">M2 向量与模长</a>（归一化必须先懂）。</li>
+</ul>
+</div>
+
+<h2>一、适用场景与基本用法</h2>
+
+<p><strong>点积把两个向量"压成一个数"。</strong>输入两个向量，输出一个数字。这个数字的含义取决于你怎么用它：</p>
+
+<table>
+<tr><th>场景</th><th>输入</th><th>输出的数表示什么</th></tr>
+<tr><td>漫反射光照（第15章）</td><td>两个<strong>单位向量</strong>：法线 × 光线方向</td><td>两个方向的"对齐程度"，就是亮度</td></tr>
+<tr><td>视锥剔除（第27/28章）</td><td>平面法线 × 点的位置，再加距离 d</td><td>点在平面的哪一侧：≥0 内侧，&lt;0 外侧</td></tr>
+<tr><td>判断夹角是锐角还是钝角</td><td>任意两个向量</td><td>正 = 夹角小于 90°；负 = 大于 90°；0 = 垂直</td></tr>
+</table>
+
+<div class="analogy-box">阳光照在方块上：正午太阳在头顶，屋顶最亮；傍晚太阳斜了，屋顶变暗；太阳落到地平线以下，屋顶背光变黑。"法线和光线方向对得越齐越亮"——把"齐不齐"变成一个数字的工具，就是点积。</div>
+
+<h2>二、定义与公式</h2>
+
+<div class="word-card">
+<h3>定义 1：代数定义（怎么算）</h3>
+<p>对应分量相乘，再全部加起来：</p>
+<p><strong>A · B = a<sub>x</sub>×b<sub>x</sub> + a<sub>y</sub>×b<sub>y</sub> + a<sub>z</sub>×b<sub>z</sub></strong></p>
+<p>结果是一个<strong>数</strong>，不是向量。三个乘法、两个加法，GPU 一条指令的事。</p>
+</div>
+
+<div class="word-card">
+<h3>定义 2：几何定义（它等于什么）</h3>
+<p><strong>A · B = |A| × |B| × cos(θ)</strong>，其中 θ 是两向量夹角。</p>
+<p><strong>最重要的特例：A、B 都是单位向量时，A · B = cos(θ)</strong>——直接得到夹角的余弦！</p>
+<table>
+<tr><th>夹角 θ</th><th>cos(θ)</th><th>点积结果</th><th>直观含义</th></tr>
+<tr><td>0°（同方向）</td><td>1</td><td>1</td><td>完全对齐（正对阳光 → 最亮）</td></tr>
+<tr><td>60°</td><td>0.5</td><td>0.5</td><td>比较对齐</td></tr>
+<tr><td>90°（垂直）</td><td>0</td><td>0</td><td>既不对齐也不反对（掠射光）</td></tr>
+<tr><td>120°</td><td>−0.5</td><td>−0.5</td><td>方向相反（背光）</td></tr>
+<tr><td>180°（反方向）</td><td>−1</td><td>−1</td><td>完全相反</td></tr>
+</table>
+</div>
+
+<div class="word-card">
+<h3>定义 3：点到平面的判定（剔除用的形式）</h3>
+<p>一个平面 = 法线 n（指向视锥体<strong>内部</strong>）+ 有符号距离 d。点 P 的判定值：</p>
+<p><strong>s = n · P + d</strong></p>
+<p>s ≥ 0 → 点在平面内侧（可能可见）；s &lt; 0 → 外侧（这个面剔除它）。6 个平面全 ≥0 才可见。</p>
+</div>
+
+<h2>三、计算步骤与示例</h2>
+
+<p><strong>示例 1：基本计算</strong>——A = (1, 2, 2)，B = (3, 0, 4)：</p>
+<pre><code>A · B = 1×3 + 2×0 + 2×4
+      = 3 + 0 + 8
+      = 11</code></pre>
+
+<p><strong>示例 2：光照亮度</strong>——法线 n = (0, 1, 0)（朝上），光线方向 L = (0.6, 0.8, 0)（都已归一化）：</p>
+<pre><code>步骤 1：代入代数公式
+  n · L = 0×0.6 + 1×0.8 + 0×0 = 0.8
+步骤 2：解释结果
+  两个都是单位向量 → 点积 = cos(夹角) = 0.8
+  → 夹角约 37°，朝向比较齐 → 亮度取 0.8
+步骤 3：负数保护
+  若算出 −0.3（背光），亮度应为 0：
+  brightness = max(dot(n, L), 0.0) = max(−0.3, 0) = 0
+  （max 的作用：负数一律归零，背光面不出现"负亮度"）</code></pre>
+
+<p><strong>示例 3：平面判定</strong>——右平面 n = (−1, 0, 0)，d = 10（墙在 x=10，法线朝内即朝左）。判断点 A(15, 0, 0) 和 B(3, 0, 0)：</p>
+<pre><code>点 A：s = (−1)×15 + 0×0 + 0×0 + 10 = −15 + 10 = −5
+      s &lt; 0 → 在外侧 → 被剔除 ✗
+
+点 B：s = (−1)×3 + 10 = 7
+      s ≥ 0 → 在内侧 → 通过这一面的检查 ✓（还要过其余 5 面）</code></pre>
+
+<h2>四、代码里怎么用（WGSL 对照）</h2>
+
+<pre><code>// ===== WGSL：点积的两种用法 =====
+
+// 用法一：漫反射亮度（第15章）
+fn lambert(n: vec3f, lightDir: vec3f) -> f32 {
+  return max(dot(n, lightDir), 0.0);   // 负数归零
+}
+
+// 用法二：球体视锥剔除（第28章）
+fn sphereOutsidePlane(plane: vec4f, center: vec3f, radius: f32) -> bool {
+  let dist = dot(plane.xyz, center) + plane.w;
+  return dist &lt; -radius;               // 整个球都在平面背面 → 剔除
+}
+
+@fragment
+fn main() -> @location(0) vec4f {
+  let b = lambert(normalize(vec3f(0.0, 1.0, 0.0)), normalize(vec3f(0.6, 0.8, 0.0)));
+  return vec4f(b, b, b, 1.0);          // 亮度直接当灰度输出
+}</code></pre>
+
+<h2>五、解题技巧</h2>
+
+<ul>
+<li><strong>先问"是不是单位向量"。</strong>要用"点积 = cos(夹角)"这个几何含义，前提是两个向量都归一化过。没归一化就先 normalize，否则点积里混入了长度因素，数值不再等于 cosθ。</li>
+<li><strong>只判断"方向关系"时不必归一化。</strong>点积的<strong>正负号</strong>只由夹角决定（cos 的正负），长度只影响绝对值大小。判断"锐角还是钝角""内侧还是外侧"，原始向量直接 dot 即可。</li>
+<li><strong>手算 cosθ 找特殊角。</strong>点积算出 0、0.5、约 0.71、约 0.87、1 时，分别对应 90°、60°、45°、30°、0°——图形学题里这几个角度出现率极高。</li>
+<li><strong>光照结果出不来先查三件事：</strong>① 两个向量都 normalize 了吗？② 加 max(..., 0.0) 了吗？③ 光线方向是"从表面指向光"而不是"光射向表面"吗（差一个正负号，亮度全反）？</li>
+</ul>
+
+<h2>六、易错点与适用条件</h2>
+
+<div class="warn-box">
+<h3>易错点 1：忘归一化就当 cos 用</h3>
+<p>长度为 2 的向量和长度为 3 的向量点积，最大值是 6 而不是 1。亮度算出 1.2、2.7 这种"超过 1"的数，几乎都是没归一化。判据：亮度 > 1 → 检查 normalize。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 2：负亮度直接用</h3>
+<p>点积为负说明背光，但"亮度 = −0.4"喂给颜色乘法会让颜色变成负数（取反色）。永远用 <code>max(dot, 0.0)</code> 或 <code>max(dot, ambient)</code> 兜底。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 3：法线方向约定不一致</h3>
+<p>平面判定的 s ≥ 0 是"内侧"，前提是<strong>法线指向视锥体内部</strong>。如果法线朝外，判定全反（该画的被剔除、不该画的被保留）。判据：整片场景消失或整片乱画 → 检查平面法线方向约定。</p>
+</div>
+
+<div class="warn-box">
+<h3>易错点 4：点积和叉积混淆</h3>
+<p>点积出<strong>数</strong>（对齐程度），叉积出<strong>向量</strong>（垂直于两者的方向，本课程主线未用到，30 章速览里才露面）。见到"求夹角/亮度/哪一侧"用点积；见到"求垂直向量/求面积"才轮到叉积。</p>
+</div>
+
+<div class="warn-box">
+<h3>适用条件</h3>
+<ul>
+<li>几何公式 A·B = |A||B|cosθ 对任意向量成立，但"读出角度"必须先归一化。</li>
+<li>平面判定公式 s = n·P + d 只对<strong>平面方程写法</strong>成立（法线必须已归一化，d 才是真实的"有符号距离"；法线没归一化时 d 的数值意义会缩放）。</li>
+<li>漫反射朗伯光照是"理想粗糙面"模型：它没有高光、没有阴影、不随距离衰减。课程后续的光照增强（高光、阴影贴图）是在它的基础上叠加的，不推翻它。</li>
+</ul>
+</div>
+
+<h2>七、动手练一练</h2>
+
+<div class="exercise-box">
+<h3>手算练习（答案可展开）</h3>
+<p><strong>练习 1：</strong>计算 A = (2, 3, 1) · B = (4, 0, 2)。</p>
+<p><strong>练习 2：</strong>法线 n = (0, 1, 0)，光线 L = (0.0, −1.0, 0.0)（都已归一化）。求亮度（记得 max 保护），并判断这是什么光照情形。</p>
+<p><strong>练习 3：</strong>平面 n = (0, 0, −1)，d = 5。判断点 (2, 2, 6) 在内侧还是外侧。</p>
+<details><summary>展开答案</summary>
+<p><strong>练习 1：</strong>2×4 + 3×0 + 1×2 = 8 + 0 + 2 = <strong>10</strong>。</p>
+<p><strong>练习 2：</strong>n·L = 0 + (−1) + 0 = <strong>−1</strong>；max(−1, 0) = <strong>0</strong> → 完全背光（光线从正下方射来，面朝上的表面一点光都收不到）。</p>
+<p><strong>练习 3：</strong>s = 0×2 + 0×2 + (−1)×6 + 5 = <strong>−1</strong> &lt; 0 → <strong>外侧，被剔除</strong>。</p>
+</details>
+</div>
+
+<div class="nav-box">
+<h2>📝 本讲自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-m3" data-quiz="m3" data-answers="c,b">
+<p><strong>1. 两个互相垂直的单位向量，点积是多少？</strong></p>
+<label><input type="radio" name="q1_m3" value="a"> 1</label><br>
+<label><input type="radio" name="q1_m3" value="b"> −1</label><br>
+<label><input type="radio" name="q1_m3" value="c"> 0</label><br>
+<p><strong>2. 视锥体某一面的判定值 s = dot(n, P) + d 算出负数，说明什么？</strong></p>
+<label><input type="radio" name="q2_m3" value="a"> 点在内侧，保留</label><br>
+<label><input type="radio" name="q2_m3" value="b"> 点在外侧，被这一面剔除</label><br>
+<label><input type="radio" name="q2_m3" value="c"> 点正好在平面上</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-m3" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+</div>
+
+<h2>📋 本讲小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本讲你学到了</h2>
+<ul>
+<li><strong>点积 = 对应分量乘积之和</strong>，输出一个数</li>
+<li><strong>单位向量点积 = cos(夹角)</strong>：1 全对齐，0 垂直，负数背光</li>
+<li><strong>光照公式</strong>：brightness = max(dot(n, L), 0.0)</li>
+<li><strong>平面判定</strong>：s = dot(n, P) + d，s ≥ 0 内侧通过，s &lt; 0 剔除</li>
+</ul>
+</div>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>
