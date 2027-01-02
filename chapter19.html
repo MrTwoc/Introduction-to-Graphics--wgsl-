@@ -450,9 +450,9 @@ async function initWebGPU() {
     }
     
     const adapter = await navigator.gpu.requestAdapter();
-    device = await adapter.requestDevice({
-        requiredLimits: { maxComputeInvocationsPerWorkgroup: 1024 }
-    });
+    // workgroup_size(4,4,4) 只需要 64 个调用，使用默认上限即可，
+    // 不请求高于适配器默认值的 1024，避免在部分 GPU/软件适配器上初始化失败。
+    device = await adapter.requestDevice();
     context = canvas.getContext('webgpu');
     format = navigator.gpu.getPreferredCanvasFormat();
     context.configure({ device, format });
@@ -1652,9 +1652,7 @@ async function initWebGPU() {
     
     try {
         var adapter = await navigator.gpu.requestAdapter();
-        device = await adapter.requestDevice({
-            requiredLimits: { maxComputeInvocationsPerWorkgroup: 1024 }
-        });
+        device = await adapter.requestDevice();
         context = canvas.getContext('webgpu');
         format = navigator.gpu.getPreferredCanvasFormat();
         context.configure({ device: device, format: format });

@@ -45,7 +45,8 @@ const FULL = process.argv.includes('--full');
 const s = ms => (ms / 1000).toFixed(1) + 's';
 
 /**
- * 要逐个验证「真的出画了」的演示。格式：[页面, canvasId, infoId]
+ * 要逐个验证「真的出画了」的演示。格式：
+ *   [页面, canvasId, infoId, 可选点击选择器, 可选读取前同步调用的全局渲染函数名]
  * 分层抽检：保留原有画布/练习台，再覆盖主线核心演示（立方体、体素、光照、
  * 透明、Hi-Z 原理模拟、生命游戏、门格海绵、LOD、视锥剔除、GPU 剔除）。
  */
@@ -57,7 +58,7 @@ const DEMOS = [
   ['chapter16.html', 'demoCanvas', 'demoInfo'],
   ['chapter17.html', 'hiZCanvas', 'hiZInfo'],
   ['chapter18.html', 'gameCanvas', 'demoInfo'],
-  ['chapter19.html', 'demoCanvas', 'demoOutput'],
+  ['chapter19.html', 'demoCanvas', 'demoOutput', '#btnGenerate', 'renderScene'],
   ['chapter20.html', 'layoutCanvas', 'layoutInfo'],
   ['chapter21.html', 'interpCanvas', 'interpInfo'],
   ['chapter22.html', 'samplerCanvas', 'samplerInfo'],
@@ -226,8 +227,11 @@ async function step(label, file, args, async, digest) {
   });
 
   if (FULL) {
-    for (const [page, canvas, info] of DEMOS) {
-      await step('演示出画 ' + page + ' #' + canvas, '.workbuddy/demo-check.js', [page, canvas, info], true,
+    for (const [page, canvas, info, click, renderFn] of DEMOS) {
+      const args = [page, canvas, info];
+      if (click || renderFn) args.push(click || '');
+      if (renderFn) args.push(renderFn);
+      await step('演示出画 ' + page + ' #' + canvas, '.workbuddy/demo-check.js', args, true,
         o => {
           const m = o.match(/非背景像素：(\d+) \/ (\d+)\s+\(([\d.]+)%\)/);
           return m ? '非背景 ' + m[3] + '%' : '';

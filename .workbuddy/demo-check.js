@@ -8,7 +8,12 @@
  *   2. 顺带把指定的信息栏文字抓出来（多半会写着报错原因）
  *
  * 用法：
- *   node .workbuddy/demo-check.js <页面> <canvas的id> [信息栏的id]
+ *   node .workbuddy/demo-check.js <页面> <canvas的id> [信息栏的id] [加载后要点击的元素选择器] [读取前同步调用的全局渲染函数名]
+ *
+ * 为什么有最后两个可选参数：
+ *   有的演示要先点按钮才生成（第 19 章门格海绵）；有的演示是按需渲染、
+ *   只在交互时画一帧，帧呈现后 WebGPU 画布缓冲可能已被丢弃，直接 drawImage 会读到全黑，
+ *   因此需要在读取像素的同一段脚本里先同步调用一次渲染函数。
  */
 'use strict';
 const fs = require('fs');
@@ -29,6 +34,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const page = process.argv[2];
 const canvasId = process.argv[3];
 const infoId = process.argv[4];
+const clickSelector = process.argv[5] || '';
+const renderFn = process.argv[6] || '';
 
 function getJSON(url) {
   return new Promise((res, rej) => {
@@ -73,7 +80,7 @@ class CDP {
 
 (async function () {
   if (!page || !canvasId) {
-    console.error('用法：node .workbuddy/demo-check.js <页面> <canvas的id> [信息栏的id]');
+    console.error('用法：node .workbuddy/demo-check.js <页面> <canvas的id> [信息栏的id] [加载后要点击的元素选择器] [读取前同步调用的全局渲染函数名]');
     process.exit(1);
   }
   const profile = path.join(os.tmpdir(), 'cr-dc-' + Date.now());
@@ -99,6 +106,8 @@ class CDP {
       out.info = info ? info.textContent.slice(0, 300) : null;
       out.infoClass = info ? info.className : null;
       try {
+        // 按需渲染的演示：先同步渲染一帧，避免读取到已丢弃的画布缓冲
+        ${renderFn ? `if (typeof window[${JSON.stringify(renderFn)}] === 'function') window[${JSON.stringify(renderFn)}]();` : ''}
         // 用 2D 画布把 WebGPU 画布画过来再读像素（WebGPU canvas 不能直接 getImageData）
         var tmp = document.createElement('canvas');
         tmp.width = c.width; tmp.height = c.height;
@@ -129,8 +138,19 @@ class CDP {
     // 表现是读不到 canvas。这里做显式校验 + 重试，避免把它误报成页面故障。
     for (let attempt = 1; attempt <= 3; attempt++) {
       await cdp.send('Page.navigate', { url: target });
-      // 真实时间等待：SwiftShader 上 WebGPU 初始化 + 首帧渲染要几秒
-      await sleep(9000);
+      if (clickSelector) {
+        // 有的演示要点击按钮才开始生成（如第 19 章门格海绵）：
+        // 等页面初始化完成后点一下，再留时间给生成动画/渲染。
+        await sleep(2500);
+        await cdp.send('Runtime.evaluate', {
+          expression: `(function(){var el=document.querySelector(${JSON.stringify(clickSelector)}); if(el){el.click(); return true;} return false;})()`,
+          returnByValue: true
+        });
+        await sleep(7000);
+      } else {
+        // 真实时间等待：SwiftShader 上 WebGPU 初始化 + 首帧渲染要几秒
+        await sleep(9000);
+      }
       const r = await cdp.send('Runtime.evaluate', { expression: expr, returnByValue: true });
       res = JSON.parse(r.result.value);
       if (!res.error) break;
