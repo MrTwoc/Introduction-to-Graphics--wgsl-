@@ -2,8 +2,8 @@
 
 ## 课程结构与定位
 - 书名《体素世界的光影之旅》：WebGPU / WGSL / WESL 零基础互动教材，以《我的世界》贯穿类比，数学降到小学水平，逐行注释、动手演示、预判卡壳点。仅桌面端优化。
-- 56 页 = 正文 50（前言 + 1–30 章 + 19-pro + **14-pro** + 22-pro + 23-pro + **W1–W7** + **M1–M8**）+ 附录 6（`learning-paths` `knowledge-map` `project-spine` `debug-cookbook` `cheat-sheet` `glossary`）。
-- 阶段：📖开篇 ｜ 🟢1-4 ｜ 🔵5-7 ｜ 🟣8-10（ch8 已标「可先跳过的支线」） ｜ 🟠11-14(+**14-pro 贪婪网格化**) ｜ 🔴15-17 ｜ ⚪18-19(+19-pro) ｜ 🟡20-25(+23-pro) ｜ **🩵WESL工程主线 W1-W7** ｜ 🟤26-29 ｜ 🔮30 ｜ **📐数学专题详解 M1-M8** ｜ 🧰附录。
+- 57 页 = 正文 51（前言 + 1–30 章 + 19-pro + **14-pro** + **25-pro** + 22-pro + 23-pro + **W1–W7** + **M1–M8**）+ 附录 6（`learning-paths` `knowledge-map` `project-spine` `debug-cookbook` `cheat-sheet` `glossary`）。
+- 阶段：📖开篇 ｜ 🟢1-4 ｜ 🔵5-7 ｜ 🟣8-10（ch8 已标「可先跳过的支线」） ｜ 🟠11-14(+**14-pro 贪婪网格化**) ｜ 🔴15-17 ｜ ⚪18-19(+19-pro) ｜ 🟡20-25(+23-pro +**25-pro 生产习惯**) ｜ **🩵WESL工程主线 W1-W7** ｜ 🟤26-29 ｜ 🔮30 ｜ **📐数学专题详解 M1-M8** ｜ 🧰附录。
 - **M1–M8 数学专题轨（2027-01-02 新增）**：参考手册式详解，置于附录前、不占 1–30 章号。nav-config 用 `id: chM<n>` / `num: "M<n>"` / `file: chapterM<n>.html`，stage id `math`。统一九段结构：本讲定位→适用场景→定义公式→计算步骤→代码对照→解题技巧→易错点与适用条件→练习→自测(quiz)→小结。M1 坐标系统 / M2 向量模长 / M3 点积 / M4 弧度三角函数 / M5 矩阵乘法 / M6 齐次坐标透视投影 / M7 插值 / M8 索引公式整数运算。每章回链正课章节；内容约定与正课逐项核对过（ch01 NDC 公式、ch09 UV 原点左上、ch16 深度 0~1、ch06 透视矩阵 near→0/far→1、ch27/28 平面判定 s=dot(n,P)+d≥0）。
 - **W1–W7 是正式主线、非选学**，插在 ch25 与 ch26 之间、不占 1–30 章号；nav-config 用 `id: chW<n>` / `num: "W<n>"` / `file: chapterW<n>.html`；nav.js 对非数字开头 num 不加「第X章」前缀。W1 模块系统 / W2 条件翻译 / W3 宿主注入 / W4 可见性 / W5 工程化 / W6 voxel_wgsl 包 / W7 真实工具链（配套 `examples/wesl-voxel/`：Vite + `wesl-plugin/vite` + `?link` + `link()`）。W3–W7 无页内演示；W1/W2 复用第 8 章 mini-linker。
 - **不要重排 1–30 章号**（需改约 27 文件 + 30 份导航副本 + 全文交叉引用）。第 8 章保留基础三特性，主线讲完整六项。

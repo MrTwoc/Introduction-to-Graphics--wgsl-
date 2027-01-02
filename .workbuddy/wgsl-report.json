@@ -2049,6 +2049,18 @@
    ]
   },
   {
+   "file": "chapter25-pro.html",
+   "line": 141,
+   "lang": "wgsl-module",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
    "file": "chapter28.html",
    "line": 242,
    "lang": "wgsl-module",

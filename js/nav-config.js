@@ -240,6 +240,12 @@ window.NAV_CONFIG = {
           "num": "25",
           "title": "着色器调试与性能分析",
           "file": "chapter25.html"
+        },
+        {
+          "id": "ch25pro",
+          "num": "25-pro",
+          "title": "生产级 WebGPU 习惯——把 demo 变成项目",
+          "file": "chapter25-pro.html"
         }
       ]
     },

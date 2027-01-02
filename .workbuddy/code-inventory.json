@@ -5797,6 +5797,105 @@
   "text": "// 诊断步骤：\n// 1. 测量Draw Call数量\nconsole.log(\"Draw Call数量:\", drawCallCount);\n\n// 2. 测量顶点数量\nconsole.log(\"顶点数量:\", vertexCount);\n\n// 3. 测量片元着色器复杂度\n// 检查循环次数、纹理采样次数、数学运算次数\n\n// 4. 测量内存带宽\nconsole.log(\"缓冲区内存:\", buffer.size);\nconsole.log(\"纹理内存:\", texture.width * texture.height * 4);\n\n// 优化建议：\n// 1. 使用实例化渲染减少Draw Call\n// 2. 使用LOD减少顶点数量\n// 3. 简化片元着色器计算\n// 4. 使用纹理压缩减少内存带宽"
  },
  {
+  "file": "chapter25-pro.html",
+  "idx": 0,
+  "line": 97,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 699,
+  "lines": 19,
+  "text": "// ===== 管线缓存：键 = 决定管线形态的全部状态组合 =====\nconst pipelineCache = new Map();\n\nfunction getPipeline(device, layout, key) {\n  // key 必须涵盖所有影响管线的状态：格式、拓扑、混合模式……\n  // 例如 key = `${canvasFormat}|triangle-list|blend-on`\n  if (!pipelineCache.has(key)) {\n    pipelineCache.set(key, device.createRenderPipeline({\n      layout: layout,\n      vertex:   { module: shaderModule, entryPoint: 'vs_main',\n                  buffers: [vertexLayout] },\n      fragment: { module: shaderModule, entryPoint: 'fs_main',\n                  targets: [{ format: canvasFormat }] },\n      primitive: { topology: 'triangle-list' },\n    }));\n  }\n  return pipelineCache.get(key);\n}\nconsole.log('缓存中的管线数：', pipelineCache.size);  // 应该是个小数字"
+ },
+ {
+  "file": "chapter25-pro.html",
+  "idx": 1,
+  "line": 121,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 416,
+  "lines": 13,
+  "text": "// ===== bind group 缓存：键 = buffer + 偏移等绑定要素 =====\nconst bindGroupCache = new Map();\n\nfunction getBindGroup(device, layout, buffer) {\n  const key = buffer.label;            // 用稳定的标识做键（也可用 Map 嵌套）\n  if (!bindGroupCache.has(key)) {\n    bindGroupCache.set(key, device.createBindGroup({\n      layout: layout,\n      entries: [{ binding: 0, resource: { buffer: buffer } }],\n    }));\n  }\n  return bindGroupCache.get(key);\n}"
+ },
+ {
+  "file": "chapter25-pro.html",
+  "idx": 2,
+  "line": 141,
+  "lang": "wgsl-module",
+  "reason": "含入口点属性",
+  "expectFail": false,
+  "chars": 308,
+  "lines": 13,
+  "text": "// ===== WGSL：每个对象一份 ObjectData，绑定不变 =====\nstruct ObjectData {\n  model: mat4x4f,\n  color: vec4f,\n}\n// 4×4 float + 4 float = 20 float = 80 字节\n\n@group(1) @binding(0) var<uniform> obj: ObjectData;\n\n@vertex\nfn vs_main(@location(0) pos: vec3f) -> @builtin(position) vec4f {\n  return obj.model * vec4f(pos, 1.0);\n}"
+ },
+ {
+  "file": "chapter25-pro.html",
+  "idx": 3,
+  "line": 155,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 1016,
+  "lines": 30,
+  "text": "// ===== JS：布局声明 hasDynamicOffset + 一个 bind group =====\nconst objLayout = device.createBindGroupLayout({\n  entries: [{\n    binding: 0,\n    visibility: GPUShaderStage.VERTEX,\n    buffer: { type: 'uniform', hasDynamicOffset: true },  // ← 关键\n  }],\n});\n\n// 所有对象的数据一次性写入一个大 buffer\nconst STRIDE = 80;                       // ObjectData 的实际字节数\nconst ALIGN = device.limits.minUniformBufferOffsetAlignment;  // 默认 256\nconst ALIGNED_STRIDE = Math.ceil(STRIDE / ALIGN) * ALIGN;     // 对齐到 256！\nconst bigBuffer = device.createBuffer({\n  size: ALIGNED_STRIDE * objectCount,\n  usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,\n});\ndevice.queue.writeBuffer(bigBuffer, 0, allObjectData);  // 一次写完\n\n// 只创建【一个】bind group（缓存住，别每帧建）\nconst bigBindGroup = device.createBindGroup({\n  layout: objLayout,\n  entries: [{ binding: 0, resource: { buffer: bigBuffer, size: STRIDE } }],\n});\n\n// 绘制循环：只有偏移量在变\nfor (let i = 0; i < objectCount; i++) {\n  pass.setBindGroup(1, bigBindGroup, [i * ALIGNED_STRIDE]);  // 动态偏移\n  pass.draw(36, 1);\n}"
+ },
+ {
+  "file": "chapter25-pro.html",
+  "idx": 4,
+  "line": 194,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 477,
+  "lines": 15,
+  "text": "// ===== JS：三槽位环形缓冲区 =====\nconst FRAMES_IN_FLIGHT = 3;\nconst frameBuffer = device.createBuffer({\n  size: ALIGNED_STRIDE * FRAMES_IN_FLIGHT,\n  usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,\n});\nlet frameIndex = 0;\n\nfunction writeFrameData(device, data) {\n  const slot = frameIndex % FRAMES_IN_FLIGHT;      // 轮转槽位\n  device.queue.writeBuffer(frameBuffer, slot * ALIGNED_STRIDE, data);\n  frameIndex++;\n}\n// GPU 读第 f 帧时读的是槽位 f%3；\n// CPU 写第 f+3 帧才会碰同一个槽位——那时 GPU 早就读完 f 了。"
+ },
+ {
+  "file": "chapter25-pro.html",
+  "idx": 5,
+  "line": 224,
+  "lang": "other",
+  "reason": "shell/注释等",
+  "expectFail": false,
+  "chars": 566,
+  "lines": 17,
+  "text": "// ===== JS：录制一次 render bundle =====\nfunction buildSceneBundle(device, layout, pipeline, vertexBuffer, bindGroups) {\n  const encoder = device.createRenderBundleEncoder({\n    colorFormats: [canvasFormat],          // 必须与正式 pass 一致\n    depthStencil: { format: 'depth24plus' },\n  });\n  encoder.setPipeline(pipeline);\n  encoder.setVertexBuffer(0, vertexBuffer);\n  for (const bg of bindGroups) {\n    encoder.setBindGroup(1, bg);           // 注意：录制时没带动态偏移\n    encoder.draw(36, 1);\n  }\n  return encoder.finish();\n}\n\n// 每帧的 pass 里只需一行：\n// pass.executeBundles([sceneBundle]);"
+ },
+ {
+  "file": "chapter25-pro.html",
+  "idx": 6,
+  "line": 255,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 642,
+  "lines": 20,
+  "text": "// ===== 1. 错误作用域：给一段 GPU 操作装\"捕获网\" =====\ndevice.pushErrorScope('validation');\ndevice.createRenderPipeline(badPipeline);   // 假设这里配错了\ndevice.popErrorScope().then(error => {\n  if (error) {\n    console.error('捕获到管线错误：', error.message);  // 带完整原因\n  }\n});\n\n// ===== 2. uncapturederror：没被作用域接住的错误兜底上报 =====\ndevice.addEventListener('uncapturederror', event => {\n  reportToTelemetry(event.error.message);   // 生产环境：上报日志\n});\n\n// ===== 3. device lost：设备失效后恢复 =====\ndevice.lost.then(info => {\n  console.warn('设备丢失：', info.reason, info.message);\n  // 驱动重置、标签页后台回收等都会触发；重建 device 和全部 GPU 资源\n  recreateEverything();                      // 你的缓存/资源全部要重建\n});"
+ },
+ {
+  "file": "chapter25-pro.html",
+  "idx": 7,
+  "line": 280,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 670,
+  "lines": 15,
+  "text": "// ===== resize：CSS 尺寸 × DPR = 物理像素 =====\nfunction resizeCanvas(canvas, context) {\n  const dpr = window.devicePixelRatio || 1;          // 高分屏上是 2、3……\n  const w = Math.floor(canvas.clientWidth * dpr);\n  const h = Math.floor(canvas.clientHeight * dpr);\n  if (canvas.width !== w || canvas.height !== h) {\n    canvas.width = w; canvas.height = h;             // 改内部尺寸（会清空画布）\n    context.configure({                              // 尺寸变了要重新 configure\n      device: device, format: navigator.gpu.getPreferredCanvasFormat(),\n      alphaMode: 'opaque',\n    });\n  }\n}\n// 调用时机：初始加载 + window 的 resize 事件（可加防抖）\nwindow.addEventListener('resize', () => resizeCanvas(canvas, context));"
+ },
+ {
+  "file": "chapter25-pro.html",
+  "idx": 8,
+  "line": 302,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 597,
+  "lines": 13,
+  "text": "// ===== 启动时探测：能力清单决定走哪条代码路径 =====\nconst adapter = await navigator.gpu.requestAdapter();\nif (!adapter) { showFallbackMessage(); return; }        // 没有适配器：降级路径\nconst { features, limits } = adapter;                    // 探测（不请求）\n\nconst canTimestamp = features.has('timestamp-query');    // 第 25 章的测量开关\nconst maxInvocations = limits.maxComputeInvocationsPerWorkgroup;\n\nconst device = await adapter.requestDevice({\n  requiredLimits: { maxComputeInvocationsPerWorkgroup: maxInvocations },  // 明确请求\n  requiredFeatures: canTimestamp ? ['timestamp-query'] : [],\n});\n// 之后所有代码都用探测到的值分支：能力不足走降级实现，而不是假设人人都一样"
+ },
+ {
   "file": "chapter26.html",
   "idx": 0,
   "line": 92,

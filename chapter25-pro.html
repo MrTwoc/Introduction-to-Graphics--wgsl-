@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第25章·进阶：生产级 WebGPU 习惯——把 demo 变成项目 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* 说明：侧边栏 / 导航 / 进度条 / 翻页 / 复制按钮的样式在 styles/common.css 与
+     styles/course.css 里，本页不再复制。这里只放本页特有的排版规则。 */
+
+  h1 { font-size: 2em; color: #58a6ff; border-bottom: 2px solid #30363d; padding-bottom: 16px; margin-bottom: 32px; }
+  h2 { font-size: 1.55em; color: #79c0ff; margin-top: 52px; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #58a6ff; }
+  h3 { font-size: 1.25em; color: #d2a8ff; margin-top: 36px; margin-bottom: 14px; }
+  h4 { font-size: 1.1em; color: #ffa657; margin-top: 24px; margin-bottom: 10px; } strong { color: #f0f6fc; } em { color: #ffa657; font-style: normal; }
+  .nav-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; margin-bottom: 32px; }
+  .nav-box h2 { border-left: none; padding-left: 0; margin-top: 0; }
+  .word-card { background: #1c2333; border: 1px solid #388bfd; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .word-card h3 { color: #58a6ff; margin-top: 0; }
+  .word-card li { padding: 6px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; overflow-x: auto; margin: 20px 0; font-size: 15px; line-height: 1.7; }
+  code { font-family: "Fira Code", "Cascadia Code", "JetBrains Mono", "Consolas", monospace; color: #e6edf3; }
+  p code, li code { background: #1c2333; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; color: #79c0ff; }
+  .tip-box { background: #1c2333; border-left: 4px solid #3fb950; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .warn-box { background: #2d1b00; border-left: 4px solid #d29922; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box { background: #1a1e2e; border-left: 4px solid #d2a8ff; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 20px 0; }
+  .analogy-box::before { content: "🎮 《我的世界》类比："; font-weight: bold; color: #d2a8ff; }
+  .exercise-box { background: #0d2818; border: 1px solid #3fb950; border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+  .exercise-box h3 { color: #3fb950; margin-top: 0; }
+  .demo-box { background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; }
+  .demo-box h3 { color: #58a6ff; margin-top: 0; }
+  canvas { border: 1px solid #30363d; border-radius: 4px; display: block; margin: 16px auto; background: #0d1117; }
+  .demo-output { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 12px 16px; margin-top: 12px; font-family: monospace; font-size: 15px; color: #7ee787; text-align: left; }
+  .demo-error { color: #f85149 !important; }
+  hr { border: none; border-top: 1px solid #30363d; margin: 52px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #30363d; padding: 10px 14px; text-align: center; }
+  th { background: #161b22; color: #58a6ff; } td { background: #0d1117; }
+  ul, ol { padding-left: 24px; margin: 12px 0; }
+  .back-top { position: fixed; bottom: 24px; right: 24px; background: #58a6ff; color: #0d1117; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<!-- 阅读进度条（common.js 会在缺失时自动补，这里显式写出避免闪动） -->
+<div class="reading-progress"><div class="reading-progress-bar" id="progressBar"></div></div>
+
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<h1>第25章·进阶：生产级 WebGPU 习惯——把 demo 变成项目 <span style="display:inline-block;font-size:0.4em;padding:3px 10px;border:1px solid #d29922;border-radius:999px;color:#d29922;vertical-align:middle;">进阶番外 · 演示为原理模拟</span></h1>
+
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong><a href="chapter25.html">第25章</a>教会你"先测量再优化"——用 timestamp-query 实测 GPU 耗时，别信感觉。本章是它的工程续篇：测量告诉你<strong>哪里慢</strong>，本章给你<strong>修的工具箱</strong>——那些把"能跑的 demo"变成"能长期跑的项目"的资源管理习惯。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<ol>
+<li>认清帧循环里<strong>最贵的三件事</strong>（都不是画三角形）</li>
+<li>学会<strong>缓存</strong>管线与 bind group、用<strong>动态 uniform 偏移</strong>一个 buffer 服务 N 个对象</li>
+<li>搭一个<strong>环形缓冲区</strong>，让 CPU 永远不踩 GPU 正在读的内存</li>
+<li>会用 <strong>render bundle</strong> 把"每帧重复编码"的开销一次付清</li>
+<li>建立<strong>错误作用域</strong>与 <code>device lost</code> 的兜底习惯，搞定 DPR 与 resize</li>
+</ol>
+<p><strong>📌 前置：</strong><a href="chapter13.html">第13章</a>（批量渲染）、<a href="chapter14.html">第14章</a>（实例化）、<a href="chapter24.html">第24章</a>（缓冲区类型）、<a href="chapter25.html">第25章</a>（性能测量）。</p>
+<p><strong>📌 本章定位：</strong>进阶番外，主线（第 26 章起）不依赖它。页内演示是 Canvas 2D 的<strong>原理模拟</strong>；所有优化手段都遵循第 25 章的纪律：<strong>先测量，再动手——这些习惯是"已知瓶颈时的修法"，不是"上来就写"的默认姿势。</strong></p>
+</div>
+
+<div class="word-card">
+<h3>📌 本章新词卡</h3>
+<ul>
+<li><strong>资源缓存（resource cache）</strong>——把创建成本高的 GPU 对象（管线、bind group）存进 Map，按"状态组合"复用</li>
+<li><strong>动态 uniform 偏移（dynamic offset）</strong>——一个 bind group 绑一个大 buffer，每次绘制用"偏移量"选中不同对象的数据</li>
+<li><strong>环形缓冲区（ring buffer）</strong>——把一块大 buffer 分成 N 个槽位轮转使用，CPU 永远不覆盖 GPU 正在读的那块</li>
+<li><strong>render bundle</strong>——把一串绘制命令"录制"一次、之后每帧重放，省掉重复的 CPU 编码开销</li>
+<li><strong>错误作用域（error scope）</strong>——pushErrorScope / popErrorScope，给一段 GPU 操作装上"错误捕获网"</li>
+<li><strong>device lost</strong>——GPU 设备意外失效（驱动重置、标签页回收）；健壮程序必须监听并恢复</li>
+<li><strong>DPR（devicePixelRatio）</strong>——屏幕物理像素与 CSS 像素之比；不乘它，画布在高分屏上是糊的</li>
+</ul>
+</div>
+
+<h2>📖 A：帧循环里最贵的三件事——没有一件是"画"</h2>
+
+<p>第 25 章的测量方法会告诉你一个反直觉的事实：很多 demo 的帧时间里，<strong>大头不是 GPU 绘制，而是 CPU 在帧循环里反复做的三件"准备工作"</strong>：</p>
+
+<table>
+<tr><th>反模式（每帧都做）</th><th>真实成本</th><th>正确姿势</th></tr>
+<tr><td><code>createRenderPipeline()</code></td><td>管线要经过驱动编译，几十毫秒级</td><td>启动时创建一次，缓存复用（见 B）</td></tr>
+<tr><td><code>createBindGroup()</code></td><td>每个都是新的 GPU 对象，触发校验与分配</td><td>按"绑定组合"缓存复用（见 B）</td></tr>
+<tr><td>每对象一次 <code>writeBuffer()</code></td><td>大量小提交，CPU 侧排队开销爆炸</td><td>合并成一次大写入 + 动态偏移 / 环形缓冲（见 C）</td></tr>
+</table>
+
+<div class="warn-box"><p>诚实声明：本课程的 <a href="chapter28.html">第28章</a> 演示代码里就有"循环里每帧每物体 <code>createBindGroup</code> + <code>writeBuffer</code>"的写法——那是<strong>教学简化</strong>，错误手册里也把它列为反模式。本章正是要教你怎么改掉它。</p></div>
+
+<h3>B1：管线缓存——"配方本"只翻一次</h3>
+
+<pre><code>// ===== 管线缓存：键 = 决定管线形态的全部状态组合 =====
+const pipelineCache = new Map();
+
+function getPipeline(device, layout, key) {
+  // key 必须涵盖所有影响管线的状态：格式、拓扑、混合模式……
+  // 例如 key = `${canvasFormat}|triangle-list|blend-on`
+  if (!pipelineCache.has(key)) {
+    pipelineCache.set(key, device.createRenderPipeline({
+      layout: layout,
+      vertex:   { module: shaderModule, entryPoint: 'vs_main',
+                  buffers: [vertexLayout] },
+      fragment: { module: shaderModule, entryPoint: 'fs_main',
+                  targets: [{ format: canvasFormat }] },
+      primitive: { topology: 'triangle-list' },
+    }));
+  }
+  return pipelineCache.get(key);
+}
+console.log('缓存中的管线数：', pipelineCache.size);  // 应该是个小数字</code></pre>
+
+<p>更进一步的姿势：用 <code>device.createRenderPipelineAsync()</code> 在启动阶段并行创建——它不阻塞主线程，适合"页面加载时把可能用到的管线全部备齐"。</p>
+
+<h3>B2：bind group 缓存——键是"绑定组合"</h3>
+
+<pre><code>// ===== bind group 缓存：键 = buffer + 偏移等绑定要素 =====
+const bindGroupCache = new Map();
+
+function getBindGroup(device, layout, buffer) {
+  const key = buffer.label;            // 用稳定的标识做键（也可用 Map 嵌套）
+  if (!bindGroupCache.has(key)) {
+    bindGroupCache.set(key, device.createBindGroup({
+      layout: layout,
+      entries: [{ binding: 0, resource: { buffer: buffer } }],
+    }));
+  }
+  return bindGroupCache.get(key);
+}</code></pre>
+
+<div class="warn-box"><p><strong>缓存的代价是失效管理</strong>：buffer 被 <code>destroy()</code>、纹理被替换、管线依赖的 canvas format 因 resize 改变——任何一种发生，对应缓存条目必须清除，否则你会绑着一个"指向旧资源的僵尸 bind group"。经验法则：<strong>谁销毁资源，谁负责清缓存</strong>。</p></div>
+
+<h2>📖 C：动态 uniform 偏移——一个 buffer 服务一万个对象</h2>
+
+<p>第 28 章的"每物体一次 <code>writeBuffer</code> + 每物体一个 bind group"之所以是反模式，是因为它把两件贵的事乘了两千遍。正确做法是合二为一：<strong>所有对象的数据放同一个大 buffer</strong>，用"动态偏移"在绘制时逐个选中：</p>
+
+<pre><code>// ===== WGSL：每个对象一份 ObjectData，绑定不变 =====
+struct ObjectData {
+  model: mat4x4f,
+  color: vec4f,
+}
+// 4×4 float + 4 float = 20 float = 80 字节
+
+@group(1) @binding(0) var&lt;uniform&gt; obj: ObjectData;
+
+@vertex
+fn vs_main(@location(0) pos: vec3f) -> @builtin(position) vec4f {
+  return obj.model * vec4f(pos, 1.0);
+}</code></pre>
+
+<pre><code>// ===== JS：布局声明 hasDynamicOffset + 一个 bind group =====
+const objLayout = device.createBindGroupLayout({
+  entries: [{
+    binding: 0,
+    visibility: GPUShaderStage.VERTEX,
+    buffer: { type: 'uniform', hasDynamicOffset: true },  // ← 关键
+  }],
+});
+
+// 所有对象的数据一次性写入一个大 buffer
+const STRIDE = 80;                       // ObjectData 的实际字节数
+const ALIGN = device.limits.minUniformBufferOffsetAlignment;  // 默认 256
+const ALIGNED_STRIDE = Math.ceil(STRIDE / ALIGN) * ALIGN;     // 对齐到 256！
+const bigBuffer = device.createBuffer({
+  size: ALIGNED_STRIDE * objectCount,
+  usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+});
+device.queue.writeBuffer(bigBuffer, 0, allObjectData);  // 一次写完
+
+// 只创建【一个】bind group（缓存住，别每帧建）
+const bigBindGroup = device.createBindGroup({
+  layout: objLayout,
+  entries: [{ binding: 0, resource: { buffer: bigBuffer, size: STRIDE } }],
+});
+
+// 绘制循环：只有偏移量在变
+for (let i = 0; i &lt; objectCount; i++) {
+  pass.setBindGroup(1, bigBindGroup, [i * ALIGNED_STRIDE]);  // 动态偏移
+  pass.draw(36, 1);
+}</code></pre>
+
+<div class="warn-box"><p><strong>对齐是最常见的翻车点：</strong>动态偏移必须是 <code>minUniformBufferOffsetAlignment</code>（默认 <strong>256</strong> 字节）的整数倍——<code>i * 80</code> 这种"紧凑排布"直接校验报错。80 字节的数据实际要占 256 字节的槽位（留白浪费约 68%），这是拿<strong>显存换 CPU 时间</strong>的交易；真嫌浪费，可以把多个小对象的数据打包进一个 struct 再偏移。</p></div>
+
+<h2>📖 D：环形缓冲区——CPU 和 GPU 各走各的，别抢座位</h2>
+
+<p>还有一个隐蔽的问题：uniform 数据<strong>每帧都变</strong>（相机、时间、动画）怎么办？如果只有一个 buffer，每帧 <code>writeBuffer</code> 覆盖它——CPU 写第 3 帧时，GPU 可能还在读第 1 帧（队列里排着队呢），数据被"撕"成两半。</p>
+
+<p><strong>环形缓冲区</strong>的解法：开 N 个槽位轮转。CPU 写第 <code>f</code> 帧的数据到槽位 <code>f % N</code>；GPU 按提交顺序读，只要 <strong>N 大于"CPU 领先 GPU 的帧数"</strong>（通常 2~3 就够），写指针永远不会追上读指针：</p>
+
+<pre><code>// ===== JS：三槽位环形缓冲区 =====
+const FRAMES_IN_FLIGHT = 3;
+const frameBuffer = device.createBuffer({
+  size: ALIGNED_STRIDE * FRAMES_IN_FLIGHT,
+  usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+});
+let frameIndex = 0;
+
+function writeFrameData(device, data) {
+  const slot = frameIndex % FRAMES_IN_FLIGHT;      // 轮转槽位
+  device.queue.writeBuffer(frameBuffer, slot * ALIGNED_STRIDE, data);
+  frameIndex++;
+}
+// GPU 读第 f 帧时读的是槽位 f%3；
+// CPU 写第 f+3 帧才会碰同一个槽位——那时 GPU 早就读完 f 了。</code></pre>
+
+<div class="demo-box">
+<h3>🎮 互动演示：环形缓冲区的槽位轮转（原理模拟）</h3>
+<p>看两个指针怎么"错位追逐"：CPU 写指针每帧前进一格，GPU 读指针慢两帧——三个槽位正好让它们永远不撞车。</p>
+<canvas id="ring-canvas" width="560" height="240"></canvas>
+<div style="margin:8px 0;">
+<button id="ring-pause" style="background:#30363d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:6px 14px;cursor:pointer;">⏸ 暂停 / 继续</button>
+<span id="ring-info" style="color:#7ee787;font-family:monospace;margin-left:12px;"></span>
+</div>
+</div>
+
+<h2>📖 E：render bundle——"每帧重复编码"的开销一次付清</h2>
+
+<p>即使缓存了所有资源，CPU 每帧仍要做一件事：把"设置管线 → 设绑定 → draw"这一长串命令<strong>重新编码</strong>一遍。场景静态时，这些命令每帧一模一样——<strong>render bundle</strong> 让你录制一次、重放 N 次：</p>
+
+<pre><code>// ===== JS：录制一次 render bundle =====
+function buildSceneBundle(device, layout, pipeline, vertexBuffer, bindGroups) {
+  const encoder = device.createRenderBundleEncoder({
+    colorFormats: [canvasFormat],          // 必须与正式 pass 一致
+    depthStencil: { format: 'depth24plus' },
+  });
+  encoder.setPipeline(pipeline);
+  encoder.setVertexBuffer(0, vertexBuffer);
+  for (const bg of bindGroups) {
+    encoder.setBindGroup(1, bg);           // 注意：录制时没带动态偏移
+    encoder.draw(36, 1);
+  }
+  return encoder.finish();
+}
+
+// 每帧的 pass 里只需一行：
+// pass.executeBundles([sceneBundle]);</code></pre>
+
+<table>
+<tr><th>手段</th><th>解决什么</th><th>不适合什么</th></tr>
+<tr><td>实例化（第14章）</td><td>同一物体的海量重复（顶点/实例数据）</td><td>每个实例要独立管线状态时</td></tr>
+<tr><td>动态偏移（本章 C）</td><td>海量对象的 uniform 数据切换</td><td>数据超大、对齐浪费难接受时</td></tr>
+<tr><td>render bundle（本章 E）</td><td><strong>CPU 编码开销</strong>的重复</td><td>内容逐帧变化的物体（录制态被固化）</td></tr>
+</table>
+
+<div class="warn-box"><p><strong>render bundle 的固化边界：</strong>录制时的 <code>setBindGroup</code>（含动态偏移）会被<strong>固化</strong>进 bundle——<code>executeBundles()</code> 不接受新偏移。每帧变化的数据（相机矩阵、时间）放<strong>共享 uniform 的 buffer 内容</strong>里（槽位照写，bundle 里绑定的还是那个 buffer），物体增删或绑定变化时<strong>重录 bundle</strong>。口诀：<strong>"内容常变走 buffer，结构不变才进 bundle"。</strong></p></div>
+
+<h2>📖 F：兜底三件套——错误作用域、uncapturederror、device lost</h2>
+
+<p>demo 可以"跑起来就行"，项目必须"出错时知道哪里错了、崩了能恢复"。WebGPU 的三个兜底工具：</p>
+
+<pre><code>// ===== 1. 错误作用域：给一段 GPU 操作装"捕获网" =====
+device.pushErrorScope('validation');
+device.createRenderPipeline(badPipeline);   // 假设这里配错了
+device.popErrorScope().then(error =&gt; {
+  if (error) {
+    console.error('捕获到管线错误：', error.message);  // 带完整原因
+  }
+});
+
+// ===== 2. uncapturederror：没被作用域接住的错误兜底上报 =====
+device.addEventListener('uncapturederror', event =&gt; {
+  reportToTelemetry(event.error.message);   // 生产环境：上报日志
+});
+
+// ===== 3. device lost：设备失效后恢复 =====
+device.lost.then(info =&gt; {
+  console.warn('设备丢失：', info.reason, info.message);
+  // 驱动重置、标签页后台回收等都会触发；重建 device 和全部 GPU 资源
+  recreateEverything();                      // 你的缓存/资源全部要重建
+});</code></pre>
+
+<p><strong>为什么 pipeline/bind group 缓存要挂在"重建"里一起清空？</strong>device lost 后所有旧对象全部失效——缓存的每个条目都成了僵尸。这就是 B 节"谁销毁资源谁清缓存"的极端版本：<strong>整个 device 销毁，缓存全清</strong>。</p>
+
+<h2>📖 G：DPR 与 resize——高分辨率屏上的最后一道糊</h2>
+
+<pre><code>// ===== resize：CSS 尺寸 × DPR = 物理像素 =====
+function resizeCanvas(canvas, context) {
+  const dpr = window.devicePixelRatio || 1;          // 高分屏上是 2、3……
+  const w = Math.floor(canvas.clientWidth * dpr);
+  const h = Math.floor(canvas.clientHeight * dpr);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w; canvas.height = h;             // 改内部尺寸（会清空画布）
+    context.configure({                              // 尺寸变了要重新 configure
+      device: device, format: navigator.gpu.getPreferredCanvasFormat(),
+      alphaMode: 'opaque',
+    });
+  }
+}
+// 调用时机：初始加载 + window 的 resize 事件（可加防抖）
+window.addEventListener('resize', () =&gt; resizeCanvas(canvas, context));</code></pre>
+
+<p><strong>症状对照：</strong>画面在高分屏上发糊 → 没乘 DPR；resize 后画面拉伸变形 → canvas 内部尺寸没跟上；resize 后黑屏 → 忘了重新 <code>configure()</code>。另外别忘了第 6 章埋的伏笔：<strong>投影矩阵的 aspect 也要跟着画布比例重算</strong>，否则画面会扁。</p>
+
+<h2>📖 H：feature 与 limits——能力先探测，再用</h2>
+
+<p>第 23 章见过工作组上限，第 12 章 M 系列讲过默认 256 的限制。系统化的姿势是<strong>把"探测"做成启动流程</strong>：</p>
+
+<pre><code>// ===== 启动时探测：能力清单决定走哪条代码路径 =====
+const adapter = await navigator.gpu.requestAdapter();
+if (!adapter) { showFallbackMessage(); return; }        // 没有适配器：降级路径
+const { features, limits } = adapter;                    // 探测（不请求）
+
+const canTimestamp = features.has('timestamp-query');    // 第 25 章的测量开关
+const maxInvocations = limits.maxComputeInvocationsPerWorkgroup;
+
+const device = await adapter.requestDevice({
+  requiredLimits: { maxComputeInvocationsPerWorkgroup: maxInvocations },  // 明确请求
+  requiredFeatures: canTimestamp ? ['timestamp-query'] : [],
+});
+// 之后所有代码都用探测到的值分支：能力不足走降级实现，而不是假设人人都一样</code></pre>
+
+<p><strong>纪律：</strong>requiring 一个不存在的 feature 会让 <code>requestDevice</code> 直接 reject——所以永远是"先看 <code>adapter.features.has(...)</code>，再决定要不要 require"。</p>
+
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-c25pro-1">卡壳点 1："这些优化我该一上来就全用吗？"</h3>
+<p>不该。本章所有手段都是<strong>响应测量的</strong>：第 25 章先测出"CPU 提交时间占大头"，才轮到缓存和 bundle；测出"每帧 writeBuffer 太多"，才轮到动态偏移和环形缓冲。一个 100 个物体的 demo 用上全套生产习惯，得到的只是<strong>难调试的复杂度</strong>。顺序永远是：<strong>跑起来 → 测量 → 瓶颈在哪 → 用对应手段</strong>。</p>
+
+<h3 id="tip-c25pro-2">卡壳点 2："为什么我的动态偏移一跑就报校验错？"</h3>
+<p>十有八九是<strong>对齐</strong>：偏移必须是 256 的倍数（uniform）。用 <code>Math.ceil(stride / 256) * 256</code> 算步长，而不是用 struct 的真实字节数。第二常见原因是 <code>bindGroup</code> 里给了 <code>size</code> 但偏移 + size 超出 buffer 总长——最后一个对象最容易踩。</p>
+
+<h3 id="tip-c25pro-3">卡壳点 3："bundle 里的画面不动了，数据明明更新了？"</h3>
+<p>检查数据更新走的路径：bundle 里固化的只有<strong>命令和绑定</strong>，buffer 的<strong>内容</strong>是可以随时 <code>writeBuffer</code> 更新的。画面不动说明你要么把数据写进了"bundle 录制时绑定之外的 buffer"，要么忘了重录 bundle（物体增删、绑定变化时必须重录）。</p>
+
+<h3 id="tip-c25pro-4">卡壳点 4："device lost 会发生在什么场景？多频繁？"</h3>
+<p>常见触发：GPU 驱动重置、浏览器回收后台标签页的 GPU 资源、系统休眠唤醒、独显/集显切换。桌面端可能整个会话一次都不发生，移动端却可能几分钟一次——<strong>移动优先的项目必须处理</strong>，桌面项目至少监听并给出"画面出错了请刷新"的兜底。</p>
+
+<h2>✏️ 动手改代码</h2>
+
+<div class="exercise-box">
+<h3>🎯 任务 1：给第 28 章 demo 的"每物体 bind group"改造成动态偏移</h3>
+<p>按 C 节的三步改造：<code>hasDynamicOffset: true</code> → 大 buffer 一次写入 → 绘制循环里只传偏移。改完用第 25 章的方法对比改造前后的 CPU 编码+提交时间。</p>
+<details><summary>展开参考答案</summary>
+<p><strong>关键改动三处：</strong>①bindGroupLayout 的 buffer 项加 <code>hasDynamicOffset: true</code>；②所有物体的 ObjectData 写进一个 buffer，步长对齐到 256（<code>Math.ceil(80 / 256) * 256 = 256</code>）；③bind group 只创建一个，循环里 <code>setBindGroup(1, bg, [i * 256])</code>。</p>
+<p><strong>预期观察：</strong>CPU 编码+提交时间随物体数增长的趋势明显变缓（bind group 创建从 O(n) 次/帧降到 0 次/帧）；GPU 时间基本不变——这正好印证第 25 章的口径：优化的是 CPU 侧组织成本。<strong>记得实测，别背结论。</strong></p>
+</details>
+</div>
+
+<div class="exercise-box">
+<h3>🎯 任务 2（进阶）：给环形缓冲区加"溢出检测"</h3>
+<p>把演示里的槽位数从 3 改成 1，观察"写指针追上读指针"意味着什么；再实现一个检测：如果 <code>frameIndex - gpuFinishedIndex &gt;= FRAMES_IN_FLIGHT</code> 就 console.warn。</p>
+<details><summary>展开参考答案</summary>
+<p><strong>槽位 = 1 时：</strong>CPU 每帧写同一个槽位，GPU 还在读上一帧数据就被覆盖——画面出现"半新半旧"的撕裂，且这种错误<strong>不报任何错</strong>（完全合法的内存写入，只是时序错了），是最隐蔽的一类 bug。</p>
+<p><strong>检测代码：</strong>由于 <code>onSubmittedWorkDone()</code> 只保证"提交队列清空"（粒度太粗），生产上常用 timestamp/查询对齐帧号，或干脆把 <code>FRAMES_IN_FLIGHT</code> 保守地设为 3 并信任槽位数学——只要槽位数 &gt; CPU 最大领先帧数，溢出在结构上就不可能发生，这才是环形缓冲区的设计精髓。</p>
+</details>
+</div>
+
+<div class="nav-box">
+<h2>📝 本章自测</h2>
+<div class="exercise-box">
+<h3>看看你掌握了多少</h3>
+<div id="quiz-ch25pro" data-quiz="ch25pro" data-answers="a,b">
+<p><strong>1. 动态 uniform 偏移的步长必须对齐到多少？</strong></p>
+<label><input type="radio" name="q1_ch25pro" value="a"> minUniformBufferOffsetAlignment（默认 256 字节）</label><br>
+<label><input type="radio" name="q1_ch25pro" value="b"> struct 的真实字节数（如 80）</label><br>
+<label><input type="radio" name="q1_ch25pro" value="c"> 4 字节</label><br>
+<p><strong>2. render bundle 录制后，每帧变化的数据应该放在哪？</strong></p>
+<label><input type="radio" name="q2_ch25pro" value="a"> bundle 里录制时绑定的 buffer 的内容里（照常 writeBuffer）</label><br>
+<label><input type="radio" name="q2_ch25pro" value="b"> 每帧改 bundle 里的动态偏移</label><br>
+<label><input type="radio" name="q2_ch25pro" value="c"> bundle 是只读的，不能用</label><br>
+<button onclick="CourseQuiz.check(this)" style="background:#3fb950;color:#0d1117;border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:12px;">提交答案</button>
+<div id="quiz-result-ch25pro" class="quiz-result" style="margin-top:10px;"></div>
+</div>
+</div>
+</div>
+
+<h2>📋 本章小结</h2>
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>帧循环三贵</strong>：createPipeline / createBindGroup / 逐对象 writeBuffer——全部该缓存或合并</li>
+<li><strong>动态偏移</strong>：一个 bind group + 大 buffer + 256 对齐的偏移，服务任意多对象</li>
+<li><strong>环形缓冲区</strong>：N 槽位轮转，槽位数 &gt; CPU 领先帧数，写读永不相遇</li>
+<li><strong>render bundle</strong>：结构不变的命令录制一次重放；"内容常变走 buffer，结构不变才进 bundle"</li>
+<li><strong>兜底三件套</strong>：errorScope 捕获、uncapturederror 上报、device lost 重建（缓存全清）</li>
+</ul>
+</div>
+
+<h2>🔮 回到主线</h2>
+<p>到这里，"调试与性能"这条支线有了完整的闭环：第 25 章教你<strong>测量</strong>，本章教你<strong>修法</strong>。接下来回到主线——<strong>第26章</strong>将用"距离换性能"：LOD 技术。你会发现它的第一步依然是那句老话：先测量，远处物体到底值不值得画。</p>
+
+<script>
+// ===== 互动演示：环形缓冲区槽位轮转（原理模拟） =====
+(function () {
+  var canvas = document.getElementById('ring-canvas');
+  var ctx = canvas.getContext('2d');
+  var info = document.getElementById('ring-info');
+  var SLOTS = 3, SLOT_W = 150, X0 = 40, Y0 = 60;
+  var frame = 0, paused = false;
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    var cpuWrite = frame % SLOTS;                 // CPU 本帧要写的槽位
+    var gpuRead = Math.max(0, frame - 2) % SLOTS; // GPU 正在读的槽位（落后 2 帧）
+    for (var i = 0; i < SLOTS; i++) {
+      var x = X0 + i * SLOT_W;
+      // 槽位底色
+      ctx.fillStyle = '#161b22';
+      ctx.fillRect(x, Y0, SLOT_W - 20, 90);
+      ctx.strokeStyle = '#30363d';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, Y0, SLOT_W - 20, 90);
+      ctx.fillStyle = '#8b949e';
+      ctx.font = '14px monospace';
+      ctx.fillText('槽位 ' + i, x + 14, Y0 + 24);
+      // 状态徽章
+      if (i === cpuWrite) {
+        ctx.fillStyle = '#d29922';
+        ctx.fillText('✍ CPU 正在写（帧 ' + frame + '）', x + 14, Y0 + 56);
+      }
+      if (i === gpuRead) {
+        ctx.fillStyle = '#3fb950';
+        ctx.fillText('👁 GPU 正在读（帧 ' + Math.max(0, frame - 2) + '）', x + 14, Y0 + 78);
+      }
+    }
+    // 指针示意：两个箭头
+    ctx.fillStyle = '#d29922';
+    ctx.fillText('写指针', X0 + cpuWrite * SLOT_W + 48, Y0 - 12);
+    ctx.fillStyle = '#3fb950';
+    ctx.fillText('读指针', X0 + gpuRead * SLOT_W + 48, Y0 + 118);
+    info.textContent = '帧 ' + frame + '：写→槽位 ' + cpuWrite + ' | 读→槽位 ' + gpuRead +
+      (cpuWrite === gpuRead ? ' ⚠️ 相遇！' : '（错开 ✓）');
+  }
+
+  function tick() {
+    if (!paused) { frame++; draw(); }
+    requestAnimationFrame(tick);
+  }
+  document.getElementById('ring-pause').onclick = function () { paused = !paused; };
+  draw();
+  tick();
+})();
+</script>
+
+</div><!-- .container -->
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>
