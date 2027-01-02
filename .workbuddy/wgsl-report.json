@@ -878,7 +878,7 @@
   },
   {
    "file": "chapter15.html",
-   "line": 724,
+   "line": 723,
    "lang": "wgsl-module",
    "linked": false,
    "name": "",
@@ -1562,6 +1562,30 @@
      "msg": "module-scope 'let' is invalid, use 'const'"
     }
    ]
+  },
+  {
+   "file": "chapter22-pro.html",
+   "line": 133,
+   "lang": "wgsl-func",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
+  },
+  {
+   "file": "chapter22-pro.html",
+   "line": 594,
+   "lang": "wgsl-func",
+   "linked": false,
+   "name": "",
+   "source": "",
+   "ok": true,
+   "errors": [],
+   "warnings": [],
+   "msgs": []
   },
   {
    "file": "chapter23.html",

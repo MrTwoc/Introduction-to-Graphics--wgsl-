@@ -96,9 +96,9 @@
 
 <div class="warn-box">
 <p><strong>先把话说清楚：这门课不是「跟着做完，最后自动得到一款游戏」。</strong></p>
-<p>本课程的 46 个页面里，有 33 个是<strong>各自独立、能单独打开运行的小演示</strong>。它们之间没有一根「自动拼起来」的线：第 12 章生成的地形，不会自己跑进第 14 章的实例化演示；第 15 章调好的光照，也不会自动贴到第 13 章那 9 个区块上。每一章的画布、每一章的代码都是从零写起、当场演示、然后就停在那里。</p>
+<p>本课程的 47 个页面里，有 34 个是<strong>各自独立、能单独打开运行的小演示</strong>。它们之间没有一根「自动拼起来」的线：第 12 章生成的地形，不会自己跑进第 14 章的实例化演示；第 15 章调好的光照，也不会自动贴到第 13 章那 9 个区块上。每一章的画布、每一章的代码都是从零写起、当场演示、然后就停在那里。</p>
 <p>另外 7 个页面是 <strong>WESL 工程主线（W1-W7）</strong>——它们<strong>没有页面内演示</strong>，因为讲的是构建期 / 运行期链接、命令行、测试与发布，这些都必须在你自己的机器上搭工程才能跑（主线里给了可照做的最小示例；W7 还配套了可构建、可运行的 <code>examples/wesl-voxel/</code> 工程）。剩下的 6 个是附录工具页。</p>
-<p>那这一页是干什么的？它把这 33 个演示<strong>映射</strong>成一台「体素游戏主机」的<strong>模块清单</strong>：哪几个零件负责「画面」，哪几个负责「几何」，哪几个负责「外观」，哪几个负责「性能」。读完它，你会知道手上这些零件分别装在整机的哪个位置、缺了哪一块会出什么问题、以及要真拼出一台能跑的机器还差哪些胶水。</p>
+<p>那这一页是干什么的？它把这 34 个演示<strong>映射</strong>成一台「体素游戏主机」的<strong>模块清单</strong>：哪几个零件负责「画面」，哪几个负责「几何」，哪几个负责「外观」，哪几个负责「性能」。读完它，你会知道手上这些零件分别装在整机的哪个位置、缺了哪一块会出什么问题、以及要真拼出一台能跑的机器还差哪些胶水。</p>
 <p>换句话说：<strong>这一页不是施工，是装配图。</strong>它不会让你多出一个能玩的游戏，但会让你在学完每一章之后，心里清楚它将来用在哪里。</p>
 </div>
 
@@ -138,7 +138,7 @@
 <tr><td>少算被遮挡的像素</td><td>第 16、17 章</td><td>demo 级（可视化演示，没接进整机）</td></tr>
 <tr><td>计算 + 渲染完整流水线</td><td>第 18、19、19-pro 章</td><td>完整（各是一个独立小项目样板）</td></tr>
 <tr><td>计算着色器实战内核</td><td>第 23-pro 章（番外）</td><td>完整（图像后处理实时演示 + 双缓冲粒子、两遍共享内存规约两个完整可编译内核）</td></tr>
-<tr><td>着色器工程与调试</td><td>第 20~25 章（含 23-pro 番外）</td><td>demo 级 + 原理（练习台与可视化器齐备）</td></tr>
+<tr><td>着色器工程与调试</td><td>第 20~25 章（含 22-pro、23-pro 番外）</td><td>demo 级 + 原理（练习台与可视化器齐备）</td></tr>
 <tr><td>远处自动变粗糙（LOD）</td><td>第 26 章</td><td>demo 级（可视化，没接进世界）</td></tr>
 <tr><td>不画看不见的方块</td><td>第 27、28 章</td><td>demo 级 + 原理（可视化对比台）</td></tr>
 <tr><td>纹理与显存优化</td><td>第 29 章</td><td>demo 级 + 原理</td></tr>
@@ -148,7 +148,7 @@
 </table>
 </div>
 
-<h2>🧩 模块装配表：46 个页面、33 个可跑零件，各自装在哪儿</h2>
+<h2>🧩 模块装配表：47 个页面、34 个可跑零件，各自装在哪儿</h2>
 
 <p>下面按课程导航的阶段分组，逐章列出：这一章你到底会<strong>拿到什么</strong>、它在整机里的位置、缺了它会怎样、以及它踩在前面哪几章的肩上。阶段名称与课程导航逐字一致（导航里共 11 个阶段）。</p>
 
@@ -447,6 +447,13 @@
 <td class="dep"><a href="chapter09.html">第 9</a>、<a href="chapter21.html">21</a> 章</td>
 </tr>
 <tr>
+<td class="ch-cell"><a href="chapter22-pro.html">第 22-pro 章</a><span>颜色管线——线性空间、sRGB 与色调映射</span></td>
+<td>一个真实 WebGPU 颜色管线演示：线性 HDR 小场景经过曝光、Reinhard / ACES 色调映射和 sRGB 编码后上屏；可一键切换「线性直出」与「无色调映射」，直接对比错误管线的发暗与高光截断。</td>
+<td>外观：所有光照、混合与后处理最后都要经过这一关才显示到屏幕</td>
+<td>画面会偏暗、发灰或高光糊成一片；贴图格式选错时法线贴图也会被硬件误解码，光照整体不对。</td>
+<td class="dep"><a href="chapter02.html">第 2</a>、<a href="chapter22.html">22</a> 章</td>
+</tr>
+<tr>
 <td class="ch-cell"><a href="chapter23.html">第 23 章</a><span>计算着色器进阶——工作组与共享内存</span></td>
 <td>一个真的在跑的对比台：四根柱子分成两组，上面两根比「往全局内存跑了多少趟」——这个结论和显卡无关；下面两根比实测毫秒数——谁快谁慢由你自己的机器说了算。</td>
 <td>数据地基 + 性能：大世界生成得够不够快，看这一步</td>
@@ -595,7 +602,7 @@
 <li><label><input type="checkbox"> 视野外的物体通常占多大比例，剔除比例到多少算比较理想？（第 27 章）</label></li>
 <li><label><input type="checkbox"> 一张很大的 RGBA 纹理大概吃掉多少显存，压成 GPU 原生格式能省下多少？（第 29 章）</label></li>
 </ul>
-<p>如果这些你还答不上来，回看：<a href="chapter20.html">第 20</a>、<a href="chapter21.html">21</a>、<a href="chapter22.html">22</a>、<a href="chapter23.html">23</a>、<a href="chapter23-pro.html">23-pro</a>、<a href="chapter24.html">24</a>、<a href="chapter25.html">25</a>、<a href="chapter26.html">26</a>、<a href="chapter27.html">27</a>、<a href="chapter28.html">28</a>、<a href="chapter29.html">29</a> 章。</p>
+<p>如果这些你还答不上来，回看：<a href="chapter20.html">第 20</a>、<a href="chapter21.html">21</a>、<a href="chapter22.html">22</a>、<a href="chapter22-pro.html">22-pro</a>、<a href="chapter23.html">23</a>、<a href="chapter23-pro.html">23-pro</a>、<a href="chapter24.html">24</a>、<a href="chapter25.html">25</a>、<a href="chapter26.html">26</a>、<a href="chapter27.html">27</a>、<a href="chapter28.html">28</a>、<a href="chapter29.html">29</a> 章。</p>
 </div>
 
 <h3 class="stage-h">🔮 图形学进阶（速览）</h3>

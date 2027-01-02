@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第22-Pro章：颜色管线——线性空间、sRGB与色调映射 — 体素世界的光影之旅</title>
+<link rel="stylesheet" href="styles/common.css">
+<link rel="stylesheet" href="styles/course.css">
+<style>
+  /* ===== 页面特有样式 ===== */
+
+  /* 演示控件 */
+  .demo-controls {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    justify-content: center; margin: 14px 0 4px;
+  }
+  .demo-controls button {
+    background: #21262d; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 6px;
+    padding: 8px 16px; font-size: 14px; cursor: pointer;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .demo-controls button:hover { border-color: #58a6ff; color: #fff; }
+  .demo-controls button.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  .threshold-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    justify-content: center; margin: 14px 0 4px;
+    color: #c9d1d9; font-size: 14px;
+  }
+  .threshold-row input[type="range"] { width: 260px; accent-color: #58a6ff; }
+  .threshold-row .threshold-hint { color: #71717a; font-size: 13px; }
+  .demo-output { white-space: pre-wrap; }
+  .demo-box canvas { display: block; margin: 12px auto 0; max-width: 100%; height: auto; }
+
+  /* 响应式调整 */
+  @media (max-width: 1200px) {
+    .container { margin-left: 280px; margin-right: 24px; }
+  }
+</style>
+</head>
+<body>
+<!-- 左侧固定导航栏 -->
+<nav class="sidebar-nav" id="sidebarNav"><div class="nav-empty">课程目录加载中……<br>如果一直停在这里，说明浏览器没有执行脚本。<a href="index.html">点此返回课程目录</a></div></nav>
+
+<div class="container">
+
+<!-- 章节 Hero 头部 -->
+<div class="chapter-hero">
+  <div class="chapter-meta">
+    <span class="chapter-num">P</span>
+    <span>第 22-Pro 章 · 颜色管线专题</span>
+    <span>·</span>
+    <span>📖 约 45 分钟</span>
+  </div>
+  <h1>颜色管线——线性空间、sRGB 与色调映射</h1>
+  <p class="chapter-subtitle">第 22 章讲了片元着色器怎么采样、怎么混合，但一直默认「颜色数字 = 光的强度」。这一篇番外补上屏幕背后真正的颜色流水线：从线性光到 sRGB 编码，从 HDR 到色调映射，把「为什么我的画面看起来发灰/偏暗/高光糊成一片」一次讲清。</p>
+  <div class="chapter-tags">
+    <span class="chapter-tag">线性空间</span>
+    <span class="chapter-tag green">sRGB 与 -srgb 纹理</span>
+    <span class="chapter-tag purple">色调映射</span>
+  </div>
+</div>
+
+<!-- ========== 章节导航 ========== -->
+<div class="nav-box">
+<h2>📋 章节导航</h2>
+<p><strong>🔗 上回说到：</strong></p>
+<p>第 22 章我们深入了片元着色器：纹理采样、过滤、透明混合、多渲染目标。但有一件事一直被我们悄悄跳过了——我们传给着色器的 <code>0.5</code>、写进画布的 <code>0.5</code>，到底是不是「一半的亮度」？答案是否定的。PNG/JPG 贴图通常是 <strong>sRGB 编码</strong>，显示器也在按 sRGB 解释你写出的码值；而光照、混合、抗锯齿这些物理上应该发生在<strong>线性光</strong>空间的运算，如果直接拿码值算，结果就会偏色、发暗或发灰。</p>
+<p><strong>🎯 本章目标：</strong></p>
+<ol>
+<li>说清一条颜色从贴图到屏幕的完整旅程：<strong>解码 → 线性计算 → 色调映射 → 编码</strong></li>
+<li>掌握 sRGB 传递函数的公式，以及 <code>rgba8unorm</code> 和 <code>rgba8unorm-srgb</code> 到底差在哪</li>
+<li>理解 WebGPU 画布为什么通常要手动做 sRGB 编码，以及 <code>-srgb</code> 附件什么时候能帮你自动做</li>
+<li>理解 HDR、曝光与色调映射（Reinhard / ACES 近似）的先后顺序</li>
+<li>知道 alpha 混合为什么也必须在线性空间进行，并避开最常见的 4 个坑</li>
+</ol>
+</div>
+
+<!-- ========== 新词卡 ========== -->
+<div class="word-card">
+<h3>📘 本章新词</h3>
+<ul>
+<li><strong>线性空间（Linear Space）</strong>——数值与物理光强度成正比的空间；两倍数值就是两倍光。光照、混合、过滤都应该在这里算</li>
+<li><strong>sRGB</strong>——显示器与常见图片使用的非线性颜色编码。码值 0.5 只代表约 21.4% 的物理光</li>
+<li><strong>传递函数（Transfer Function）</strong>——码值与光强度之间的换算规则。sRGB 的编码/解码都是分段函数</li>
+<li><strong>色调映射（Tone Mapping）</strong>——把可能超过 1 的 HDR 线性光压缩到 [0, 1] 可显示范围的过程</li>
+<li><strong>曝光（Exposure）</strong>——在色调映射之前，给线性光整体乘一个倍数的操作</li>
+<li><strong>HDR / LDR</strong>——高动态范围（可大于 1、需要浮点缓冲）与低动态范围（通常 8-bit、限制在 [0, 1]）</li>
+<li><strong><code>-srgb</code> 格式</strong>——如 <code>rgba8unorm-srgb</code>：存取时由硬件自动做 sRGB 解码/编码的 8-bit 纹理格式</li>
+<li><strong>预乘 Alpha（Premultiplied Alpha）</strong>——颜色的 RGB 已经乘过 alpha；透明贴图与混合模式必须配套使用</li>
+</ul>
+</div>
+
+<hr>
+
+<!-- ========== 第一部分 ========== -->
+<h2>🎯 先看一条像素的一生</h2>
+
+<p>把颜色管线想成一条<strong>四站流水线</strong>。任何一处把站序调乱，画面就会出问题：</p>
+
+<ol>
+<li><strong>解码（sRGB → 线性）</strong>：美术给的 PNG/JPG 反照率贴图、UI 配色、CSS 颜色，存的都是 sRGB 码值；进入着色器做计算前要先变成线性光</li>
+<li><strong>线性计算（Linear）</strong>：光照、阴影、纹理过滤、透明混合、抗锯齿平均都在这里做；因为这里「1 + 1 = 2 倍光」成立</li>
+<li><strong>色调映射（Tone Map）</strong>：HDR 场景里太阳亮度可能是 8.0，显示器只能显示到 1.0；用曝光和色调映射把高光柔和地压回来</li>
+<li><strong>编码（线性 → sRGB）</strong>：最后把线性值编码回 sRGB 码值，写进显示器认识的 8-bit 画布</li>
+</ol>
+
+<p>问题最常出在「码值」和「线性光」被当成同一回事。看这张换算表，感受一下差距：</p>
+
+<table>
+<thead>
+<tr><th>sRGB 码值（贴图/屏幕看到的数）</th><th>0.00</th><th>0.10</th><th>0.25</th><th>0.50</th><th>0.75</th><th>1.00</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>解码后的线性光（物理相对亮度）</strong></td><td>0.000</td><td>0.010</td><td>0.051</td><td><strong>0.214</strong></td><td>0.522</td><td>1.000</td></tr>
+</tbody>
+</table>
+
+<div class="analogy-box">
+<p><strong>类比：音量旋钮不是等分的</strong></p>
+<p>人眼对亮度的感受接近对数：暗部的细微变化很敏感，亮部则迟钝。如果 0～255 个码值平均分给物理光强，暗部会分不到足够的档位，出现明显色带；亮部又浪费了大量码值。sRGB 的曲线把更多码值让给暗部，所以 <code>0.5</code> 码值对应的不是 50% 的物理光，而是约 <strong>21.4%</strong> 的物理光。显示器、图片浏览器、PNG 都按这条约定工作。</p>
+</div>
+
+<div class="warn-box">
+<p><strong>为什么静态贴图有时看起来没问题？</strong>因为「跳过解码（读进来当线性）」和「跳过编码（直接写到非 sRGB 画布）」两个错误碰巧抵消了：贴图码值原样显示了出来。但只要中间做了光照、混合、模糊或色调映射，计算就发生在错误的数值上，误差立刻暴露。</p>
+</div>
+
+<!-- ========== 第二部分 ========== -->
+<h2>🔢 数学工具箱：sRGB 传递函数</h2>
+
+<p>sRGB 的编解码是一个<strong>分段函数</strong>：暗部近似线性（避免 0 附近斜率无限大），亮部是约 2.4 次幂。下面的 WGSL 代码可以直接放进你的渲染管线：</p>
+
+<pre><code>// 线性光 → sRGB 码值（写入画布前）
+fn srgbEncode(c: vec3f) -> vec3f {
+  let x = clamp(c, vec3f(0.0), vec3f(1.0));
+  let lo = x * 12.92;
+  let hi = 1.055 * pow(x, vec3f(1.0 / 2.4)) - 0.055;
+  return select(hi, lo, x &lt;= vec3f(0.0031308));
+}
+
+// sRGB 码值 → 线性光（从 sRGB 贴图/颜色采样后）
+fn srgbDecode(c: vec3f) -> vec3f {
+  let x = clamp(c, vec3f(0.0), vec3f(1.0));
+  let lo = x / 12.92;
+  let hi = pow((x + vec3f(0.055)) / 1.055, vec3f(2.4));
+  return select(hi, lo, x &lt;= vec3f(0.04045));
+}</code></pre>
+
+<p><code>select(a, b, cond)</code> 在 <code>cond</code> 为真时选 <code>b</code>，否则选 <code>a</code>。注意两个阈值：<strong>码值</strong>用 <code>0.04045</code> 判断，<strong>线性值</strong>用 <code>0.0031308</code> 判断——它们是同一处的两端。几个常用点：</p>
+
+<ul>
+<li><code>srgbDecode(0.5) ≈ 0.2140</code>：中灰码值只有约 21.4% 的物理光</li>
+<li><code>srgbDecode(0.25) ≈ 0.0509</code>：四分之一码值只有约 5% 的物理光</li>
+<li><code>srgbEncode(0.5) ≈ 0.7354</code>：50% 的物理光在屏幕上应显示为约 0.735 的码值</li>
+<li>近似式 <code>pow(c, 2.2)</code> 常被当作「gamma 2.2」使用，和精确 sRGB 在数值上有小差别；写库或做精确对照时用上面的分段函数</li>
+</ul>
+
+<details class="rigor-box">
+<summary>🔬 严谨轨 · 真名与真式（可跳过）</summary>
+<div class="rigor-body">
+<p><strong>标准：</strong>sRGB 的传递函数由 IEC 61966-2-1 定义。显示设备把数字码值变成光的过程叫 <strong>EOTF</strong>（电光传递函数），大致对应这里的 <code>srgbDecode</code>；反向把线性光编码成码值的是 <strong>OETF</strong> 的显示端对应物 <code>srgbEncode</code>。它们不是简单的「gamma 2.2」，而是一条在暗部为线性、亮部为 2.4 次幂的分段曲线。</p>
+<p><strong>解码公式：</strong>C<sub>linear</sub> = C<sub>srgb</sub> / 12.92（C<sub>srgb</sub> ≤ 0.04045）；否则 C<sub>linear</sub> = ((C<sub>srgb</sub> + 0.055) / 1.055)<sup>2.4</sup>。</p>
+<p><strong>编码公式：</strong>C<sub>srgb</sub> = C<sub>linear</sub> × 12.92（C<sub>linear</sub> ≤ 0.0031308）；否则 C<sub>srgb</sub> = 1.055 × C<sub>linear</sub><sup>1/2.4</sup> − 0.055。</p>
+<p><strong>边界：</strong>线性空间是严格正比于辐射亮度的空间；sRGB 码值只用于存储与显示。色彩管理中还区分 <code>linear-srgb</code>（与 sRGB 原色同色域、但线性传递）和 Disney/ACES 等更宽的色域——本章只讨论传递函数，不改色域。</p>
+</div>
+</details>
+
+<!-- ========== 第三部分 ========== -->
+<h2>🧱 WebGPU 里的格式：谁负责解码，谁负责编码？</h2>
+
+<p>WebGPU 提供了一整套纹理格式。它们不只是「位数不同」，还分「是否带 sRGB 自动转换」。选错格式，解码/编码就会悄悄发生在错误的阶段：</p>
+
+<table>
+<thead>
+<tr><th>格式</th><th>每像素</th><th>着色器读/写时</th><th>典型用途</th></tr>
+</thead>
+<tbody>
+<tr><td><code>rgba8unorm</code></td><td>4 字节</td><td>原样存 0～1，<strong>不做</strong> sRGB 转换</td><td>法线贴图、粗糙度、掩码、线性数据</td></tr>
+<tr><td><code>rgba8unorm-srgb</code></td><td>4 字节</td><td>采样时自动 sRGB→线性；作为渲染目标时自动线性→sRGB</td><td>sRGB 反照率贴图、UI 颜色图、LDR 场景目标</td></tr>
+<tr><td><code>bgra8unorm</code> / <code>bgra8unorm-srgb</code></td><td>4 字节</td><td>同上，只是 R/B 通道顺序不同；<code>bgra8unorm</code> 是常见首选画布格式</td><td>画布（canvas）、交换链</td></tr>
+<tr><td><code>rgba16float</code></td><td>8 字节</td><td>线性浮点，可存大于 1 的 HDR 值；不自动做 sRGB</td><td>HDR 场景缓冲、后处理中间结果</td></tr>
+</tbody>
+</table>
+
+<p>最容易混淆的是 <strong><code>rgba8unorm-srgb</code> 只负责转换，不负责扩大动态范围</strong>。它仍然是 8-bit、存 0～1 范围的值，只是硬件在「读取采样」和「写入附件」两个时刻自动做 sRGB 编解码。真正要存太阳亮度 8.0 这样的 HDR 值，需要 <code>rgba16float</code> 之类的浮点格式。</p>
+
+<pre><code>// 1) 给 sRGB 反照率贴图选对格式：PNG 字节直接 upload，采样时 GPU 自动解码
+const albedoTex = device.createTexture({
+  size: [width, height],
+  format: 'rgba8unorm-srgb',
+  usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+});
+
+// 2) 法线/粗糙度是数据不是颜色：不要用 -srgb
+const normalTex = device.createTexture({
+  size: [width, height],
+  format: 'rgba8unorm',
+  usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+});
+
+// 3) 画布格式通常是非 sRGB 的 bgra8unorm：最终输出要在片元着色器里编码
+const canvasFormat = navigator.gpu.getPreferredCanvasFormat(); // 常见为 'bgra8unorm'
+context.configure({ device, format: canvasFormat, alphaMode: 'opaque' });</code></pre>
+
+<div class="tip-box">
+<p><strong>画布为什么要手动编码？</strong><code>getPreferredCanvasFormat()</code> 返回的通常是 <code>bgra8unorm</code> 或 <code>rgba8unorm</code>，它们<strong>不会</strong>自动把线性值编码成 sRGB。所以片元着色器最后一步必须调用 <code>srgbEncode</code>。规范上也可以在 <code>configure</code> 时声明 <code>viewFormats</code>，再给画布纹理创建 <code>-srgb</code> 视图让 GPU 自动编码；但浏览器支持与行为需要实测，手动编码一条规则最稳、也最好理解。</p>
+</div>
+
+<!-- ========== 第四部分 ========== -->
+<h2>🎛️ 色调映射：把 HDR 压回屏幕</h2>
+
+<p>当你在 <code>rgba16float</code> 的 HDR 缓冲里渲染时，太阳、金属高光、叠加很多盏灯后的墙面，值都可以超过 1。显示器只能接收 [0, 1] 的线性光，于是需要三步：</p>
+
+<ol>
+<li><strong>曝光</strong>：<code>linear *= exposure</code>，整体乘一个倍数（就像相机调快门时间）</li>
+<li><strong>色调映射</strong>：用一条从 [0, ∞) 映射到 [0, 1] 的曲线，把高光柔和地压回来，而不是一刀切</li>
+<li><strong>sRGB 编码</strong>：对压缩后的 [0, 1] 线性值调用 <code>srgbEncode</code></li>
+</ol>
+
+<table>
+<thead>
+<tr><th>方式</th><th>公式（对每个通道）</th><th>特点</th></tr>
+</thead>
+<tbody>
+<tr><td>不做映射（直接截断）</td><td><code>clamp(c, 0, 1)</code></td><td>所有超过 1 的高光变成同一片纯白，细节全部丢失</td></tr>
+<tr><td>Reinhard</td><td><code>c / (1 + c)</code></td><td>简单柔和；会压暗中间调，高光过渡偏灰</td></tr>
+<tr><td>ACES 近似</td><td><code>(c(2.51c + 0.03)) / (c(2.43c + 0.59) + 0.14)</code></td><td>对比更强、高光滚降更接近电影观感；只是拟合曲线，不是完整 ACES 色彩管线</td></tr>
+</tbody>
+</table>
+
+<div class="warn-box">
+<p><strong>顺序错了就白做：</strong>一定要先做曝光和色调映射，<strong>最后</strong>才做 sRGB 编码。如果先把线性值编码成 sRGB 再做色调映射，相当于在非线性数值上继续压缩，画面会发灰、发闷，对比度也不对。反过来，如果先编码再乘曝光，也不是物理上正确的「整体变亮」。</p>
+</div>
+
+<!-- ========== 第五部分 ========== -->
+<h2>🧪 实时演练：亲手关掉 sRGB 编码</h2>
+
+<div class="demo-box">
+<h3>🎨 真 · WebGPU 颜色管线演示</h3>
+<p>下面是一张全屏三角形渲染出的 HDR 小场景：天空、棋盘格地面、一个亮度约 8.0 的太阳，以及底部的线性灰阶条。片段着色器严格按 <strong>线性场景 → 曝光 → 色调映射 → sRGB 编码</strong> 的顺序计算。你可以切到「线性直出」看看少做最后一步编码会错成什么样。</p>
+
+<canvas id="colorCanvas" width="640" height="360"></canvas>
+
+<div class="demo-controls" id="colorEncode">
+  <button type="button" data-encode="1" class="active">输出 sRGB 编码（正确）</button>
+  <button type="button" data-encode="0">输出线性值（错误示范）</button>
+</div>
+<div class="demo-controls" id="colorTone">
+  <button type="button" data-tone="0">无色调映射</button>
+  <button type="button" data-tone="1">Reinhard</button>
+  <button type="button" data-tone="2" class="active">ACES 近似</button>
+</div>
+<div class="threshold-row">
+  <label for="colorExposure">曝光 <span id="colorExposureVal">1.00</span></label>
+  <input type="range" id="colorExposure" min="0.25" max="4" step="0.05" value="1.00">
+  <span class="threshold-hint">在线性空间里整体乘一个倍数</span>
+</div>
+
+<div class="demo-output" id="colorInfo">正在初始化 WebGPU…</div>
+</div>
+
+<p><strong>观察四件事：</strong></p>
+<ol>
+<li><strong>切到「输出线性值（错误示范）」</strong>：整张画面明显变暗，中间调被压扁，底部灰阶条的亮阶也一起往下掉。因为线性值直接被当成了显示器码值——<code>0.214</code> 的光被显示成了 <code>0.214</code> 的码值（它本应是 0.5 的码值）。</li>
+<li><strong>切到「无色调映射」</strong>：太阳圆盘和光晕变成一大片死白，高光层次消失；这正是 HDR 场景不做色调映射的后果。</li>
+<li><strong>在 ACES 和 Reinhard 之间切换</strong>：Reinhard 整体更灰、更平，ACES 近似的对比更强、高光滚降更柔和。没有哪一种绝对正确，取决于项目想要的观感；但都必须作用在线性值上。</li>
+<li><strong>拖动曝光滑块</strong>：曝光是在色调映射<strong>之前</strong>乘线性值。调低曝光时太阳周围的光晕和地面细节会逐渐恢复；调高时高光被推入压缩区。注意它不像「调亮度」那样简单加一个常数，而是真正的线性倍率。</li>
+</ol>
+
+<div class="tip-box">
+<p><strong>动手改一改：</strong>在演示脚本里找到 <code>scene()</code> 最后的灰阶条，把线性值数组 <code>0.02, 0.05, 0.10, 0.20, 0.40, 0.70, 1.50</code> 改成由 sRGB 码值 <code>0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8</code> 经 <code>srgbDecode()</code> 得到的结果，再切到「无色调映射 + sRGB 编码」观察灰阶条——它应当精确重现这组码值（最后一个若超过 1 会被截断）。</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var canvas = document.getElementById('colorCanvas');
+  var info = document.getElementById('colorInfo');
+  var exposureEl = document.getElementById('colorExposure');
+  var exposureVal = document.getElementById('colorExposureVal');
+  var toneBtns = document.querySelectorAll('#colorTone button');
+  var encodeBtns = document.querySelectorAll('#colorEncode button');
+  if (!canvas || !info) return;
+
+  var INLINE_WGSL = `// ===== 第 22-Pro 章：颜色管线演示（线性空间 → 曝光 → 色调映射 → sRGB 编码）=====
+// 所有场景颜色都按「线性光」构造；最后一步才根据开关做 sRGB 编码。
+// 如果把最后一层开关关掉，你会看到把线性值直接丢给显示器时的典型错误画面。
+
+struct ColorParams {
+  exposure: f32,    // 曝光倍数：在线性空间里乘
+  toneMode: u32,    // 0 = 直接截断，1 = Reinhard，2 = ACES 近似
+  encodeSrgb: u32,  // 1 = 正确做 sRGB 编码，0 = 线性直出（错误示范）
+  pad: u32,
+};
+
+@group(0) @binding(0) var<uniform> params: ColorParams;
+
+struct VSOut {
+  @builtin(position) pos: vec4f,
+  @location(0) uv: vec2f,
+};
+
+@vertex
+fn vsMain(@builtin(vertex_index) vid: u32) -> VSOut {
+  // 一个覆盖全屏的大三角形：比两个三角形少一条对角线接缝
+  var positions = array<vec2f, 3>(
+    vec2f(-1.0, -1.0),
+    vec2f( 3.0, -1.0),
+    vec2f(-1.0,  3.0)
+  );
+  let p = positions[vid];
+  var out: VSOut;
+  out.pos = vec4f(p, 0.0, 1.0);
+  // uv 左上角为 (0,0)，和贴图坐标习惯一致
+  out.uv = vec2f(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
+  return out;
+}
+
+// sRGB 编码（线性光 → 显示器码值）：分段函数，暗部近似线性，亮部是 2.4 次幂
+fn srgbEncode(c: vec3f) -> vec3f {
+  let x = clamp(c, vec3f(0.0), vec3f(1.0));
+  let lo = x * 12.92;
+  let hi = 1.055 * pow(x, vec3f(1.0 / 2.4)) - 0.055;
+  return select(hi, lo, x <= vec3f(0.0031308));
+}
+
+// 色调映射：把可能超过 1 的 HDR 线性值压回 [0, 1]
+fn toneMap(c: vec3f, mode: u32) -> vec3f {
+  if (mode == 1u) {
+    // Reinhard：c / (1 + c)，柔和但会压暗中间调
+    return c / (vec3f(1.0) + c);
+  }
+  if (mode == 2u) {
+    // ACES 近似（Narkowicz 拟合）：对比更强，高光滚降更「电影感」
+    let x = max(c, vec3f(0.0));
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14),
+                 vec3f(0.0), vec3f(1.0));
+  }
+  // mode 0：不做压缩，直接截断到 [0, 1] —— 高光会爆成纯白
+  return clamp(c, vec3f(0.0), vec3f(1.0));
+}
+
+// 场景全部按线性光生成：太阳亮度故意设成 8.0，远超普通屏幕能显示的上限
+fn scene(uv: vec2f) -> vec3f {
+  let aspect = 16.0 / 9.0;
+  let q = vec2f((uv.x - 0.5) * aspect, 0.5 - uv.y);
+
+  // 天空：地平线暖色 → 天顶深蓝
+  let skyMix = smoothstep(0.0, 0.55, q.y);
+  var col = mix(vec3f(0.90, 0.35, 0.12), vec3f(0.03, 0.08, 0.28), skyMix);
+  col = col * (0.35 + 0.65 * clamp(q.y + 0.15, 0.0, 1.0));
+
+  // 太阳：圆盘是 HDR 高亮，外面一圈柔和光晕
+  let sunPos = vec2f(0.18, 0.10);
+  let d = length(q - sunPos);
+  let disk = 1.0 - smoothstep(0.070, 0.076, d);
+  let halo = exp(-d * 14.0);
+  col += vec3f(8.0, 5.2, 2.0) * disk;
+  col += vec3f(1.6, 0.65, 0.18) * halo * 0.45;
+
+  // 地面：棋盘格反射率（线性值），越远越混入地平线雾色
+  if (q.y < -0.05) {
+    let gp = vec2f(q.x * 6.0, (q.y + 0.05) * 14.0);
+    let checker = (i32(floor(gp.x)) + i32(floor(gp.y))) % 2;
+    let albedoA = vec3f(0.05, 0.14, 0.10);
+    let albedoB = vec3f(0.32, 0.22, 0.08);
+    let albedo = select(albedoB, albedoA, checker == 0);
+    let fog = smoothstep(-0.55, -0.05, q.y);
+    let ground = albedo * vec3f(1.0, 0.85, 0.70);
+    col = mix(ground, vec3f(0.55, 0.32, 0.18), fog * 0.65);
+  }
+
+  // 底部灰阶参考条：线性值 0.02 ~ 1.50，最后一个故意超过 1 用来观察高光截断
+  if (uv.y > 0.86) {
+    var steps = array<f32, 7>(0.02, 0.05, 0.10, 0.20, 0.40, 0.70, 1.50);
+    let idx = min(u32(uv.x * 7.0), 6u);
+    col = vec3f(steps[idx]);
+  }
+  return col;
+}
+
+@fragment
+fn fsMain(in: VSOut) -> @location(0) vec4f {
+  // 记住顺序：线性场景 → 曝光 → 色调映射 → sRGB 编码
+  var linear = scene(in.uv) * params.exposure;
+  var mapped = toneMap(linear, params.toneMode);
+  var outRgb = mapped;
+  if (params.encodeSrgb == 1u) {
+    outRgb = srgbEncode(mapped);
+  }
+  return vec4f(outRgb, 1.0);
+}
+`;
+
+  var state = { exposure: 1.0, tone: 2, encode: 1 };
+  var TONE_NAMES = ['无（直接截断）', 'Reinhard', 'ACES 近似'];
+  var ready = false;
+  var device = null, pipeline = null, bindGroup = null, uniformBuf = null, context = null, format = null;
+
+  function fail(msg) {
+    info.textContent = '❌ ' + msg;
+    info.className = 'demo-output demo-error';
+  }
+
+  function updateInfo() {
+    var enc = state.encode ? 'sRGB 编码（正确）' : '线性直出（错误示范）';
+    info.textContent = (state.encode ? '✅' : '⚠️') + ' 曝光 ' + state.exposure.toFixed(2) +
+      ' | 色调映射：' + TONE_NAMES[state.tone] + ' | 输出：' + enc +
+      ' | 太阳原始亮度约 8.0';
+    // 只有初始化失败才用红色 demo-error；错误示范用 warn 样式文字即可
+    info.className = 'demo-output';
+  }
+
+  function render() {
+    if (!ready) return;
+    try {
+      var data = new ArrayBuffer(16);
+      new Float32Array(data, 0, 1)[0] = state.exposure;
+      var u = new Uint32Array(data);
+      u[1] = state.tone;
+      u[2] = state.encode;
+      u[3] = 0;
+      device.queue.writeBuffer(uniformBuf, 0, data);
+
+      var encoder = device.createCommandEncoder();
+      var pass = encoder.beginRenderPass({
+        colorAttachments: [{
+          view: context.getCurrentTexture().createView(),
+          clearValue: { r: 0, g: 0, b: 0, a: 1 },
+          loadOp: 'clear',
+          storeOp: 'store'
+        }]
+      });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, bindGroup);
+      pass.draw(3);
+      pass.end();
+      device.queue.submit([encoder.finish()]);
+      updateInfo();
+    } catch (err) {
+      fail(err && err.message ? err.message : String(err));
+    }
+  }
+  // 供自动出画校验脚本在读取像素前同步调用一帧
+  window.renderColorDemo = render;
+
+  function bindUI() {
+    exposureEl.addEventListener('input', function () {
+      state.exposure = parseFloat(exposureEl.value);
+      exposureVal.textContent = state.exposure.toFixed(2);
+      render();
+    });
+    Array.prototype.forEach.call(toneBtns, function (btn) {
+      btn.addEventListener('click', function () {
+        state.tone = parseInt(btn.getAttribute('data-tone'), 10);
+        Array.prototype.forEach.call(toneBtns, function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        render();
+      });
+    });
+    Array.prototype.forEach.call(encodeBtns, function (btn) {
+      btn.addEventListener('click', function () {
+        state.encode = parseInt(btn.getAttribute('data-encode'), 10);
+        Array.prototype.forEach.call(encodeBtns, function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        render();
+      });
+    });
+  }
+
+  async function init() {
+    if (!navigator.gpu) {
+      fail('这个浏览器没有 WebGPU。请用 Chrome 113+ / Edge 113+，或在 chrome://flags/#enable-unsafe-webgpu 开启后重启。');
+      return;
+    }
+    var adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) { fail('requestAdapter() 返回 null：当前环境没有可用的 WebGPU 适配器。'); return; }
+    device = await adapter.requestDevice();
+    context = canvas.getContext('webgpu');
+    if (!context) { fail('无法获取 webgpu 画布上下文。'); return; }
+    format = navigator.gpu.getPreferredCanvasFormat();
+    context.configure({ device: device, format: format, alphaMode: 'opaque' });
+
+    var code = window.loadShaderSource
+      ? await window.loadShaderSource('shaders/ch22-pro-color.wgsl', INLINE_WGSL)
+      : INLINE_WGSL;
+    var module = device.createShaderModule({ code: code });
+    var ci = await module.getCompilationInfo();
+    var errors = ci.messages.filter(function (m) { return m.type === 'error'; });
+    if (errors.length) {
+      throw new Error('WGSL 编译错误：' + errors.map(function (m) {
+        return '第' + m.lineNum + '行 ' + m.message;
+      }).join('；'));
+    }
+
+    pipeline = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: module, entryPoint: 'vsMain' },
+      fragment: { module: module, entryPoint: 'fsMain', targets: [{ format: format }] },
+      primitive: { topology: 'triangle-list' }
+    });
+    uniformBuf = device.createBuffer({
+      size: 16,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+    bindGroup = device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [{ binding: 0, resource: { buffer: uniformBuf } }]
+    });
+    ready = true;
+    bindUI();
+    render();
+  }
+
+  init().catch(function (err) {
+    console.error('Chapter 22-Pro error:', err);
+    fail(err && err.message ? err.message : String(err));
+  });
+})();
+</script>
+
+<!-- ========== 第六部分 ========== -->
+<h2>🫧 混合与透明：alpha 也要在正确的空间里</h2>
+
+<p>第 22 章讲透明混合时，我们用的公式是：</p>
+
+<p style="text-align:center; font-family: 'JetBrains Mono', monospace; color:#93c5fd;">C<sub>out</sub> = C<sub>src</sub> × α + C<sub>dst</sub> × (1 − α)</p>
+
+<p>这个公式的物理含义是「两份光按比例相加」，所以它<strong>必须在线性空间计算</strong>。看看把白色（线性 1.0）以 50% 透明度盖在黑色上会发生什么：</p>
+
+<ul>
+<li><strong>正确（线性混合后再编码）：</strong>0.5 × 1.0 + 0.5 × 0.0 = 0.5 线性 → <code>srgbEncode(0.5) ≈ 0.735</code> sRGB。这是正确的半透明白。</li>
+<li><strong>错误（先手动编码到非 sRGB 画布，再做混合）：</strong>混合发生在码值上，得到 0.5 sRGB 码值 ≈ 0.214 线性，看起来明显<strong>偏暗</strong>。</li>
+</ul>
+
+<p>WebGPU 里怎么保证混合发生在正确的空间？有三条路，按项目复杂度选：</p>
+
+<ol>
+<li><strong>用 <code>-srgb</code> 渲染目标：</strong>把颜色附件格式设为 <code>rgba8unorm-srgb</code> / <code>bgra8unorm-srgb</code>，着色器输出线性值，GPU 在写入时自动编码，混合也按规范在编码前的线性值上进行</li>
+<li><strong>渲染到线性 HDR 目标再后处理：</strong>场景先画到 <code>rgba16float</code>，所有透明混合、光照都线性；最后用一个全屏后处理 pass 做色调映射 + sRGB 编码，输出到非 sRGB 画布（本章演示就是这种结构的最简版）</li>
+<li><strong>不透明画面手动编码：</strong>如果场景没有透明混合、也不做 HDR，只在片元着色器最后输出前调用一次 <code>srgbEncode</code> 是简单可靠的</li>
+</ol>
+
+<div class="tip-box">
+<p><strong>预乘 alpha 要对齐：</strong>如果贴图的 RGB 已经乘过 alpha（预乘），混合因子要用 <code>srcFactor: 'one'</code>；如果贴图是直通 alpha（straight alpha），才用 <code>srcFactor: 'src-alpha'</code>。两者混用会出现亮边或暗边。另外，<code>alphaMode: 'premultiplied'</code> 的画布期望你输出的颜色已经预乘 alpha，而 <code>'opaque'</code> 则忽略画布的 alpha 通道。</p>
+</div>
+
+<!-- ========== 第七部分 ========== -->
+<h2>💡 常见卡壳点</h2>
+
+<h3 id="tip-ch22pro-1">卡壳点 1：“我用 <code>rgba8unorm</code> 加载 sRGB 贴图，静态看好像没差，为什么一打光就偏亮/偏暗？”</h3>
+<p>因为不自动解码时，着色器拿到的是 sRGB 码值，却把它当线性光用了。以码值 0.5 的灰色墙面为例：它实际只有 0.214 的线性光，如果直接拿 0.5 去乘光照强度，算出来的光会比真实值亮一倍多；再经正确的输出编码，画面就会偏亮。反过来，如果你手动做了正确的解码、却忘了在输出时编码，整个画面会偏暗。记住：贴图格式和最终输出必须成对检查。</p>
+
+<h3 id="tip-ch22pro-2">卡壳点 2：“法线贴图、粗糙度、高度图也能用 <code>-srgb</code> 格式吗？”</h3>
+<p>不要。这些纹理存的是<strong>数据</strong>，不是给人看的颜色。例如法线贴图里 0.5 表示向量分量 0，硬件若自动做 sRGB 解码，0.5 会被变成 0.214，向量方向就全歪了。颜色贴图（albedo、emission、UI 配色）用 <code>-srgb</code>；数据贴图用 <code>rgba8unorm</code>（或需要更高精度时用 <code>rgba16float</code> / 法线压缩格式）。</p>
+
+<h3 id="tip-ch22pro-3">卡壳点 3：“我已经渲染到 <code>rgba16float</code> 的 HDR 纹理了，为什么直接显示到画布上还是灰蒙蒙/发暗？”</h3>
+<p>浮点纹理只保证「能存大于 1 的线性值」，它不会替你做色调映射，也不会替你做 sRGB 编码。从 HDR 纹理到屏幕之间还需要一个后处理 pass：读取 HDR 线性值 → 乘曝光 → 色调映射 → <code>srgbEncode</code> → 写入非 sRGB 画布。少了任何一步，画面都会偏暗或高光爆掉。</p>
+
+<h3 id="tip-ch22pro-4">卡壳点 4：“纹理过滤、Mipmap、抗锯齿不都是硬件自动做的吗，和我有什么关系？”</h3>
+<p>硬件自动做的前提是你把格式声明对了。采样 <code>-srgb</code> 纹理时，GPU 会先解码成线性值再插值，这符合「光按比例混合」；写入 <code>-srgb</code> 附件时，GPU 在线性空间完成混合/解析后再编码。如果格式是 <code>rgba8unorm</code>，硬件就只会拿码值做平均，暗部与亮部交界处会出现不自然的过渡和亮度偏差。所以：<strong>让硬件知道哪些数据是 sRGB，比自己手写换算更省事也更不容易错</strong>。</p>
+
+<!-- ========== 第八部分 ========== -->
+<h2>✏️ 动手练习</h2>
+
+<div class="exercise-box">
+<h3>预测 1：手算一次 sRGB 解码</h3>
+<p>一张 sRGB 反照率贴图的像素码值是 <code>0.25</code>，它的线性光大约是多少？如果一盏灯以 N·L = 0.5 照在它上面，线性结果是多少（忽略其他项）？</p>
+<details class="answer"><summary>查看参考答案</summary><div class="answer-body">
+<p>码值 0.25 大于 0.04045，所以走幂函数段：<code>((0.25 + 0.055) / 1.055)<sup>2.4</sup> ≈ 0.0509</code>。乘以 0.5 得到约 <code>0.0255</code> 的线性值；若最终要上屏，还要经过色调映射和 <code>srgbEncode</code>（无色调映射时编码结果约为 <code>0.174</code>）。</p>
+</div></details>
+</div>
+
+<div class="exercise-box">
+<h3>找错 1：这段顺序哪里不对？</h3>
+<p>一位同学在片元着色器里这样写输出：“<code>先把线性值乘曝光 → 调用 srgbEncode → 最后做 ACES 色调映射</code>”。指出错误并改正。</p>
+<details class="answer"><summary>查看参考答案</summary><div class="answer-body">
+<p>两处顺序都反了：色调映射必须作用在线性值上，而且要在 sRGB 编码<strong>之前</strong>；曝光则应在线性空间、色调映射之前。正确顺序是：<strong>线性场景 → 曝光 → 色调映射 → srgbEncode</strong>。先编码再做色调映射，等于在非线性码值上套 HDR 压缩曲线，会得到发灰、对比不对的画面。</p>
+</div></details>
+</div>
+
+<div class="exercise-box">
+<h3>写代码 1：给演示加一个“sRGB 解码对照”开关</h3>
+<p>在演示的 WGSL 里补上 <code>srgbDecode</code> 函数，并把底部灰阶条的 7 个线性值改为由 sRGB 码值 <code>0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8</code> 解码得到。然后在「无色调映射 + 输出 sRGB 编码」模式下观察灰阶条，验证它依次显示出这 7 个码值。</p>
+<details class="answer"><summary>查看参考答案</summary><div class="answer-body">
+<p>在 <code>scene()</code> 中把灰阶条改为：</p>
+<pre><code>if (uv.y > 0.86) {
+  var codes = array&lt;f32, 7&gt;(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8);
+  let idx = min(u32(uv.x * 7.0), 6u);
+  let linear = srgbDecode(vec3f(codes[idx]));
+  col = linear;
+}</code></pre>
+<p>同时补上 <code>srgbDecode</code>：</p>
+<pre><code>fn srgbDecode(c: vec3f) -> vec3f {
+  let x = clamp(c, vec3f(0.0), vec3f(1.0));
+  let lo = x / 12.92;
+  let hi = pow((x + vec3f(0.055)) / 1.055, vec3f(2.4));
+  return select(hi, lo, x &lt;= vec3f(0.04045));
+}</code></pre>
+<p>当「无色调映射 + sRGB 编码」时，线性值先被截断到 [0,1]，再经 <code>srgbEncode</code> 编码，正好还原成输入的 7 个码值（最大 0.8 不会被截断）。</p>
+</div></details>
+</div>
+
+<!-- ========== 第九部分 ========== -->
+<h2>📋 本章小结</h2>
+
+<table>
+<thead>
+<tr><th>阶段</th><th>在哪里发生</th><th>WebGPU 里的做法</th></tr>
+</thead>
+<tbody>
+<tr><td>sRGB 解码</td><td>读贴图/颜色时</td><td>用 <code>rgba8unorm-srgb</code> 自动解码，或手写 <code>srgbDecode</code></td></tr>
+<tr><td>线性光照与混合</td><td>着色器计算 / 混合单元</td><td>所有光照、混合、过滤在线性值上进行；透明用 <code>-srgb</code> 目标或线性 HDR 目标</td></tr>
+<tr><td>曝光</td><td>色调映射前</td><td><code>linear *= exposure</code></td></tr>
+<tr><td>色调映射</td><td>HDR → LDR</td><td>Reinhard / ACES 近似 / 引擎曲线，作用在线性值上</td></tr>
+<tr><td>sRGB 编码</td><td>写最终画布前</td><td>手写 <code>srgbEncode</code>（画布通常是非 sRGB 格式），或用 <code>-srgb</code> 附件自动编码</td></tr>
+</tbody>
+</table>
+
+<div class="tip-box">
+<p><strong>一句话记住：</strong>数据进来先解码，中间全部线性算，出去先色调映射再编码。看到画面发暗、发灰或高光死白时，先检查这三件事的顺序，再检查纹理和附件的格式有没有选对。</p>
+</div>
+
+<hr>
+
+<!-- ========== 自测题 ========== -->
+<h2>📝 本章自测</h2>
+
+<div class="exercise-box" data-quiz="ch22pro" data-answers="b,b,b,b">
+<h3>检验你的理解</h3>
+
+<p><strong>1. sRGB 码值 0.5 对应的线性光大约是多少？</strong></p>
+<label><input type="radio" name="q1_ch22pro" value="a"> A. 0.5——码值就是物理亮度的一半</label><br>
+<label><input type="radio" name="q1_ch22pro" value="b"> B. 约 0.214——sRGB 曲线把更多码值分给了暗部</label><br>
+<label><input type="radio" name="q1_ch22pro" value="c"> C. 约 0.735——0.5 经过 2.2 次幂之后得到</label><br>
+
+<p style="margin-top: 20px;"><strong>2. 一张 sRGB 编码的 PNG 反照率贴图，上传到 WebGPU 时选哪种格式最省事、最不容易错？</strong></p>
+<label><input type="radio" name="q2_ch22pro" value="a"> A. <code>rgba8unorm</code>，在着色器里手动解码</label><br>
+<label><input type="radio" name="q2_ch22pro" value="b"> B. <code>rgba8unorm-srgb</code>，采样时由 GPU 自动解码成线性值</label><br>
+<label><input type="radio" name="q2_ch22pro" value="c"> C. <code>rgba16float</code>，因为浮点格式能存 HDR</label><br>
+
+<p style="margin-top: 20px;"><strong>3. 从 HDR 场景到屏幕，下面哪种顺序是正确的？</strong></p>
+<label><input type="radio" name="q3_ch22pro" value="a"> A. sRGB 编码 → 曝光 → 色调映射</label><br>
+<label><input type="radio" name="q3_ch22pro" value="b"> B. 线性场景 → 曝光 → 色调映射 → sRGB 编码</label><br>
+<label><input type="radio" name="q3_ch22pro" value="c"> C. 色调映射 → sRGB 编码 → 曝光</label><br>
+
+<p style="margin-top: 20px;"><strong>4. 线性白光（1.0）以 50% alpha 盖在黑色上，正确的线性混合再经 sRGB 编码后约为多少？</strong></p>
+<label><input type="radio" name="q4_ch22pro" value="a"> A. 0.5——两种颜色的码值各取一半</label><br>
+<label><input type="radio" name="q4_ch22pro" value="b"> B. 约 0.735——线性混合得到 0.5，编码后约 0.735</label><br>
+<label><input type="radio" name="q4_ch22pro" value="c"> C. 约 0.214——因为 0.5 的 sRGB 码值对应 0.214 线性光</label><br>
+
+<button onclick="CourseQuiz.check(this)" style="margin-top: 20px; padding: 10px 20px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">提交答案</button>
+
+<div id="quiz-result-ch22pro" class="quiz-result" style="margin-top: 16px;"></div>
+</div>
+
+<div class="nav-box" style="border-color: #3fb950;">
+<h2 style="color: #3fb950;">🎯 本章你学到了</h2>
+<ul>
+<li><strong>颜色四站：</strong>sRGB 解码 → 线性计算 → 色调映射 → sRGB 编码；顺序一乱，画面就会偏暗、发灰或高光丢失</li>
+<li><strong>数字自洽：</strong>sRGB 0.5 约等于线性 0.214；线性 0.5 编码后约等于 0.735，而不是 0.5</li>
+<li><strong>格式分工：</strong><code>-srgb</code> 纹理/附件由硬件自动编解码；法线/粗糙度等数据不要用 <code>-srgb</code>；<code>rgba16float</code> 才能存 HDR</li>
+<li><strong>画布输出：</strong>首选画布格式通常是非 sRGB，需要手动 <code>srgbEncode</code>；透明混合要么交给 <code>-srgb</code> 目标，要么在线性 HDR 目标里完成后再后处理</li>
+<li><strong>色调映射：</strong>曝光和 Reinhard/ACES 都作用在线性值上，最后才做 sRGB 编码</li>
+</ul>
+</div>
+
+<h2>🔮 下一章预告</h2>
+<p>颜色管线补完了，我们继续回到 WGSL 的计算能力。第 22 章末尾提到过工作组和共享内存，第 23 章将正式深入<strong>计算着色器</strong>：</p>
+<ul>
+<li><strong>工作组与线程</strong>——<code>@workgroup_size</code>、<code>global_invocation_id</code> 与二维/三维网格</li>
+<li><strong>共享内存</strong>——<code>var&lt;workgroup&gt;</code> 为什么比全局内存快，以及屏障怎么用</li>
+<li><strong>原子操作</strong>——<code>atomicAdd</code>、<code>atomicMax</code> 与计数器</li>
+<li><strong>实战性能对比</strong>——同一道题用共享内存和不用共享内存差多少</li>
+</ul>
+
+</div><!-- .container -->
+
+<!-- 回到顶部按钮 -->
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>
+window.addEventListener("scroll", function() {
+  var b = document.getElementById("backTop");
+  if (b) b.style.display = window.scrollY > 400 ? "block" : "none";
+});
+</script>
+
+<script src="js/nav-config.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/common.js"></script>
+</body>
+</html>

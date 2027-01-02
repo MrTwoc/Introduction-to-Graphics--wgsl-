@@ -30,8 +30,8 @@
  *                 并把链接产物写到 wesl-linked.json 供 wgsl-runner 真编译
  *   wgsl-runner   可独立编译的 WGSL 必须 0 真错误（豁免项必须有理由）；
  *                 WESL 链接产物必须 0 编译错误且不可豁免
- *   a11y-check    全部页面（当前 46 个）的 ARIA 断言
- *   quiz-check    全部章节页（当前 39 个）的自测：全对 / 全错双向判分
+ *   a11y-check    全部页面（当前 47 个）的 ARIA 断言
+ *   quiz-check    全部章节页（当前 40 个）的自测：全对 / 全错双向判分
  *   ml-test       迷你链接器 14 条逻辑断言
  *   demo-check    关键 WebGPU 演示必须真的往画布上画了像素（--full）
  *   fingerprint   改动公共 CSS 后，全站计算样式快照会重新输出（--full）
@@ -62,6 +62,7 @@ const DEMOS = [
   ['chapter20.html', 'layoutCanvas', 'layoutInfo'],
   ['chapter21.html', 'interpCanvas', 'interpInfo'],
   ['chapter22.html', 'samplerCanvas', 'samplerInfo'],
+  ['chapter22-pro.html', 'colorCanvas', 'colorInfo', '', 'renderColorDemo'],
   ['chapter23.html', 'smemBenchCanvas', 'smemBenchInfo'],
   ['chapter23-pro.html', 'postCanvas', 'postInfo'],
   ['chapter24.html', 'layoutCanvas', 'layoutInfo'],

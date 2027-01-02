@@ -206,6 +206,12 @@ window.NAV_CONFIG = {
           "file": "chapter22.html"
         },
         {
+          "id": "ch22pro",
+          "num": "22-pro",
+          "title": "颜色管线——线性空间、sRGB与色调映射",
+          "file": "chapter22-pro.html"
+        },
+        {
           "id": "ch23",
           "num": "23",
           "title": "计算着色器进阶——工作组与共享内存",

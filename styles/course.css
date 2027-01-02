@@ -164,6 +164,40 @@ details.answer > summary:hover { background: rgba(34, 197, 94, 0.08); }
   font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
 }
 
+/* ---------- 严谨轨：可折叠的「真名与真式」框（可选读，不打断零基础主线） ---------- */
+details.rigor-box {
+  margin: 18px 0;
+  border: 1px dashed #3f3f46;
+  border-left: 4px solid #a78bfa;
+  border-radius: 0 8px 8px 0;
+  background: rgba(167, 139, 250, 0.06);
+  overflow: hidden;
+}
+details.rigor-box > summary {
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #c4b5fd;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+details.rigor-box > summary::-webkit-details-marker { display: none; }
+details.rigor-box > summary::before {
+  content: "▸ ";
+  display: inline-block;
+}
+details.rigor-box[open] > summary::before { content: "▾ "; }
+details.rigor-box > summary:hover { background: rgba(167, 139, 250, 0.08); }
+.rigor-body {
+  padding: 4px 18px 14px;
+  border-top: 1px dashed rgba(63, 63, 70, 0.8);
+  font-size: 14px;
+  color: #c9d1d9;
+}
+.rigor-body > :first-child { margin-top: 12px; }
+.rigor-body p { line-height: 1.85; }
+
 /* ---------- 目录页/正文用的「本章速览」小卡 ---------- */
 .chapter-summary-card {
   display: grid;

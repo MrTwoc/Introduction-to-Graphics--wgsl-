@@ -2,7 +2,7 @@
  {
   "file": "learning-paths.html",
   "idx": 0,
-  "line": 498,
+  "line": 500,
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
@@ -24,7 +24,7 @@
  {
   "file": "project-spine.html",
   "idx": 0,
-  "line": 744,
+  "line": 751,
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
@@ -35,7 +35,7 @@
  {
   "file": "project-spine.html",
   "idx": 1,
-  "line": 753,
+  "line": 760,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3108,25 +3108,25 @@
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 1826,
-  "lines": 52,
-  "text": "// ===== 片元着色器（漫反射光照）=====\n@fragment\nfn fragmentMain(\n    @location(0) color: vec3<f32>,   // 从顶点着色器传来的颜色\n    @location(1) normal: vec3<f32>   // 从顶点着色器传来的法线\n) -> @location(0) vec4<f32> {\n    // 第1步：定义光线方向（太阳在天空的右上方）\n    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n    // normalize() 把向量的长度变成1，只保留方向\n    // (0.5, 1.0, 0.3) 表示太阳在\"右、上、前\"的方向\n    // 归一化后长度=1，方便后续计算\n\n    // 第2步：计算\"朝向对齐度\"\n    // 方法：法线的x×光线的x + 法线的y×光线的y + 法线的z×光线的z\n    let alignment = normal.x * lightDir.x\n                  + normal.y * lightDir.y\n                  + normal.z * lightDir.z;\n    // 注意：lightDir 已经归一化，不能用原始的 (0.5, 1.0, 0.3) 直接手算！\n    // (0.5, 1.0, 0.3) 的长度 = √(0.25+1+0.09) ≈ 1.158\n    // 归一化后 ≈ (0.431, 0.863, 0.259)\n    // 举例：上面法线(0,1,0) × 光线(0.431,0.863,0.259)\n    //   = 0×0.431 + 1×0.863 + 0×0.259 ≈ 0.863 → 最亮\n    // 举例：右面法线(1,0,0) × 光线(0.431,0.863,0.259)\n    //   = 1×0.431 + 0×0.863 + 0×0.259 ≈ 0.431 → 中等亮度\n    // 举例：下面法线(0,-1,0) × 光线(0.431,0.863,0.259)\n    //   = 0×0.431 + (-1)×0.863 + 0×0.259 ≈ -0.863 → 负数！\n\n    // 第3步：确保亮度不为负数（背光面取0）\n    let diffuse = max(0.0, alignment);\n    // max(0.0, alignment) 的意思是：\n    //   如果 alignment >= 0，取 alignment（面朝光源）\n    //   如果 alignment < 0，取 0.0（面背光源，不亮）\n    // 就像现实世界——背光的墙面不会发光\n\n    // 第4步：添加环境光（让背光面不至于全黑）\n    let ambient = 0.15;  // 环境光强度（15%的亮度）\n    // 环境光模拟的是\"光线在环境中反弹后照到背光面\"的效果\n    // 没有环境光的话，背光面会完全黑色——看起来不自然\n    // 《我的世界》里洞穴中也有微弱的光，就是环境光的效果\n\n    // 第5步：最终颜色 = 原始颜色 × (环境光 + 漫反射亮度)\n    let finalColor = min(color * (ambient + diffuse), vec3<f32>(1.0));\n    // 漫反射亮度范围：0.0~1.0，加上环境光后是0.15~1.15\n    // 可能超过1.0，用 min 把每个分量截到1.0\n    // （不截的话输出格式也会自动截断，但显式写出来意图更清楚）\n    //   diffuse=1.0 → color × 1.15 → 截到 color × 1.0 → 最亮\n    //   diffuse=0.5 → color × 0.65 → 中等\n    //   diffuse=0.0 → color × 0.15 → 最暗（只有环境光）\n\n    return vec4<f32>(finalColor, 1.0);\n    // 返回最终颜色，alpha=1.0（完全不透明）\n}"
+  "chars": 1732,
+  "lines": 50,
+  "text": "// ===== 片元着色器（漫反射光照）=====\n@fragment\nfn fragmentMain(\n    @location(0) color: vec3<f32>,   // 从顶点着色器传来的颜色\n    @location(1) normal: vec3<f32>   // 从顶点着色器传来的法线\n) -> @location(0) vec4<f32> {\n    // 第1步：定义光线方向（太阳在天空的右上方）\n    let lightDir = normalize(vec3<f32>(0.5, 1.0, 0.3));\n    // normalize() 把向量的长度变成1，只保留方向\n    // (0.5, 1.0, 0.3) 表示太阳在\"右、上、前\"的方向\n    // 归一化后长度=1，方便后续计算\n\n    // 第2步：计算\"朝向对齐度\"\n    // 方法：法线的x×光线的x + 法线的y×光线的y + 法线的z×光线的z\n    let alignment = normal.x * lightDir.x\n                  + normal.y * lightDir.y\n                  + normal.z * lightDir.z;\n    // 注意：lightDir 已经归一化，不能用原始的 (0.5, 1.0, 0.3) 直接手算！\n    // (0.5, 1.0, 0.3) 的长度 = √(0.25+1+0.09) ≈ 1.158\n    // 归一化后 ≈ (0.431, 0.863, 0.259)\n    // 举例：上面法线(0,1,0) × 光线(0.431,0.863,0.259)\n    //   = 0×0.431 + 1×0.863 + 0×0.259 ≈ 0.863 → 最亮\n    // 举例：右面法线(1,0,0) × 光线(0.431,0.863,0.259)\n    //   = 1×0.431 + 0×0.863 + 0×0.259 ≈ 0.431 → 中等亮度\n    // 举例：下面法线(0,-1,0) × 光线(0.431,0.863,0.259)\n    //   = 0×0.431 + (-1)×0.863 + 0×0.259 ≈ -0.863 → 负数！\n\n    // 第3步：确保亮度不为负数（背光面取0）\n    let diffuse = max(0.0, alignment);\n    // max(0.0, alignment) 的意思是：\n    //   如果 alignment >= 0，取 alignment（面朝光源）\n    //   如果 alignment < 0，取 0.0（面背光源，不亮）\n    // 就像现实世界——背光的墙面不会发光\n\n    // 第4步：添加环境光（让背光面不至于全黑）\n    let ambient = 0.15;  // 环境光强度（0~1）\n    // 环境光模拟的是\"光线在环境中反弹后照到背光面\"的效果\n    // 没有环境光的话，背光面会完全黑色——看起来不自然\n    // 《我的世界》里洞穴中也有微弱的光，就是环境光的效果\n\n    // 第5步：最终颜色 = 原色 × (环境光 + (1 - 环境光) × 漫反射)\n    let finalColor = color * (ambient + (1.0 - ambient) * diffuse);\n    // 这样漫反射再强，总亮度也不会超过 1.0：\n    //   diffuse=1.0 → color × 1.0 → 最亮\n    //   diffuse=0.5 → color × 0.575 → 中等\n    //   diffuse=0.0 → color × 0.15 → 最暗（只有环境光）\n\n    return vec4<f32>(finalColor, 1.0);\n    // 返回最终颜色，alpha=1.0（完全不透明）\n}"
  },
  {
   "file": "chapter15.html",
   "idx": 7,
-  "line": 452,
+  "line": 450,
   "lang": "js",
   "reason": "JS 模板字符串内嵌着色器",
   "expectFail": false,
-  "chars": 2016,
+  "chars": 2082,
   "lines": 71,
-  "text": "// ===== 完整的漫反射光照 WGSL 着色器 =====\nvar diffuseShader = `\n    // ===== 数据结构 =====\n    struct Uniforms {\n        viewProjMatrix: mat4x4<f32>,  // MVP矩阵（投影×视图）\n        lightDir: vec3<f32>,           // 光线方向（太阳方向）\n        time: f32,                      // 时间（用于动画）\n    };\n    @group(0) @binding(0) var<uniform> uniforms: Uniforms;\n\n    struct VertexOutput {\n        @builtin(position) position: vec4<f32>,  // 裁剪空间坐标\n        @location(0) color: vec3<f32>,            // 颜色\n        @location(1) normal: vec3<f32>,           // 法线\n    };\n\n    // ===== 顶点着色器 =====\n    @vertex\n    fn vertexMain(\n        @location(0) pos: vec3<f32>,              // 位置\n        @location(1) color: vec3<f32>,            // 颜色\n        @location(2) normal: vec3<f32>,           // 法线\n        @location(3) instanceOffset: vec3<f32>,   // 实例偏移\n        @builtin(instance_index) instanceId: u32  // 实例编号\n    ) -> VertexOutput {\n        var output: VertexOutput;\n\n        // 世界坐标 = 模型顶点 + 实例偏移\n        let worldPos = pos + instanceOffset;\n\n        // MVP变换\n        output.position = uniforms.viewProjMatrix * vec4<f32>(worldPos, 1.0);\n\n        // 传递颜色和法线\n        output.color = color;\n        output.normal = normal;\n\n        return output;\n    }\n\n    // ===== 片元着色器 =====\n    @fragment\n    fn fragmentMain(\n        @location(0) color: vec3<f32>,\n        @location(1) normal: vec3<f32>\n    ) -> @location(0) vec4<f32> {\n        // 光线方向（从uniform获取，支持动态改变）\n        let lightDir = normalize(uniforms.lightDir);\n\n        // 计算\"朝向对齐度\"\n        let alignment = normal.x * lightDir.x\n                      + normal.y * lightDir.y\n                      + normal.z * lightDir.z;\n\n        // 确保不为负数\n        let diffuse = max(0.0, alignment);\n\n        // 添加环境光\n        let ambient = 0.15;\n\n        // 最终颜色 = 原色 × (环境光 + 漫反射)\n        let finalColor = color * (ambient + diffuse);\n\n        return vec4<f32>(finalColor, 1.0);\n    }\n`;\n// 这个着色器实现了：\n//   1. 从顶点缓冲区读取位置、颜色、法线\n//   2. 从实例化缓冲区读取偏移量\n//   3. 顶点着色器：计算世界坐标 + MVP变换 + 传递法线\n//   4. 片元着色器：计算漫反射亮度 + 环境光 + 最终颜色"
+  "text": "// ===== 完整的漫反射光照 WGSL 着色器 =====\nvar diffuseShader = `\n    // ===== 数据结构 =====\n    struct Uniforms {\n        viewProjMatrix: mat4x4<f32>,  // MVP矩阵（投影×视图）\n        lightDir: vec3<f32>,           // 光线方向（太阳方向）\n        time: f32,                      // 时间（用于动画）\n    };\n    @group(0) @binding(0) var<uniform> uniforms: Uniforms;\n\n    struct VertexOutput {\n        @builtin(position) position: vec4<f32>,  // 裁剪空间坐标\n        @location(0) color: vec3<f32>,            // 颜色\n        @location(1) normal: vec3<f32>,           // 法线\n    };\n\n    // ===== 顶点着色器 =====\n    @vertex\n    fn vertexMain(\n        @location(0) pos: vec3<f32>,              // 位置\n        @location(1) color: vec3<f32>,            // 颜色\n        @location(2) normal: vec3<f32>,           // 法线\n        @location(3) instanceOffset: vec3<f32>,   // 实例偏移\n        @builtin(instance_index) instanceId: u32  // 实例编号\n    ) -> VertexOutput {\n        var output: VertexOutput;\n\n        // 世界坐标 = 模型顶点 + 实例偏移\n        let worldPos = pos + instanceOffset;\n\n        // MVP变换\n        output.position = uniforms.viewProjMatrix * vec4<f32>(worldPos, 1.0);\n\n        // 传递颜色和法线\n        output.color = color;\n        output.normal = normal;\n\n        return output;\n    }\n\n    // ===== 片元着色器 =====\n    @fragment\n    fn fragmentMain(\n        @location(0) color: vec3<f32>,\n        @location(1) normal: vec3<f32>\n    ) -> @location(0) vec4<f32> {\n        // 光线方向（从uniform获取，支持动态改变）\n        let lightDir = normalize(uniforms.lightDir);\n\n        // 计算\"朝向对齐度\"\n        let alignment = normal.x * lightDir.x\n                      + normal.y * lightDir.y\n                      + normal.z * lightDir.z;\n\n        // 确保不为负数\n        let diffuse = max(0.0, alignment);\n\n        // 添加环境光（这里是固定值；互动演示中通过 lightDir.w 传入滑块的环境光）\n        let ambient = 0.15;\n\n        // 最终颜色 = 原色 × (环境光 + (1 - 环境光) × 漫反射)\n        let finalColor = color * (ambient + (1.0 - ambient) * diffuse);\n\n        return vec4<f32>(finalColor, 1.0);\n    }\n`;\n// 这个着色器实现了：\n//   1. 从顶点缓冲区读取位置、颜色、法线\n//   2. 从实例化缓冲区读取偏移量\n//   3. 顶点着色器：计算世界坐标 + MVP变换 + 传递法线\n//   4. 片元着色器：计算漫反射亮度 + 环境光 + 最终颜色"
  },
  {
   "file": "chapter15.html",
   "idx": 8,
-  "line": 528,
+  "line": 526,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3137,7 +3137,7 @@
  {
   "file": "chapter15.html",
   "idx": 9,
-  "line": 596,
+  "line": 594,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3148,7 +3148,7 @@
  {
   "file": "chapter15.html",
   "idx": 10,
-  "line": 599,
+  "line": 597,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3159,7 +3159,7 @@
  {
   "file": "chapter15.html",
   "idx": 11,
-  "line": 608,
+  "line": 606,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3170,7 +3170,7 @@
  {
   "file": "chapter15.html",
   "idx": 12,
-  "line": 611,
+  "line": 609,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3181,7 +3181,7 @@
  {
   "file": "chapter15.html",
   "idx": 13,
-  "line": 620,
+  "line": 618,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3192,18 +3192,18 @@
  {
   "file": "chapter15.html",
   "idx": 14,
-  "line": 629,
+  "line": 627,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 420,
-  "lines": 11,
-  "text": "// 主光源：从右上方照来\nlet lightDir1 = normalize(vec3<f32>(0.5, 1.0, 0.3));\nlet diffuse1 = max(0.0, normal.x*lightDir1.x + normal.y*lightDir1.y + normal.z*lightDir1.z);\n\n// 补光源：从左边照来（强度减半）\nlet lightDir2 = normalize(vec3<f32>(-1.0, 0.5, 0.0));\nlet diffuse2 = max(0.0, normal.x*lightDir2.x + normal.y*lightDir2.y + normal.z*lightDir2.z) * 0.5;\n\n// 两个光源叠加\nlet ambient = 0.1;\nlet finalColor = color * (ambient + diffuse1 + diffuse2);"
+  "chars": 480,
+  "lines": 12,
+  "text": "// 主光源：从右上方照来\nlet lightDir1 = normalize(vec3<f32>(0.5, 1.0, 0.3));\nlet diffuse1 = max(0.0, normal.x*lightDir1.x + normal.y*lightDir1.y + normal.z*lightDir1.z);\n\n// 补光源：从左边照来（强度减半）\nlet lightDir2 = normalize(vec3<f32>(-1.0, 0.5, 0.0));\nlet diffuse2 = max(0.0, normal.x*lightDir2.x + normal.y*lightDir2.y + normal.z*lightDir2.z) * 0.5;\n\n// 两个光源叠加后先限制到 0~1，再与环境光混合\nlet ambient = 0.1;\nlet lit = min(1.0, diffuse1 + diffuse2);\nlet finalColor = color * (ambient + (1.0 - ambient) * lit);"
  },
  {
   "file": "chapter15.html",
   "idx": 15,
-  "line": 653,
+  "line": 652,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3214,7 +3214,7 @@
  {
   "file": "chapter15.html",
   "idx": 16,
-  "line": 678,
+  "line": 677,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3225,7 +3225,7 @@
  {
   "file": "chapter15.html",
   "idx": 17,
-  "line": 724,
+  "line": 723,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3236,7 +3236,7 @@
  {
   "file": "chapter15.html",
   "idx": 18,
-  "line": 764,
+  "line": 763,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3247,7 +3247,7 @@
  {
   "file": "chapter15.html",
   "idx": 19,
-  "line": 805,
+  "line": 804,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3258,7 +3258,7 @@
  {
   "file": "chapter15.html",
   "idx": 20,
-  "line": 816,
+  "line": 815,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3269,18 +3269,18 @@
  {
   "file": "chapter15.html",
   "idx": 21,
-  "line": 830,
+  "line": 829,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 331,
+  "chars": 339,
   "lines": 11,
-  "text": "// 没有环境光：\nlet finalColor = color * diffuse;\n// 顶面（diffuse=1.0）→ color × 1.0 = 正常颜色\n// 侧面（diffuse=0.5）→ color × 0.5 = 较暗\n// 底面（diffuse=0.0）→ color × 0.0 = 纯黑色！\n\n// 有环境光：\nlet finalColor = color * (0.15 + diffuse);\n// 顶面（diffuse=1.0）→ color × 1.15 = 最亮\n// 侧面（diffuse=0.5）→ color × 0.65 = 中等\n// 底面（diffuse=0.0）→ color × 0.15 = 微亮（不是纯黑）"
+  "text": "// 没有环境光：\nlet finalColor = color * diffuse;\n// 顶面（diffuse=1.0）→ color × 1.0 = 正常颜色\n// 侧面（diffuse=0.5）→ color × 0.5 = 较暗\n// 底面（diffuse=0.0）→ color × 0.0 = 纯黑色！\n\n// 有环境光：\nlet finalColor = color * (0.15 + 0.85 * diffuse);\n// 顶面（diffuse=1.0）→ color × 1.00 = 最亮\n// 侧面（diffuse=0.5）→ color × 0.575 = 中等\n// 底面（diffuse=0.0）→ color × 0.15 = 微亮（不是纯黑）"
  },
  {
   "file": "chapter15.html",
   "idx": 22,
-  "line": 846,
+  "line": 845,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3291,7 +3291,7 @@
  {
   "file": "chapter15.html",
   "idx": 23,
-  "line": 863,
+  "line": 862,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3302,7 +3302,7 @@
  {
   "file": "chapter15.html",
   "idx": 24,
-  "line": 874,
+  "line": 873,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3933,9 +3933,9 @@
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 9878,
+  "chars": 9901,
   "lines": 289,
-  "text": "// ===== 门格海绵 WebGPU 渲染完整实现 =====\n\n// 全局变量\nlet device, context, format;\nlet blockBuffer, computePipeline, computeBindGroup, paramsBuffer;\nlet renderPipeline, uniBuf, renBG, instanceBuf, instanceCount = 0;\nlet depthTex, cubeVB;\n\nconst GRID_SIZE = 27;  // 网格大小（必须是3的幂次）\n\n// 立方体模板（36顶点，右手坐标系，CCW绕序）\nconst s = 0.45;\nconst cubeTemplate = new Float32Array([\n    // Top (y=+s, normal=(0,1,0))\n    -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,\n    -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,\n    // Bottom (y=-s, normal=(0,-1,0))\n    -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,\n    -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,\n    // Front (z=+s, normal=(0,0,1))\n    -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,\n    -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,\n    // Back (z=-s, normal=(0,0,-1))\n    s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,\n    s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,\n    // Right (x=+s, normal=(1,0,0))\n    s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,\n    s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,\n    // Left (x=-s, normal=(-1,0,0))\n    -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,\n    -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,\n]);\n\n// 初始化 WebGPU\nasync function initWebGPU() {\n    const canvas = document.getElementById('demoCanvas');\n    \n    if (!navigator.gpu) {\n        console.error(\"浏览器不支持 WebGPU\");\n        return false;\n    }\n    \n    const adapter = await navigator.gpu.requestAdapter();\n    device = await adapter.requestDevice({\n        requiredLimits: { maxComputeInvocationsPerWorkgroup: 1024 }\n    });\n    context = canvas.getContext('webgpu');\n    format = navigator.gpu.getPreferredCanvasFormat();\n    context.configure({ device, format });\n    \n    return true;\n}\n\n// 创建 WebGPU 资源\nasync function createResources() {\n    // Storage buffer for voxel data\n    blockBuffer = device.createBuffer({\n        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,\n        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,\n        mappedAtCreation: false\n    });\n    \n    // Compute pipeline\n    const computeShaderModule = device.createShaderModule({ code: computeShaderCode });\n    const computeBGL = device.createBindGroupLayout({\n        entries: [\n            { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: \"storage\" } },\n            { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: \"uniform\" } }\n        ]\n    });\n    computePipeline = device.createComputePipeline({\n        layout: device.createPipelineLayout({ bindGroupLayouts: [computeBGL] }),\n        compute: { module: computeShaderModule, entryPoint: \"computeMain\" }\n    });\n    \n    // Params buffer\n    paramsBuffer = device.createBuffer({\n        size: 16,\n        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST\n    });\n    \n    computeBindGroup = device.createBindGroup({\n        layout: computeBGL,\n        entries: [\n            { binding: 0, resource: { buffer: blockBuffer } },\n            { binding: 1, resource: { buffer: paramsBuffer } }\n        ]\n    });\n    \n    // Cube template buffer\n    cubeVB = device.createBuffer({ size: cubeTemplate.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });\n    device.queue.writeBuffer(cubeVB, 0, cubeTemplate);\n    \n    // MVP buffer\n    uniBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });\n    \n    // Render pipeline\n    const renderShaderModule = device.createShaderModule({ code: renderShaderCode });\n    const renderBGL = device.createBindGroupLayout({entries:[\n        {binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:\"uniform\"}}\n    ]});\n    \n    renderPipeline = device.createRenderPipeline({\n        layout: device.createPipelineLayout({bindGroupLayouts:[renderBGL]}),\n        vertex: {\n            module: renderShaderModule,\n            entryPoint: \"vertexMain\",\n            buffers: [\n                {arrayStride: 24, attributes:[\n                    {shaderLocation:0, offset:0, format:\"float32x3\"},\n                    {shaderLocation:1, offset:12, format:\"float32x3\"}\n                ]},\n                {arrayStride: 12, stepMode:\"instance\", attributes:[\n                    {shaderLocation:2, offset:0, format:\"float32x3\"}\n                ]}\n            ]\n        },\n        fragment: {module: renderShaderModule, entryPoint: \"fragmentMain\", targets:[{format}]},\n        primitive: {topology: \"triangle-list\", cullMode: \"none\"},\n        depthStencil: {format: \"depth24plus\", depthWriteEnabled: true, depthCompare: \"less\"}\n    });\n    \n    renBG = device.createBindGroup({layout: renderBGL, entries:[\n        {binding:0, resource:{buffer: uniBuf}}\n    ]});\n    \n    depthTex = device.createTexture({size:[canvas.width, canvas.height], format:\"depth24plus\", usage:GPUTextureUsage.RENDER_ATTACHMENT});\n}\n\n// 生成门格海绵\nasync function generateMengerSponge(iterations) {\n    // 更新参数\n    device.queue.writeBuffer(paramsBuffer, 0, new Float32Array([GRID_SIZE, iterations, 0, 0]));\n    \n    // 执行计算\n    const enc = device.createCommandEncoder();\n    const pass = enc.beginComputePass();\n    pass.setPipeline(computePipeline);\n    pass.setBindGroup(0, computeBindGroup);\n    pass.dispatchWorkgroups(\n        Math.ceil(GRID_SIZE / 4),\n        Math.ceil(GRID_SIZE / 4),\n        Math.ceil(GRID_SIZE / 4)\n    );\n    pass.end();\n    device.queue.submit([enc.finish()]);\n    \n    // 等待完成\n    await device.queue.onSubmittedWorkDone();\n    \n    // 读取结果\n    const readBuf = device.createBuffer({\n        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,\n        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ\n    });\n    const enc2 = device.createCommandEncoder();\n    enc2.copyBufferToBuffer(blockBuffer, 0, readBuf, 0, GRID_SIZE * GRID_SIZE * GRID_SIZE * 4);\n    device.queue.submit([enc2.finish()]);\n    \n    await device.queue.onSubmittedWorkDone();\n    await readBuf.mapAsync(GPUMapMode.READ);\n    \n    const data = new Uint32Array(readBuf.getMappedRange());\n    \n    // 收集可见方块\n    const instances = [];\n    for (let y = 0; y < GRID_SIZE; y++) {\n        for (let z = 0; z < GRID_SIZE; z++) {\n            for (let x = 0; x < GRID_SIZE; x++) {\n                const idx = x + y * GRID_SIZE + z * GRID_SIZE * GRID_SIZE;\n                if (data[idx] === 1) {\n                    instances.push(x, y, z);\n                }\n            }\n        }\n    }\n    \n    readBuf.unmap();\n    \n    // 创建实例缓冲区\n    if (instances.length > 0) {\n        const instanceData = new Float32Array(instances);\n        if (instanceBuf) instanceBuf.destroy();\n        instanceBuf = device.createBuffer({ size: instanceData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });\n        device.queue.writeBuffer(instanceBuf, 0, instanceData);\n        instanceCount = instances.length / 3;\n    }\n}\n\n// 矩阵工具函数\nfunction mat4Persp(fov, aspect, near, far) {\n    const f = 1.0 / Math.tan(fov / 2);\n    const nf = 1.0 / (near - far);\n    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);\n}\n\nfunction mat4LookAt(eye, target, up) {\n    const z = [eye[0]-target[0], eye[1]-target[1], eye[2]-target[2]];\n    const zl = Math.sqrt(z[0]*z[0] + z[1]*z[1] + z[2]*z[2]);\n    z[0]/=zl; z[1]/=zl; z[2]/=zl;\n    \n    const x = [up[1]*z[2]-up[2]*z[1], up[2]*z[0]-up[0]*z[2], up[0]*z[1]-up[1]*z[0]];\n    const xl = Math.sqrt(x[0]*x[0] + x[1]*x[1] + x[2]*x[2]);\n    x[0]/=xl; x[1]/=xl; x[2]/=xl;\n    \n    const y = [z[1]*x[2]-z[2]*x[1], z[2]*x[0]-z[0]*x[2], z[0]*x[1]-z[1]*x[0]];\n    \n    return new Float32Array([\n        x[0], y[0], z[0], 0,\n        x[1], y[1], z[1], 0,\n        x[2], y[2], z[2], 0,\n        -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]),\n        -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]),\n        -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]),\n        1\n    ]);\n}\n\nfunction mat4Mul(a, b) {\n    const o = new Float32Array(16);\n    for (let i = 0; i < 4; i++) {\n        for (let j = 0; j < 4; j++) {\n            o[j*4+i] = 0;\n            for (let k = 0; k < 4; k++) {\n                o[j*4+i] += a[k*4+i] * b[j*4+k];\n            }\n        }\n    }\n    return o;\n}\n\n// 渲染场景\nfunction renderScene(rotX, rotY, dist) {\n    if (!renderPipeline || instanceCount === 0) return;\n    \n    const canvas = document.getElementById('demoCanvas');\n    const asp = canvas.width / canvas.height;\n    const proj = mat4Persp(Math.PI / 4, asp, 0.1, 200);\n    \n    const targetX = GRID_SIZE / 2;\n    const targetY = GRID_SIZE / 2;\n    const targetZ = GRID_SIZE / 2;\n    \n    const cx = targetX + dist * Math.cos(rotX) * Math.sin(rotY);\n    const cy = targetY + dist * Math.sin(rotX);\n    const cz = targetZ + dist * Math.cos(rotX) * Math.cos(rotY);\n    \n    const view = mat4LookAt([cx, cy, cz], [targetX, targetY, targetZ], [0, 1, 0]);\n    const mvp = mat4Mul(proj, view);\n    device.queue.writeBuffer(uniBuf, 0, mvp);\n    \n    const enc = device.createCommandEncoder();\n    const pass = enc.beginRenderPass({\n        colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue:{r:0.05,g:0.06,b:0.1,a:1}, loadOp:\"clear\", storeOp:\"store\"}],\n        depthStencilAttachment: {view: depthTex.createView(), depthClearValue:1, depthLoadOp:\"clear\", depthStoreOp:\"store\"}\n    });\n    \n    pass.setPipeline(renderPipeline);\n    pass.setBindGroup(0, renBG);\n    pass.setVertexBuffer(0, cubeVB);\n    pass.setVertexBuffer(1, instanceBuf);\n    pass.draw(36, instanceCount);\n    \n    pass.end();\n    device.queue.submit([enc.finish()]);\n}\n\n// 主函数\nasync function main() {\n    if (!await initWebGPU()) return;\n    await createResources();\n    \n    // 生成门格海绵（迭代3次）\n    await generateMengerSponge(3);\n    \n    // 渲染循环\n    let rotX = -0.5, rotY = 0.7, dist = 40;\n    \n    function animate() {\n        rotY += 0.005;  // 自动旋转\n        renderScene(rotX, rotY, dist);\n        requestAnimationFrame(animate);\n    }\n    \n    animate();\n}\n\n// 启动\nmain();"
+  "text": "// ===== 门格海绵 WebGPU 渲染完整实现 =====\n\n// 全局变量\nlet device, context, format;\nlet blockBuffer, computePipeline, computeBindGroup, paramsBuffer;\nlet renderPipeline, uniBuf, renBG, instanceBuf, instanceCount = 0;\nlet depthTex, cubeVB;\n\nconst GRID_SIZE = 27;  // 网格大小（必须是3的幂次）\n\n// 立方体模板（36顶点，右手坐标系，CCW绕序）\nconst s = 0.45;\nconst cubeTemplate = new Float32Array([\n    // Top (y=+s, normal=(0,1,0))\n    -s,s,s, 0,1,0,   s,s,s, 0,1,0,   s,s,-s, 0,1,0,\n    -s,s,s, 0,1,0,   s,s,-s, 0,1,0,  -s,s,-s, 0,1,0,\n    // Bottom (y=-s, normal=(0,-1,0))\n    -s,-s,-s, 0,-1,0,  s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,\n    -s,-s,-s, 0,-1,0,  s,-s,s, 0,-1,0,   -s,-s,s, 0,-1,0,\n    // Front (z=+s, normal=(0,0,1))\n    -s,-s,s, 0,0,1,   s,-s,s, 0,0,1,   s,s,s, 0,0,1,\n    -s,-s,s, 0,0,1,   s,s,s, 0,0,1,    -s,s,s, 0,0,1,\n    // Back (z=-s, normal=(0,0,-1))\n    s,-s,-s, 0,0,-1,  -s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,\n    s,-s,-s, 0,0,-1,  -s,s,-s, 0,0,-1,   s,s,-s, 0,0,-1,\n    // Right (x=+s, normal=(1,0,0))\n    s,-s,s, 1,0,0,    s,-s,-s, 1,0,0,   s,s,-s, 1,0,0,\n    s,-s,s, 1,0,0,    s,s,-s, 1,0,0,    s,s,s, 1,0,0,\n    // Left (x=-s, normal=(-1,0,0))\n    -s,-s,-s, -1,0,0,  -s,-s,s, -1,0,0,  -s,s,s, -1,0,0,\n    -s,-s,-s, -1,0,0,  -s,s,s, -1,0,0,   -s,s,-s, -1,0,0,\n]);\n\n// 初始化 WebGPU\nasync function initWebGPU() {\n    const canvas = document.getElementById('demoCanvas');\n    \n    if (!navigator.gpu) {\n        console.error(\"浏览器不支持 WebGPU\");\n        return false;\n    }\n    \n    const adapter = await navigator.gpu.requestAdapter();\n    // workgroup_size(4,4,4) 只需要 64 个调用，使用默认上限即可，\n    // 不请求高于适配器默认值的 1024，避免在部分 GPU/软件适配器上初始化失败。\n    device = await adapter.requestDevice();\n    context = canvas.getContext('webgpu');\n    format = navigator.gpu.getPreferredCanvasFormat();\n    context.configure({ device, format });\n    \n    return true;\n}\n\n// 创建 WebGPU 资源\nasync function createResources() {\n    // Storage buffer for voxel data\n    blockBuffer = device.createBuffer({\n        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,\n        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,\n        mappedAtCreation: false\n    });\n    \n    // Compute pipeline\n    const computeShaderModule = device.createShaderModule({ code: computeShaderCode });\n    const computeBGL = device.createBindGroupLayout({\n        entries: [\n            { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: \"storage\" } },\n            { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: \"uniform\" } }\n        ]\n    });\n    computePipeline = device.createComputePipeline({\n        layout: device.createPipelineLayout({ bindGroupLayouts: [computeBGL] }),\n        compute: { module: computeShaderModule, entryPoint: \"computeMain\" }\n    });\n    \n    // Params buffer\n    paramsBuffer = device.createBuffer({\n        size: 16,\n        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST\n    });\n    \n    computeBindGroup = device.createBindGroup({\n        layout: computeBGL,\n        entries: [\n            { binding: 0, resource: { buffer: blockBuffer } },\n            { binding: 1, resource: { buffer: paramsBuffer } }\n        ]\n    });\n    \n    // Cube template buffer\n    cubeVB = device.createBuffer({ size: cubeTemplate.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });\n    device.queue.writeBuffer(cubeVB, 0, cubeTemplate);\n    \n    // MVP buffer\n    uniBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });\n    \n    // Render pipeline\n    const renderShaderModule = device.createShaderModule({ code: renderShaderCode });\n    const renderBGL = device.createBindGroupLayout({entries:[\n        {binding:0, visibility:GPUShaderStage.VERTEX, buffer:{type:\"uniform\"}}\n    ]});\n    \n    renderPipeline = device.createRenderPipeline({\n        layout: device.createPipelineLayout({bindGroupLayouts:[renderBGL]}),\n        vertex: {\n            module: renderShaderModule,\n            entryPoint: \"vertexMain\",\n            buffers: [\n                {arrayStride: 24, attributes:[\n                    {shaderLocation:0, offset:0, format:\"float32x3\"},\n                    {shaderLocation:1, offset:12, format:\"float32x3\"}\n                ]},\n                {arrayStride: 12, stepMode:\"instance\", attributes:[\n                    {shaderLocation:2, offset:0, format:\"float32x3\"}\n                ]}\n            ]\n        },\n        fragment: {module: renderShaderModule, entryPoint: \"fragmentMain\", targets:[{format}]},\n        primitive: {topology: \"triangle-list\", cullMode: \"none\"},\n        depthStencil: {format: \"depth24plus\", depthWriteEnabled: true, depthCompare: \"less\"}\n    });\n    \n    renBG = device.createBindGroup({layout: renderBGL, entries:[\n        {binding:0, resource:{buffer: uniBuf}}\n    ]});\n    \n    depthTex = device.createTexture({size:[canvas.width, canvas.height], format:\"depth24plus\", usage:GPUTextureUsage.RENDER_ATTACHMENT});\n}\n\n// 生成门格海绵\nasync function generateMengerSponge(iterations) {\n    // 更新参数\n    device.queue.writeBuffer(paramsBuffer, 0, new Float32Array([GRID_SIZE, iterations, 0, 0]));\n    \n    // 执行计算\n    const enc = device.createCommandEncoder();\n    const pass = enc.beginComputePass();\n    pass.setPipeline(computePipeline);\n    pass.setBindGroup(0, computeBindGroup);\n    pass.dispatchWorkgroups(\n        Math.ceil(GRID_SIZE / 4),\n        Math.ceil(GRID_SIZE / 4),\n        Math.ceil(GRID_SIZE / 4)\n    );\n    pass.end();\n    device.queue.submit([enc.finish()]);\n    \n    // 等待完成\n    await device.queue.onSubmittedWorkDone();\n    \n    // 读取结果\n    const readBuf = device.createBuffer({\n        size: GRID_SIZE * GRID_SIZE * GRID_SIZE * 4,\n        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ\n    });\n    const enc2 = device.createCommandEncoder();\n    enc2.copyBufferToBuffer(blockBuffer, 0, readBuf, 0, GRID_SIZE * GRID_SIZE * GRID_SIZE * 4);\n    device.queue.submit([enc2.finish()]);\n    \n    await device.queue.onSubmittedWorkDone();\n    await readBuf.mapAsync(GPUMapMode.READ);\n    \n    const data = new Uint32Array(readBuf.getMappedRange());\n    \n    // 收集可见方块\n    const instances = [];\n    for (let y = 0; y < GRID_SIZE; y++) {\n        for (let z = 0; z < GRID_SIZE; z++) {\n            for (let x = 0; x < GRID_SIZE; x++) {\n                const idx = x + y * GRID_SIZE + z * GRID_SIZE * GRID_SIZE;\n                if (data[idx] === 1) {\n                    instances.push(x, y, z);\n                }\n            }\n        }\n    }\n    \n    readBuf.unmap();\n    \n    // 创建实例缓冲区\n    if (instances.length > 0) {\n        const instanceData = new Float32Array(instances);\n        if (instanceBuf) instanceBuf.destroy();\n        instanceBuf = device.createBuffer({ size: instanceData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });\n        device.queue.writeBuffer(instanceBuf, 0, instanceData);\n        instanceCount = instances.length / 3;\n    }\n}\n\n// 矩阵工具函数\nfunction mat4Persp(fov, aspect, near, far) {\n    const f = 1.0 / Math.tan(fov / 2);\n    const nf = 1.0 / (near - far);\n    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,far*nf,-1, 0,0,far*near*nf,0]);\n}\n\nfunction mat4LookAt(eye, target, up) {\n    const z = [eye[0]-target[0], eye[1]-target[1], eye[2]-target[2]];\n    const zl = Math.sqrt(z[0]*z[0] + z[1]*z[1] + z[2]*z[2]);\n    z[0]/=zl; z[1]/=zl; z[2]/=zl;\n    \n    const x = [up[1]*z[2]-up[2]*z[1], up[2]*z[0]-up[0]*z[2], up[0]*z[1]-up[1]*z[0]];\n    const xl = Math.sqrt(x[0]*x[0] + x[1]*x[1] + x[2]*x[2]);\n    x[0]/=xl; x[1]/=xl; x[2]/=xl;\n    \n    const y = [z[1]*x[2]-z[2]*x[1], z[2]*x[0]-z[0]*x[2], z[0]*x[1]-z[1]*x[0]];\n    \n    return new Float32Array([\n        x[0], y[0], z[0], 0,\n        x[1], y[1], z[1], 0,\n        x[2], y[2], z[2], 0,\n        -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]),\n        -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]),\n        -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]),\n        1\n    ]);\n}\n\nfunction mat4Mul(a, b) {\n    const o = new Float32Array(16);\n    for (let i = 0; i < 4; i++) {\n        for (let j = 0; j < 4; j++) {\n            o[j*4+i] = 0;\n            for (let k = 0; k < 4; k++) {\n                o[j*4+i] += a[k*4+i] * b[j*4+k];\n            }\n        }\n    }\n    return o;\n}\n\n// 渲染场景\nfunction renderScene(rotX, rotY, dist) {\n    if (!renderPipeline || instanceCount === 0) return;\n    \n    const canvas = document.getElementById('demoCanvas');\n    const asp = canvas.width / canvas.height;\n    const proj = mat4Persp(Math.PI / 4, asp, 0.1, 200);\n    \n    const targetX = GRID_SIZE / 2;\n    const targetY = GRID_SIZE / 2;\n    const targetZ = GRID_SIZE / 2;\n    \n    const cx = targetX + dist * Math.cos(rotX) * Math.sin(rotY);\n    const cy = targetY + dist * Math.sin(rotX);\n    const cz = targetZ + dist * Math.cos(rotX) * Math.cos(rotY);\n    \n    const view = mat4LookAt([cx, cy, cz], [targetX, targetY, targetZ], [0, 1, 0]);\n    const mvp = mat4Mul(proj, view);\n    device.queue.writeBuffer(uniBuf, 0, mvp);\n    \n    const enc = device.createCommandEncoder();\n    const pass = enc.beginRenderPass({\n        colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue:{r:0.05,g:0.06,b:0.1,a:1}, loadOp:\"clear\", storeOp:\"store\"}],\n        depthStencilAttachment: {view: depthTex.createView(), depthClearValue:1, depthLoadOp:\"clear\", depthStoreOp:\"store\"}\n    });\n    \n    pass.setPipeline(renderPipeline);\n    pass.setBindGroup(0, renBG);\n    pass.setVertexBuffer(0, cubeVB);\n    pass.setVertexBuffer(1, instanceBuf);\n    pass.draw(36, instanceCount);\n    \n    pass.end();\n    device.queue.submit([enc.finish()]);\n}\n\n// 主函数\nasync function main() {\n    if (!await initWebGPU()) return;\n    await createResources();\n    \n    // 生成门格海绵（迭代3次）\n    await generateMengerSponge(3);\n    \n    // 渲染循环\n    let rotX = -0.5, rotY = 0.7, dist = 40;\n    \n    function animate() {\n        rotY += 0.005;  // 自动旋转\n        renderScene(rotX, rotY, dist);\n        requestAnimationFrame(animate);\n    }\n    \n    animate();\n}\n\n// 启动\nmain();"
  },
  {
   "file": "chapter19.html",
@@ -4915,6 +4915,50 @@
   "chars": 382,
   "lines": 19,
   "text": "// Mipmap的工作原理：\n// 层级0：原始纹理（1024x1024）\n// 层级1：一半大小（512x512）\n// 层级2：四分之一大小（256x256）\n// 层级3：八分之一大小（128x128）\n// ...\n\n// 使用Mipmap的好处：\n// 1. 减少远处物体的锯齿\n// 2. 提高缓存命中率\n// 3. 减少内存带宽\n\n// 创建Mipmap\nlet textureDescriptor = {\n    size: [1024, 1024],\n    mipLevelCount: 10,  // 10级Mipmap（1024 → 1）\n    format: \"rgba8unorm\",\n    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,\n};"
+ },
+ {
+  "file": "chapter22-pro.html",
+  "idx": 0,
+  "line": 133,
+  "lang": "wgsl-func",
+  "reason": "含 fn/struct 定义，无入口点",
+  "expectFail": false,
+  "chars": 467,
+  "lines": 15,
+  "text": "// 线性光 → sRGB 码值（写入画布前）\nfn srgbEncode(c: vec3f) -> vec3f {\n  let x = clamp(c, vec3f(0.0), vec3f(1.0));\n  let lo = x * 12.92;\n  let hi = 1.055 * pow(x, vec3f(1.0 / 2.4)) - 0.055;\n  return select(hi, lo, x <= vec3f(0.0031308));\n}\n\n// sRGB 码值 → 线性光（从 sRGB 贴图/颜色采样后）\nfn srgbDecode(c: vec3f) -> vec3f {\n  let x = clamp(c, vec3f(0.0), vec3f(1.0));\n  let lo = x / 12.92;\n  let hi = pow((x + vec3f(0.055)) / 1.055, vec3f(2.4));\n  return select(hi, lo, x <= vec3f(0.04045));\n}"
+ },
+ {
+  "file": "chapter22-pro.html",
+  "idx": 1,
+  "line": 187,
+  "lang": "js",
+  "reason": "JS 主体（WGSL 只出现在注释里）",
+  "expectFail": false,
+  "chars": 619,
+  "lines": 17,
+  "text": "// 1) 给 sRGB 反照率贴图选对格式：PNG 字节直接 upload，采样时 GPU 自动解码\nconst albedoTex = device.createTexture({\n  size: [width, height],\n  format: 'rgba8unorm-srgb',\n  usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,\n});\n\n// 2) 法线/粗糙度是数据不是颜色：不要用 -srgb\nconst normalTex = device.createTexture({\n  size: [width, height],\n  format: 'rgba8unorm',\n  usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,\n});\n\n// 3) 画布格式通常是非 sRGB 的 bgra8unorm：最终输出要在片元着色器里编码\nconst canvasFormat = navigator.gpu.getPreferredCanvasFormat(); // 常见为 'bgra8unorm'\ncontext.configure({ device, format: canvasFormat, alphaMode: 'opaque' });"
+ },
+ {
+  "file": "chapter22-pro.html",
+  "idx": 2,
+  "line": 587,
+  "lang": "wgsl-snippet",
+  "reason": "只有类型/属性，无函数定义",
+  "expectFail": false,
+  "chars": 184,
+  "lines": 6,
+  "text": "if (uv.y > 0.86) {\n  var codes = array<f32, 7>(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8);\n  let idx = min(u32(uv.x * 7.0), 6u);\n  let linear = srgbDecode(vec3f(codes[idx]));\n  col = linear;\n}"
+ },
+ {
+  "file": "chapter22-pro.html",
+  "idx": 3,
+  "line": 594,
+  "lang": "wgsl-func",
+  "reason": "含 fn/struct 定义，无入口点",
+  "expectFail": false,
+  "chars": 204,
+  "lines": 6,
+  "text": "fn srgbDecode(c: vec3f) -> vec3f {\n  let x = clamp(c, vec3f(0.0), vec3f(1.0));\n  let lo = x / 12.92;\n  let hi = pow((x + vec3f(0.055)) / 1.055, vec3f(2.4));\n  return select(hi, lo, x <= vec3f(0.04045));\n}"
  },
  {
   "file": "chapter23.html",
@@ -6067,14 +6111,14 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 654,
-  "lines": 25,
-  "text": "// ===== 一笔VRAM的账 =====\n//\n// 假设你的显卡有 4 GB VRAM（中端显卡）\n//\n// 系统预留：\n//   帧缓冲区（屏幕画面）: 256 MB（1920×1080 × 2帧 × RGBA8）\n//   深度缓冲区:           128 MB\n//   系统开销:             128 MB\n//   合计预留:             512 MB\n//\n// 剩余可用: 4096 - 512 = 3584 MB ≈ 3.5 GB\n//\n// 纹理预算（假设占70%）: 3.5 GB × 0.7 = 2.5 GB\n//\n// 问题来了——一个大型游戏需要多少纹理？\n//   角色模型:   50个 × 每个4张2048纹理 = 50 × 64 MB = 3200 MB！\n//   场景贴图:  200个 × 每个2张1024纹理 = 200 × 8 MB  = 1600 MB！\n//   特效纹理:  100个 × 每个1张512纹理  = 100 × 1 MB  =  100 MB！\n//   总计: 4900 MB = 4.9 GB ← 超过VRAM了！\n//\n// 解决方案：\n//   1. 压缩纹理 → 4.9 GB / 8 ≈ 0.6 GB（BC1 为 4 bpp = 8:1）\n//   2. 降低分辨率 → 远处用低分辨率纹理\n//   3. 流式加载 → 只加载玩家附近的纹理\n//   三管齐下，1.2 GB 就能搞定！"
+  "chars": 704,
+  "lines": 26,
+  "text": "// ===== 一笔VRAM的账 =====\n//\n// 假设你的显卡有 4 GB VRAM（中端显卡）\n//\n// 系统预留：\n//   帧缓冲区（屏幕画面）: 256 MB（1920×1080 × 2帧 × RGBA8）\n//   深度缓冲区:           128 MB\n//   系统开销:             128 MB\n//   合计预留:             512 MB\n//\n// 剩余可用: 4096 - 512 = 3584 MB ≈ 3.5 GB\n//\n// 纹理预算（假设占70%）: 3.5 GB × 0.7 = 2.5 GB\n//\n// 问题来了——一个大型游戏需要多少纹理？\n//   角色模型:   50个 × 每个4张2048纹理 = 50 × 64 MB = 3200 MB！\n//   场景贴图:  200个 × 每个2张1024纹理 = 200 × 8 MB  = 1600 MB！\n//   特效纹理:  100个 × 每个1张512纹理  = 100 × 1 MB  =  100 MB！\n//   总计: 4900 MB = 4.9 GB ← 超过VRAM了！\n//\n// 解决方案：\n//   1. 压缩纹理 → 4.9 GB / 8 ≈ 0.6 GB（BC1 为 4 bpp = 8:1）\n//   2. 降低分辨率 → 远处用低分辨率纹理\n//   3. 流式加载 → 只加载玩家附近的纹理\n//   光靠 BC1 压缩就已经降到约 0.6 GB，低于 2.5 GB 的纹理预算；\n//   再配合降分辨率和流式加载，实际占用还能更低。"
  },
  {
   "file": "chapter29.html",
   "idx": 4,
-  "line": 233,
+  "line": 234,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6085,7 +6129,7 @@
  {
   "file": "chapter29.html",
   "idx": 5,
-  "line": 266,
+  "line": 267,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6096,7 +6140,7 @@
  {
   "file": "chapter29.html",
   "idx": 6,
-  "line": 297,
+  "line": 298,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6107,7 +6151,7 @@
  {
   "file": "chapter29.html",
   "idx": 7,
-  "line": 321,
+  "line": 322,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6118,7 +6162,7 @@
  {
   "file": "chapter29.html",
   "idx": 8,
-  "line": 348,
+  "line": 349,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6129,7 +6173,7 @@
  {
   "file": "chapter29.html",
   "idx": 9,
-  "line": 475,
+  "line": 476,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6140,7 +6184,7 @@
  {
   "file": "chapter29.html",
   "idx": 10,
-  "line": 494,
+  "line": 495,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6151,7 +6195,7 @@
  {
   "file": "chapter29.html",
   "idx": 11,
-  "line": 529,
+  "line": 530,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6162,7 +6206,7 @@
  {
   "file": "chapter29.html",
   "idx": 12,
-  "line": 552,
+  "line": 553,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6173,7 +6217,7 @@
  {
   "file": "chapter29.html",
   "idx": 13,
-  "line": 576,
+  "line": 577,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -6184,7 +6228,7 @@
  {
   "file": "chapter29.html",
   "idx": 14,
-  "line": 589,
+  "line": 590,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6195,7 +6239,7 @@
  {
   "file": "chapter29.html",
   "idx": 15,
-  "line": 623,
+  "line": 624,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6206,7 +6250,7 @@
  {
   "file": "chapter29.html",
   "idx": 16,
-  "line": 675,
+  "line": 676,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6217,7 +6261,7 @@
  {
   "file": "chapter29.html",
   "idx": 17,
-  "line": 720,
+  "line": 721,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -6228,7 +6272,7 @@
  {
   "file": "chapter29.html",
   "idx": 18,
-  "line": 787,
+  "line": 788,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -6239,7 +6283,7 @@
  {
   "file": "chapter29.html",
   "idx": 19,
-  "line": 824,
+  "line": 825,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -6250,7 +6294,7 @@
  {
   "file": "chapter29.html",
   "idx": 20,
-  "line": 867,
+  "line": 868,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -6261,7 +6305,7 @@
  {
   "file": "chapter29.html",
   "idx": 21,
-  "line": 935,
+  "line": 936,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -6272,7 +6316,7 @@
  {
   "file": "chapter29.html",
   "idx": 22,
-  "line": 1061,
+  "line": 1062,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
