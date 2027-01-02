@@ -597,6 +597,11 @@ var pipeline = device.createRenderPipeline({
 <pre><code>let lightDir = normalize(vec3&lt;f32&gt;(-1.0, 0.0, 0.0));</code></pre>
 
 <p><strong>预期效果：</strong>左面的法线是(-1, 0, 0)，光线方向是(-1, 0, 0)，两者完全对齐，对齐度=1.0，所以左面最亮。右面的法线是(1, 0, 0)，和光线方向相反，对齐度=-1.0，取max后=0，右面最暗。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>六个面全算一遍（单元向量点积 = cosθ，见 M3）：</strong>左面 dot=1.0 最亮；顶/底/前/后 dot=0（垂直）→ 只剩环境光；右面 dot=−1 → 0。所以画面应该是"左面亮、其余四面临灰、右面最黑"——只有左面是亮面的单光源效果。</p>
+<p><strong>自检：</strong>如果最亮的是右面，说明方向写成了 (1,0,0)——记住 lightDir 的语义是"<strong>从表面指向光</strong>"，"光从左来"就指向左。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -609,6 +614,11 @@ var pipeline = device.createRenderPipeline({
 <pre><code>let ambient = 0.0;</code></pre>
 
 <p><strong>预期效果：</strong>背光面（法线和光线方向相反的面）会变成<strong>完全黑色</strong>！因为没有环境光，diffuse=0时，颜色×0=黑色。这就是为什么我们需要环境光——它让背光面不会完全消失。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>自检：</strong>画面出现"纯黑面"不是 bug——它如实反映了"没有环境光 + 背光"的物理结果。真实夜里的影子也有 0.05~0.15 的环境光（月光、天空散射）。</p>
+<p><strong>加练（附答案）：</strong>把 ambient 拉到 0.4 试试——画面变成"灰蒙蒙"：亮面暗面对比被压平，立体感变弱。<strong>环境光的取舍</strong>：保底可读性 vs 对比度，0.1~0.25 是常用区间。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -618,6 +628,11 @@ var pipeline = device.createRenderPipeline({
 <pre><code>let lightDir = normalize(vec3&lt;f32&gt;(0.0, -1.0, 0.0));</code></pre>
 
 <p><strong>预期效果：</strong>底面的法线是(0, -1, 0)，和光线方向(0, -1, 0)完全对齐，底面最亮。顶面的法线是(0, 1, 0)，和光线方向相反，顶面最暗。这就像<strong>《我的世界》里从岩浆湖照上来的光</strong>——地底世界的光照效果！</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>自检：</strong>画面"头重脚轻"（顶面黑、底面亮）容易让人以为上下颠倒了——其实是法线系统在正常工作。对照 <a href="chapterM1.html">M1</a>：y 正是上，底面法线 (0,−1,0) 与光方向同向 → dot=1。</p>
+<p><strong>加练（附答案）：</strong>让光从"左前上方"来：<code>normalize(vec3&lt;f32&gt;(-1.0, 1.0, 1.0))</code>——归一化后约 (−0.577, 0.577, 0.577)，顶面亮度 ≈ 0.577、左面/前面 ≈ 0.577、右/后/底 ≈ 0。三个面同时受光的"黄昏感"就是这么调出来的。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -638,6 +653,12 @@ let lit = min(1.0, diffuse1 + diffuse2);
 let finalColor = color * (ambient + (1.0 - ambient) * lit);</code></pre>
 
 <p><strong>预期效果：</strong>方块的左面和上面都会比较亮——因为左面有补光，上面有主光。这就是"多光源"的基本原理，后面章节会更深入讲解。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>公式验证：</strong>拿顶面法线 (0,1,0) 代入——diffuse1 = max(0, 1×1.0)（归一化后 ≈ 0.863）、diffuse2 = max(0, 0.5×1.0)×0.5（归一化后 ≈ 0.431×0.5 ≈ 0.216）→ lit = min(1, 0.863+0.216) = 1.0（饱和）；左面：diffuse1 = 0.431×0（主光 x 分量为正，左面 dot<0 → 0）+ 补光 ≈ 0.857×0.5 ≈ 0.428。顶面满亮、左面中亮 ✓。</p>
+<p><strong>为什么必须 min(1.0, …)：</strong>两个光源都照到的角会叠加超过 1.0——不加 min，颜色分量乘出 >1 的数，输出会被钳制产生"局部过曝发白"。这就是第 22 章 HDR/色调映射话题的最小雏形。</p>
+<p><strong>加练（附答案）：</strong>补光染成冷色：在叠加前给各光源乘一个颜色向量（<code>diffuse2 * vec3f(0.5, 0.6, 1.0)</code>），最后 <code>color * (ambient + lit)</code> 逐分量乘——这是"带颜色的多光源"的标准形态。</p>
+</details>
 </div>
 
 <hr>

@@ -485,6 +485,11 @@ var shaderCode = `
 
 <p><strong>预期效果：</strong>立方体前面只显示纹理图片的<strong>左半部分</strong>——就像你把贴纸裁掉了一半再贴上去。棋盘格的格子数量减半！</p>
 <p><strong>为什么？</strong>因为UV坐标从0~1变成了0~0.5，GPU只从纹理的左半部分取颜色。右半部分的纹理数据完全没被用到。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>自检：</strong>①只改了 <strong>U</strong>（每行的最后一个 1.0），V 保持 1.0 不动——U 和 V 混改会得到"四分之一块"；②四个顶点都要改，漏一个会出现"半块拉伸"。方向口诀见数学专题 <a href="chapterM1.html">M1</a>：U 大 = 右，V 大 = 下。</p>
+<p><strong>加练（附答案）：</strong>想只显示<strong>右半</strong>？四个顶点的 U 改成 (0.5, 1.0, 0.5, 1.0)——即左列顶点 U=0.5、右列 U=1.0。想显示<strong>上半</strong>？V 改成 0.0~0.5（V=0 在上）。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -500,6 +505,11 @@ output.uv = vec2&lt;f32&gt;(uv.y, uv.x);  // U变成原来的V，V变成原来�
 
 <p><strong>预期效果：</strong>纹理会<strong>旋转90°</strong>！原本水平的条纹变成了垂直的，原本垂直的条纹变成了水平的。就像你把贴纸转了90°再贴上去。</p>
 <p><strong>为什么？</strong>因为UV坐标的U和V被交换了——GPU以为的"左右方向"变成了原来的"上下方向"，反之亦然。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>自检：</strong>交换后如果画面看起来不是旋转而是<strong>镜像翻转</strong>，说明你交换的同时还搞反了某个方向——旋转 = 纯交换 (uv.y, uv.x)；镜像 = 交换 + 某一个取负（如 (uv.y, -uv.x)，配合寻址模式）。</p>
+<p><strong>加练（附答案）：</strong>旋转 180° = 两个分量都取反：<code>vec2&lt;f32&gt;(1.0 - uv.x, 1.0 - uv.y)</code>（用 1− 而不是 −，因为 UV 没有"负方向"，靠寻址模式会变成 repeat）。这些"UV 变换"和矩阵旋转是亲戚——系统版本在数学专题 <a href="chapterM4.html">M4</a>/<a href="chapterM5.html">M5</a>。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -520,6 +530,11 @@ var sampler = device.createSampler({
 });</code></pre>
 
 <p><strong>预期效果：</strong>立方体上的棋盘格纹理会变得<strong>模糊平滑</strong>——原本清晰的方块边缘变成了渐变色。这就是《我的世界》（nearest）和普通游戏（linear）的视觉区别！</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>自检：</strong>①<code>magFilter</code> 管<strong>放大</strong>、<code>minFilter</code> 管<strong>缩小</strong>——只改一个也能看到"近处糊/远处糊"的差别；②想让远处也干净，还得看 <code>mipmapFilter</code>（mipmap 层级之间的插值，第 29 章压缩纹理时再细讲）。</p>
+<p><strong>视觉判断口诀：</strong>放大时 nearest 出"大像素块"（像素风的本体）、linear 出"斜边渐变"；缩小时 nearest 会<strong>闪烁/摩尔纹</strong>（跳采样的产物）、linear 平滑。两个都改完再对比一次，感受差异。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -541,6 +556,11 @@ var sampler = device.createSampler({
 
 <p><strong>预期效果：</strong>纹理会在立方体前面<strong>重复4次</strong>（2×2排列）！就像你在《我的世界》里用同一种方块铺了一大片地板——方块图案不断重复。</p>
 <p><strong>注意：</strong>这需要采样器的寻址模式设置为"repeat"（默认值）。如果你想让超出部分显示边缘颜色（不重复），需要设置寻址模式为"clamp-to-edge"。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>自检：</strong>①改成 2.0 后如果看到的是<strong>拉伸</strong>而不是重复，说明采样器寻址模式不是 repeat——在 <code>createSampler</code> 里显式加 <code>addressModeU: "repeat", addressModeV: "repeat"</code>；②看到重复但<strong>接缝发花</strong>——那是 UV 边界导数突变，跟 14-pro 的 fract 接缝是同一个数学根源。</p>
+<p><strong>加练（附答案）：</strong>改到 UV 0~10（10×10 = 100 份重复）：只要把四个顶点的 2.0 全换成 10.0。这正是《我的世界》草地上"同一张贴图铺满大地"的原理——不是把贴图做很大，而是让 UV 跨很多个周期。</p>
+</details>
 </div>
 
 <hr>

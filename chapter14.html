@@ -417,6 +417,11 @@ pass.draw(36, 100);  // 绘制36个顶点 × 100个实例 = 总共绘制3600个�
 <pre><code>pass.draw(36, 256);  // 绘制256个实例</code></pre>
 
 <p><strong>预期效果：</strong>屏幕上会出现一个更大的方块网格（16×16），但依然只有1次 DrawCall！观察左下角的性能信息，确认实例数量变成了256。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>别漏一处：</strong>除了 <code>draw(36, 256)</code>，填充实例缓冲区的循环也要覆盖 256 个实例（双层循环 16×16 或改用单层 <code>INSTANCE_COUNT</code>）。WebGPU 会校验"draw 的实例数 vs 实例缓冲区大小"——缓冲区只有 100 份却画 256 个实例，会在提交时报错或画出垃圾数据。</p>
+<p><strong>核心观察：</strong>从 100 到 256，DrawCall 依然是 1 次——实例数量的增长几乎不花 CPU 的"组织成本"，这就是实例化渲染存在的意义（对照第 13 章：逐区块多次 draw 的老路）。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -443,6 +448,11 @@ for (let i = 0; i &lt; gridSize; i++) {
 }</code></pre>
 
 <p><strong>预期效果：</strong>每个方块的颜色会根据它在网格中的位置渐变——左前方偏绿，右后方偏紫。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>三处联动，缺一不可：</strong>①<code>instanceData</code> 从 3 个 float/实例改成 6 个；②管线里实例缓冲的 <code>arrayStride</code> 从 12 改成 <strong>24</strong>，并新增颜色属性（offset 12）；③顶点着色器给这个 @location 加参数并传给片元。漏了②会得到"颜色读进位置"的交错错乱（方块位置诡异+颜色鬼影）——这正是本章"数据对齐"小节防的坑。</p>
+<p><strong>自检：</strong>渐变方向对不对？R 随 j（x 方向）增大、B 随 i（z 方向）增大 → 左前偏绿、右后偏紫 ✓。如果想横向条纹而不是对角渐变，把两个分量改成只依赖同一个下标试试。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -467,6 +477,11 @@ for (let i = 0; i &lt; gridSize; i++) {
 }</code></pre>
 
 <p><strong>预期效果：</strong>100个方块不再排成网格，而是排成一条从左下到右上的斜线。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>自检：</strong>①循环从双层改成单层后，<code>idx = i * 3</code> 的步长仍然是 3（每实例 3 个 float）——别沿用 <code>i * gridSize</code>；②斜线朝向由两个增量的符号决定：全正 → 左下到右上，x 取负 → 右下到左上。</p>
+<p><strong>加练（附答案）：</strong>排成半径 5 的圆圈：<code>let a = i / INSTANCE_COUNT * Math.PI * 2; instanceData[idx+0] = Math.cos(a) * 5; instanceData[idx+2] = Math.sin(a) * 5;</code>——单位圆参数方程（数学专题 <a href="chapterM4.html">M4</a>）。再加 <code>instanceData[idx+1] = Math.sin(a * 4) * 0.5;</code> 就得到波浪起伏的圆环。</p>
+</details>
 </div>
 
 <hr>

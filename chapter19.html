@@ -1469,6 +1469,11 @@ function renderScene() {
 <pre><code>const GRID_SIZE = 27;  // 27×27×27</code></pre>
 
 <p>改成更大的值（如 81）可以得到更精细的门格海绵。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>数字账（先算再改）：</strong>81³ = 531,441 格，是 27³（19,683）的 27 倍；实例化绘制下顶点模板本身不变（仍是 36 顶点），涨的是<strong>实例数据</strong>（53 万份 × 12 字节 ≈ 6.4 MB）与 dispatch 数（按 (4,4,4) 组即 64 线程/组，需要 531,441 ÷ 64 ≈ 8,304 个工作组）。</p>
+<p><strong>自查：</strong>①GRID_SIZE 必须是 3 的幂（原因见下面的卡壳点 1）；②dispatch 按 ⌈81 ÷ 4⌉ = 21 → dispatchWorkgroups(21, 21, 21)；③实例缓冲的大小声明要跟着实例数改——涨了格子忘了涨缓冲，WebGPU 校验会拦住你。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -1478,6 +1483,12 @@ function renderScene() {
 <pre><code>generateMengerSponge(3);  // 改成 2 或 4</code></pre>
 
 <p><strong>注意：</strong>网格大小必须是 3 的迭代次幂（3、9、27、81……）。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>两处必须联动：</strong>迭代改 4 时 GRID_SIZE 要同步改成 81（3⁴）——只改迭代不改网格，第 4 次切割会越出网格，海绵"长毛边"（原因见卡壳点 1）。反过来，只改网格不改迭代，海绵结构不变、只是"放大版"。</p>
+<p><strong>递归账本：</strong>每层 3×3×3 切割挖掉正中心 + 6 个面中心共 7 块，保留 8 个角 + 12 条棱共 <strong>20 块</strong>——所以迭代 n 的实心格数 = 20ⁿ：n=2 → 400，n=3 → 8,000（本课默认），n=4 → 160,000。用 Console 遍历 buffer 数非零格验证，三个数字应该严丝合缝。</p>
+<p><strong>取舍：</strong>n=2 海绵孔洞巨大、肉眼可数，适合验证算法；n=4 细节爆炸但实例数涨 20 倍。门格海绵的表面积随迭代<strong>不收敛</strong>（分形的数学怪物属性），渲染成本也是——它天然是第 19-pro 稀疏结构（SVO）的引子。</p>
+</details>
 </div>
 
 <hr>

@@ -529,6 +529,12 @@ function renderAllChunks(worldMatrix) {
 <pre><code>const GRID_SIZE = 5;  // 5×5网格，共25个区块</code></pre>
 
 <p><strong>预期效果：</strong>渲染的区块数量从9个增加到25个。你可能需要调整摄像机位置才能看到所有区块。注意观察渲染时间的变化——区块数量增加了，但性能可能没有明显下降，因为GPU擅长并行处理。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>数字账：</strong>3×3 → 5×5，区块从 9 → 25 个（增加 178%）。如果体素总数固定，GPU 端的开销几乎线性于"格子数"而不是"区块数"——区块只是 CPU 侧的组织单位。</p>
+<p><strong>性能判断的正确姿势：</strong>"性能没有明显下降"这个观察要小心下结论——帧率没变不等于没变慢（可能远在 60 FPS 富余之内）。用第 25 章的口径说话：帧时间差了多少毫秒，而不是"感觉差不多"。</p>
+<p><strong>加练（附答案）：</strong>把 GRID_SIZE 改成 9（9×9 = 81 个区块）后，除了 GPU 开销，还要留意一个新瓶颈：<strong>缓冲区创建</strong>——每区块单独 createBuffer + writeBuffer 的 CPU 提交成本开始显现，这正是本章"优化时刻"要合并缓冲区的原因。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -541,6 +547,11 @@ function renderAllChunks(worldMatrix) {
 <pre><code>const CHUNK_HEIGHT = 16;  // 区块高度：16层，世界更平坦</code></pre>
 
 <p><strong>预期效果：</strong>每个区块的高度从64层减少到16层，世界变得更"平坦"。这会减少每个区块的顶点数量，可能提高渲染性能。你可以尝试不同的高度值，观察性能和视觉效果的变化。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>性能分析：</strong>高度 64 → 16，每区块的体素数变为 1/4。但注意：如果地形是"地表 + 空气"结构，<strong>削减的 48 层大部分本来就是空气</strong>——网格化后它们不产生任何顶点。真正省的是：遍历/生成/上传这些空气格的 CPU 时间。这也是第 11 章讲<strong>稀疏存储</strong>的动机：省的是"空气的账"，不是"面数"。</p>
+<p><strong>关联阅读：</strong>哪些格子真正产生面，由 14-pro 的面可见性判定决定——空气层被砍掉对 quad 数几乎没有影响，这是个很好的"预期 vs 实测"对照实验。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -555,6 +566,11 @@ const offsetZ = cz * CHUNK_SIZE;  // 世界Z偏移（16的倍数）</code></pre>
 const offsetZ = cz * (CHUNK_SIZE / 2);  // 世界Z偏移（8的倍数，区块重叠）</code></pre>
 
 <p><strong>预期效果：</strong>区块会<strong>重叠</strong>在一起，因为偏移量只有区块大小的一半。这在正常游戏中是错误的，但可以帮助你理解"偏移就是做加法"的原理——如果你改变了加法的数值，结果就会不同。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>看到的现象：</strong>相邻区块彼此"叠"进对方一半的位置，画面像透视重影——同一格世界坐标被两个区块的方块占据。</p>
+<p><strong>举一反三：</strong>①偏移 &gt; CHUNK_SIZE（如 ×32）会得到<strong>网格间空隙</strong>；②偏移取负值区块会向反方向排；③正确公式永远满足"偏移步长 = 区块尺寸"——这保证区块在世界里无缝铺满（<code>cx × 16</code> 就是 M8 索引公式"层跳 W×D"的二维版：走完一整格才挪下一格）。</p>
+</details>
 </div>
 
 <hr>

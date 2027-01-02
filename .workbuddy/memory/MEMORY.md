@@ -8,7 +8,7 @@
 - **W1–W7 是正式主线、非选学**，插在 ch25 与 ch26 之间、不占 1–30 章号；nav-config 用 `id: chW<n>` / `num: "W<n>"` / `file: chapterW<n>.html`；nav.js 对非数字开头 num 不加「第X章」前缀。W1 模块系统 / W2 条件翻译 / W3 宿主注入 / W4 可见性 / W5 工程化 / W6 voxel_wgsl 包 / W7 真实工具链（配套 `examples/wesl-voxel/`：Vite + `wesl-plugin/vite` + `?link` + `link()`）。W3–W7 无页内演示；W1/W2 复用第 8 章 mini-linker。
 - **不要重排 1–30 章号**（需改约 27 文件 + 30 份导航副本 + 全文交叉引用）。第 8 章保留基础三特性，主线讲完整六项。
 - 体量唯一口径（`node .workbuddy/content-stats.js`，2027-01-02 第二轮后）：全站 2,807,482 字节（2.68 MB）；正文课程汉字 276,505（讲解 209,340）+ 附录 52,331。
-- 练习答案口径：M1–M8 与 ch20–25 有折叠答案；**ch01–07 已补「📎 参考答案与自检」details 块（15 个任务，2027-01-02）**；ch08–19 尚未补。
+- 练习答案口径：M1–M8 与 ch20–25 有折叠答案；**ch01–19 已全部补「📎 参考答案与自检」details 块（2027-01-02，共 47 个任务）**；W1–W7 尚未补。答案中的关键数字先实测/查证再写（mini-linker 前缀、WebGPU 默认限制 256、门格 20ⁿ）。
 
 ## 新增页面与回归
 - 新增页：`node .workbuddy/new-page.js <输出> "<标题>" <正文片段>` → 在 `js/nav-config.js` 加一条 → `npm run check`。勿手抄 head/侧边栏/脚本引用。

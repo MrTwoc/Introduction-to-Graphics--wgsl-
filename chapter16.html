@@ -360,6 +360,11 @@ pass.draw(36);  // 不透明物体后画，可能覆盖混合结果
 // 结果：透明物体的颜色被不透明物体覆盖！</code></pre>
 
 <p><strong>预期效果：</strong>近处透明方块的颜色被先画或后画的不透明方块错误覆盖，出现遮挡/混合关系错误。把顺序改回"先不透明、后透明（从远到近）"就恢复正常。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>为什么"透明先画"必错：</strong>玻璃先画时深度缓冲还是空的（它写了或不写深度都好），随后不透明石头来了——石头做深度测试发现"这里没挡我"，直接把玻璃的混合结果整个覆盖掉。混合是"新颜色 ⊕ 旧颜色"，旧颜色错了结果就错了。</p>
+<p><strong>记住顺序铁律：</strong>先画全部不透明（它们只靠深度测试，顺序无所谓）→ 再按<strong>从远到近</strong>画透明（任务 4）。透明物<strong>互相之间</strong>的顺序也同样重要——玻璃和水谁先画，结果不同。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -380,6 +385,11 @@ depthStencil: {
 // 开启后（错误）：透明物体会像不透明物体一样挡住后面</code></pre>
 
 <p><strong>预期效果：</strong>关闭深度写入后，你能透过玻璃看到石头，透过水看到玻璃。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>原理一句话：</strong>深度写入是"占坑"——透明物体占了坑，后面更远的透明物体做深度测试（less）就被挡住画不出来。关闭写入 = 透明物体"只看不占"，大家都能参加混合。</p>
+<p><strong>铁律：</strong>不透明管线必须开深度写入（它们就是用来"占坑"挡人的）；透明管线永远关写入、只读测试。两个开关组合共 4 种，建议把另外两种也各试一遍：不透明关写入 → 物体互相"穿透"；透明开写入 → 只能看到最近的一层透明。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -398,6 +408,11 @@ fn fragmentMain(
 // 添加 discard 后，很多本可跳过的片元被迫执行着色器</code></pre>
 
 <p><strong>预期效果与验证：</strong>WebGPU 不提供“被遮挡片元跳过”的计数器，不能用 Console 数字直接观察。可在相同场景下对比加/不加 <code>discard</code> 的 GPU 帧时间（用 <a href="chapter25.html">第 25 章</a> 的 <code>timestamp-query</code> 方法测量），若遮挡严重时性能变差，说明 Early-Z 的提前剔除被破坏。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>为什么 discard 会"连累"整个管线：</strong>含 discard（或任何可能改深度的操作）的片元着色器有"副作用"，GPU 不敢在着色器<strong>之前</strong>做深度剔除——万一这个片元本来要 discard 呢？于是所有片元都得先跑完着色器再测深度。这不是"变慢一点"，而是 Early-Z 整条捷径失效。</p>
+<p><strong>替代思路（附答案）：</strong>①把"必然透明的面"在网格生成阶段就删掉（14-pro 的面可见性判定天然会做）；②确需逐像素镂空时，考虑 alpha-to-coverage 或把阈值判断移到顶点着色器传 flag——只要片元着色器"无副作用"，Early-Z 就活着。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -418,6 +433,11 @@ function sortTransparent(objects, cameraPos) {
 // 排序后，透明物体的混合效果总是正确的！</code></pre>
 
 <p><strong>预期效果：</strong>无论摄像机怎么移动，透明物体的混合效果都正确。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>易错点自查：</strong>排序键必须是"<strong>到相机的距离</strong>"（欧氏距离，M2 的 distance）而不是"世界 z 坐标"——相机一转向（俯视、侧视），z 排序立刻穿帮。</p>
+<p><strong>成本意识：</strong>每帧对全部透明物体排序是 O(n log n) 的 CPU 开销；物体多时可接受、海量时要分块（只排相机附近的）。另外这个方案对"<strong>同一个物体内部</strong>"（比如一辆玻璃车的两片玻璃）仍然无解——真正的通解叫 OIT（order-independent transparency），属于第 30 章地图上的知识点。</p>
+</details>
 </div>
 
 <hr>

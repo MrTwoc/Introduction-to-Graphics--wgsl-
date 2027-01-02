@@ -20,21 +20,21 @@
   chapter08.html:372  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
   chapter08.html:439  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
   chapter08.html:497  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapter08.html:641  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
-  chapter08.html:783  →  教学片段：多段代码拼在一起，缺函数外壳
+  chapter08.html:646  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
+  chapter08.html:799  →  教学片段：多段代码拼在一起，缺函数外壳
   chapter09.html:280  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter09.html:563  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter12.html:351  →  同块内并列多份对照写法（函数故意重名）
+  chapter09.html:583  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter12.html:357  →  同块内并列多份对照写法（函数故意重名）
   chapter14.html:216  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter14.html:667  →  JS / 伪代码（含 API 调用或省略号占位）
+  chapter14.html:682  →  JS / 伪代码（含 API 调用或省略号占位）
   chapter15.html:333  →  教学片段：引用其他代码块里定义的结构体/变量
-  chapter15.html:723  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter15.html:744  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter18.html:346  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter18.html:475  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter18.html:781  →  WESL 源码（含 import / @if / @elif / @else / 可见性关键字 / constants::，不是 WGSL）
   chapter18.html:887  →  只有属性行，没有函数体（任务是让读者自己改）
   chapter18.html:890  →  只有属性行，没有函数体（任务是让读者自己改）
-  chapter18.html:971  →  教学片段：引用其他代码块里定义的结构体/变量
+  chapter18.html:987  →  教学片段：引用其他代码块里定义的结构体/变量
   chapter20.html:299  →  教学片段：多段代码拼在一起，缺函数外壳
   chapter20.html:942  →  教学片段：多段代码拼在一起，缺函数外壳
   chapter21.html:127  →  教学片段：引用其他代码块里定义的结构体/变量

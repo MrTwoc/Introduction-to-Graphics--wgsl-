@@ -900,6 +900,12 @@ fn computeMain(@builtin(global_invocation_id) id: vec3u) {
 @compute @workgroup_size(1, 32)</code></pre>
 
 <p><strong>预期效果：</strong>在大多数GPU上，8×8或16×16性能最好，因为它们与GPU的wavefront/warp大小对齐。太小的工作组会浪费GPU的并行能力，太大的工作组可能超出硬件限制。记住修改工作组大小后，<code>dispatchWorkgroups()</code> 的参数也要相应调整！</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>dispatch 联动公式：</strong><code>dispatch = ⌈网格尺寸 ÷ workgroup_size⌉</code>，两个方向各自算。改 16×16 后 dispatch 要<strong>减半</strong>，改 4×4 要<strong>翻倍</strong>——只改一边就是"只算了一部分格子"或"越界空跑"（越界由入口里的边界判断兜住，见第 23 章）。</p>
+<p><strong>上限数字（查证过规范）：</strong>WebGPU 默认限制 <code>maxComputeInvocationsPerWorkgroup = 256</code>（X/Y 每维默认 256、Z 默认 64）。所以 16×16 = 256 正好顶格可用；32×16 = 512 就超了，创建管线直接报错。想要更大必须 <code>requestDevice({ requiredLimits })</code> 请求更高上限（设备能力用 <code>adapter.limits</code> 探测）。</p>
+<p><strong>方案 C/D 的取舍：</strong>32×1 一维组对"逐格子 8 邻居读取"这种 2D 任务不友好——同一行的 32 个线程读的邻居区横跨 34 列，<strong>空间局部性</strong>差，共享内存版（模块 E）收益会打折。2D 任务配 2D 工作组。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -932,6 +938,11 @@ if (age > 0u) {
 }</code></pre>
 
 <p><strong>预期效果：</strong>新出生的细胞是暗绿色，存活时间长的细胞越来越亮，最终变成亮绿色甚至白色。这样你可以一眼看出哪些区域是"老居民区"！</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>逻辑自检三连：</strong>①判活要用 <code>newState</code>（本帧结论）而不是 <code>gridIn</code>（上帧）——本帧新生的格子 gridIn 是 0，用 gridIn 判断会把新生儿画成死的；②<code>min(…, 255u)</code> 防溢出：u32 虽然上限大，但如果将来改成 u8 存储，255+1 会回绕成 0（"永生细胞一夜归零"的灵异 bug）；③<code>min(f32(age)/20.0, 1.0)</code> 让亮度 20 帧封顶——没有这个 min，长寿命区全是一样白，反而看不出层次。</p>
+<p><strong>加练（附答案）：</strong>想区分"新生"和"将死"？再存一个倒计时：存活的格子如果邻居数是 2 或 3 的下限（2），标"濒危"给红色调——这是"生存压力可视化"的雏形。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -955,6 +966,11 @@ if (gridIn[idx] == 1u) {
 }</code></pre>
 
 <p><strong>预期效果：</strong>HighLife规则下会出现一种叫"复制器"（Replicator）的图案——它会不断复制自己，产生无穷无尽的复杂结构！试试看，比标准生命游戏更"热闹"。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>规则差异一句话：</strong>B36/S23 与 B3/S23 只差一个"6 邻居复活"——死格子在人口过密区（6 个邻居）也能起死回生。就这一条，让"复制器"（一个 12 格小图案，每 12 代自我复制一份）成为可能：标准规则下它会被扼杀在第一阶段。</p>
+<p><strong>自检：</strong>①邻居统计必须<strong>不含自己</strong>（8 邻域，上一帧的值）；②双缓冲别忘了每帧交换 gridIn/gridOut，否则会"用半新半旧的画面算下一代"，图案扭曲；③想把两种规则做对比，最方便是加一个 uniform 开关（第 8 章 @if 的运行时版）而不是维护两份代码。</p>
+</details>
 </div>
 
 <hr>

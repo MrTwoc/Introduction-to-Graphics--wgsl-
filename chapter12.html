@@ -343,6 +343,12 @@ const computeShaderCode = `
 
 // 思考：更小的工作组 = 更多工作组，影响 GPU 调度策略
 // 用 performance.now() 测量两种配置的执行时间</code></pre>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>数字核对：</strong>原配置 = dispatch(2,2,2) 即 8 组 × 每组 512 线程 = 4096；新配置 = dispatch(4,4,4) 即 64 组 × 每组 64 线程 = 4096。总数都是 4096 = 16³，正好一格一个线程——这个<strong>不变量</strong>（workgroup_size × dispatch = 格子总数）就是自查标准，配方按 <code>dispatch = ⌈16 ÷ size⌉</code> 算（16÷8=2、16÷4=4）。</p>
+<p><strong>测量提醒：</strong><code>performance.now()</code> 包住的是 <strong>CPU 提交时间</strong>，不是 GPU 执行时间——两种配置真正的耗时差要用 <code>timestamp-query</code> 实测（第 25 章的口径）。对 16³ 这么小的规模，测量差异大概率淹没在噪声里；把世界放大到 512³ 再测才有意义。</p>
+<p><strong>加练（附答案）：</strong>改成 (16,16,16)？多数实现限制单组最大 1024 线程（用 <code>adapter.limits.maxComputeWorkgroupSize</code> 探测），16³ = 4096 会<strong>超过限制直接报错</strong>——这就是第 23 章讲"工作组上限"的原因。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -364,6 +370,12 @@ fn terrainHeight(x: f32, z: f32) -> f32 {
     return 8.0 + h1 + h2 + h3;
 }</code></pre>
 <p><strong>预期：</strong>更剧烈的起伏。幅度太大可能超出 0~15 范围导致截断。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>数字分析：</strong>三个正弦幅度合计最大 4+3+2 = 9，所以高度范围 8±9 = <strong>-1~17</strong>。区块只有 0~15 层，于是出现两类"截断"：高于 15 的峰顶被<strong>削成平顶</strong>（15 层全实心），低于 0 的谷底被<strong>填满</strong>（0 层也实心）——画面上会出现 unnatural 的"平头山"。</p>
+<p><strong>工程做法：</strong>别靠截断，主动夹取：<code>return clamp(8.0 + h1 + h2 + h3, 1.0, 14.0);</code>（<code>clamp</code> 把值限制在区间内，第 20 章正式讲）——保底留 1 层地基、封顶留 1 层空气。</p>
+<p><strong>顺带一提：</strong>让 sin 变陡的正确姿势是改<strong>频率</strong>（0.3 → 0.8，山更密），改<strong>幅度</strong>只让山更高。两个旋钮分开用（sin 的直觉见 <a href="chapterM4.html">M4</a>）。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -381,6 +393,11 @@ if (f32(y) &gt;= gh) {
     }
 }
 // 记得在渲染着色器中给水方块设置蓝色！</code></pre>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>自检：</strong>①判断顺序很关键——先判 <code>f32(y) &gt;= gh</code>（空气区）再在里面判 <code>y &lt; 6u</code>，两层 if 不能合并成一个条件；②水面必须是<strong>平的</strong>：6 是绝对高度，不随地形起伏（真实游戏的水位也是绝对高度）；③渲染端给 WATER=4u 配蓝色时，注意 u32 编号本身不进着色器，要么传给渲染端做颜色查表，要么用纹理图集（第 10 章思路）。</p>
+<p><strong>进阶陷阱（附答案）：</strong>加了水之后，第 14 章的"隐藏面剔除"（<a href="chapter14-pro.html">14-pro</a>）规则要改：水是<strong>透明方块</strong>，"石头贴着水"的面<strong>看得见</strong>，不能按"邻居非空气就剔除"处理——透明方块之间的面剔除规则（水贴水面剔不剔）是体素引擎的经典细节坑。</p>
+</details>
 </div>
 
 <hr>

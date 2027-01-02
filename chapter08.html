@@ -633,6 +633,11 @@ import package::colors::{GRASS, DIRT, STONE};
 // 第3步：在 fs 函数里，把某一行的颜色换成 STONE，
 //         比如把 var color = GRASS; 改成 var color = STONE;</code></pre>
 <p><strong>预期结果：</strong>画面的底色变成石头灰。<strong>关键观察点</strong>：看看右侧输出里新出现的名字——它叫什么？为什么不是直接叫 <code>STONE</code>？</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>答案：产物里的名字是 <code>colors_STONE</code>，不是 <code>STONE</code>。</strong>这是 linker 的<strong>防撞名</strong>机制：非根模块的声明一律加模块前缀（<code>colors_</code>），这样两个模块各有一个 <code>SIZE</code> 也不会冲突；根模块（<code>package::main</code>）的声明保持原名，所以入口点 <code>vs</code>/<code>fs</code> 永远不改名。本页演示里可以现场验证：产物中的颜色常量全都叫 <code>colors_GRASS</code>、<code>colors_DIRT</code>。</p>
+<p><strong>自检：</strong>如果你在 import 里写 <code>import package::colors::STONE</code> 后引用 <code>STONE</code> 报"找不到"，检查是不是忘了把引用处也写对——引用名由 linker 改写后，你手写的原始名只在源码里有效。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -651,6 +656,11 @@ import package::noise::stripes;
 let s = stripes(input.uv * 3.0);
 color = mix(color, vec3f(1.0), s);</code></pre>
 <p><strong>预期结果：</strong>画面上出现竖直条纹。<strong>提示</strong>：这些改动没法在这个页面上直接生效（输入框是只读的演示数据）——但你可以在输出面板里，<strong>预判</strong>新增的 <code>stripes</code> 会被改写成什么名字。想真正跑起来，就把这份代码复制出去，用 <code>npm i wesl</code> 自己链一遍。</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>预判答案：<code>stripes</code> 会被改写成 <code>noise_stripes</code></strong>——它在非根模块 <code>package::noise</code> 里声明，所以加模块前缀；本页产物里的 <code>noise_hash21</code> 就是现成的例子。</p>
+<p><strong>顺手检查你的代码：</strong>①<code>fract(p.x * 6.0)</code> 把 UV 的 x 方向切成 6 段重复；②<code>step(0.5, …)</code> 以 0.5 为界切成 0/1 两态——所以得到的是<strong>硬边竖条纹</strong>。想要软边，把 step 换成 <code>smoothstep(0.45, 0.55, fract(p.x * 6.0))</code>（这个函数在第 20 章会正式出场）。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -665,6 +675,12 @@ console.log('DEBUG 关时，产物里还有 debug 模块吗？',
 console.log('DEBUG 关时，产物里还有 @if 残留吗？',
             off.wgsl.indexOf('@if') &gt;= 0);</code></pre>
 <p><strong>预期结果：</strong>两行 <code>false</code>，外加一个明显的行数差。<strong>这就是 <code>@if</code> 的"零开销"——不是省了一点，而是彻底没有。</strong></p>
+
+<details><summary>📎 参考答案（本页实测数字）</summary>
+<p>在当前演示数据上实测：<strong>DEBUG 关 = 40 行，开 = 44 行，差 4 行</strong>；两个问题都是 <code>false</code>——产物里既没有 <code>package::debug</code> 模块，也没有任何 <code>@if</code> 残留。</p>
+<p><strong>注意一个细节：</strong>被关掉的代码不只是"不执行"，而是<strong>连 GPU 都不知道它存在过</strong>。对比 <code>if (DEBUG) { … }</code> 这种运行时开关（分支还在，只是恒不成立），@if 是在<strong>翻译期</strong>就把代码删了——GPU 驱动编译的是删完之后的产物，一行都不多。</p>
+<p><strong>延伸：</strong>如果 DEBUG 开着但 USE_DIRT 关了，行数会是多少？动手跑一下，检验你是否理解"每个开关独立生效"。</p>
+</details>
 </div>
 
 <hr>

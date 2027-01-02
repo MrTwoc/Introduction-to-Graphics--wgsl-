@@ -1971,7 +1971,7 @@
  {
   "file": "chapter08.html",
   "idx": 10,
-  "line": 641,
+  "line": 646,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
@@ -1982,7 +1982,7 @@
  {
   "file": "chapter08.html",
   "idx": 11,
-  "line": 659,
+  "line": 669,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -1993,7 +1993,7 @@
  {
   "file": "chapter08.html",
   "idx": 12,
-  "line": 705,
+  "line": 721,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2004,7 +2004,7 @@
  {
   "file": "chapter08.html",
   "idx": 13,
-  "line": 783,
+  "line": 799,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -2125,7 +2125,7 @@
  {
   "file": "chapter09.html",
   "idx": 10,
-  "line": 495,
+  "line": 500,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2136,7 +2136,7 @@
  {
   "file": "chapter09.html",
   "idx": 11,
-  "line": 510,
+  "line": 520,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2147,7 +2147,7 @@
  {
   "file": "chapter09.html",
   "idx": 12,
-  "line": 530,
+  "line": 545,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2158,7 +2158,7 @@
  {
   "file": "chapter09.html",
   "idx": 13,
-  "line": 563,
+  "line": 583,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -2169,7 +2169,7 @@
  {
   "file": "chapter09.html",
   "idx": 14,
-  "line": 602,
+  "line": 622,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2180,7 +2180,7 @@
  {
   "file": "chapter09.html",
   "idx": 15,
-  "line": 628,
+  "line": 648,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2191,7 +2191,7 @@
  {
   "file": "chapter09.html",
   "idx": 16,
-  "line": 671,
+  "line": 691,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2202,7 +2202,7 @@
  {
   "file": "chapter09.html",
   "idx": 17,
-  "line": 712,
+  "line": 732,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2279,7 +2279,7 @@
  {
   "file": "chapter10.html",
   "idx": 6,
-  "line": 393,
+  "line": 399,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2290,7 +2290,7 @@
  {
   "file": "chapter10.html",
   "idx": 7,
-  "line": 424,
+  "line": 430,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2411,7 +2411,7 @@
  {
   "file": "chapter11.html",
   "idx": 10,
-  "line": 583,
+  "line": 588,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2422,7 +2422,7 @@
  {
   "file": "chapter11.html",
   "idx": 11,
-  "line": 592,
+  "line": 597,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2433,7 +2433,7 @@
  {
   "file": "chapter11.html",
   "idx": 12,
-  "line": 609,
+  "line": 619,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2444,7 +2444,7 @@
  {
   "file": "chapter11.html",
   "idx": 13,
-  "line": 642,
+  "line": 658,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2455,7 +2455,7 @@
  {
   "file": "chapter11.html",
   "idx": 14,
-  "line": 683,
+  "line": 699,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2466,7 +2466,7 @@
  {
   "file": "chapter11.html",
   "idx": 15,
-  "line": 738,
+  "line": 754,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2477,7 +2477,7 @@
  {
   "file": "chapter11.html",
   "idx": 16,
-  "line": 812,
+  "line": 828,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2492,9 +2492,9 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 678,
+  "chars": 661,
   "lines": 18,
-  "text": "// ===== 全局线程 ID 的计算公式 =====\r\n//\r\n// global_invocation_id = workgroup_id × workgroup_size + local_invocation_id\r\n//\r\n// ┌─────────────────────────────────────────────────┐\r\n// │  dispatchWorkgroups(2, 2, 2)                    │\r\n// │  × workgroup_size(8, 8, 8)                      │\r\n// │  = 全局范围 (16, 16, 16) = 正好覆盖一个区块！  │\r\n// │                                                 │\r\n// │  每个方块 (x, y, z) 分配给一个线程处理         │\r\n// │  4096 个线程同时执行 computeMain 函数           │\r\n// └─────────────────────────────────────────────────┘\r\n//\r\n// 举例：工作组 (1,0,1) 内的线程 (3,2,1)\r\n//   global.x = 1×8 + 3 = 11\r\n//   global.y = 0×8 + 2 = 2\r\n//   global.z = 1×8 + 1 = 9\r\n//   → 这个线程负责方块 (11, 2, 9)"
+  "text": "// ===== 全局线程 ID 的计算公式 =====\n//\n// global_invocation_id = workgroup_id × workgroup_size + local_invocation_id\n//\n// ┌─────────────────────────────────────────────────┐\n// │  dispatchWorkgroups(2, 2, 2)                    │\n// │  × workgroup_size(8, 8, 8)                      │\n// │  = 全局范围 (16, 16, 16) = 正好覆盖一个区块！  │\n// │                                                 │\n// │  每个方块 (x, y, z) 分配给一个线程处理         │\n// │  4096 个线程同时执行 computeMain 函数           │\n// └─────────────────────────────────────────────────┘\n//\n// 举例：工作组 (1,0,1) 内的线程 (3,2,1)\n//   global.x = 1×8 + 3 = 11\n//   global.y = 0×8 + 2 = 2\n//   global.z = 1×8 + 1 = 9\n//   → 这个线程负责方块 (11, 2, 9)"
  },
  {
   "file": "chapter12.html",
@@ -2503,9 +2503,9 @@
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
-  "chars": 202,
+  "chars": 197,
   "lines": 6,
-  "text": "// ===== 存储缓冲区声明 =====\r\n@group(0) @binding(0)\r\nvar<storage, read_write> blockData: array<u32>;\r\n// @group(0) @binding(0) → 绑定到第0组第0号插槽\r\n// var<storage, read_write> → 存储缓冲区，可读可写\r\n// array<u32> → u32 数字数组"
+  "text": "// ===== 存储缓冲区声明 =====\n@group(0) @binding(0)\nvar<storage, read_write> blockData: array<u32>;\n// @group(0) @binding(0) → 绑定到第0组第0号插槽\n// var<storage, read_write> → 存储缓冲区，可读可写\n// array<u32> → u32 数字数组"
  },
  {
   "file": "chapter12.html",
@@ -2514,9 +2514,9 @@
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 329,
+  "chars": 320,
   "lines": 10,
-  "text": "// ===== 计算着色器基本结构 =====\r\n@compute @workgroup_size(8, 8, 8)    // 每组 8×8×8 = 512 线程\r\nfn computeMain(\r\n    @builtin(global_invocation_id) id: vec3<u32>  // 全局线程ID\r\n) {\r\n    // id.x, id.y, id.z → 这个线程负责的方块坐标\r\n    let index = id.x + id.z * 16u + id.y * 256u;  // 门牌号公式\r\n    // 16u → u32 类型的 16\r\n    // 计算着色器没有 return——结果通过写入缓冲区输出\r\n}"
+  "text": "// ===== 计算着色器基本结构 =====\n@compute @workgroup_size(8, 8, 8)    // 每组 8×8×8 = 512 线程\nfn computeMain(\n    @builtin(global_invocation_id) id: vec3<u32>  // 全局线程ID\n) {\n    // id.x, id.y, id.z → 这个线程负责的方块坐标\n    let index = id.x + id.z * 16u + id.y * 256u;  // 门牌号公式\n    // 16u → u32 类型的 16\n    // 计算着色器没有 return——结果通过写入缓冲区输出\n}"
  },
  {
   "file": "chapter12.html",
@@ -2525,9 +2525,9 @@
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
-  "chars": 473,
+  "chars": 459,
   "lines": 15,
-  "text": "// ===== 存储缓冲区用法 =====\r\n@group(0) @binding(0)\r\nvar<storage, read_write> blockData: array<u32>;\r\n\r\n@compute @workgroup_size(8, 8, 8)\r\nfn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {\r\n    let index = id.x + id.z * 16u + id.y * 256u;\r\n    \r\n    // 写入数据——每个线程只写自己的位置\r\n    blockData[index] = 1u;  // 1u = 草方块\r\n    // blockData[index] = 0u;  // 空气\r\n    // blockData[index] = 2u;  // 土方块\r\n    // blockData[index] = 3u;  // 石头\r\n    // 4096 个线程同时写 4096 个不同位置——零冲突！\r\n}"
+  "text": "// ===== 存储缓冲区用法 =====\n@group(0) @binding(0)\nvar<storage, read_write> blockData: array<u32>;\n\n@compute @workgroup_size(8, 8, 8)\nfn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {\n    let index = id.x + id.z * 16u + id.y * 256u;\n    \n    // 写入数据——每个线程只写自己的位置\n    blockData[index] = 1u;  // 1u = 草方块\n    // blockData[index] = 0u;  // 空气\n    // blockData[index] = 2u;  // 土方块\n    // blockData[index] = 3u;  // 石头\n    // 4096 个线程同时写 4096 个不同位置——零冲突！\n}"
  },
  {
   "file": "chapter12.html",
@@ -2536,9 +2536,9 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 188,
+  "chars": 182,
   "lines": 7,
-  "text": "// ===== arrayLength 用法 =====\r\nlet totalBlocks = arrayLength(&blockData);\r\n// 返回数组元素个数，16×16×16 区块 = 4096\r\n// &blockData → 取引用\r\n\r\n// 用途：边界检查\r\nif (index >= totalBlocks) { return; }  // 防止越界"
+  "text": "// ===== arrayLength 用法 =====\nlet totalBlocks = arrayLength(&blockData);\n// 返回数组元素个数，16×16×16 区块 = 4096\n// &blockData → 取引用\n\n// 用途：边界检查\nif (index >= totalBlocks) { return; }  // 防止越界"
  },
  {
   "file": "chapter12.html",
@@ -2547,9 +2547,9 @@
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 626,
+  "chars": 604,
   "lines": 23,
-  "text": "// ===== CPU 端完整流程 =====\r\n\r\n// 第1步：创建计算管线\r\nconst computePipeline = device.createComputePipeline({\r\n    layout: \"auto\",\r\n    compute: { module: shaderModule, entryPoint: \"computeMain\" }\r\n});\r\n\r\n// 第2步：创建命令编码器并开始计算通道\r\nconst commandEncoder = device.createCommandEncoder();\r\nconst computePass = commandEncoder.beginComputePass();\r\n\r\n// 第3步：绑定管线和缓冲区\r\ncomputePass.setPipeline(computePipeline);\r\ncomputePass.setBindGroup(0, bindGroup);\r\n\r\n// 第4步：dispatch——启动工作组！\r\ncomputePass.dispatchWorkgroups(2, 2, 2);\r\n// 2×2×2 = 8 个工作组，每组 512 线程，共 4096 线程同时执行！\r\n\r\n// 第5步：结束并提交\r\ncomputePass.end();\r\ndevice.queue.submit([commandEncoder.finish()]);"
+  "text": "// ===== CPU 端完整流程 =====\n\n// 第1步：创建计算管线\nconst computePipeline = device.createComputePipeline({\n    layout: \"auto\",\n    compute: { module: shaderModule, entryPoint: \"computeMain\" }\n});\n\n// 第2步：创建命令编码器并开始计算通道\nconst commandEncoder = device.createCommandEncoder();\nconst computePass = commandEncoder.beginComputePass();\n\n// 第3步：绑定管线和缓冲区\ncomputePass.setPipeline(computePipeline);\ncomputePass.setBindGroup(0, bindGroup);\n\n// 第4步：dispatch——启动工作组！\ncomputePass.dispatchWorkgroups(2, 2, 2);\n// 2×2×2 = 8 个工作组，每组 512 线程，共 4096 线程同时执行！\n\n// 第5步：结束并提交\ncomputePass.end();\ndevice.queue.submit([commandEncoder.finish()]);"
  },
  {
   "file": "chapter12.html",
@@ -2558,9 +2558,9 @@
   "lang": "js",
   "reason": "JS 模板字符串内嵌着色器",
   "expectFail": false,
-  "chars": 1483,
+  "chars": 1441,
   "lines": 43,
-  "text": "// ===== 完整的地形生成计算着色器 =====\r\nconst computeShaderCode = `\r\n    @group(0) @binding(0)\r\n    var<storage, read_write> blockData: array<u32>;\r\n    \r\n    // 方块类型常量\r\n    const AIR: u32 = 0u;    // 空气\r\n    const GRASS: u32 = 1u;  // 草方块\r\n    const DIRT: u32 = 2u;   // 土方块\r\n    const STONE: u32 = 3u;  // 石头\r\n    \r\n    // 简化版噪声——用 sin 模拟地面起伏\r\n    fn terrainHeight(x: f32, z: f32) -> f32 {\r\n        let h1 = sin(x * 0.3) * 2.0;        // 低频大波浪（幅度2格）\r\n        let h2 = sin(z * 0.5) * 1.0;         // 中频波浪（幅度1格）\r\n        let h3 = sin(x * 0.7 + z * 0.7) * 0.5; // 高频小波浪\r\n        return 8.0 + h1 + h2 + h3;           // 基础高度8 + 三层波浪\r\n    }\r\n    \r\n    @compute @workgroup_size(8, 8, 8)\r\n    fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {\r\n        let x = id.x;  let y = id.y;  let z = id.z;\r\n        \r\n        // 边界检查\r\n        if (x >= 16u || y >= 16u || z >= 16u) { return; }\r\n        let index = x + z * 16u + y * 256u;\r\n        if (index >= arrayLength(&blockData)) { return; }\r\n        \r\n        // 计算地面高度\r\n        let gh = terrainHeight(f32(x), f32(z));\r\n        \r\n        // 根据 y 坐标决定方块类型\r\n        if (f32(y) >= gh) {\r\n            blockData[index] = AIR;         // 地面以上 = 空气\r\n        } else if (f32(y) >= gh - 1.0) {\r\n            blockData[index] = GRASS;       // 地面最顶层 = 草\r\n        } else if (f32(y) >= gh - 4.0) {\r\n            blockData[index] = DIRT;        // 地面以下1~3层 = 土\r\n        } else {\r\n            blockData[index] = STONE;       // 更深处 = 石头\r\n        }\r\n    }\r\n`;"
+  "text": "// ===== 完整的地形生成计算着色器 =====\nconst computeShaderCode = `\n    @group(0) @binding(0)\n    var<storage, read_write> blockData: array<u32>;\n    \n    // 方块类型常量\n    const AIR: u32 = 0u;    // 空气\n    const GRASS: u32 = 1u;  // 草方块\n    const DIRT: u32 = 2u;   // 土方块\n    const STONE: u32 = 3u;  // 石头\n    \n    // 简化版噪声——用 sin 模拟地面起伏\n    fn terrainHeight(x: f32, z: f32) -> f32 {\n        let h1 = sin(x * 0.3) * 2.0;        // 低频大波浪（幅度2格）\n        let h2 = sin(z * 0.5) * 1.0;         // 中频波浪（幅度1格）\n        let h3 = sin(x * 0.7 + z * 0.7) * 0.5; // 高频小波浪\n        return 8.0 + h1 + h2 + h3;           // 基础高度8 + 三层波浪\n    }\n    \n    @compute @workgroup_size(8, 8, 8)\n    fn computeMain(@builtin(global_invocation_id) id: vec3<u32>) {\n        let x = id.x;  let y = id.y;  let z = id.z;\n        \n        // 边界检查\n        if (x >= 16u || y >= 16u || z >= 16u) { return; }\n        let index = x + z * 16u + y * 256u;\n        if (index >= arrayLength(&blockData)) { return; }\n        \n        // 计算地面高度\n        let gh = terrainHeight(f32(x), f32(z));\n        \n        // 根据 y 坐标决定方块类型\n        if (f32(y) >= gh) {\n            blockData[index] = AIR;         // 地面以上 = 空气\n        } else if (f32(y) >= gh - 1.0) {\n            blockData[index] = GRASS;       // 地面最顶层 = 草\n        } else if (f32(y) >= gh - 4.0) {\n            blockData[index] = DIRT;        // 地面以下1~3层 = 土\n        } else {\n            blockData[index] = STONE;       // 更深处 = 石头\n        }\n    }\n`;"
  },
  {
   "file": "chapter12.html",
@@ -2569,119 +2569,119 @@
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 236,
+  "chars": 229,
   "lines": 8,
-  "text": "// 修改前：@workgroup_size(8, 8, 8) → 每组 512 线程\r\n// 修改后：@workgroup_size(4, 4, 4) → 每组 64 线程\r\n\r\n// 同时修改 dispatch 参数：\r\n// dispatchWorkgroups(4, 4, 4) × 64 = 4096 线程（总数不变）\r\n\r\n// 思考：更小的工作组 = 更多工作组，影响 GPU 调度策略\r\n// 用 performance.now() 测量两种配置的执行时间"
+  "text": "// 修改前：@workgroup_size(8, 8, 8) → 每组 512 线程\n// 修改后：@workgroup_size(4, 4, 4) → 每组 64 线程\n\n// 同时修改 dispatch 参数：\n// dispatchWorkgroups(4, 4, 4) × 64 = 4096 线程（总数不变）\n\n// 思考：更小的工作组 = 更多工作组，影响 GPU 调度策略\n// 用 performance.now() 测量两种配置的执行时间"
  },
  {
   "file": "chapter12.html",
   "idx": 8,
-  "line": 351,
+  "line": 357,
   "lang": "wgsl-func",
   "reason": "含 fn/struct 定义，无入口点",
   "expectFail": false,
-  "chars": 434,
+  "chars": 420,
   "lines": 15,
-  "text": "// 修改前（平缓丘陵）：\r\nfn terrainHeight(x: f32, z: f32) -> f32 {\r\n    let h1 = sin(x * 0.3) * 2.0;\r\n    let h2 = sin(z * 0.5) * 1.0;\r\n    let h3 = sin(x * 0.7 + z * 0.7) * 0.5;\r\n    return 8.0 + h1 + h2 + h3;\r\n}\r\n\r\n// 修改后（陡峭山峰）：\r\nfn terrainHeight(x: f32, z: f32) -> f32 {\r\n    let h1 = sin(x * 0.3) * 4.0;   // 幅度 ×2！\r\n    let h2 = sin(z * 0.5) * 3.0;   // 幅度 ×3！\r\n    let h3 = sin(x * 0.7 + z * 0.7) * 2.0;\r\n    return 8.0 + h1 + h2 + h3;\r\n}"
+  "text": "// 修改前（平缓丘陵）：\nfn terrainHeight(x: f32, z: f32) -> f32 {\n    let h1 = sin(x * 0.3) * 2.0;\n    let h2 = sin(z * 0.5) * 1.0;\n    let h3 = sin(x * 0.7 + z * 0.7) * 0.5;\n    return 8.0 + h1 + h2 + h3;\n}\n\n// 修改后（陡峭山峰）：\nfn terrainHeight(x: f32, z: f32) -> f32 {\n    let h1 = sin(x * 0.3) * 4.0;   // 幅度 ×2！\n    let h2 = sin(z * 0.5) * 3.0;   // 幅度 ×3！\n    let h3 = sin(x * 0.7 + z * 0.7) * 2.0;\n    return 8.0 + h1 + h2 + h3;\n}"
  },
  {
   "file": "chapter12.html",
   "idx": 9,
-  "line": 372,
+  "line": 384,
   "lang": "wgsl-snippet",
   "reason": "只有类型/属性，无函数定义",
   "expectFail": false,
-  "chars": 228,
+  "chars": 217,
   "lines": 12,
-  "text": "// 新增常量：\r\nconst WATER: u32 = 4u;\r\n\r\n// 修改地形逻辑——低于 y=6 的空气变成水：\r\nif (f32(y) >= gh) {\r\n    if (y < 6u) {\r\n        blockData[index] = WATER;  // 低洼处 = 水\r\n    } else {\r\n        blockData[index] = AIR;\r\n    }\r\n}\r\n// 记得在渲染着色器中给水方块设置蓝色！"
+  "text": "// 新增常量：\nconst WATER: u32 = 4u;\n\n// 修改地形逻辑——低于 y=6 的空气变成水：\nif (f32(y) >= gh) {\n    if (y < 6u) {\n        blockData[index] = WATER;  // 低洼处 = 水\n    } else {\n        blockData[index] = AIR;\n    }\n}\n// 记得在渲染着色器中给水方块设置蓝色！"
  },
  {
   "file": "chapter12.html",
   "idx": 10,
-  "line": 403,
+  "line": 420,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 357,
+  "chars": 347,
   "lines": 11,
-  "text": "// ===== 工作组分块示意 =====\r\n//\r\n// @workgroup_size(8,8,8) 已经是\"按块分配\"了！\r\n// 每个工作组处理一个 8×8×8 的小块\r\n// 组内线程在 x,y,z 三个方向上相邻 → 缓存友好\r\n//\r\n// ┌─────────────────────────────────────────────┐\r\n// │  工作组 0: 处理 (0~7, 0~7, 0~7)            │\r\n// │  工作组 1: 处理 (8~15, 0~7, 0~7)           │\r\n// │  ...每个组内线程空间相邻，缓存友好          │\r\n// └─────────────────────────────────────────────┘"
+  "text": "// ===== 工作组分块示意 =====\n//\n// @workgroup_size(8,8,8) 已经是\"按块分配\"了！\n// 每个工作组处理一个 8×8×8 的小块\n// 组内线程在 x,y,z 三个方向上相邻 → 缓存友好\n//\n// ┌─────────────────────────────────────────────┐\n// │  工作组 0: 处理 (0~7, 0~7, 0~7)            │\n// │  工作组 1: 处理 (8~15, 0~7, 0~7)           │\n// │  ...每个组内线程空间相邻，缓存友好          │\n// └─────────────────────────────────────────────┘"
  },
  {
   "file": "chapter12.html",
   "idx": 11,
-  "line": 417,
+  "line": 434,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 986,
+  "chars": 964,
   "lines": 23,
-  "text": "// ===== 在浏览器 F12 Console 中输入 =====\r\nconsole.log(\"=== 第12章：计算着色器性能验证 ===\");\r\nconsole.log(\"\");\r\nconsole.log(\"┌──────────────┬───────────────┬────────────────┐\");\r\nconsole.log(\"│   方式       │   线程数      │   理论加速比   │\");\r\nconsole.log(\"├──────────────┼───────────────┼────────────────┤\");\r\nconsole.log(\"│ CPU 串行     │   1 线程      │   1× (基准)    │\");\r\nconsole.log(\"│ GPU 计算着色器│   4096 线程   │   ~4096×       │\");\r\nconsole.log(\"└──────────────┴───────────────┴────────────────┘\");\r\nconsole.log(\"\");\r\nconsole.log(\"🔧 工作组配置：\");\r\nconsole.log(\"  workgroup_size(8,8,8) = 每组 512 线程\");\r\nconsole.log(\"  dispatchWorkgroups(2,2,2) = 8 个工作组\");\r\nconsole.log(\"  总线程 = 512 × 8 = 4096\");\r\nconsole.log(\"\");\r\nconsole.log(\"📐 内存分析：\");\r\nconsole.log(\"  blockData = 4096 × 4 字节 = 16 KB\");\r\nconsole.log(\"  GPU 显存带宽 ~500 GB/s → 16 KB < 0.001 ms\");\r\nconsole.log(\"\");\r\nconsole.log(\"💡 关键洞察：\");\r\nconsole.log(\"  1. 优势在「并行」，不是单线程更快\");\r\nconsole.log(\"  2. 4096 线程写 4096 不同位置——零冲突\");\r\nconsole.log(\"  3. 瓶颈通常在 CPU→GPU 数据传输\");"
+  "text": "// ===== 在浏览器 F12 Console 中输入 =====\nconsole.log(\"=== 第12章：计算着色器性能验证 ===\");\nconsole.log(\"\");\nconsole.log(\"┌──────────────┬───────────────┬────────────────┐\");\nconsole.log(\"│   方式       │   线程数      │   理论加速比   │\");\nconsole.log(\"├──────────────┼───────────────┼────────────────┤\");\nconsole.log(\"│ CPU 串行     │   1 线程      │   1× (基准)    │\");\nconsole.log(\"│ GPU 计算着色器│   4096 线程   │   ~4096×       │\");\nconsole.log(\"└──────────────┴───────────────┴────────────────┘\");\nconsole.log(\"\");\nconsole.log(\"🔧 工作组配置：\");\nconsole.log(\"  workgroup_size(8,8,8) = 每组 512 线程\");\nconsole.log(\"  dispatchWorkgroups(2,2,2) = 8 个工作组\");\nconsole.log(\"  总线程 = 512 × 8 = 4096\");\nconsole.log(\"\");\nconsole.log(\"📐 内存分析：\");\nconsole.log(\"  blockData = 4096 × 4 字节 = 16 KB\");\nconsole.log(\"  GPU 显存带宽 ~500 GB/s → 16 KB < 0.001 ms\");\nconsole.log(\"\");\nconsole.log(\"💡 关键洞察：\");\nconsole.log(\"  1. 优势在「并行」，不是单线程更快\");\nconsole.log(\"  2. 4096 线程写 4096 不同位置——零冲突\");\nconsole.log(\"  3. 瓶颈通常在 CPU→GPU 数据传输\");"
  },
  {
   "file": "chapter12.html",
   "idx": 12,
-  "line": 443,
+  "line": 460,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 564,
+  "chars": 552,
   "lines": 13,
-  "text": "// ===== 参数计算 =====\r\n// 目标：16×16×16 区块，workgroup_size(8,8,8)\r\n// 16 = dispatch_x × 8 → dispatch_x = 2\r\n// 所以：dispatchWorkgroups(2, 2, 2) ✅\r\n//\r\n// ┌────────────────┬──────────────────┬──────────────┐\r\n// │ workgroup_size │ dispatch         │ 全局范围     │\r\n// ├────────────────┼──────────────────┼──────────────┤\r\n// │ (4,4,4) = 64   │ (4,4,4) = 64     │ (16,16,16)   │\r\n// │ (8,8,8) = 512  │ (2,2,2) = 8      │ (16,16,16)   │\r\n// │ (16,1,1) = 16  │ (1,16,16) = 256  │ (16,16,16)   │\r\n// └────────────────┴──────────────────┴──────────────┘\r\n// 推荐 (8,8,8)：平衡了工作组大小和数量"
+  "text": "// ===== 参数计算 =====\n// 目标：16×16×16 区块，workgroup_size(8,8,8)\n// 16 = dispatch_x × 8 → dispatch_x = 2\n// 所以：dispatchWorkgroups(2, 2, 2) ✅\n//\n// ┌────────────────┬──────────────────┬──────────────┐\n// │ workgroup_size │ dispatch         │ 全局范围     │\n// ├────────────────┼──────────────────┼──────────────┤\n// │ (4,4,4) = 64   │ (4,4,4) = 64     │ (16,16,16)   │\n// │ (8,8,8) = 512  │ (2,2,2) = 8      │ (16,16,16)   │\n// │ (16,1,1) = 16  │ (1,16,16) = 256  │ (16,16,16)   │\n// └────────────────┴──────────────────┴──────────────┘\n// 推荐 (8,8,8)：平衡了工作组大小和数量"
  },
  {
   "file": "chapter12.html",
   "idx": 13,
-  "line": 466,
+  "line": 483,
   "lang": "pseudo",
   "reason": "C 风格伪代码（fn 参数未标注类型）",
   "expectFail": false,
-  "chars": 582,
+  "chars": 565,
   "lines": 18,
-  "text": "// 同一个文件中：\r\n@compute @workgroup_size(8,8,8)\r\nfn computeMain(...) { /* 计算逻辑 */ }\r\n\r\n@vertex\r\nfn vertexMain(...) -> @builtin(position) vec4<f32> { /* 渲染逻辑 */ }\r\n\r\n@fragment\r\nfn fragmentMain() -> @location(0) vec4<f32> { return vec4(1.0); }\r\n\r\n// 创建管线时指定 entryPoint：\r\nconst computePipeline = device.createComputePipeline({\r\n    compute: { module: shaderModule, entryPoint: \"computeMain\" }\r\n});\r\nconst renderPipeline = device.createRenderPipeline({\r\n    vertex: { module: shaderModule, entryPoint: \"vertexMain\" },\r\n    fragment: { module: shaderModule, entryPoint: \"fragmentMain\" }\r\n});"
+  "text": "// 同一个文件中：\n@compute @workgroup_size(8,8,8)\nfn computeMain(...) { /* 计算逻辑 */ }\n\n@vertex\nfn vertexMain(...) -> @builtin(position) vec4<f32> { /* 渲染逻辑 */ }\n\n@fragment\nfn fragmentMain() -> @location(0) vec4<f32> { return vec4(1.0); }\n\n// 创建管线时指定 entryPoint：\nconst computePipeline = device.createComputePipeline({\n    compute: { module: shaderModule, entryPoint: \"computeMain\" }\n});\nconst renderPipeline = device.createRenderPipeline({\n    vertex: { module: shaderModule, entryPoint: \"vertexMain\" },\n    fragment: { module: shaderModule, entryPoint: \"fragmentMain\" }\n});"
  },
  {
   "file": "chapter12.html",
   "idx": 14,
-  "line": 495,
+  "line": 512,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 175,
+  "chars": 171,
   "lines": 5,
-  "text": "// 常见配置：\r\n@workgroup_size(64, 1, 1)   // 一维任务\r\n@workgroup_size(8, 8, 1)    // 二维任务（图像处理）\r\n@workgroup_size(8, 8, 8)    // 三维任务（体素生成）✅ 推荐\r\n@workgroup_size(4, 4, 4)    // 小组，更多调度"
+  "text": "// 常见配置：\n@workgroup_size(64, 1, 1)   // 一维任务\n@workgroup_size(8, 8, 1)    // 二维任务（图像处理）\n@workgroup_size(8, 8, 8)    // 三维任务（体素生成）✅ 推荐\n@workgroup_size(4, 4, 4)    // 小组，更多调度"
  },
  {
   "file": "chapter12.html",
   "idx": 15,
-  "line": 505,
+  "line": 522,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
-  "chars": 236,
+  "chars": 229,
   "lines": 8,
-  "text": "// global = 全局编号，范围 0~15（整个调度空间）\r\n// local  = 组内编号，范围 0~7（当前工作组内）\r\n//\r\n// 关系：global = workgroup_id × workgroup_size + local\r\n//\r\n// 举例：工作组 (1,0,0) 内的线程 (3,0,0)\r\n//   local  = (3, 0, 0)   ← 组内编号\r\n//   global = (11, 0, 0)  ← 1×8+3=11，全局编号"
+  "text": "// global = 全局编号，范围 0~15（整个调度空间）\n// local  = 组内编号，范围 0~7（当前工作组内）\n//\n// 关系：global = workgroup_id × workgroup_size + local\n//\n// 举例：工作组 (1,0,0) 内的线程 (3,0,0)\n//   local  = (3, 0, 0)   ← 组内编号\n//   global = (11, 0, 0)  ← 1×8+3=11，全局编号"
  },
  {
   "file": "chapter12.html",
   "idx": 16,
-  "line": 523,
+  "line": 540,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
-  "chars": 84,
+  "chars": 83,
   "lines": 2,
-  "text": "blockData[index] = -1;   // ❌ 报错！-1 是 i32\r\nblockData[index] = 0u;   // ✅ 正确！0u 是 u32"
+  "text": "blockData[index] = -1;   // ❌ 报错！-1 是 i32\nblockData[index] = 0u;   // ✅ 正确！0u 是 u32"
  },
  {
   "file": "chapter12.html",
   "idx": 17,
-  "line": 530,
+  "line": 547,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
-  "chars": 231,
+  "chars": 224,
   "lines": 8,
-  "text": "// 方法1：回调通知（推荐）\r\ndevice.queue.submit([encoder.finish()]);\r\ndevice.queue.onSubmittedWorkDone().then(() => {\r\n    console.log(\"GPU 完成！可以读取结果\");\r\n});\r\n\r\n// 方法2：mapAsync（读取时自动等待）\r\nawait buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回"
+  "text": "// 方法1：回调通知（推荐）\ndevice.queue.submit([encoder.finish()]);\ndevice.queue.onSubmittedWorkDone().then(() => {\n    console.log(\"GPU 完成！可以读取结果\");\n});\n\n// 方法2：mapAsync（读取时自动等待）\nawait buffer.mapAsync(GPUMapMode.READ);  // 等 GPU 写完才返回"
  },
  {
   "file": "chapter13.html",
@@ -2796,7 +2796,7 @@
  {
   "file": "chapter13.html",
   "idx": 10,
-  "line": 538,
+  "line": 544,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2807,7 +2807,7 @@
  {
   "file": "chapter13.html",
   "idx": 11,
-  "line": 541,
+  "line": 547,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2818,7 +2818,7 @@
  {
   "file": "chapter13.html",
   "idx": 12,
-  "line": 550,
+  "line": 561,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2829,7 +2829,7 @@
  {
   "file": "chapter13.html",
   "idx": 13,
-  "line": 554,
+  "line": 565,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -2840,7 +2840,7 @@
  {
   "file": "chapter13.html",
   "idx": 14,
-  "line": 584,
+  "line": 600,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2851,7 +2851,7 @@
  {
   "file": "chapter13.html",
   "idx": 15,
-  "line": 644,
+  "line": 660,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -2862,7 +2862,7 @@
  {
   "file": "chapter13.html",
   "idx": 16,
-  "line": 676,
+  "line": 692,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -2994,7 +2994,7 @@
  {
   "file": "chapter14.html",
   "idx": 11,
-  "line": 427,
+  "line": 432,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3005,7 +3005,7 @@
  {
   "file": "chapter14.html",
   "idx": 12,
-  "line": 452,
+  "line": 462,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3016,7 +3016,7 @@
  {
   "file": "chapter14.html",
   "idx": 13,
-  "line": 462,
+  "line": 472,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3027,7 +3027,7 @@
  {
   "file": "chapter14.html",
   "idx": 14,
-  "line": 481,
+  "line": 496,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3038,7 +3038,7 @@
  {
   "file": "chapter14.html",
   "idx": 15,
-  "line": 513,
+  "line": 528,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3049,7 +3049,7 @@
  {
   "file": "chapter14.html",
   "idx": 16,
-  "line": 554,
+  "line": 569,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3060,7 +3060,7 @@
  {
   "file": "chapter14.html",
   "idx": 17,
-  "line": 581,
+  "line": 596,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3071,7 +3071,7 @@
  {
   "file": "chapter14.html",
   "idx": 18,
-  "line": 603,
+  "line": 618,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3082,7 +3082,7 @@
  {
   "file": "chapter14.html",
   "idx": 19,
-  "line": 625,
+  "line": 640,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3093,7 +3093,7 @@
  {
   "file": "chapter14.html",
   "idx": 20,
-  "line": 653,
+  "line": 668,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3104,7 +3104,7 @@
  {
   "file": "chapter14.html",
   "idx": 21,
-  "line": 667,
+  "line": 682,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3280,7 +3280,7 @@
  {
   "file": "chapter15.html",
   "idx": 11,
-  "line": 606,
+  "line": 611,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3291,7 +3291,7 @@
  {
   "file": "chapter15.html",
   "idx": 12,
-  "line": 609,
+  "line": 614,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3302,7 +3302,7 @@
  {
   "file": "chapter15.html",
   "idx": 13,
-  "line": 618,
+  "line": 628,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -3313,7 +3313,7 @@
  {
   "file": "chapter15.html",
   "idx": 14,
-  "line": 627,
+  "line": 642,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3324,7 +3324,7 @@
  {
   "file": "chapter15.html",
   "idx": 15,
-  "line": 652,
+  "line": 673,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3335,7 +3335,7 @@
  {
   "file": "chapter15.html",
   "idx": 16,
-  "line": 677,
+  "line": 698,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3346,7 +3346,7 @@
  {
   "file": "chapter15.html",
   "idx": 17,
-  "line": 723,
+  "line": 744,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3357,7 +3357,7 @@
  {
   "file": "chapter15.html",
   "idx": 18,
-  "line": 763,
+  "line": 784,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3368,7 +3368,7 @@
  {
   "file": "chapter15.html",
   "idx": 19,
-  "line": 804,
+  "line": 825,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3379,7 +3379,7 @@
  {
   "file": "chapter15.html",
   "idx": 20,
-  "line": 815,
+  "line": 836,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3390,7 +3390,7 @@
  {
   "file": "chapter15.html",
   "idx": 21,
-  "line": 829,
+  "line": 850,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3401,7 +3401,7 @@
  {
   "file": "chapter15.html",
   "idx": 22,
-  "line": 845,
+  "line": 866,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3412,7 +3412,7 @@
  {
   "file": "chapter15.html",
   "idx": 23,
-  "line": 862,
+  "line": 883,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3423,7 +3423,7 @@
  {
   "file": "chapter15.html",
   "idx": 24,
-  "line": 873,
+  "line": 894,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3533,7 +3533,7 @@
  {
   "file": "chapter16.html",
   "idx": 9,
-  "line": 368,
+  "line": 373,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3544,7 +3544,7 @@
  {
   "file": "chapter16.html",
   "idx": 10,
-  "line": 388,
+  "line": 398,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3555,7 +3555,7 @@
  {
   "file": "chapter16.html",
   "idx": 11,
-  "line": 406,
+  "line": 421,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3566,7 +3566,7 @@
  {
   "file": "chapter16.html",
   "idx": 12,
-  "line": 434,
+  "line": 454,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3577,7 +3577,7 @@
  {
   "file": "chapter16.html",
   "idx": 13,
-  "line": 524,
+  "line": 544,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3588,7 +3588,7 @@
  {
   "file": "chapter16.html",
   "idx": 14,
-  "line": 556,
+  "line": 576,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3599,7 +3599,7 @@
  {
   "file": "chapter16.html",
   "idx": 15,
-  "line": 564,
+  "line": 584,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3610,7 +3610,7 @@
  {
   "file": "chapter16.html",
   "idx": 16,
-  "line": 584,
+  "line": 604,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3720,7 +3720,7 @@
  {
   "file": "chapter17.html",
   "idx": 9,
-  "line": 633,
+  "line": 638,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3731,7 +3731,7 @@
  {
   "file": "chapter17.html",
   "idx": 10,
-  "line": 637,
+  "line": 642,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3742,7 +3742,7 @@
  {
   "file": "chapter17.html",
   "idx": 11,
-  "line": 647,
+  "line": 658,
   "lang": "js",
   "reason": "JS 特征 2 项",
   "expectFail": false,
@@ -3753,7 +3753,7 @@
  {
   "file": "chapter17.html",
   "idx": 12,
-  "line": 704,
+  "line": 721,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3907,7 +3907,7 @@
  {
   "file": "chapter18.html",
   "idx": 13,
-  "line": 911,
+  "line": 917,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3918,7 +3918,7 @@
  {
   "file": "chapter18.html",
   "idx": 14,
-  "line": 924,
+  "line": 930,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3929,7 +3929,7 @@
  {
   "file": "chapter18.html",
   "idx": 15,
-  "line": 942,
+  "line": 953,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3940,7 +3940,7 @@
  {
   "file": "chapter18.html",
   "idx": 16,
-  "line": 971,
+  "line": 987,
   "lang": "wgsl-module",
   "reason": "含入口点属性",
   "expectFail": false,
@@ -3951,7 +3951,7 @@
  {
   "file": "chapter18.html",
   "idx": 17,
-  "line": 1116,
+  "line": 1132,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3962,7 +3962,7 @@
  {
   "file": "chapter18.html",
   "idx": 18,
-  "line": 1166,
+  "line": 1182,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3973,7 +3973,7 @@
  {
   "file": "chapter18.html",
   "idx": 19,
-  "line": 1193,
+  "line": 1209,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -3984,7 +3984,7 @@
  {
   "file": "chapter18.html",
   "idx": 20,
-  "line": 1221,
+  "line": 1237,
   "lang": "js",
   "reason": "JS 主体（WGSL 只出现在注释里）",
   "expectFail": false,
@@ -3995,7 +3995,7 @@
  {
   "file": "chapter18.html",
   "idx": 21,
-  "line": 1236,
+  "line": 1252,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -4006,7 +4006,7 @@
  {
   "file": "chapter18.html",
   "idx": 22,
-  "line": 1262,
+  "line": 1278,
   "lang": "other",
   "reason": "shell/注释等",
   "expectFail": false,
@@ -4160,7 +4160,7 @@
  {
   "file": "chapter19.html",
   "idx": 13,
-  "line": 1478,
+  "line": 1483,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,
@@ -4171,7 +4171,7 @@
  {
   "file": "chapter19.html",
   "idx": 14,
-  "line": 1540,
+  "line": 1551,
   "lang": "other",
   "reason": "无法判定",
   "expectFail": false,

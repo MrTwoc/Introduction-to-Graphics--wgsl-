@@ -574,6 +574,11 @@ device.queue.writeBuffer(chunkBuffer, 0, chunk);
 <p><strong>小提示：</strong>下方的互动演示展示的是默认的 <code>GROUND_HEIGHT = 8</code> 世界，它是独立的一份代码，不会跟随这里的修改变化。</p>
 
 <p><strong>思考：</strong>如果把 <code>GROUND_HEIGHT</code> 改成 <code>16</code> 会发生什么？（提示：整个区块都是实心的，没有空气——玩家被困在石头里！）</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>思考题答案：</strong>GROUND_HEIGHT = 16 时，y=0~15 全实心、没有一格空气——整个区块<strong>一个暴露面都没有</strong>（每个方块 6 个邻居全是实心，正好是 <a href="chapter14-pro.html">14-pro</a> 里"面可见性判定"返回 false 的极端情况）。极致地想一步：这样的区块在"生成网格"方案下会得到<strong>空网格</strong>，绘制成本为零——"看不见的世界"真的可以不花任何 GPU 资源。</p>
+<p><strong>任务自检：</strong>改 12 后抽查三个点：getBlock(5, 11, 5) 应为草方块（表面层）、getBlock(5, 10, 5) 应为泥土或石头（地下）、getBlock(5, 12, 5) 应为空气。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -600,6 +605,11 @@ if (y == GROUND_HEIGHT - 1) {
 }</code></pre>
 
 <p><strong>预期效果：</strong>区块的 z=13~15 区域（远处）变成沙子，z=0~12 区域（近处）还是草方块——就像从草地走向海滩！</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>自检：</strong>①只改了<strong>表面层</strong>（y == GROUND_HEIGHT − 1）的判断——表面下面的泥土层不变，这是对的：海滩下面埋的还是土；②边界条件 <code>z &gt; 12</code> 覆盖 z=13、14、15 共 3 行，抽查 getBlock(5, 11, 13) 应为 SAND=4、getBlock(5, 11, 11) 应为 GRASS=1。</p>
+<p><strong>加练（附答案）：</strong>想要"渐进过渡"（靠近海的地方先变成沙，再远处变成水）？再叠一层判断：<code>if (z &gt; 14) { setBlock(..., WATER=5); } else if (z &gt; 12) { setBlock(..., SAND); }</code>——注意 WATER 要先加进枚举并赋唯一编号（编号本质是数组下标，见 <a href="chapterM8.html">M8</a>）。</p>
+</details>
 </div>
 
 <div class="exercise-box">
@@ -626,6 +636,12 @@ if (y == GROUND_HEIGHT - 1) {
 <p><strong>预期效果：</strong>整个区块变成一个巨大的"棋盘"——草方块和石头交替排列，每一层的图案都相同（因为公式里没有 y）。把这段代码粘到 Console 里跑一遍，用 <code>getBlock()</code> 抽查几个坐标验证。</p>
 
 <p><strong>进阶挑战：</strong>试着改成"3D 棋盘格"——用 <code>(x + y + z) % 2</code> 来判断。这样每一层的图案都会<strong>反转</strong>！</p>
+
+<details><summary>📎 参考答案与自检</summary>
+<p><strong>自检：</strong>用 getBlock 抽查 4 个点：(0,0,0) 草、(1,0,0) 石、(1,0,1) 草、(2,0,0) 石——相邻必异色、隔一个必同色，说明棋盘生效。</p>
+<p><strong>3D 棋盘格答案：</strong>把公式换成 <code>(x + y + z) % 2</code>。y 增加 1 时奇偶翻转，所以 y=0 层与 y=1 层的图案完全相反——这就是"每层反转"的数学原因（和 M8 里"位运算取低 1 位"是同一件事：<code>% 2</code> 就是在看二进制的最低位）。抽查验证：(0,0,0) 草 → (0,1,0) 应翻转为石。</p>
+<p><strong>性能彩蛋：</strong>3D 棋盘世界里<strong>没有任何两个相邻方块同类型</strong>，但所有面都暴露——这是面剔除最吃亏的地形（暴露率 100%），也是测剔除算法边界情况的好素材。</p>
+</details>
 </div>
 
 <hr>
